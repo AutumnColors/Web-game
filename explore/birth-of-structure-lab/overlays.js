@@ -32,6 +32,31 @@ function blitFallback(k,four){
   const ox=four?(k&1)*Wd/2:0, oy=four?(k>>1)*Hd/2:0, sw=four?Wd/2:Wd, sh=four?Hd/2:Hd;
   place(frameFallback,{...fbView,ring:fbRing,sx:fbView.w/Wd},sw,sh,ox,oy,Wd,Hd);
 }
+// Reproject the composed rectangular field, not the dynamics. The fallback
+// remains rectangular so successive renders cannot compound the distortion.
+let circleMap=null,circleMapKey='',circleImage=null;
+function projectCircularLog(four){
+  const key=Wd+'x'+Hd+':'+four;
+  if(circleMapKey!==key){
+    circleMap=new Int32Array(Wd*Hd).fill(-1);
+    const n=four?4:1;
+    for(let k=0;k<n;k++){
+      const x0=four?Math.floor((k&1)*Wd/2):0,y0=four?Math.floor((k>>1)*Hd/2):0;
+      const w=four?Math.floor(((k&1)+1)*Wd/2)-x0:Wd,h=four?Math.floor(((k>>1)+1)*Hd/2)-y0:Hd;
+      for(let y=0;y<h;y++)for(let x=0;x<w;x++){
+        const {u,t}=circularLogUV(x+.5,y+.5,w,h);
+        if(t<0||t>1)continue;
+        const sx=Math.min(w-1,Math.floor(u*w)),sy=Math.min(h-1,Math.floor(t*h));
+        circleMap[(y+y0)*Wd+x+x0]=(sy+y0)*Wd+sx+x0;
+      }
+    }
+    circleImage=ctx.createImageData(Wd,Hd);circleMapKey=key;
+  }
+  const input=new Uint32Array(frameFallbackCtx.getImageData(0,0,Wd,Hd).data.buffer);
+  const output=new Uint32Array(circleImage.data.buffer);
+  for(let i=0;i<output.length;i++){const j=circleMap[i];output[i]=j<0?0xff000000:input[j];}
+  ctx.putImageData(circleImage,0,0);
+}
 function draw(overlays=!cfg.clean){
   needDraw=false;
   ctx.setTransform(1,0,0,1,0,0); ctx.fillStyle='#000'; ctx.fillRect(0,0,Wd,Hd);
@@ -56,6 +81,7 @@ function draw(overlays=!cfg.clean){
   frameFallbackCtx.globalCompositeOperation='copy'; frameFallbackCtx.drawImage(cv,0,0); frameFallbackCtx.globalCompositeOperation='source-over';
   hasFallback=true; fbView={cx:view.cx,cy:view.cy,w:view.w,a:view.a,bottcher:!!cfg.bottcher,bottcherGMin:cfg.bottcherGMin,bottcherGMax:cfg.bottcherGMax,logPolar:!!cfg.logPolar,logAngleSpan:cfg.logAngleSpan||TAU,logOuter:cfg.logOuter,logSpan:cfg.logSpan}; fbRing=ringView();
   }
+  if(circularLog())projectCircularLog(four);
   if(four){ ctx.fillStyle='rgba(255,255,255,.55)'; ctx.fillRect(Wd/2-DPR/2,0,DPR,Hd); ctx.fillRect(0,Hd/2-DPR/2,Wd,DPR); }
   if(typeof juliaFields!=='undefined') juliaFields.draw(); // hides its panel outside Julia; draws nothing in four-panel mode
   if(!four && typeof vectorOverlay!=='undefined' && vectorOverlay.enabled) vectorOverlay.draw();
@@ -63,7 +89,7 @@ function draw(overlays=!cfg.clean){
   if(!overlays) return;
   ctx.save(); ctx.scale(DPR,DPR);
   if(cfg.bottcher){drawBottcherAxes();ctx.restore();return;}
-  if(cfg.logPolar&&cfg.fractal==='julia'){drawLogAxes();ctx.restore();return;}
+  if(cfg.logPolar&&cfg.fractal==='julia'){if(circularLog()){if(!four)drawCircularLogAxes();}else drawLogAxes();ctx.restore();return;}
   drawSections(); drawPin(); if(four) drawTags(); if(!window.birthHideCompass) drawCompass(); if(!window.birthHideScale) drawScale();
   ctx.restore();
 }
@@ -101,6 +127,22 @@ function textShadow(t,x,y,font,align,col='#fff'){
   ctx.lineJoin='round'; ctx.lineWidth=3.5; ctx.strokeStyle='rgba(0,0,0,.65)'; ctx.strokeText(t,x,y); ctx.fillStyle=col; ctx.fillText(t,x,y);
 }
 function drawBottcherAxes(){const w=Wd/DPR,h=Hd/DPR,span=Math.log(cfg.bottcherGMax/cfg.bottcherGMin);ctx.save();ctx.lineWidth=.65;ctx.setLineDash([3,5]);for(let j=0;j<360;j+=90){const x=(wrap(j*Math.PI/180-view.a)/TAU+.5)*w;ctx.strokeStyle='rgba(255,255,255,.22)';line(x,0,x,h);textShadow(j+'°',Math.min(w-20,Math.max(20,x)),Math.max(64,SA.t+60),'11px system-ui','center');}ctx.setLineDash([]);for(let j=0;j<3;j++){const y=h*(.15+j*.35);textShadow('G = '+(cfg.bottcherGMax*Math.exp(-span*y/h)).toExponential(2),w-12,y,'11px system-ui','right');}ctx.restore();}
+function drawCircularLogAxes(){
+  const w=Wd/DPR,h=Hd/DPR,{inner,outer}=circularLogBounds(w,h);
+  ctx.save();ctx.strokeStyle='rgba(255,255,255,.22)';ctx.lineWidth=.65;ctx.setLineDash([3,5]);
+  for(const t of [.15,.5,.85]){
+    const r=outer-(outer-inner)*t;ctx.beginPath();ctx.arc(w/2,h/2,r,0,TAU);ctx.stroke();
+  }
+  for(let j=0;j<360;j+=90){
+    const u=(wrap(j*Math.PI/180-view.a)/TAU+.5+1)%1;
+    const p=circularLogXY(u,0,w,h),q=circularLogXY(u,1,w,h);line(...p,...q);
+    const label=circularLogXY(u,.08,w,h);
+    textShadow(j+'°',label[0],label[1]+4,'11px system-ui','center');
+  }
+  ctx.setLineDash([]);for(const t of [.15,.5,.85]){
+    const p=circularLogXY(.875,t,w,h);textShadow('r = '+Math.exp(cfg.logOuter-cfg.logSpan*t).toExponential(2),p[0],p[1],'11px system-ui','right');
+  }ctx.restore();
+}
 function drawLogAxes(){const w=Wd/DPR,h=Hd/DPR;ctx.save();ctx.lineWidth=.65;ctx.setLineDash([3,5]);const span=cfg.logAngleSpan||TAU,step=[1,2,5,10,15,30,45,90].find(d=>d*Math.PI/180>=span/6)||90;for(let j=0;j<360;j+=step){const a=j*Math.PI/180,x=(wrap(a-view.a)/span+.5)*w;if(x<-.01||x>w+.01)continue;ctx.strokeStyle='rgba(255,255,255,.22)';line(x,0,x,h);textShadow(j+'°',Math.min(w-21,Math.max(19,x)),Math.max(64,SA.t+60),'11px system-ui','center');}ctx.setLineDash([]);for(let j=0;j<3;j++){const y=h*(.15+j*.35);textShadow('r = '+Math.exp(cfg.logOuter-cfg.logSpan*y/h).toExponential(2),w-12,y,'11px system-ui','right');}ctx.restore();}
 function depthText(){ const D=depthOf(view.w); return 'depth '+minus((Math.abs(D)<0.05?0:D).toFixed(1))+(cfg.depth?' / '+cfg.depth:''); }
 function drawScale(){
