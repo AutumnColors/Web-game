@@ -28,6 +28,8 @@ jobs:
               if script.strip():
                   subprocess.run(['node','--check','-'],input=script,text=True,check=True)
           PY
+      - name: Expedition action regression
+        run: node --test explore/birth-of-structure-lab/expedition-actions.test.cjs
       - name: Cycle evolution regression
         run: node --test explore/birth-of-structure-lab/cycle-evolution.test.cjs
       - name: Renormalization error numerical regression
