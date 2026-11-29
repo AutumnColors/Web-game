@@ -330,3 +330,25 @@ test('circular log view preserves the scalar grid and closes the full angular do
  assert.deepEqual(errors,[]);
  }finally{await browser.close();}
 });
+
+
+test('mobile dictionary expedition preview keeps canvas visible and renders the first two checkpoints',async()=>{
+ const browser=await chromium.launch({headless:true});
+ try{
+  for(const launch of ['Preview expedition','Step-by-step preview']){
+   const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});
+   const errors=[];page.on('pageerror',e=>errors.push(e.message));
+   await page.goto('http://127.0.0.1:8765/explore/birth-of-structure-lab/',{waitUntil:'load'});
+   await page.evaluate(async()=>{await window.FractalLab.loadCycle();});
+   await page.evaluate(()=>{document.querySelector('#cfg').classList.remove('on');const F=window.FractalLab;F.apply({...F.clone(F.cfg),fractal:'julia',juliaPower:2,seed:{re:0,im:0},mode:'escape',iter:64,polar:false,logPolar:false,bottcher:false},{cx:0,cy:0,w:3.6,a:0});window.birthSelectExpedition('lifetime');if(!window.birthSaveInitialCheckpoint({duration:15,interval:1}))throw Error('checkpoint save failed');});
+   await page.getByRole('button',{name:'Expedition',exact:true}).click();
+   await page.getByRole('button',{name:launch,exact:true}).click();
+   const ready=async n=>page.waitForFunction(n=>{const s=window.birthExpeditionStatus();return s.manualStep&&!s.stepPending&&s.step===n;},n,{timeout:60000});
+   const visible=async()=>{const q=await page.evaluate(()=>{const c=window.FractalLab.canvas,r=c.getBoundingClientRect(),sample=document.createElement('canvas');sample.width=32;sample.height=32;const x=sample.getContext('2d');x.drawImage(c,0,0,32,32);const a=x.getImageData(0,0,32,32).data;const colors=new Set();for(let i=0;i<a.length;i+=4)colors.add(a[i]+','+a[i+1]+','+a[i+2]);const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,w:innerWidth,h:innerHeight,colors:colors.size,hit:hit?.id};});assert.ok(q.left>=-1&&q.right<=q.w+1&&q.top>=-1&&q.bottom<=q.h+1,JSON.stringify(q));assert.ok(q.colors>1,JSON.stringify(q));assert.equal(q.hit,'c');};
+   await ready(0);await visible();
+   await page.locator('#birth-step-preview').getByRole('button',{name:'Next step →'}).click();await ready(1);await visible();
+   assert.equal(await page.evaluate(()=>window.FractalLab.cfg.seed.re),-1);
+   assert.deepEqual(errors,[]);await page.close();
+  }
+ }finally{await browser.close();}
+});
