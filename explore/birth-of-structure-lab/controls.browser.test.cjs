@@ -259,6 +259,14 @@ test('manual preview advances exactly one action and discards exploratory camera
   await page.waitForTimeout(800);assert.equal(await page.evaluate(()=>window.birthExpeditionStatus().step),1);
   await bar.getByRole('button',{name:'Stop',exact:true}).click();
   await page.waitForFunction(()=>window.birthExpeditionStatus().stage==='idle');
+  await page.evaluate(()=>{const F=window.FractalLab;F.apply(F.clone(F.cfg),{cx:0,cy:0,w:3.6,a:0});window.birthSelectExpedition('accumulation');if(!window.birthSaveInitialCheckpoint({zoom:6.264548,interval:12}))throw Error('checkpoint save failed');});
+  assert.ok(await page.evaluate(()=>window.birthPrepareStepPreview()));await ready(0);
+  const start=await camera();
+  await page.evaluate(()=>{const F=window.FractalLab;F.apply(F.clone(F.cfg),{...F.view,cx:.15,w:F.view.w*.4});});
+  await bar.getByRole('button',{name:'Next step →'}).click();await ready(1);
+  const zoomed=await camera();assert.equal(zoomed.cx,start.cx);assert.ok(Math.abs(zoomed.w-start.w*6.264548**(-1/288))<1e-8);
+  await bar.getByRole('button',{name:'Stop',exact:true}).click();
+  await page.waitForFunction(()=>window.birthExpeditionStatus().stage==='idle');
   assert.deepEqual(errors,[]);
  }finally{await browser.close();}
 });
