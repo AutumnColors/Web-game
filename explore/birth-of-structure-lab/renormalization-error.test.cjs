@@ -49,3 +49,23 @@ test('logistic map uses the exact affine conjugacy and independent normalized re
  }
  assert.equal(R.frame(cfg(3,-.5),1).curves.r,null);
 });
+
+test('Taylor coefficients are propagated algebraically with measured normalization',()=>{
+ const c=-1.4011551890920506,conf=cfg(2,c),L=c*c+c;
+ const q=R.coefficients(conf,2);
+ assert.equal(q.status,'finite');assert.deepEqual(q.terms.map(t=>t.power),[0,2,4,6,8,10]);
+ assert.deepEqual(q.terms[0].value,[1,0]);
+ assert.ok(Math.abs(q.terms[1].value[0]-2*c*L)<1e-12);
+ assert.ok(Math.abs(q.terms[2].value[0]-L**3)<1e-12);
+ assert.ok(q.terms.slice(3).every(t=>t.value.every(v=>v===0)));
+ const z=R.frame(conf,16).coefficients;
+ assert.ok(z.current.terms.every(t=>t.status==='finite')&&z.next.terms.every(t=>t.status==='finite'));
+ assert.ok(Math.abs(z.next.terms[1].value[0]+1.5276)<.002);
+ assert.ok(Math.abs(z.current.terms[1].value[0]-z.next.terms[1].value[0])<.005);
+ const complex=R.coefficients(cfg(3,.12,.17),1);
+ assert.deepEqual(complex.terms.map(t=>t.power),[0,3,6,9,12,15]);
+ assert.ok(Math.abs(complex.terms[1].value[0]-(.12**2-.17**2))<1e-12);
+ assert.ok(Math.abs(complex.terms[1].value[1]-2*.12*.17)<1e-12);
+ assert.equal(R.coefficients(cfg(2,-1),2).status,'zero-scale');
+ assert.equal(R.coefficients(cfg(1.5,-.5),1).status,'unsupported-degree');
+});

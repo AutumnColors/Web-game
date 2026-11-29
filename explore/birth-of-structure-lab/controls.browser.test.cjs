@@ -245,6 +245,10 @@ test('manual preview advances exactly one action and discards exploratory camera
   const ready=async n=>page.waitForFunction(n=>{const s=window.birthExpeditionStatus();return s.manualStep&&!s.stepPending&&s.step===n;},n,{timeout:60000});
   const bar=page.locator('#birth-step-preview');
   await ready(0);await bar.waitFor({state:'visible'});
+  const coefficientView=page.getByRole('combobox',{name:'Renormalization view'});
+  assert.equal(await coefficientView.inputValue(),'coefficients');
+  assert.match(await page.locator('#birthPlayer.renormalization-mini canvas').getAttribute('aria-label'),/Normalized Taylor coefficients: power 0, N 1/);
+  await coefficientView.selectOption('curves');await coefficientView.selectOption('coefficients');
   await page.waitForTimeout(800);assert.equal(await page.evaluate(()=>window.birthExpeditionStatus().step),0);
   const camera=()=>page.evaluate(()=>({...window.FractalLab.view}));
   const original=await camera();
