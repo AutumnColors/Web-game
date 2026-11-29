@@ -13,6 +13,14 @@ test('mobile toolbar shell and panel lifecycle',async()=>{
  assert.equal(await page.evaluate(()=>window.birthCameraOrientation()),'portrait');
  assert.deepEqual(await buttons.evaluateAll(bs=>bs.map(b=>b.getAttribute('aria-label'))),['Picture','Expedition','Layers','Fractal controls','Current layer','Navigation','Tools']);
  assert.equal(await page.locator('[data-expedition]').count(),6);
+ assert.deepEqual(await page.evaluate(()=>({fractal:draft.fractal,degree:draft.juliaPower,seed:draft.seed})),{fractal:'julia',degree:2,seed:{re:-1.4011551890920506,im:0}});
+ assert.equal(await page.locator('[data-expedition=birth]').getAttribute('aria-pressed'),'true');
+ await page.locator('#seedCycle').click();
+ await page.locator('#cyP').waitFor();
+ assert.equal(await page.locator('#cyD').inputValue(),'2');
+ assert.equal(await page.locator('#cyP').inputValue(),'2');
+ await page.locator('#seedKnown').click();
+ assert.equal(await page.evaluate(()=>circularLogBounds(400,800).inner/circularLogBounds(400,800).outer),.025);
  await page.locator('[data-expedition=birth]').click();
  assert.equal(await page.getByRole('button',{name:'Choose / generate starting cycle'}).isVisible(),false);
  await page.locator('[data-expedition=complete]').click();
