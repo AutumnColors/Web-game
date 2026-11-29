@@ -94,7 +94,7 @@ function mountSetup(){
   const host=$('seedCyclePanel'); if(host.dataset.ready) return; host.dataset.ready='1';
   const d0=Number.isInteger(FL.draft.juliaPower)&&FL.draft.juliaPower>=2?FL.draft.juliaPower:2;
   host.innerHTML=`<div class="note">Find c so that the critical point returns to itself: 0 → c → … → 0 in exactly p steps of z ↦ z<sup>d</sup> + c (a superattracting cycle). The result fills “Selected c” below.</div>
-  <div class="cyRow"><label>Degree d<input id="cyD" type="number" min="2" step="1" value="${d0}" inputmode="numeric"></label><label>Cycle length p<input id="cyP" type="number" min="1" step="1" value="3" inputmode="numeric"></label></div>
+  <div class="cyRow"><label>Degree d<input id="cyD" type="number" min="2" step="1" value="${d0}" inputmode="numeric"></label><label>Cycle length p<input id="cyP" type="number" min="1" step="1" value="2" inputmode="numeric"></label></div>
   <div class="cyBtns"><button id="cyFind" class="main" type="button">Find c</button><button id="cyAgain" type="button">Another c</button></div>
   <div class="cyStatus" id="cyS">Choose d and p, then Find c.</div>`;
   const say=t=>$('cyS').textContent=t;
@@ -185,7 +185,7 @@ function refresh(){
   $('cvC').textContent='c = '+FL.cText(k.seed.re,k.seed.im,11);
   if(document.activeElement!==$('cvD')) $('cvD').value=Number.isInteger(d)&&d>=2?d:2;
   if(f&&document.activeElement!==$('cvP')) $('cvP').value=f.p;
-  if(!$('cvP').value) $('cvP').value=3;
+  if(!$('cvP').value) $('cvP').value=2;
   $('cvPos').textContent=found.length?((f?found.indexOf(f)+1:'–')+' / '+found.length):'–';
   $('cvPrev').disabled=!found.length||(f&&found.indexOf(f)===0); $('cvNext').disabled=!found.length||(f&&found.indexOf(f)===found.length-1);
   $('cvSector').classList.toggle('on',sector.on); $('cvSector').textContent=sector.on?'Full set':'One sector';
