@@ -19,6 +19,18 @@ test('mobile toolbar shell and panel lifecycle',async()=>{
  await page.locator('#cyP').waitFor();
  assert.equal(await page.locator('#cyD').inputValue(),'2');
  assert.equal(await page.locator('#cyP').inputValue(),'2');
+ assert.equal(await page.locator('#seedNumbers,#seedNumbersPanel,#seedReal,#seedImag,#seedQuick').count(),0);
+ await page.locator('#cyD').fill('16');await page.locator('#cyP').fill('6');
+ assert.match(await page.locator('#cyS').textContent(),/Inputs changed/);
+ assert.equal(await page.locator('#cyAccResults').locator('button').count(),0);
+ await page.locator('#useCfg').click();assert.equal(await page.locator('#cfg').evaluate(e=>e.classList.contains('on')),true);
+ assert.match(await page.locator('#entryNote').textContent(),/Degree or period changed/);
+ await page.locator('#cyP').fill('1');await page.locator('#cyFind').click();
+ await page.waitForFunction(()=>document.getElementById('cyS').textContent.includes('Verified: degree 16, cycle length 1'));
+ assert.equal(await page.evaluate(()=>draft.juliaPower),16);
+ assert.equal(await page.evaluate(()=>window.FractalCycle.setupProblem()),null);
+ await page.locator('#cyP').fill('6');assert.match(await page.evaluate(()=>window.FractalCycle.setupProblem()),/Degree or period changed/);
+ await page.evaluate(()=>{draft.juliaPower=2;window.FractalLab.chooseSeed(-1.4011551890920506,0);window.FractalLab.syncCfg();window.FractalCycle.resetSetup();});
  await page.locator('#seedKnown').click();
  assert.ok(Math.abs(await page.evaluate(()=>circularLogBounds(400,800).inner/circularLogBounds(400,800).outer)-.025)<1e-12);
  await page.locator('[data-expedition=birth]').click();

@@ -98,3 +98,13 @@ test('shared higher-order reference supports selected complex branch without pro
  assert.equal(A.validate('accumulation',cfg(q.members[0].accumulation,0,8),{dictionary:data}).status,'experimental');
  assert.equal(A.validate('complete',cfg(...origin,8),{dictionary:data,evidence}).status,'unavailable');
 });
+
+test('odd-degree measured complex branch drives alpha and delta only with matching stable evidence',()=>{
+ const origin=[.4,.3],point=[.43,.33],evidence={degree:5,period:6,origin,point,stageCount:5,change:1e-7,scalingHistory:[{alpha:[-2,.2],delta:[4,.5]},{alpha:[-2.05,.21],delta:[4.1,.52]}]};
+ const a=A.validate('accumulation',cfg(...point,5),{dictionary:dict,evidence});assert.equal(a.status,'experimental');assert.deepEqual(a.reference.alpha,[-2.05,.21]);
+ const d=A.validate('delta',cfg(...origin,5),{dictionary:dict,evidence});assert.equal(d.status,'experimental');assert.deepEqual(d.reference.delta,[4.1,.52]);
+ const v=A.deltaFrame({re:origin[0],im:origin[1]},d.reference,1),dx=origin[0]-point[0],dy=origin[1]-point[1],den=4.1**2+.52**2;assert.ok(Math.abs(v.re-point[0]-(dx*4.1+dy*.52)/den)<1e-14);assert.ok(Math.abs(v.im-point[1]-(dy*4.1-dx*.52)/den)<1e-14);
+ const cam=A.alphaCamera({w:2,a:0},a.reference.alpha,1);assert.ok(Math.abs(cam.w-2/Math.hypot(...a.reference.alpha))<1e-14);assert.ok(Math.abs(cam.a+Math.atan2(.21,-2.05))<1e-14);
+ for(const ev of [null,{...evidence,degree:3},{...evidence,scalingHistory:[]},{...evidence,change:.1}])assert.equal(A.validate('accumulation',cfg(...point,5),{dictionary:dict,evidence:ev}).status,'unavailable');
+ assert.equal(A.validate('delta',cfg(...point,5),{dictionary:dict,evidence}).status,'unavailable');assert.equal(A.validate('complete',cfg(...origin,5),{dictionary:dict,evidence}).status,'unavailable');
+});

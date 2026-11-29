@@ -316,23 +316,15 @@ $('contourLevels').oninput=()=>{draft.contourLevels=+$('contourLevels').value;sy
 $('contourOpacity').oninput=()=>{draft.contourOpacity=+$('contourOpacity').value;syncContourSettings(draft);};
 $('contourColor').onchange=()=>{draft.contourColor=$('contourColor').value;syncContourSettings(draft);};
 syncContourSettings(draft);
-const SEED_VALUES=[-2,-1.5,-1,-0.75,-0.5,-0.25,0,0.25,0.5,0.75,1,1.5,2,Math.PI,Math.E];
-const SEED_QUICK=[['0',0,0],['1',1,0],['−1',-1,0],['i',0,1],['−i',0,-1],['i²',-1,0],['i³',0,-1],['1+i',1,1],['1−i',1,-1],['−1+i',-1,1],['−1−i',-1,-1],['½i',0,.5],['−½i',0,-.5],['π',Math.PI,0],['e',Math.E,0]];
 let seedTab='known';
 function setSeedTab(tab){
-  seedTab=tab; $('seedKnownPanel').hidden=tab!=='known';$('seedNumbersPanel').hidden=tab!=='numbers';
-  $('seedKnown').classList.toggle('on',tab==='known');$('seedNumbers').classList.toggle('on',tab==='numbers');
+  seedTab=tab; $('seedKnownPanel').hidden=tab!=='known';
+  $('seedKnown').classList.toggle('on',tab==='known');
 }
 $('seedKnown').onclick=()=>setSeedTab('known');
-$('seedNumbers').onclick=()=>setSeedTab('numbers');
 function syncSeedPicker(){
   const c=draft.seed;
   $('seedCurrent').textContent='c = '+cText(c.re,c.im,10)+' · fixed parameter; each pixel is an initial z₀';
-  for(const [id,value] of [['seedReal',c.re],['seedImag',c.im]]){
-    const el=$(id),key=String(value);
-    if(![...el.options].some(o=>o.value===key)){const o=document.createElement('option');o.value=key;o.textContent=key+' (custom)';el.append(o);}
-    el.value=key;
-  }
 }
 function chooseSeed(re,im){
   draft.seed={re,im};$('cin').value=cText(re,im,15).replace(/−/g,'-');
@@ -349,11 +341,6 @@ $('logisticApply').onclick=()=>chooseLogistic($('logisticR').valueAsNumber);
 $('logisticBirth').onclick=()=>chooseLogistic(2);
 $('logisticBasilica').onclick=()=>chooseLogistic(1+Math.sqrt(5));
 $('logisticAccumulation').onclick=()=>chooseLogistic(RenormalizationError.logisticR(-1.4011551890920506));
-for(const id of ['seedReal','seedImag']){
-  const sel=$(id);for(const v of SEED_VALUES){const o=document.createElement('option');o.value=String(v);o.textContent=v===Math.PI?'π':v===Math.E?'e':String(v);sel.append(o);}
-  sel.onchange=()=>chooseSeed(+$('seedReal').value,+$('seedImag').value);
-}
-SEED_QUICK.forEach(([name,re,im])=>{const b=document.createElement('button');b.type='button';b.textContent=name;b.onclick=()=>chooseSeed(re,im);$('seedQuick').append(b);});
 SEEDS.forEach(([name,re,im])=>{ const b=document.createElement('button'); b.type='button'; b.textContent=name; b.onclick=()=>{ chooseSeed(re,im); }; $('seeds').append(b); });
 function parseC(s){ // "−0.8 + 0.156i", "-0.8, 0.156", "i", "-0.5i", "0.25"
   s=String(s).trim().replace(/[−–—]/g,'-').replace(/^c\s*=\s*/i,'').replace(/\*/g,'').replace(/j/gi,'i');
@@ -382,7 +369,7 @@ function thumbs(){ // each library card shows its own universe, computed by the 
     thumbIds.push(render('thumb',v,160,120,220,e,false,L=>{ const keep=cfg.palette; cfg.palette=draft.palette; const img=paint(L,e.geometry?'construction':'escape'); cfg.palette=keep; f.cv.getContext('2d').drawImage(img,0,0); })); });
 }
 function openCfg(){ draft=clone(cfg);if(isGeometry(draft.fractal))window.chooseGeometryExplore?.(); draft.depth=0; if(!CONTROL_LAYER_IDS.includes(draft.mode))draft.mode='escape'; $('cin').value=cText(draft.seed.re,draft.seed.im,15).replace(/−/g,'-'); $('cin').classList.remove('bad'); closePop(); closeSec(); setSecTool(false);
-  $('cfg').classList.add('on'); $('cfg').firstElementChild.scrollTop=0; syncCfg(); thumbs(); }
+  $('cfg').classList.add('on'); $('cfg').firstElementChild.scrollTop=0; syncCfg(); window.FractalCycle?.resetSetup?.(); thumbs(); }
 $('bSetup').onclick=openCfg;
 $('useCfg').onclick=()=>{ $('cfg').classList.remove('on'); draft.depth=0; applyConfig(draft); if(cfg.clean) toast('Clean view. Press and hold the map to bring the tools back.',3200); };
 const WAVE={cx:-0.7274552961, cy:0.3586441332, w:0.000000519, a:-70*Math.PI/180};
