@@ -358,6 +358,15 @@ test('mobile dictionary expedition preview keeps canvas visible and renders the 
    const ready=async n=>page.waitForFunction(n=>{const s=window.birthExpeditionStatus();return s.manualStep&&!s.stepPending&&s.step===n;},n,{timeout:60000});
    const visible=async()=>{const q=await page.evaluate(()=>{const c=window.FractalLab.canvas,r=c.getBoundingClientRect(),sample=document.createElement('canvas');sample.width=32;sample.height=32;const x=sample.getContext('2d');x.drawImage(c,0,0,32,32);const a=x.getImageData(0,0,32,32).data;const colors=new Set();for(let i=0;i<a.length;i+=4)colors.add(a[i]+','+a[i+1]+','+a[i+2]);const hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return {left:r.left,right:r.right,top:r.top,bottom:r.bottom,w:innerWidth,h:innerHeight,colors:colors.size,hit:hit?.id};});assert.ok(q.left>=-1&&q.right<=q.w+1&&q.top>=-1&&q.bottom<=q.h+1,JSON.stringify(q));assert.ok(q.colors>1,JSON.stringify(q));assert.equal(q.hit,'c');};
    await ready(0);await visible();
+   // Tall layer menu must be entirely scrollable above the visible step controls.
+   await page.getByRole('button',{name:'Layers',exact:true}).click();
+   const menu=page.locator('#unified-panel'), last=menu.locator('.unified-actions button').last();
+   await menu.waitFor({state:'visible'});
+   await page.waitForFunction(()=>{const a=document.querySelector('#unified-panel').getBoundingClientRect(),b=document.querySelector('#birth-step-preview').getBoundingClientRect();return a.bottom<=b.top-4;});
+   await last.scrollIntoViewIfNeeded();
+   const bounds=await last.evaluate(el=>{const r=el.getBoundingClientRect(),panel=document.querySelector('#unified-panel').getBoundingClientRect(),bar=document.querySelector('#birth-step-preview').getBoundingClientRect(),hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return {top:r.top,bottom:r.bottom,panelTop:panel.top,panelBottom:panel.bottom,barTop:bar.top,clickable:hit===el||el.contains(hit)};});
+   assert.ok(bounds.top>=bounds.panelTop&&bounds.bottom<=bounds.panelBottom&&bounds.panelBottom<=bounds.barTop-4&&bounds.clickable,JSON.stringify(bounds));
+   await page.getByRole('button',{name:'Layers',exact:true}).click();
    await page.locator('#birth-step-preview').getByRole('button',{name:'Next step →'}).click();await ready(1);await visible();
    assert.equal(await page.evaluate(()=>window.FractalLab.cfg.seed.re),-1);
    assert.deepEqual(errors,[]);await page.close();
