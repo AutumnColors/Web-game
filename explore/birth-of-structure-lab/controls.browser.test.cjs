@@ -378,7 +378,7 @@ test('Delta Lab advances parameter only and preserves canonical camera across st
  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://127.0.0.1:8765/explore/birth-of-structure-lab/',{waitUntil:'load'});
- await page.waitForFunction(()=>window.birthAssessExpedition('delta',{...window.FractalLab.draft,fractal:'julia',juliaPower:2,seed:{re:-1,im:0}},null).status==='experimental');
+ await page.waitForFunction(()=>window.birthAssessExpedition('delta',{...window.FractalLab.draft,fractal:'julia',juliaPower:2,seed:{re:-1,im:0}},null).status==='ready');
  await page.locator('[data-expedition=delta]').click();
  assert.equal(await page.getByRole('button',{name:'Choose / generate starting cycle'}).isVisible(),false);
  await page.evaluate(()=>{document.querySelector('#cfg').classList.remove('on');const F=window.FractalLab;F.apply({...F.clone(F.cfg),fractal:'julia',juliaPower:2,seed:{re:-1,im:.1},mode:'escape',iter:64,polar:false,logPolar:false,bottcher:false},{cx:0,cy:0,w:3.6,a:0});window.birthSelectExpedition('delta');if(!window.birthSaveInitialCheckpoint({interval:1}))throw Error('delta preparation failed');});
