@@ -20,7 +20,7 @@ test('mobile toolbar shell and panel lifecycle',async()=>{
  assert.equal(await page.locator('#cyD').inputValue(),'2');
  assert.equal(await page.locator('#cyP').inputValue(),'2');
  await page.locator('#seedKnown').click();
- assert.equal(await page.evaluate(()=>circularLogBounds(400,800).inner/circularLogBounds(400,800).outer),.025);
+ assert.ok(Math.abs(await page.evaluate(()=>circularLogBounds(400,800).inner/circularLogBounds(400,800).outer)-.025)<1e-12);
  await page.locator('[data-expedition=birth]').click();
  assert.equal(await page.getByRole('button',{name:'Choose / generate starting cycle'}).isVisible(),false);
  await page.locator('[data-expedition=complete]').click();
