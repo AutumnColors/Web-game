@@ -352,3 +352,22 @@ test('mobile dictionary expedition preview keeps canvas visible and renders the 
   }
  }finally{await browser.close();}
 });
+
+test('expedition readiness permits arbitrary c without cycle and keeps observer restrictions explicit',async()=>{
+ const browser=await chromium.launch({headless:true});
+ try{
+ const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});
+ await page.goto('http://127.0.0.1:8765/explore/birth-of-structure-lab/',{waitUntil:'load'});
+ await page.waitForFunction(()=>{const F=window.FractalLab,c={...F.draft,fractal:'julia',juliaPower:2,seed:{re:-1,im:0},polar:false,logPolar:false,bottcher:false};return window.birthAssessExpedition('accumulation',c,null).status==='experimental';});
+ const result=await page.evaluate(()=>{const F=window.FractalLab,c={...F.draft,fractal:'julia',juliaPower:2,seed:{re:-1,im:0},polar:false,logPolar:false,bottcher:false};return {alpha:window.birthAssessExpedition('accumulation',c,null),coherence:window.birthAssessExpedition('coherence',c,null),bottcher:window.birthAssessExpedition('accumulation',{...c,bottcher:true},null)};});
+ assert.equal(result.alpha.status,'experimental');assert.equal(result.coherence.status,'experimental');assert.equal(result.bottcher.status,'unavailable');
+ await page.locator('[data-expedition=coherence]').click();
+ assert.equal(await page.getByRole('button',{name:'Choose / generate starting cycle'}).isVisible(),false);
+ await page.evaluate(()=>{document.querySelector('#cfg').classList.remove('on');const F=window.FractalLab;F.apply({...F.clone(F.cfg),fractal:'julia',juliaPower:2,seed:{re:-1,im:0},mode:'escape',iter:64,polar:false,logPolar:false,bottcher:false},{cx:0,cy:0,w:3.6,a:0});window.birthSelectExpedition('accumulation');if(!window.birthSaveInitialCheckpoint({interval:1}))throw Error('off-accumulation checkpoint rejected');});
+ assert.ok(await page.evaluate(()=>window.birthPrepareStepPreview()));
+ await page.waitForFunction(()=>{const s=window.birthExpeditionStatus();return s.manualStep&&!s.stepPending&&s.step===0;},{},{timeout:60000});
+ await page.locator('#birth-step-preview').getByRole('button',{name:'Next step →'}).click();
+ await page.waitForFunction(()=>{const s=window.birthExpeditionStatus();return s.manualStep&&!s.stepPending&&s.step===1;},{},{timeout:60000});
+ assert.equal(await page.evaluate(()=>window.FractalLab.cfg.seed.re),-1);
+ }finally{await browser.close();}
+});
