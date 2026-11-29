@@ -65,6 +65,49 @@ const RenormalizationError=(()=>{
   });
   return {r,points};
  }
+ // Truncated Taylor algebra, not a fit to sampled curve values.
+ // u=x^d; the first iterate is c+L^d u, so all later terms have powers kd.
+ const COEFFICIENT_TERMS=5;
+ function seriesProduct(a,b){
+  const result=Array.from({length:COEFFICIENT_TERMS+1},()=>({v:[0,0],e:0}));
+  for(let k=0;k<result.length;k++)for(let j=0;j<=k;j++){
+   const p=a[j],q=b[k-j],v=mul(p.v,q.v),m=abs(p.v),n=abs(q.v),r=result[k];
+   const sum=[r.v[0]+v[0],r.v[1]+v[1]];
+   r.e+=m*q.e+n*p.e+p.e*q.e+16*EPS*(m*n+abs(r.v)+abs(sum));
+   r.v=sum;
+  }
+  return result;
+ }
+ function seriesPower(a,d){
+  let r=Array.from({length:COEFFICIENT_TERMS+1},(_,i)=>({v:[i===0?1:0,0],e:0})),b=a;
+  while(d){if(d%2)r=seriesProduct(r,b);d=Math.floor(d/2);if(d)b=seriesProduct(b,b);}
+  return r;
+ }
+ function coefficients(cfg,n,s=scale(cfg,n)){
+  const d=cfg.juliaPower;
+  if(!Number.isSafeInteger(d)||d<2||d>64)return {status:'unsupported-degree',terms:[]};
+  if(s.status!=='finite')return {status:s.status,terms:[]};
+  const m=abs(s.z),c=[cfg.seed.re,cfg.seed.im];
+  if(!Number.isSafeInteger(n)||n<1||n>MAX_RETURN)return {status:'return-time-limit',terms:[]};
+  let p=Array.from({length:COEFFICIENT_TERMS+1},()=>({v:[0,0],e:0}));
+  p[0]={v:c,e:0};
+  p[1]={v:power(s.z,d),e:d*(m+s.e)**(d-1)*s.e+32*EPS*d*m**d};
+  for(let i=1;i<n;i++){
+   p=seriesPower(p,d);
+   const q=p[0],old=q.v;q.v=[old[0]+c[0],old[1]+c[1]];
+   q.e+=16*EPS*(abs(old)+abs(c)+abs(q.v));
+   if(p.some(q=>!q.v.every(Number.isFinite)||!Number.isFinite(q.e)))return {status:'unresolved',terms:[]};
+  }
+  const a=s.z[0]/m,b=s.z[1]/m;
+  const terms=p.map((q,k)=>{
+   if(k===0)return {power:0,value:[1,0],error:0,status:'finite'};
+   const x=q.v[0]/m,y=q.v[1]/m,v=[x*a+y*b,y*a-x*b];
+   const e=(q.e+abs(v)*s.e)/m+16*EPS*abs(v);
+   const ok=v.every(Number.isFinite)&&Number.isFinite(e)&&e<=1e-6*Math.max(1e-10,abs(v));
+   return {power:k*d,value:ok?v:null,error:Number.isFinite(e)?e:null,status:ok?'finite':'unresolved'};
+  });
+  return {status:terms.every(t=>t.status==='finite')?'finite':'partial',terms};
+ }
  function frame(cfg,n,aspect=1){
   if(!Number.isSafeInteger(n)||n<1||2*n>MAX_RETURN||!Number.isFinite(aspect)||aspect<=0)return {n,scale:null,nextScale:null,ratio:NaN,rms:null,coverage:0,status:'return-time-limit',W:1,H:1,errorValues:new Float64Array([NaN]),flags:new Uint8Array([2])};
   const s=scale(cfg,n),t=scale(cfg,2*n),m=s.z?abs(s.z):NaN,ratio=t.z?abs(t.z)/m:NaN;
@@ -84,10 +127,10 @@ const RenormalizationError=(()=>{
    const q=sample(DOMAIN*(i+.5-size/2)/size,DOMAIN*(size/2-j-.5)/size);
    if(q.status==='finite'){valid++;rms=Math.hypot(rms,q.value);}
   }
-  return {...out,W,H,errorValues:V,flags,rms:valid?rms/Math.sqrt(valid):null,coverage:valid/(size*size),status:valid?'finite':'unresolved-field',curves:curves(cfg,n,s,t)};
+  return {...out,W,H,errorValues:V,flags,rms:valid?rms/Math.sqrt(valid):null,coverage:valid/(size*size),status:valid?'finite':'unresolved-field',curves:curves(cfg,n,s,t),coefficients:{current:coefficients(cfg,n,s),next:coefficients(cfg,2*n,t)}};
  }
  function shade(v){return Math.round(255*Math.max(0,Math.min(1,Math.log1p(v*100)/Math.log1p(100))));}
  function color(v,flag){if(flag===1)return [116,64,20];if(flag===3)return [181,35,79];if(flag||!Number.isFinite(v))return [55,73,112];const g=shade(v);return [g,g,g];}
- return {frame,scale,compare,color,logisticParameter,logisticR,DOMAIN,MAX_RETURN};
+ return {frame,scale,compare,color,coefficients,logisticParameter,logisticR,DOMAIN,MAX_RETURN};
 })();
 if(typeof module!=='undefined')module.exports=RenormalizationError;
