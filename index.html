@@ -70,6 +70,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
   <h1>Games & Labs</h1><p class="sub">Pinned research first, then recently updated applications.</p><p class="sub" id="status">Loading app catalog…</p>
   <nav class="tags" id="tags" aria-label="Filter by category"></nav>
   <ol class="levels" id="recent"></ol>
+  <section id="incubator"><h2 class="sec">Incubator</h2><p class="sub">Experiments with unresolved research questions.</p><ol class="levels" id="incubating"></ol></section>
   <div class="foot"><button class="reset" id="reset" type="button">Reset progress</button></div>
 </main>
 <script src="shared/progress.js"></script>
@@ -81,27 +82,19 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 <script src="sketches.js"></script>
 <script src="music.js"></script>
 <script src="research.js"></script>
+<script src="public-apps.js"></script>
 <script>
 'use strict';
 const catalogUrl='app-catalog.json';
-// Keep pinned apps here; the generated catalog remains fully automatic.
-const pinnedPaths=['explore/renormalization-atlas/decoder.html','explore/stopping-lab/'];
-// Hide retired experiments even if an older cached catalog is served.
-const removedPaths=new Set(['explore/prime-number-boundary-test/','explore/fractal-atlas/','explore/fractal-atlas/terrain.html','explore/fractal-geography/','explore/dual-reconstruction-lab/','explore/fractal-lab/doubling-test.html','explore/fractal-lab/geometry-discovery.html','explore/fractal-lab/surface.html','explore/fractal-lab/wave-aligned.html','explore/polar-expedition/','explore/stopping-lab/dynamics/']);
 const TAGS=window.APP_TAGS||[];
 const tagById=new Map(TAGS.map(t=>[t.id,t]));
 let allItems=[];
-function fallbackItems(){
-  const p=GameKit.get(),out=[];
-  function add(arr,category){(arr||[]).forEach((x,i)=>out.push({path:x.path,title:x.title,badge:x.badge||String(i+1),category,date:x.added||null,done:category==='Games'&&!!p[x.id]?.completed}));}
-  add(window.LEVELS,'Games');add(window.EXPLORE,'Explore');add(window.GROUPS,'Groups');
-  (window.WORLD_LAYERS||[]).forEach(x=>out.push({path:'world/#layer='+x.id,title:x.title,badge:x.badge,category:'World'}));
-  add(window.SKETCHES,'Sketches');add(window.RESEARCH,'Research');add(window.MUSIC,'Music');
-  out.push({path:'explore/feigenbaum-constant-lab/',title:'Feigenbaum Constant Lab',badge:'δ',category:'Explore'});
-  out.push({path:'explore/boundary-lab/',title:'Boundary Lab',badge:'≈',category:'Explore'});
-  out.push({path:'boundary-wave-lab.html',title:'Circular Boundary Wave Lab',badge:'◯',category:'Explore'});
-  out.push({path:'explore/renormalization-atlas/decoder.html',title:'Universality Decoder',badge:'αδ',category:'Explore',date:'2026-11-29'});
-  return out;
+const normalizePath=p=>String(p).replace(/\/index\.html$/,'/');
+function curatedItems(metadata=[]){
+  const dates=new Map(metadata.map(e=>[normalizePath(e.path),e.date]));
+  const progress=GameKit.get();
+  const done=new Map((window.LEVELS||[]).map(x=>[x.path,!!progress[x.id]?.completed]));
+  return (window.PUBLIC_APPS||[]).map(e=>({...e,date:dates.get(e.path)||null,done:done.get(e.path)||false,pinned:!!e.pin,tag:window.tagFor?window.tagFor(e.path):''})).sort((a,b)=>(a.pin||Infinity)-(b.pin||Infinity)||(Date.parse(b.date)||0)-(Date.parse(a.date)||0)||a.title.localeCompare(b.title));
 }
 function currentTag(){const h=location.hash.slice(1);return tagById.has(h)?h:''}
 function drawTags(active){
@@ -118,8 +111,8 @@ function drawTags(active){
     nav.append(b);
   });
 }
-function draw(arr){
-  const list=document.getElementById('recent');list.replaceChildren();
+function draw(arr,id='recent'){
+  const list=document.getElementById(id);list.replaceChildren();
   arr.forEach(e=>{
     const li=document.createElement('li'),a=document.createElement('a');
     a.href=e.path;a.className='level'+(e.done?' done':'');
@@ -141,35 +134,23 @@ function draw(arr){
 function show(){
   const active=currentTag();
   drawTags(active);
-  draw(active?allItems.filter(e=>e.tag===active):allItems);
+  const filtered=active?allItems.filter(e=>e.tag===active):allItems;
+  draw(filtered.filter(e=>e.status==='core'));
+  const incubating=filtered.filter(e=>e.status==='incubator');
+  draw(incubating,'incubating');
+  document.getElementById('incubator').hidden=!incubating.length;
 }
 async function render(){
   const status=document.getElementById('status');
-  let arr;
+  let metadata=[];
   try{
     const response=await fetch(catalogUrl+'?t='+Math.floor(Date.now()/300000),{cache:'no-cache'});
     if(!response.ok)throw Error('Catalog not published');
     const catalog=await response.json();
-    if(!Array.isArray(catalog.apps)||!catalog.apps.length)throw Error('Empty catalog');
-    const completed=GameKit.get();
-    const progress=new Map((window.LEVELS||[]).map(x=>[x.path,!!completed[x.id]?.completed]));
-    arr=catalog.apps.map(e=>({...e,done:progress.get(e.path)||false}));
-    // Registered apps missing from the generated catalog still show up.
-    const known=new Set(arr.map(e=>e.path));
-    (window.LEVELS||[]).forEach(x=>{if(!known.has(x.path))arr.push({path:x.path,title:x.title,category:'Levels',date:x.added||null,done:!!completed[x.id]?.completed})});
-    fallbackItems().forEach(e=>{if(!known.has(e.path)&&!arr.some(x=>x.path===e.path))arr.push(e)});
-    status.textContent='Auto-discovered from main · updated '+new Date(catalog.generatedAt).toLocaleString();
-  }catch(err){
-    arr=fallbackItems();
-    status.textContent='Showing the existing app list until the automatic catalog is generated.';
-  }
-  arr=arr.filter(e=>!removedPaths.has(e.path)&&!e.path.startsWith('legacy/')&&!/^explore\/(?:feigenbaum-constant-lab|orbit-stability-lab)\/dynamics(?:-map)?\/$/.test(e.path));
-  const unique=new Map(); for(const e of arr){const key=e.path.replace(/\/index\.html$/,'/');if(!unique.has(key)||(Date.parse(e.date)||0)>(Date.parse(unique.get(key).date)||0))unique.set(key,{...e,path:key});} arr=[...unique.values()];
-  arr.forEach(e=>{if(e.path==='explore/renormalization-atlas/')e.title='Renormalization Dictionary';});
-  arr.forEach(e=>{if(e.path==='explore/stopping-lab/dynamics-map/')e.title='Julia Dynamics Map';});
-  arr.forEach(e=>{e.pinned=pinnedPaths.includes(e.path);e.tag=window.tagFor?window.tagFor(e.path):''});
-  arr.sort((a,b)=>Number(b.pinned)-Number(a.pinned)||(a.pinned&&b.pinned?pinnedPaths.indexOf(a.path)-pinnedPaths.indexOf(b.path):0)||(Date.parse(b.date)||0)-(Date.parse(a.date)||0)||a.title.localeCompare(b.title));
-  allItems=arr;
+    if(Array.isArray(catalog.apps))metadata=catalog.apps;
+    status.textContent='Curated collection · '+new Date(catalog.generatedAt).toLocaleString();
+  }catch(err){status.textContent='Curated collection · update dates unavailable';}
+  allItems=curatedItems(metadata);
   show();
 }
 document.getElementById('reset').addEventListener('click',()=>{if(!confirm('Reset all progress?'))return;try{localStorage.removeItem(GameKit.key)}catch{}render()});
