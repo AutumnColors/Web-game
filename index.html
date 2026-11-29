@@ -93,7 +93,7 @@ const tagById=new Map(TAGS.map(t=>[t.id,t]));
 let allItems=[];
 function fallbackItems(){
   const p=GameKit.get(),out=[];
-  function add(arr,category){(arr||[]).forEach((x,i)=>out.push({path:x.path,title:x.title,badge:x.badge||String(i+1),category,done:category==='Games'&&!!p[x.id]?.completed}));}
+  function add(arr,category){(arr||[]).forEach((x,i)=>out.push({path:x.path,title:x.title,badge:x.badge||String(i+1),category,date:x.added||null,done:category==='Games'&&!!p[x.id]?.completed}));}
   add(window.LEVELS,'Games');add(window.EXPLORE,'Explore');add(window.GROUPS,'Groups');
   (window.WORLD_LAYERS||[]).forEach(x=>out.push({path:'world/#layer='+x.id,title:x.title,badge:x.badge,category:'World'}));
   add(window.SKETCHES,'Sketches');add(window.RESEARCH,'Research');add(window.MUSIC,'Music');
@@ -153,9 +153,10 @@ async function render(){
     const completed=GameKit.get();
     const progress=new Map((window.LEVELS||[]).map(x=>[x.path,!!completed[x.id]?.completed]));
     arr=catalog.apps.map(e=>({...e,done:progress.get(e.path)||false}));
-    // Apps registered in levels.js but not yet in the generated catalog still show up.
+    // Registered apps missing from the generated catalog still show up.
     const known=new Set(arr.map(e=>e.path));
     (window.LEVELS||[]).forEach(x=>{if(!known.has(x.path))arr.push({path:x.path,title:x.title,category:'Levels',date:x.added||null,done:!!completed[x.id]?.completed})});
+    fallbackItems().forEach(e=>{if(!known.has(e.path)&&!arr.some(x=>x.path===e.path))arr.push(e)});
     status.textContent='Auto-discovered from main · updated '+new Date(catalog.generatedAt).toLocaleString();
   }catch(err){
     arr=fallbackItems();
