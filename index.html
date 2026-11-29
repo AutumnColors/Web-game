@@ -67,7 +67,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 </head>
 <body>
 <main>
-  <h1>Games & Labs</h1><p class="sub">All app entry points, newest updates first. Automatically refreshed from GitHub.</p><p class="sub" id="status">Loading app catalog…</p>
+  <h1>Games & Labs</h1><p class="sub">Pinned research first, then recently updated applications.</p><p class="sub" id="status">Loading app catalog…</p>
   <nav class="tags" id="tags" aria-label="Filter by category"></nav>
   <ol class="levels" id="recent"></ol>
   <div class="foot"><button class="reset" id="reset" type="button">Reset progress</button></div>
@@ -85,7 +85,7 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 'use strict';
 const catalogUrl='app-catalog.json';
 // Keep pinned apps here; the generated catalog remains fully automatic.
-const pinnedPaths=['explore/stopping-lab/'];
+const pinnedPaths=['explore/renormalization-atlas/','explore/stopping-lab/'];
 // Hide retired experiments even if an older cached catalog is served.
 const removedPaths=new Set(['explore/prime-number-boundary-test/','explore/fractal-atlas/','explore/fractal-atlas/terrain.html','explore/fractal-geography/','explore/dual-reconstruction-lab/','explore/fractal-lab/doubling-test.html','explore/fractal-lab/geometry-discovery.html','explore/fractal-lab/surface.html','explore/fractal-lab/wave-aligned.html','explore/polar-expedition/','explore/stopping-lab/dynamics/']);
 const TAGS=window.APP_TAGS||[];
@@ -162,16 +162,18 @@ async function render(){
     arr=fallbackItems();
     status.textContent='Showing the existing app list until the automatic catalog is generated.';
   }
-  arr=arr.filter(e=>!removedPaths.has(e.path)&&!e.path.startsWith('legacy/')&&e.path!=='explore/stopping-lab/dynamics/');
+  arr=arr.filter(e=>!removedPaths.has(e.path)&&!e.path.startsWith('legacy/')&&!/^explore\/(?:feigenbaum-constant-lab|orbit-stability-lab)\/dynamics(?:-map)?\/$/.test(e.path));
+  const unique=new Map(); for(const e of arr){const key=e.path.replace(/\/index\.html$/,'/');if(!unique.has(key)||(Date.parse(e.date)||0)>(Date.parse(unique.get(key).date)||0))unique.set(key,{...e,path:key});} arr=[...unique.values()];
+  arr.forEach(e=>{if(e.path==='explore/renormalization-atlas/')e.title='Renormalization Dictionary';});
   arr.forEach(e=>{if(e.path==='explore/stopping-lab/dynamics-map/')e.title='Julia Dynamics Map';});
   arr.forEach(e=>{e.pinned=pinnedPaths.includes(e.path);e.tag=window.tagFor?window.tagFor(e.path):''});
-  arr.sort((a,b)=>Number(b.pinned)-Number(a.pinned)||(Date.parse(b.date)||0)-(Date.parse(a.date)||0)||a.title.localeCompare(b.title));
+  arr.sort((a,b)=>Number(b.pinned)-Number(a.pinned)||(a.pinned&&b.pinned?pinnedPaths.indexOf(a.path)-pinnedPaths.indexOf(b.path):0)||(Date.parse(b.date)||0)-(Date.parse(a.date)||0)||a.title.localeCompare(b.title));
   allItems=arr;
   show();
 }
 document.getElementById('reset').addEventListener('click',()=>{if(!confirm('Reset all progress?'))return;try{localStorage.removeItem(GameKit.key)}catch{}render()});
 window.addEventListener('hashchange',show);
-window.addEventListener('pageshow',render);render();
+window.addEventListener('pageshow',e=>{if(e.persisted)render()});render();
 </script>
 <footer style="text-align:center;padding:22px"><a href="legacy/" style="color:#91baff">Legacy experiments archive</a></footer><script src="site-chrome.js" defer></script></body>
 </html>
