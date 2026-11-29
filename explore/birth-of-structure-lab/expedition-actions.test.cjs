@@ -43,3 +43,17 @@ test('log-polar observer receives physical radius and full angular domain for si
  assert.equal(A.validate('accumulation',c,{dictionary:dict}).status,'experimental');
  assert.equal(A.validate('accumulation',{...c,logDomain:'fundamental'},{dictionary:dict}).status,'unavailable');
 });
+
+test('delta contracts both components toward the dictionary target without requiring a cycle',()=>{
+ const c=cfg(-1,.3),ref=A.alphaReference(dict,c);
+ assert.equal(A.validate('delta',c,{dictionary:dict}).status,'experimental');
+ assert.equal(A.validate('delta',{...c,bottcher:true},{dictionary:dict}).status,'experimental');
+ assert.equal(A.validate('delta',cfg(-1,0,8),{dictionary:dict}).status,'unavailable');
+ assert.deepEqual(A.deltaFrame(c.seed,ref,0),c.seed);
+ for(let i=1;i<=A.DELTA_STEPS;i++){
+ const prev=A.deltaFrame(c.seed,ref,i-1),next=A.deltaFrame(c.seed,ref,i);
+ assert.ok(Math.abs(next.re-A.deltaPredict(prev.re,ref.accumulation,ref.delta))<1e-14);
+ assert.ok(Math.abs(next.im-prev.im/ref.delta)<1e-14);
+ }
+ assert.throws(()=>A.deltaFrame(c.seed,ref,13));
+});
