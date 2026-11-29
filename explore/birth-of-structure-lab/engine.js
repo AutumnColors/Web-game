@@ -653,13 +653,28 @@ function itFor(w){
 const depthOf=w=>Math.log2(HOME.w/w);
 function precisionWidth(v){return Math.max(2,Wd)*2.5e-15*Math.max(1,Math.abs(v.cx),Math.abs(v.cy));}
 function atLimit(v){return v.w<=precisionWidth(v)*(1+1e-9);}
+// Circular presentation of the existing full angular/log-depth grid.
+// The hole represents the finite inner radial bound, not the critical point.
+function circularLog(c=cfg){return c.fractal==='julia'&&c.polar&&c.logPolar&&!c.bottcher&&c.logDomain==='circular';}
+function circularLogBounds(w,h){const outer=Math.min(w,h)*.48;return {outer,inner:outer*.12};}
+function circularLogUV(px,py,w,h){
+  const {outer,inner}=circularLogBounds(w,h), dx=px-w/2,dy=h/2-py,r=Math.hypot(dx,dy);
+  const u=(Math.atan2(dy,dx)/(2*Math.PI)+1)%1;
+  return {u,t:(outer-r)/(outer-inner)};
+}
+function circularLogXY(u,t,w,h){
+  const {outer,inner}=circularLogBounds(w,h),r=outer-(outer-inner)*t,a=2*Math.PI*u;
+  return [w/2+r*Math.cos(a),h/2-r*Math.sin(a)];
+}
 function toWorld(px,py,v=view){
+  if(circularLog()){const {u,t}=circularLogUV(px,py,Wd,Hd);if(t<0||t>1)return [NaN,NaN];px=u*Wd;py=t*Hd;}
   if(cfg.bottcher && (eng.kind===1 || eng.pw===2)){const u=Math.exp(Math.log(cfg.bottcherGMax)*(1-py/Hd)+Math.log(cfg.bottcherGMin)*py/Hd);return eng.kind===1?bottcherInverse(u,v.a+TAU*(px/Wd-.5),eng.kr,eng.ki,eng.pw,bottcherCriticalPotential()):parameterInverse(u,v.a+TAU*(px/Wd-.5));}
   if(cfg.polar){const theta=v.a+(cfg.logPolar?(cfg.logAngleSpan||TAU):TAU)*(px/Wd-.5),r=cfg.logPolar?Math.exp(cfg.logOuter-cfg.logSpan*py/Hd):v.w/2*py/Hd;return [v.cx+r*Math.cos(theta),v.cy+r*Math.sin(theta)];}
   const s=v.w/Wd, ux=(px-Wd/2)*s, uy=-(py-Hd/2)*s, c=Math.cos(v.a), n=Math.sin(v.a);
   return [v.cx+ux*c-uy*n, v.cy+ux*n+uy*c];
 }
 function toScreen(wx,wy,v=view){
+  if(circularLog()){const dx=wx-v.cx,dy=wy-v.cy,r=Math.hypot(dx,dy),t=(cfg.logOuter-Math.log(r))/cfg.logSpan;if(!(t>=0&&t<=1))return [NaN,NaN];const u=(wrap(Math.atan2(dy,dx)-v.a)/TAU+.5+1)%1;return circularLogXY(u,t,Wd,Hd);}
   if(cfg.polar&&!cfg.bottcher){const dx=wx-v.cx,dy=wy-v.cy,r=Math.hypot(dx,dy),angle=wrap(Math.atan2(dy,dx)-v.a);return [Wd*(angle/(cfg.logPolar?(cfg.logAngleSpan||TAU):TAU)+.5),cfg.logPolar?Hd*(cfg.logOuter-Math.log(r))/cfg.logSpan:Hd*r/(v.w/2)];}
   const s=v.w/Wd, dx=wx-v.cx, dy=wy-v.cy, c=Math.cos(v.a), n=Math.sin(v.a);
   return [Wd/2+(dx*c+dy*n)/s, Hd/2-(-dx*n+dy*c)/s];
