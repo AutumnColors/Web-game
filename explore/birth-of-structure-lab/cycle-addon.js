@@ -53,6 +53,30 @@ function search(d,p,avoid,onStatus){
 
 /* ---------- results: every c found in this visit, newest last ---------- */
 const found=[]; const accumulationSelections=[]; let at=-1;
+// Store selected branch provenance for both its start and endpoint, not just c*.
+function branchEvidence(d,p,origin,run,est){
+ const stages=run.stages,scalingHistory=[];
+ const mul=(a,b)=>[a[0]*b[0]-a[1]*b[1],a[0]*b[1]+a[1]*b[0]];
+ const div=(a,b)=>{const den=b[0]**2+b[1]**2;return den>1e-28?[(a[0]*b[0]+a[1]*b[1])/den,(a[1]*b[0]-a[0]*b[1])/den]:null;};
+ const sub=(a,b)=>[a[0]-b[0],a[1]-b[1]];
+ const centers=stages.map(s=>[s.initialization.seed.re,s.initialization.seed.im]);
+ const displacements=stages.map((s,i)=>{
+  if(i===0)return null;let z=[0,0],c=centers[i];
+  for(let j=0;j<s.initialization.period/2;j++){let q=[1,0];for(let k=0;k<d;k++)q=mul(q,z);z=[q[0]+c[0],q[1]+c[1]];}
+  return z;
+ });
+ for(let i=2;i<stages.length;i++){
+  const alpha=div(displacements[i-1],displacements[i]),delta=div(sub(centers[i-1],centers[i-2]),sub(centers[i],centers[i-1]));
+  if(alpha&&delta&&[...alpha,...delta].every(Number.isFinite))scalingHistory.push({period:stages[i].initialization.period,alpha,delta});
+ }
+ return {degree:d,period:p,origin:origin.slice(),point:est.point.slice(),change:est.change,stageCount:stages.length,complete:run.complete,scalingHistory};
+}
+function selectBranch(evidence,endpoint){
+ accumulationSelections.push(evidence);
+ const c=endpoint?evidence.point:evidence.origin;
+ FL.draft.juliaPower=evidence.degree;FL.chooseSeed(c[0],c[1]);FL.syncCfg();
+}
+
 function remember(d,p,c){
   let i=found.findIndex(f=>f.d===d&&f.p===p&&Math.hypot(f.c[0]-c[0],f.c[1]-c[1])<1e-12);
   if(i<0){ found.push({d,p,c}); i=found.length-1; }
@@ -147,11 +171,16 @@ function mountSetup(){
             results.push(est);
             const row=document.createElement('div');row.className='cyC';
             row.textContent='c ≈ '+est.point.map(x=>x.toPrecision(15)).join(', ')+' · period '+est.period+' · estimate change '+est.change.toExponential(2)+(run.complete?'':' · partial cascade');
-            const b=document.createElement('button');b.type='button';b.textContent='Observe';b.onclick=()=>{
-              accumulationSelections.push({degree:d,point:est.point.slice(),change:est.change});FL.draft.juliaPower=d;FL.chooseSeed(est.point[0],est.point[1]);FL.syncCfg();
-              status.textContent='Selected accumulation estimate. Press “Use this configuration”.';
+            const evidence=branchEvidence(d,p,c,run,est);
+            const b=document.createElement('button');b.type='button';b.textContent='Use for Alpha';b.onclick=()=>{
+              selectBranch(evidence,true);
+              status.textContent='Selected accumulation endpoint. Choose Alpha Lab and press “Use this configuration”.';
             };
-            const wrap=document.createElement('div');wrap.className='cyBtns';wrap.append(b);out.append(row,wrap);
+            const start=document.createElement('button');start.type='button';start.textContent='Use for Delta';start.onclick=()=>{
+              selectBranch(evidence,false);
+              status.textContent='Selected the originating cycle and its accumulation target. Choose Delta Lab and press “Use this configuration”.';
+            };
+            const wrap=document.createElement('div');wrap.className='cyBtns';wrap.append(b,start);out.append(row,wrap);
           }catch(e){failures++;}
         }
       }
@@ -235,7 +264,8 @@ FL.onConfig.push(()=>{ if(cfg().fractal!=='julia'){ setOpen(false); sectorOff();
 
 window.FractalCycle={
   // Immutable initialization snapshot; consumers retain it across parameter evolution.
-  getAccumulation:(k=cfg())=>accumulationSelections.find(a=>a.degree===k.juliaPower&&Math.hypot(a.point[0]-k.seed.re,a.point[1]-k.seed.im)<1e-12)||null,
+  getAccumulation:(k=cfg())=>accumulationSelections.slice().reverse().find(a=>a.degree===k.juliaPower&&Math.hypot(a.point[0]-k.seed.re,a.point[1]-k.seed.im)<1e-12)||null,
+  getBranch:(k=cfg())=>k.fractal==='julia'?accumulationSelections.slice().reverse().find(a=>a.degree===k.juliaPower&&[a.origin,a.point].some(c=>Math.hypot(c[0]-k.seed.re,c[1]-k.seed.im)<1e-12))||null:null,
   getInitialization:(k=cfg())=>{if(k.fractal!=='julia')return null;const d=k.juliaPower,c=[k.seed.re,k.seed.im];let f=found.find(f=>f.d===d&&Math.hypot(f.c[0]-c[0],f.c[1]-c[1])<1e-12);if(!f&&Number.isSafeInteger(d)&&d>=2&&d<=1000){for(let p=1;p<=Math.min(256,Math.floor(12000/d));p++){if(verified(c,d,p)){f=remember(d,p,c);break;}}}return f?Object.freeze({degree:f.d,period:f.p,seed:Object.freeze({re:c[0],im:c[1]})}):null;},
 
   mountSetup,
