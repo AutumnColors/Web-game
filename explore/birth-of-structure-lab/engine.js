@@ -61,7 +61,8 @@ MODES.push({v:'construction',t:'Construction depth',s:'Colour by finite construc
 const modeOf=v=>MODES.find(m=>m.v===v)||MODES[0];
 const SEEDS=[['Rabbit',-0.122561166876654,0.744861766619744],['Basilica',-1,0],['Dendrite',0,1],['Siegel disk',-0.390540870218399,-0.586787907346969],
   ['Cauliflower',0.25,0],['Airplane',-1.754877666246693,0],['Spiral',-0.8,0.156],['Galaxy',0.285,0.01],['Seahorse',-0.745,0.113],['Dust',0.3,0.5]];
-const DEFAULTS={scalarSource:'auto',geometryDepth:0,fractal:'mandelbrot', power:3, juliaPower:2, seed:{re:SEEDS[0][1],im:SEEDS[0][2]}, mode:'escape', panels:['escape','sens','gradt','flat'],
+const BASILICA_ACCUMULATION=-1.4011551890920506;
+const DEFAULTS={scalarSource:'auto',geometryDepth:0,fractal:'julia', power:3, juliaPower:2, seed:{re:BASILICA_ACCUMULATION,im:0}, mode:'escape', panels:['escape','sens','gradt','flat'],
   depth:0, polar:false, bottcher:false, bottcherGMin:0.02, bottcherGMax:0.6, logPolar:false, logDomain:'fundamental', logAngleSpan:2*Math.PI, logOuter:Math.log(2), logSpan:Math.log(10000), palette:'classic', dldIterations:1000, dldContrast:2.5, iter:0, radius:2, stopMode:'outward', clean:false, contours:true, contourLevels:8, contourOpacity:70, contourColor:'white'};
 const clone=c=>({...c, seed:{...c.seed}, panels:[...c.panels]});
 let cfg=clone(DEFAULTS), started=false;
@@ -656,7 +657,7 @@ function atLimit(v){return v.w<=precisionWidth(v)*(1+1e-9);}
 // Circular presentation of the existing full angular/log-depth grid.
 // The hole represents the finite inner radial bound, not the critical point.
 function circularLog(c=cfg){return c.fractal==='julia'&&c.polar&&c.logPolar&&!c.bottcher&&c.logDomain==='circular';}
-function circularLogBounds(w,h){const outer=Math.min(w,h)*.48;return {outer,inner:outer*.12};}
+function circularLogBounds(w,h){const outer=Math.min(w,h)*.48;return {outer,inner:outer*.025};}
 function circularLogUV(px,py,w,h){
   const {outer,inner}=circularLogBounds(w,h), dx=px-w/2,dy=h/2-py,r=Math.hypot(dx,dy);
   const u=(Math.atan2(dy,dx)/(2*Math.PI)+1)%1;
