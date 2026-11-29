@@ -233,3 +233,40 @@ test('Böttcher selection and exterior rendering on mobile',async()=>{
  assert.deepEqual(errors,[]);
  }finally{await browser.close();}
 });
+
+test('manual preview advances exactly one action and discards exploratory camera changes',async()=>{
+ const browser=await chromium.launch({headless:true});
+ try{
+  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.goto('http://127.0.0.1:8765/explore/birth-of-structure-lab/',{waitUntil:'load'});
+  await page.evaluate(()=>{document.querySelector('#cfg').classList.remove('on');const F=window.FractalLab;F.apply({...F.clone(F.cfg),fractal:'julia',juliaPower:2,seed:{re:-1.4011551890920506,im:0},mode:'escape',iter:64,depth:0},{cx:0,cy:0,w:3.6,a:0});window.birthSelectExpedition('renormalization-error');if(!window.birthSaveInitialCheckpoint({baseReturn:2,interval:1}))throw Error('checkpoint save failed');});
+  assert.ok(await page.evaluate(()=>window.birthPrepareStepPreview()));
+  const ready=async n=>page.waitForFunction(n=>{const s=window.birthExpeditionStatus();return s.manualStep&&!s.stepPending&&s.step===n;},n,{timeout:60000});
+  const bar=page.locator('#birth-step-preview');
+  await ready(0);await bar.waitFor({state:'visible'});
+  await page.waitForTimeout(800);assert.equal(await page.evaluate(()=>window.birthExpeditionStatus().step),0);
+  const camera=()=>page.evaluate(()=>({...window.FractalLab.view}));
+  const original=await camera();
+  await page.evaluate(()=>{const F=window.FractalLab;F.apply(F.clone(F.cfg),{...F.view,cx:.03,w:F.view.w*.6});});
+  assert.notEqual((await camera()).w,original.w);
+  await bar.getByRole('button',{name:'Reset view'}).click();
+  assert.equal((await camera()).w,original.w);
+  await page.evaluate(()=>{const F=window.FractalLab;F.apply(F.clone(F.cfg),{...F.view,cx:.04,w:F.view.w*.5});});
+  await bar.getByRole('button',{name:'Next step →'}).click();await ready(1);
+  const after=await camera();assert.equal(after.cx,0);
+  assert.equal(await page.evaluate(()=>window.birthExpeditionStatus().renormalization.returnTime),4);
+  await page.waitForTimeout(800);assert.equal(await page.evaluate(()=>window.birthExpeditionStatus().step),1);
+  await bar.getByRole('button',{name:'Stop',exact:true}).click();
+  await page.waitForFunction(()=>window.birthExpeditionStatus().stage==='idle');
+  await page.evaluate(()=>{const F=window.FractalLab;F.apply(F.clone(F.cfg),{cx:0,cy:0,w:3.6,a:0});window.birthSelectExpedition('accumulation');if(!window.birthSaveInitialCheckpoint({zoom:6.264548,interval:12}))throw Error('checkpoint save failed');});
+  assert.ok(await page.evaluate(()=>window.birthPrepareStepPreview()));await ready(0);
+  const start=await camera();
+  await page.evaluate(()=>{const F=window.FractalLab;F.apply(F.clone(F.cfg),{...F.view,cx:.15,w:F.view.w*.4});});
+  await bar.getByRole('button',{name:'Next step →'}).click();await ready(1);
+  const zoomed=await camera();assert.equal(zoomed.cx,start.cx);assert.ok(Math.abs(zoomed.w-start.w*6.264548**(-1/288))<1e-8);
+  await bar.getByRole('button',{name:'Stop',exact:true}).click();
+  await page.waitForFunction(()=>window.birthExpeditionStatus().stage==='idle');
+  assert.deepEqual(errors,[]);
+ }finally{await browser.close();}
+});
