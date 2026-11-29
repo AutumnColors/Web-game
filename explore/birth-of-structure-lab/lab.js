@@ -366,7 +366,7 @@ function parseC(s){ // "−0.8 + 0.156i", "-0.8, 0.156", "i", "-0.5i", "0.25"
   return null;
 }
 $('cin').addEventListener('input',()=>{ const c=parseC($('cin').value); $('cin').classList.toggle('bad',!c); if(c){ draft.seed=c; syncSeedPicker(); thumbs(); } });
-function syncCfg(){ syncSeedPicker(); syncCoordPickers();
+function syncCfg(){ $('cin').value=cText(draft.seed.re,draft.seed.im,15).replace(/−/g,'-'); syncSeedPicker(); syncCoordPickers();
   const geo=isGeometry(draft.fractal);if(!layerAllowed(draft.fractal,draft.mode))draft.mode=geo?'construction':'escape';$('pGeometry').classList.toggle('on',geo);if(geo){const g=GEOMETRIC[draft.fractal];$('geometryDepth').max=g.max;$('geometryDepth').value=draft.geometryDepth||0;$('geometryDepthOut').textContent=draft.geometryDepth||'Auto';}for(const b of $('gMode').children)b.hidden=!layerAllowed(draft.fractal,b._v)||(!geo&&b._v==='binary');
   syncGroups($('cfg')); $('gClean').classList.toggle('on',draft.clean);
   $('pJulia').classList.toggle('on',draft.fractal==='julia'); $('juliaPowerNote').textContent=Number.isInteger(draft.juliaPower)&&draft.juliaPower>=2?'Polynomial Julia set (degree '+draft.juliaPower+').':Number.isInteger(draft.juliaPower)&&draft.juliaPower<0?'Rational map with a pole at zero. First-threshold stopping is an experiment, not a reliable Julia membership test.':'Principal-branch complex power; cut on the negative real axis. First-threshold stopping is a finite-orbit diagnostic, not a classical polynomial Julia set.'; $('pMulti').classList.toggle('on',draft.fractal==='multibrot');
@@ -386,7 +386,7 @@ function openCfg(){ draft=clone(cfg);if(isGeometry(draft.fractal))window.chooseG
 $('bSetup').onclick=openCfg;
 $('useCfg').onclick=()=>{ $('cfg').classList.remove('on'); draft.depth=0; applyConfig(draft); if(cfg.clean) toast('Clean view. Press and hold the map to bring the tools back.',3200); };
 const WAVE={cx:-0.7274552961, cy:0.3586441332, w:0.000000519, a:-70*Math.PI/180};
-$('preWave').onclick=()=>{ $('cfg').classList.remove('on'); applyConfig({...clone(DEFAULTS),mode:'compare',iter:1600,radius:2,palette:draft.palette},WAVE); };
+$('preWave').onclick=()=>{ $('cfg').classList.remove('on'); applyConfig({...clone(DEFAULTS),fractal:'mandelbrot',mode:'compare',iter:1600,radius:2,palette:draft.palette},WAVE); };
 
 /* ---------- information ---------- */
 let infoOpen=false;
