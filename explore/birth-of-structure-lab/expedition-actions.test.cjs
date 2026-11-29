@@ -34,3 +34,12 @@ test('complete journey shares exactly the birth frames and then signed alpha sca
  assert.throws(()=>A.journeyFrame({...cascade,points:cascade.points.slice(0,2)},camera,2,true));
  assert.ok(Math.abs(A.deltaPredict(-1,-1.4,4)-(-1.3))<1e-12);
 });
+
+test('log-polar observer receives physical radius and full angular domain for signed scaling',()=>{
+ const c={...cfg(),polar:true,logPolar:true,logDomain:'full',logOuter:0,logSpan:3};
+ const cam=A.alphaCamera({w:2,a:0},-2.5,1),next=A.observerConfig(c,cam);
+ assert.ok(Math.abs(next.logOuter+Math.log(2.5))<1e-12);
+ assert.equal(next.logSpan,3);assert.equal(c.logOuter,0);
+ assert.equal(A.validate('accumulation',c,{dictionary:dict}).status,'experimental');
+ assert.equal(A.validate('accumulation',{...c,logDomain:'fundamental'},{dictionary:dict}).status,'unavailable');
+});
