@@ -1,5 +1,6 @@
 // Explore registry: interactive math pages (no score). Group viewers are listed in groups.js. To add one: create explore/name/index.html, then add an entry here.
 window.EXPLORE = [
+  {id:'fractal-dictionary',badge:'Sⱼ',title:'Fractal Dictionary Lab',path:'explore/fractal-dictionary/',added:'2026-11-29'},
   {id:'renormalization-atlas',badge:'αδ',title:'Renormalization Atlas',path:'explore/renormalization-atlas/',added:'2026-11-29'},
   {id:'birth-of-structure-lab',badge:'α',title:'Birth of Structure Lab',path:'explore/birth-of-structure-lab/',added:'2026-11-29'},
   {
