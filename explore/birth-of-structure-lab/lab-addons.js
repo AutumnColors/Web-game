@@ -105,12 +105,12 @@ function loadCycle(){
 }
 FL.loadCycle=loadCycle;
 cBtn.onclick=()=>loadCycle().then(m=>m&&m.toggle());
-// The Cycle tab sits next to "Named Julia sets" and "Numbers & i" on the setup sheet.
-const known=document.getElementById('seedKnown'), knownPanel=document.getElementById('seedKnownPanel'), numbersPanel=document.getElementById('seedNumbersPanel');
+// Cycle and named Julia sets are the two setup modes.
+const known=document.getElementById('seedKnown'), knownPanel=document.getElementById('seedKnownPanel');
 const seedCycle=document.createElement('button'); seedCycle.className='opt'; seedCycle.id='seedCycle'; seedCycle.type='button'; seedCycle.textContent='Cycle';
 const cyclePanel=document.createElement('div'); cyclePanel.id='seedCyclePanel'; cyclePanel.hidden=true; cyclePanel.innerHTML='<div class="note">Loading the cycle search…</div>';
-if(known&&numbersPanel){
-  known.parentNode.append(seedCycle); numbersPanel.after(cyclePanel);
+if(known&&knownPanel){
+  known.parentNode.append(seedCycle); knownPanel.after(cyclePanel);
   const setSeedTab0=setSeedTab;
   setSeedTab=function(tab){
     const cyc=tab==='cycle'; setSeedTab0(cyc?'known':tab);

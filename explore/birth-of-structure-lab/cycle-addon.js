@@ -74,7 +74,7 @@ function branchEvidence(d,p,origin,run,est){
 function selectBranch(evidence,endpoint){
  accumulationSelections.push(evidence);
  const c=endpoint?evidence.point:evidence.origin;
- FL.draft.juliaPower=evidence.degree;FL.chooseSeed(c[0],c[1]);FL.syncCfg();
+ FL.draft.fractal='julia';FL.draft.juliaPower=evidence.degree;FL.chooseSeed(c[0],c[1]);FL.syncCfg();
 }
 
 function remember(d,p,c){
@@ -113,7 +113,12 @@ const $=id=>document.getElementById(id);
 const num=id=>Number($(id).value);
 
 /* ---------- 1 · starting point: the Cycle tab on the setup sheet ---------- */
-let setupBusy=false;
+let setupBusy=false,setupDirty=false,setupSelection=null;
+function setSetupBusy(v){setupBusy=v;for(const id of ['cyD','cyP','cyFind','cyAgain','cyAcc'])if($(id))$(id).disabled=v;}
+function setupMatches(d,p){return num('cyD')===d&&num('cyP')===p;}
+function setSetupSelection(d,p,c){setupDirty=false;setupSelection={d,p,c:c.slice()};}
+function setupProblem(){const panel=$('seedCyclePanel');if(!panel||panel.hidden||!panel.dataset.ready||FL.draft.fractal!=='julia')return null;if(setupBusy)return 'Wait for the current cycle calculation to finish.';if(setupDirty)return 'Degree or period changed. Find c or select a new accumulation result before applying.';if(num('cyD')!==FL.draft.juliaPower)return 'The cycle degree and selected polynomial differ. Find c for the requested degree.';if(setupSelection&&(!setupMatches(setupSelection.d,setupSelection.p)||Math.hypot(FL.draft.seed.re-setupSelection.c[0],FL.draft.seed.im-setupSelection.c[1])>1e-12))return 'The selected c no longer matches this cycle result. Find c again or switch to Named Julia sets.';return null;}
+function resetSetup(){if(!$('cyD')||setupBusy)return;const k=FL.draft,branch=window.FractalCycle?.getBranch?.(k),f=found.find(x=>x.d===k.juliaPower&&Math.hypot(x.c[0]-k.seed.re,x.c[1]-k.seed.im)<1e-12);$('cyD').value=Number.isSafeInteger(k.juliaPower)&&k.juliaPower>=2?k.juliaPower:2;$('cyP').value=branch?.period||f?.p||2;setupDirty=false;setupSelection=null;$('cyAccResults').replaceChildren();$('cyAccStatus').textContent='';$('cyS').textContent=branch?'Selected branch: degree '+branch.degree+', starting period '+branch.period+'.':f?'Selected verified cycle: degree '+f.d+', period '+f.p+'.':'Choose d and p, then Find c.';}
 function mountSetup(){
   const host=$('seedCyclePanel'); if(host.dataset.ready) return; host.dataset.ready='1';
   const d0=Number.isInteger(FL.draft.juliaPower)&&FL.draft.juliaPower>=2?FL.draft.juliaPower:2;
@@ -122,44 +127,50 @@ function mountSetup(){
   <div class="cyBtns"><button id="cyFind" class="main" type="button">Find c</button><button id="cyAgain" type="button">Another c</button></div>
   <div class="cyStatus" id="cyS">Choose d and p, then Find c.</div>`;
   const say=t=>$('cyS').textContent=t;
+  const invalidate=()=>{setupDirty=true;setupSelection=null;$('cyAccResults')?.replaceChildren();if($('cyAccStatus'))$('cyAccStatus').textContent='';say('Inputs changed. Find c or calculate a new accumulation.');};
+  $('cyD').addEventListener('input',invalidate);$('cyP').addEventListener('input',invalidate);
   async function run(again){
     if(setupBusy) return; const d=num('cyD'),p=num('cyP'),bad=checkInput(d,p); if(bad){say(bad);return;}
-    setupBusy=true; $('cyFind').disabled=$('cyAgain').disabled=true; say('Searching for a cycle of length '+p+' (degree '+d+')…');
+    setSetupBusy(true); $('cyAccResults').replaceChildren();$('cyAccStatus').textContent='';setupDirty=true;setupSelection=null; say('Searching for a cycle of length '+p+' (degree '+d+')…');
     const avoid=again?found.filter(f=>f.d===d&&f.p===p).map(f=>f.c):[];
     const r=await search(d,p,avoid,say);
-    setupBusy=false; $('cyFind').disabled=$('cyAgain').disabled=false;
-    if(!r) return; if(r.none){ say(r.none); return; }
+    setSetupBusy(false);
+    if(!r||!setupMatches(d,p)) return; if(r.none){ say(r.none); return; }
     remember(d,p,r.c);
-    FL.draft.juliaPower=d; FL.chooseSeed(r.c[0],r.c[1]); FL.syncCfg();
+    FL.draft.fractal='julia';FL.draft.juliaPower=d; FL.chooseSeed(r.c[0],r.c[1]); FL.syncCfg();setSetupSelection(d,p,r.c);
     say('Verified: degree '+d+', cycle length '+p+'. c = '+cStr(r.c)+'. Press “Use this configuration”.');
   }
   $('cyFind').onclick=()=>run(false); $('cyAgain').onclick=()=>run(true);
   const acc=document.createElement('div');
   acc.innerHTML='<div class="lbl" style="margin-top:14px">Accumulation points</div><div class="cyBtns"><button id="cyAcc" type="button">Calculate</button></div><div class="cyStatus" id="cyAccStatus"></div><div id="cyAccResults"></div>';
-  host.append(acc);
+  host.append(acc);resetSetup();
   $('cyAcc').onclick=async()=>{
     if(setupBusy)return;
     const d=num('cyD'),p=num('cyP'),bad=checkInput(d,p);
     const status=$('cyAccStatus'),out=$('cyAccResults');
-    if(bad||d>12||p>64){status.textContent=bad||'Accumulation prototype supports degree ≤ 12 and starting period ≤ 64.';return;}
+    if(bad||d>64){status.textContent=bad||'Browser accumulation search supports degrees 2–64 (including odd degrees).';out.replaceChildren();return;}
+    const levels=Math.min(8,1+Math.floor(Math.log2(12000/(d*p))));if(levels<4){status.textContent='Not enough return-time budget for four cascade stages. Reduce degree or starting period.';out.replaceChildren();return;}
     const engine=window.CycleEvolution;
     if(!engine){status.textContent='Continuation engine unavailable.';return;}
-    setupBusy=true; $('cyAcc').disabled=$('cyFind').disabled=$('cyAgain').disabled=true;
+    setSetupBusy(true);
     out.replaceChildren();
     const seeds=[],results=[];let failures=0;
     const pause=()=>new Promise(resolve=>setTimeout(resolve,0));
     try{
       status.textContent='Finding starting cycles…';
-      for(let i=0;i<4;i++){
+      const selected=setupSelection;if(selected&&selected.d===d&&selected.p===p&&verified(selected.c,d,p))seeds.push(selected.c.slice());
+      const maxSeeds=d>12?2:4;
+      for(let i=seeds.length;i<maxSeeds;i++){
+        if(seeds.length&&(p===1||p===2))break;
         const r=await search(d,p,seeds,t=>{status.textContent=t;});
         if(!r||!r.c)break;
         seeds.push(r.c);
         if(p===1||p===2)break;
       }
-      const levels=Math.min(8,1+Math.floor(Math.log2(12000/(d*p))));
+      const count=Math.min(d-1,d>12?8:d-1),branchIds=Array.from({length:count},(_,i)=>Math.floor(i*(d-1)/count));
       for(let i=0;i<seeds.length;i++){
-        for(let branch=0;branch<d-1;branch++){
-          status.textContent='Tracing cycle '+(i+1)+'/'+seeds.length+', branch '+(branch+1)+'/'+(d-1)+'…';
+        for(const [bi,branch] of branchIds.entries()){
+          status.textContent='Tracing degree '+d+', period '+p+' · cycle '+(i+1)+'/'+seeds.length+', sampled branch '+(bi+1)+'/'+count+'…';
           await pause();
           try{
             const c=seeds[i],init={degree:d,period:p,seed:{re:c[0],im:c[1]}};
@@ -170,15 +181,15 @@ function mountSetup(){
             if(results.some(q=>Math.hypot(q.point[0]-est.point[0],q.point[1]-est.point[1])<Math.min(tolerance,Math.max(1e-10,q.change*2))))continue;
             results.push(est);
             const row=document.createElement('div');row.className='cyC';
-            row.textContent='c ≈ '+est.point.map(x=>x.toPrecision(15)).join(', ')+' · period '+est.period+' · estimate change '+est.change.toExponential(2)+(run.complete?'':' · partial cascade');
+            row.textContent='d = '+d+' · starting p = '+p+' · c ≈ '+cStr(est.point)+' · last period '+est.period+' · estimate change '+est.change.toExponential(2)+(run.complete?'':' · partial cascade');
             const evidence=branchEvidence(d,p,c,run,est);
             const b=document.createElement('button');b.type='button';b.textContent='Use for Alpha';b.onclick=()=>{
-              selectBranch(evidence,true);
-              status.textContent='Selected accumulation endpoint. Choose Alpha Lab and press “Use this configuration”.';
+              if(!setupMatches(d,p)||setupBusy)return;selectBranch(evidence,true);setSetupSelection(d,p,evidence.point);
+              say('Selected accumulation: degree '+d+', originating period '+p+'.');status.textContent='Selected degree '+d+', period '+p+' accumulation endpoint. Choose Alpha Lab and press “Use this configuration”.';
             };
             const start=document.createElement('button');start.type='button';start.textContent='Use for Delta';start.onclick=()=>{
-              selectBranch(evidence,false);
-              status.textContent='Selected the originating cycle and its accumulation target. Choose Delta Lab and press “Use this configuration”.';
+              if(!setupMatches(d,p)||setupBusy)return;selectBranch(evidence,false);setSetupSelection(d,p,evidence.origin);
+              say('Selected starting cycle: degree '+d+', period '+p+'.');status.textContent='Selected degree '+d+', period '+p+' origin and accumulation target. Choose Delta Lab and press “Use this configuration”.';
             };
             const wrap=document.createElement('div');wrap.className='cyBtns';wrap.append(b,start);out.append(row,wrap);
           }catch(e){failures++;}
@@ -186,7 +197,7 @@ function mountSetup(){
       }
       status.textContent=results.length+' numerical estimate(s), '+failures+' unresolved branch(es). Sampled search, not exhaustive; endpoints and branch connections are not certified.';
     }catch(e){status.textContent='Calculation failed: '+String(e.message||e);}
-    finally{setupBusy=false;$('cyAcc').disabled=$('cyFind').disabled=$('cyAgain').disabled=false;}
+    finally{setSetupBusy(false);}
   };
 
 }
@@ -268,7 +279,7 @@ window.FractalCycle={
   getBranch:(k=cfg())=>k.fractal==='julia'?accumulationSelections.slice().reverse().find(a=>a.degree===k.juliaPower&&[a.origin,a.point].some(c=>Math.hypot(c[0]-k.seed.re,c[1]-k.seed.im)<1e-12))||null:null,
   getInitialization:(k=cfg())=>{if(k.fractal!=='julia')return null;const d=k.juliaPower,c=[k.seed.re,k.seed.im];let f=found.find(f=>f.d===d&&Math.hypot(f.c[0]-c[0],f.c[1]-c[1])<1e-12);if(!f&&Number.isSafeInteger(d)&&d>=2&&d<=1000){for(let p=1;p<=Math.min(256,Math.floor(12000/d));p++){if(verified(c,d,p)){f=remember(d,p,c);break;}}}return f?Object.freeze({degree:f.d,period:f.p,seed:Object.freeze({re:c[0],im:c[1]})}):null;},
 
-  mountSetup,
+  mountSetup,resetSetup,setupProblem,
   show:()=>setOpen(true),
   toggle:()=>setOpen(!open),
   restore(text){   // from a link: cy=d,p — trust it only if the orbit really closes

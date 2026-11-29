@@ -10,9 +10,21 @@ const ready=message=>({status:'ready',message});
 const finitePair=p=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite);
 const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 const near=(a,b,t=1e-8)=>distance(a,b)<=t;
+// A complex finite-cascade estimate is not a universal fixed-point class.
+function measuredReference(cfg,ev){
+ if(!ev||ev.degree!==cfg.juliaPower||!finitePair(ev.origin)||!finitePair(ev.point)||ev.stageCount<4||!Number.isFinite(ev.change))return null;
+ const seed=[cfg.seed.re,cfg.seed.im],atAccumulation=near(seed,ev.point,1e-12),knownStart=near(seed,ev.origin,1e-12);
+ if(!atAccumulation&&!knownStart)return null;
+ const history=ev.scalingHistory||[],last=history.slice(-2);
+ if(last.length!==2||!last.every(q=>finitePair(q.alpha)&&finitePair(q.delta)&&Math.hypot(...q.alpha)>1&&Math.hypot(...q.delta)>1))return null;
+ const [a,b]=last;
+ // Require two consecutive expanding ratios with bounded relative drift; still only a finite estimate.
+ if(distance(a.alpha,b.alpha)>.2*Math.hypot(...b.alpha)||distance(a.delta,b.delta)>.2*Math.hypot(...b.delta)||ev.change>1e-4*Math.max(1,Math.hypot(...ev.point)))return null;
+ return {id:'complex-cascade-'+cfg.juliaPower,alpha:b.alpha.slice(),delta:b.delta.slice(),source:'measured complex finite cascade',branch:'measured-complex',experimentalReference:true,accumulation:ev.point[0],accumulationIm:ev.point[1],atAccumulation,knownStart,evidence:ev};
+}
 function alphaReference(dictionary,cfg,evidence=null){
  const entry=dictionary?.classes?.find(q=>q.criticalOrder===cfg.juliaPower&&q.returnMultiplier===2);
- if(!entry||!Number.isFinite(entry.alpha)||Math.abs(entry.alpha)<=1||!Number.isFinite(entry.delta)||entry.delta<=1)return null;
+ if(!entry||!Number.isFinite(entry.alpha)||Math.abs(entry.alpha)<=1||!Number.isFinite(entry.delta)||entry.delta<=1)return measuredReference(cfg,evidence);
  const names={2:'Quadratic',4:'Quartic',6:'Sextic'};
  const member=entry.members?.find(m=>m.name===names[cfg.juliaPower]&&Number.isFinite(m.accumulation))??entry.members?.find(m=>Number.isFinite(m.accumulation));
  const seed=[cfg.seed.re,cfg.seed.im],rotations=[];
@@ -58,7 +70,12 @@ function validate(mode,cfg,{dictionary,initialization,evidence}={}){
  if(!Number.isInteger(cfg.juliaPower))return fail('This action requires an integer polynomial degree.');
  if(!dictionary)return fail('Universality dictionary unavailable or still loading.');
  const ref=alphaReference(dictionary,cfg,evidence);
- if(!ref)return fail('No supported real period-doubling scaling reference for degree '+cfg.juliaPower+'.');
+ if(!ref)return fail('Degree '+cfg.juliaPower+': no real scaling reference or sufficiently stable complex cascade estimate. Calculate accumulation and select a matching result.');
+ if(ref.branch==='measured-complex'){
+  if(mode==='accumulation'&&ref.atAccumulation)return {...experimental('Measured complex α at the selected accumulation estimate; finite-cascade scaling, not a verified universal class.'),reference:ref};
+  if(mode==='delta'&&ref.knownStart&&!ref.atAccumulation)return {...experimental('Measured complex δ; predicted rotating contractions toward the selected endpoint, not exact cycle centers.'),reference:ref};
+  return fail('Measured complex scaling requires the matching accumulation endpoint for Alpha or originating cycle for Delta. Complete Journey still needs verified dictionary checkpoints.');
+ }
  if(mode==='delta'){
   if(!Number.isFinite(ref.accumulation))return fail('No accumulation target for this polynomial.');
   if(ref.atAccumulation)return fail('Already at accumulation. Choose the starting cycle (Use for Delta) rather than the endpoint (Use for Alpha).');
@@ -87,9 +104,10 @@ function deltaPredict(c,target,delta){
  return target+(c-target)/delta;
 }
 function deltaFrame(seed,ref,step){
- if(!finiteSeed(seed)||!Number.isInteger(step)||step<0||step>DELTA_STEPS||!Number.isFinite(ref.accumulation)||!Number.isFinite(ref.delta)||ref.delta<=1)throw Error('Invalid delta checkpoint.');
- const scale=ref.delta**step;
- return {re:step===0?seed.re:ref.accumulation+(seed.re-ref.accumulation)/scale,im:step===0?seed.im:(ref.accumulationIm??0)+(seed.im-(ref.accumulationIm??0))/scale};
+ const d=Array.isArray(ref.delta)?ref.delta:[ref.delta,0],mag=Math.hypot(...d);
+ if(!finiteSeed(seed)||!Number.isInteger(step)||step<0||step>DELTA_STEPS||!Number.isFinite(ref.accumulation)||!finitePair(d)||!(mag>1)||(!Array.isArray(ref.delta)&&ref.delta<=1))throw Error('Invalid delta checkpoint.');
+ if(step===0)return {...seed};const target=[ref.accumulation,ref.accumulationIm??0],scale=mag**-step,angle=-step*Math.atan2(d[1],d[0]),x=seed.re-target[0],y=seed.im-target[1];
+ return {re:target[0]+scale*(x*Math.cos(angle)-y*Math.sin(angle)),im:target[1]+scale*(x*Math.sin(angle)+y*Math.cos(angle))};
 }
 function journeyFrame(cascade,camera,index,complete=false){
  const last=cascade.points.length-1;
