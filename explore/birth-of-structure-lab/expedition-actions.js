@@ -19,6 +19,7 @@ function validate(mode,cfg,{dictionary,initialization}={}){
  if(cfg.fractal!=='julia'||!finiteSeed(cfg.seed)||!Number.isFinite(cfg.juliaPower)||cfg.juliaPower<=1)return fail('Choose a Julia parameter with finite c and power greater than 1.');
  // External Böttcher coordinates do not use the physical camera width.
  if(cfg.bottcher)return fail('This expedition scales physical space around the critical point. Böttcher coordinates use external potential instead; select Cartesian or log-polar coordinates.');
+ if(cfg.polar&&cfg.logPolar&&cfg.logDomain==='fundamental'&&mode!=='coherence')return fail('Signed physical scaling needs the full angular domain. Select full 360° log-polar or Cartesian coordinates.');
  if(mode==='renormalization-error')return ready('Any valid Julia parameter. Convergence is measured, not assumed.');
  if(mode==='coherence')return experimental('Fixed selected parameter; no cycle required. Coherence is measured, not assumed.');
  if(!Number.isInteger(cfg.juliaPower))return fail('This action requires an integer polynomial degree.');
@@ -37,6 +38,7 @@ function alphaCamera(camera,alpha,step){
  if(!(mag>1)||!Number.isFinite(mag)||!Number.isInteger(step)||step<0)throw Error('Invalid alpha scaling action.');
  return {...camera,cx:0,cy:0,w:camera.w/mag**step,a:(camera.a||0)-step*Math.atan2(pair[1],pair[0])};
 }
+function observerConfig(cfg,camera){return cfg.polar&&cfg.logPolar&&!cfg.bottcher?{...cfg,logOuter:Math.log(camera.w/2)}:cfg;}
 function deltaPredict(c,target,delta){
  if(!Number.isFinite(delta)||delta<=1||!Number.isFinite(c)||!Number.isFinite(target))throw Error('Invalid real delta action.');
  return target+(c-target)/delta;
@@ -48,5 +50,5 @@ function journeyFrame(cascade,camera,index,complete=false){
  const q=cascade.points[last],n=index-last;
  return {stage:'alpha',point:null,parameter:q.c,camera:alphaCamera(alphaCamera(camera,cascade.alpha,q.s),cascade.alpha,n),alphaStep:n};
 }
-return {ALPHA_STEPS,alphaReference,validate,alphaCamera,deltaPredict,journeyFrame};
+return {ALPHA_STEPS,alphaReference,validate,alphaCamera,observerConfig,deltaPredict,journeyFrame};
 });
