@@ -274,3 +274,47 @@ test('manual preview advances exactly one action and discards exploratory camera
   assert.deepEqual(errors,[]);
  }finally{await browser.close();}
 });
+
+
+test('circular log view preserves the scalar grid and closes the full angular domain',async()=>{
+ const browser=await chromium.launch({headless:true});
+ try{
+ const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto('http://127.0.0.1:8765/explore/birth-of-structure-lab/',{waitUntil:'load'});
+ await page.evaluate(()=>{document.querySelector('#cfg').classList.remove('on');const F=window.FractalLab;F.apply({...F.clone(F.cfg),fractal:'julia',juliaPower:2,seed:{re:-1,im:0},mode:'escape',iter:64,polar:true,logPolar:true,bottcher:false,logDomain:'full',logAngleSpan:TAU,logOuter:Math.log(2),logSpan:Math.log(100)},{cx:0,cy:0,w:4,a:Math.PI});});
+ await page.waitForFunction(()=>window.FractalLab.settled()&&base?.logPolar,{},{timeout:60000});
+ const before=await page.evaluate(()=>({job:base.job,outer:cfg.logOuter,span:cfg.logSpan,a:view.a}));
+ await page.getByRole('button',{name:'Navigation',exact:true}).click();
+ await page.getByRole('button',{name:/Circular view · 360°/}).click();
+ await page.waitForFunction(()=>circularLog()&&!needDraw&&circleMap?.length===Wd*Hd);
+ assert.deepEqual(await page.evaluate(()=>({job:base.job,outer:cfg.logOuter,span:cfg.logSpan,a:view.a})),before);
+ const check=await page.evaluate(()=>{
+   let maxError=0;
+   for(const u of [0,.0001,.25,.5,.75,.9999])for(const t of [.1,.5,.9]){
+     const p=circularLogXY(u,t,Wd,Hd),z=toWorld(...p),q=toScreen(...z);
+     maxError=Math.max(maxError,Math.hypot(p[0]-q[0],p[1]-q[1]));
+   }
+   const p=circularLogXY(.27,.53,Wd,Hd).map(Math.floor),i=p[1]*Wd+p[0],j=circleMap[i];
+   const output=new Uint32Array(ctx.getImageData(0,0,Wd,Hd).data.buffer);
+   const input=new Uint32Array(frameFallbackCtx.getImageData(0,0,Wd,Hd).data.buffer);
+   draw(false);
+   const clean=new Uint32Array(ctx.getImageData(0,0,Wd,Hd).data.buffer);
+   needDraw=true;
+   return {maxError,centerExcluded:toWorld(Wd/2,Hd/2).every(Number.isNaN),hole:circleMap[Math.floor(Hd/2)*Wd+Math.floor(Wd/2)]===-1,sample:j>=0&&clean[i]===input[j]};
+ });
+ assert.ok(check.maxError<1e-8);assert.ok(check.centerExcluded&&check.hole&&check.sample);
+ await page.evaluate(()=>{zoomAt(...circularLogXY(.25,.5,Wd,Hd),2);});
+ await page.waitForFunction(()=>window.FractalLab.settled(),{},{timeout:60000});
+ assert.equal(await page.evaluate(()=>cfg.logAngleSpan),2*Math.PI);
+ assert.ok(await page.evaluate(s=>cfg.logSpan<s,before.span));
+ await page.waitForFunction(()=>location.hash.includes('ld=circular'));
+ await page.reload({waitUntil:'load'});
+ await page.waitForFunction(()=>window.FractalLab.settled()&&circularLog(),{},{timeout:60000});
+ await page.getByRole('button',{name:'Navigation',exact:true}).click();
+ await page.getByRole('button',{name:/Fundamental domain · 90°/}).click();
+ await page.waitForFunction(()=>window.FractalLab.settled()&&cfg.logDomain==='fundamental',{},{timeout:60000});
+ assert.equal(await page.evaluate(()=>cfg.logAngleSpan),Math.PI/2);
+ assert.deepEqual(errors,[]);
+ }finally{await browser.close();}
+});
