@@ -12,7 +12,7 @@ test('mobile toolbar shell and panel lifecycle',async()=>{
  assert.equal(await buttons.count(),7);
  assert.equal(await page.evaluate(()=>window.birthCameraOrientation()),'portrait');
  assert.deepEqual(await buttons.evaluateAll(bs=>bs.map(b=>b.getAttribute('aria-label'))),['Picture','Expedition','Layers','Fractal controls','Current layer','Navigation','Tools']);
- assert.equal(await page.locator('[data-expedition]').count(),6);
+ assert.equal(await page.locator('[data-expedition]').count(),7);
  assert.deepEqual(await page.evaluate(()=>({fractal:draft.fractal,degree:draft.juliaPower,seed:draft.seed})),{fractal:'julia',degree:2,seed:{re:-1.4011551890920506,im:0}});
  assert.equal(await page.locator('[data-expedition=birth]').getAttribute('aria-pressed'),'true');
  await page.locator('#seedCycle').click();
@@ -369,5 +369,29 @@ test('expedition readiness permits arbitrary c without cycle and keeps observer 
  await page.locator('#birth-step-preview').getByRole('button',{name:'Next step →'}).click();
  await page.waitForFunction(()=>{const s=window.birthExpeditionStatus();return s.manualStep&&!s.stepPending&&s.step===1;},{},{timeout:60000});
  assert.equal(await page.evaluate(()=>window.FractalLab.cfg.seed.re),-1);
+ }finally{await browser.close();}
+});
+
+test('Delta Lab advances parameter only and preserves canonical camera across steps',async()=>{
+ const browser=await chromium.launch({headless:true});
+ try{
+ const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto('http://127.0.0.1:8765/explore/birth-of-structure-lab/',{waitUntil:'load'});
+ await page.waitForFunction(()=>window.birthAssessExpedition('delta',{...window.FractalLab.draft,fractal:'julia',juliaPower:2,seed:{re:-1,im:0}},null).status==='experimental');
+ await page.locator('[data-expedition=delta]').click();
+ assert.equal(await page.getByRole('button',{name:'Choose / generate starting cycle'}).isVisible(),false);
+ await page.evaluate(()=>{document.querySelector('#cfg').classList.remove('on');const F=window.FractalLab;F.apply({...F.clone(F.cfg),fractal:'julia',juliaPower:2,seed:{re:-1,im:.1},mode:'escape',iter:64,polar:false,logPolar:false,bottcher:false},{cx:0,cy:0,w:3.6,a:0});window.birthSelectExpedition('delta');if(!window.birthSaveInitialCheckpoint({interval:1}))throw Error('delta preparation failed');});
+ assert.ok(await page.evaluate(()=>window.birthPrepareStepPreview()));
+ const ready=n=>page.waitForFunction(n=>{const s=window.birthExpeditionStatus();return s.manualStep&&!s.stepPending&&s.step===n;},n,{timeout:60000});
+ await ready(0);
+ const initial=await page.evaluate(()=>({camera:{...window.FractalLab.view},seed:window.FractalLab.cfg.seed}));
+ const ref=await page.evaluate(async()=>{const d=await (await fetch('../renormalization-atlas/dictionary.json')).json();return ExpeditionActions.alphaReference(d,window.FractalLab.cfg);});
+ await page.locator('#birth-step-preview').getByRole('button',{name:'Next step →'}).click();await ready(1);
+ const next=await page.evaluate(()=>({camera:{...window.FractalLab.view},seed:window.FractalLab.cfg.seed}));
+ for(const key of ['cx','cy','w','a'])assert.equal(next.camera[key],initial.camera[key]);
+ assert.ok(Math.abs(next.seed.re-(ref.accumulation+(initial.seed.re-ref.accumulation)/ref.delta))<1e-12);
+ assert.ok(Math.abs(next.seed.im-initial.seed.im/ref.delta)<1e-12);
+ assert.deepEqual(errors,[]);
  }finally{await browser.close();}
 });
