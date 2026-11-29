@@ -268,7 +268,11 @@ test('manual preview advances exactly one action and discards exploratory camera
   const start=await camera();
   await page.evaluate(()=>{const F=window.FractalLab;F.apply(F.clone(F.cfg),{...F.view,cx:.15,w:F.view.w*.4});});
   await bar.getByRole('button',{name:'Next step →'}).click();await ready(1);
-  const zoomed=await camera();assert.equal(zoomed.cx,start.cx);assert.ok(Math.abs(zoomed.w-start.w*6.264548**(-1/288))<1e-8);
+  const alpha=await page.evaluate(async()=>{const d=await (await fetch('../renormalization-atlas/dictionary.json')).json();return d.classes.find(q=>q.criticalOrder===2&&q.returnMultiplier===2).alpha;});
+  const zoomed=await camera();assert.equal(zoomed.cx,start.cx);assert.ok(Math.abs(zoomed.w-start.w/Math.abs(alpha))<1e-8);assert.ok(Math.abs(Math.cos(zoomed.a-start.a)-Math.sign(alpha))<1e-8);
+  assert.equal(await page.evaluate(()=>window.FractalLab.cfg.seed.re),-1.4011551890920506);
+  await bar.getByRole('button',{name:'Next step →'}).click();await ready(2);
+  const second=await camera();assert.ok(Math.abs(second.w-start.w/Math.abs(alpha)**2)<1e-8);assert.ok(Math.abs(Math.cos(second.a-start.a)-1)<1e-8);
   await bar.getByRole('button',{name:'Stop',exact:true}).click();
   await page.waitForFunction(()=>window.birthExpeditionStatus().stage==='idle');
   assert.deepEqual(errors,[]);
