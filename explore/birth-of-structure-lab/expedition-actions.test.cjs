@@ -1,0 +1,36 @@
+const test=require('node:test'), assert=require('node:assert/strict');
+const A=require('./expedition-actions.js'),dict=require('../renormalization-atlas/dictionary.json');
+const cfg=(re=-1,im=0,d=2)=>({fractal:'julia',seed:{re,im},juliaPower:d});
+test('alpha reference is experimental away from accumulation, ready near known target',()=>{
+ const ref=A.alphaReference(dict,cfg());
+ assert.equal(A.validate('accumulation',cfg(ref.accumulation),{dictionary:dict}).status,'ready');
+ for(const c of [cfg(0),cfg(-1),cfg(-1,.3)])assert.equal(A.validate('accumulation',c,{dictionary:dict}).status,'experimental');
+ assert.equal(A.validate('accumulation',cfg(0,0,8),{dictionary:dict}).status,'unavailable');
+});
+test('coherence and renormalization require no cycle or dictionary',()=>{
+ assert.equal(A.validate('coherence',cfg(-1,.3,8)).status,'experimental');
+ assert.equal(A.validate('renormalization-error',cfg(0)).status,'ready');
+ assert.equal(A.validate('renormalization-error',cfg(0,0,1)).status,'unavailable');
+});
+test('physical space actions explicitly reject external Böttcher observer',()=>{
+ for(const mode of ['accumulation','coherence','renormalization-error','lifetime','complete']){
+ const result=A.validate(mode,{...cfg(),bottcher:true},{dictionary:dict});
+ assert.equal(result.status,'unavailable');assert.match(result.message,/Böttcher/);}
+ assert.equal(A.validate('birth',{...cfg(),bottcher:true}).status,'ready');
+});
+test('cycle validation rejects stale seed or degree',()=>{
+ const init={degree:2,seed:{re:-1,im:0},period:2};
+ assert.equal(A.validate('lifetime',cfg(),{dictionary:dict,initialization:init}).status,'ready');
+ assert.equal(A.validate('complete',cfg(0),{dictionary:dict,initialization:init}).status,'unavailable');
+});
+test('complete journey shares exactly the birth frames and then signed alpha scaling',()=>{
+ const ref=A.alphaReference(dict,cfg());
+ const cascade={alpha:ref.alpha,points:[{c:[-1,0],s:0,period:2},{c:[-1.31,0],s:1,period:4},{c:[ref.accumulation,0],s:1,estimated:true}]};
+ const camera={cx:.1,cy:.2,w:3.6,a:.7};
+ for(let i=0;i<cascade.points.length;i++)assert.deepEqual(A.journeyFrame(cascade,camera,i,true),A.journeyFrame(cascade,camera,i,false));
+ const end=A.journeyFrame(cascade,camera,2,true);
+ for(let n=1;n<=12;n++){const frame=A.journeyFrame(cascade,camera,2+n,true);assert.equal(frame.stage,'alpha');assert.deepEqual(frame.parameter,end.parameter);assert.deepEqual(frame.camera,A.alphaCamera(end.camera,ref.alpha,n));}
+ assert.throws(()=>A.journeyFrame(cascade,camera,15,true));
+ assert.throws(()=>A.journeyFrame({...cascade,points:cascade.points.slice(0,2)},camera,2,true));
+ assert.ok(Math.abs(A.deltaPredict(-1,-1.4,4)-(-1.3))<1e-12);
+});
