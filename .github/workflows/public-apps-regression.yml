@@ -1,0 +1,27 @@
+name: Public app catalog regression
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  catalog:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: python3 scripts/test-public-apps.py
+      - run: python3 scripts/generate-app-catalog.py && python3 scripts/test-public-apps.py
+      - run: |
+          node --check public-apps.js
+          python3 - <<'PY'
+          import re, pathlib, subprocess
+          s=pathlib.Path('index.html').read_text()
+          for script in re.findall(r'<script(?:\s[^>]*)?>(.*?)</script>',s,re.S):
+              if script.strip(): subprocess.run(['node','--check','-'],input=script,text=True,check=True)
+          PY

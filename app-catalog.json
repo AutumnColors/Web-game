@@ -2,67 +2,46 @@
   "generatedAt": "2026-11-24T16:46:00.488297+00:00",
   "apps": [
     {
-      "path": "explore/julia-field-invariance-lab/",
-      "title": "Julia Field Invariance Lab",
+      "path": "explore/renormalization-atlas/decoder.html",
+      "title": "Universality Decoder",
       "category": "Explore",
-      "date": "2026-11-24T23:45:47+07:00",
-      "update": "Estimate asymptotic amplitude and simplify convergence controls"
+      "date": null,
+      "update": ""
     },
     {
-      "path": "explore/stopping-lab/",
-      "title": "Fractal Universe Lab",
+      "path": "explore/birth-of-structure-lab/",
+      "title": "Fractal Universe Lab · Birth of Structure",
       "category": "Explore",
-      "date": "2026-11-24T22:35:11+07:00",
-      "update": "Universal Lab: Stable and Normalized phase for any quadratic centre (#22)"
+      "date": null,
+      "update": ""
     },
     {
-      "path": "explore/feigenbaum-constant-lab/",
-      "title": "Feigenbaum Constant Lab",
+      "path": "explore/fractal-dictionary/",
+      "title": "Fractal Dictionary",
       "category": "Explore",
-      "date": "2026-11-24T22:12:30+07:00",
-      "update": "Universal Lab: load the Feigenbaum cascade; standalone page gets the same fixed script"
+      "date": null,
+      "update": ""
     },
     {
-      "path": "explore/feigenbaum-constant-lab/dynamics/",
-      "title": "Julia Dynamics Map",
-      "category": "Feigenbaum Constant Lab",
-      "date": "2026-11-24T21:29:46+07:00",
-      "update": "Branch Universal Lab into Feigenbaum Constant Lab"
-    },
-    {
-      "path": "explore/feigenbaum-constant-lab/dynamics-map/",
-      "title": "Julia Dynamics Map",
-      "category": "Feigenbaum Constant Lab",
-      "date": "2026-11-24T21:29:46+07:00",
-      "update": "Branch Universal Lab into Feigenbaum Constant Lab"
-    },
-    {
-      "path": "explore/orbit-stability-lab/",
-      "title": "Orbit Stability Lab",
+      "path": "explore/logistic-lab/",
+      "title": "Logistic Map Lab",
       "category": "Explore",
-      "date": "2026-11-24T21:10:05+07:00",
-      "update": "Expose normalized phase and capped render resolution controls"
+      "date": "2026-11-16T23:34:22+07:00",
+      "update": "Add shared navigation to logistic and group viewers"
     },
     {
-      "path": "explore/julia-field-viewer/",
-      "title": "Julia Field Viewer",
+      "path": "explore/boundary-lab/",
+      "title": "Boundary Release Lab",
       "category": "Explore",
-      "date": "2026-11-24T16:12:27+07:00",
-      "update": "Support higher-degree Julia fields"
+      "date": "2026-11-16T23:32:53+07:00",
+      "update": "Apply shared navigation to site and first lab pages"
     },
     {
-      "path": "explore/orbit-stability-lab/dynamics/",
-      "title": "Julia Dynamics Map",
-      "category": "Orbit Stability Lab",
-      "date": "2026-11-24T14:52:54+07:00",
-      "update": "Fork Universal Lab into Orbit Stability Lab with unmasked sensitivity view"
-    },
-    {
-      "path": "explore/orbit-stability-lab/dynamics-map/",
-      "title": "Julia Dynamics Map",
-      "category": "Orbit Stability Lab",
-      "date": "2026-11-24T14:52:54+07:00",
-      "update": "Fork Universal Lab into Orbit Stability Lab with unmasked sensitivity view"
+      "path": "explore/julia-3d-lab/",
+      "title": "Quaternion Julia Lab",
+      "category": "Explore",
+      "date": "2026-11-22T16:02:02+07:00",
+      "update": "Add high-detail 2D contour revolution mode for real-parameter 3D Julia bulbs"
     },
     {
       "path": "explore/mandelbulb-3d/",
@@ -72,88 +51,11 @@
       "update": "Point registries, links and archive list at the newly archived pages"
     },
     {
-      "path": "explore/fractal-atlas/",
-      "title": "Terrain Fractal → Fractal Universe Lab",
+      "path": "explore/simple-groups/",
+      "title": "Periodic Table of Finite Simple Groups",
       "category": "Explore",
-      "date": "2026-11-24T13:49:29+07:00",
-      "update": "Remove old Terrain Fractal copy (now terrain-addon.js in the Fractal Universe Lab)"
-    },
-    {
-      "path": "explore/prime-number-boundary-test/",
-      "title": "Julie Cycle Lab → Fractal Universe Lab",
-      "category": "Explore",
-      "date": "2026-11-24T12:32:50+07:00",
-      "update": "Remove old Cycle Lab copy (now cycle-addon.js in the Fractal Universe Lab)"
-    },
-    {
-      "path": "explore/stopping-lab/dynamics-map/",
-      "title": "Julia Dynamics Map",
-      "category": "Stopping Lab",
-      "date": "2026-11-23T21:46:27+07:00",
-      "update": "Make dynamics map mobile panel scrollable and add unlimited interactive forward/backward orbit walk"
-    },
-    {
-      "path": "explore/stopping-lab/dynamics/",
-      "title": "Julia Dynamics Map",
-      "category": "Stopping Lab",
-      "date": "2026-11-22T19:09:08+07:00",
-      "update": "Retire duplicate live Dynamics Atlas and redirect to canonical static Julia map"
-    },
-    {
-      "path": "explore/wind-farm-3d/",
-      "title": "3D Wind Farm Lab",
-      "category": "Explore",
-      "date": "2026-11-22T19:01:05+07:00",
-      "update": "Wind farm lab: build-mode browser checks and README"
-    },
-    {
-      "path": "explore/julia-3d-lab/",
-      "title": "3D Julia Lab",
-      "category": "Explore",
-      "date": "2026-11-22T16:02:02+07:00",
-      "update": "Add high-detail 2D contour revolution mode for real-parameter 3D Julia bulbs"
-    },
-    {
-      "path": "explore/basilica-3d-lab/",
-      "title": "Julia · 3D Boundary Lab",
-      "category": "Explore",
-      "date": "2026-11-21T17:39:02+07:00",
-      "update": "Basilica lab: remove old music-video.js (replaced by dance.js)"
-    },
-    {
-      "path": "music/studio/",
-      "title": "Studio · NoteGrid",
-      "category": "Music",
-      "date": "2026-11-21T17:05:05+07:00",
-      "update": "Studio page: NoteGrid piano roll, score text, versions, export"
-    },
-    {
-      "path": "explore/music-from-symmetry/",
-      "title": "Music to Picture",
-      "category": "Explore",
-      "date": "2026-11-21T16:26:19+07:00",
-      "update": "Use extracted shared music extras module in Music to Picture"
-    },
-    {
-      "path": "explore/dead-sea-basin/",
-      "title": "Dead Sea Basin — Terrain Lab",
-      "category": "Explore",
-      "date": "2026-11-20T15:54:50+07:00",
-      "update": "Add full elevation-grid CSV export with measured DEM and modeled bathymetry columns"
-    },
-    {
-      "path": "levels/06-cayley-catch/",
-      "title": "Cayley Catch",
-      "category": "Levels",
-      "date": "2026-11-19T14:23:11+07:00",
-      "update": "Add category tags (Map viewer, Game, Laboratory, Graphics) and Cayley Catch game"
-    },
-    {
-      "path": "explore/group-invariant-matrix/",
-      "title": "Generator Invariant Matrix",
-      "category": "Explore",
-      "date": "2026-11-17T20:24:47+07:00",
-      "update": "Transpose generator invariant matrix: classes as rows, measurements as columns"
+      "date": "2026-11-16T23:36:09+07:00",
+      "update": "Add shared minimal navigation to fractal and game pages"
     },
     {
       "path": "explore/group-evolution-lab/",
@@ -163,6 +65,62 @@
       "update": "Add group convolution evolution lab with generator-pair orbit classification"
     },
     {
+      "path": "explore/golay/",
+      "title": "Golay MOG Lab",
+      "category": "Explore",
+      "date": "2026-11-16T23:33:49+07:00",
+      "update": "Add common navigation to map and Julia labs"
+    },
+    {
+      "path": "explore/galois/",
+      "title": "Galois Workbench",
+      "category": "Explore",
+      "date": "2026-11-16T23:33:49+07:00",
+      "update": "Add common navigation to map and Julia labs"
+    },
+    {
+      "path": "explore/nonsimple/",
+      "title": "Non-Simple Group Explorer",
+      "category": "Explore",
+      "date": "2026-11-16T23:35:52+07:00",
+      "update": "Apply shared minimal navigation and author credit to additional apps"
+    },
+    {
+      "path": "explore/snowflake/",
+      "title": "Snowflake Group Viewer",
+      "category": "Explore",
+      "date": "2026-11-16T23:36:09+07:00",
+      "update": "Add shared minimal navigation to fractal and game pages"
+    },
+    {
+      "path": "explore/riemann-explorer/",
+      "title": "Riemann Explorer",
+      "category": "Explore",
+      "date": "2026-11-16T23:35:52+07:00",
+      "update": "Apply shared minimal navigation and author credit to additional apps"
+    },
+    {
+      "path": "explore/calculus-lab/",
+      "title": "Vector Calculus",
+      "category": "Explore",
+      "date": "2026-11-16T23:33:15+07:00",
+      "update": "Add shared chrome to fractal and constants labs"
+    },
+    {
+      "path": "explore/dead-sea-basin/",
+      "title": "Dead Sea Basin",
+      "category": "Explore",
+      "date": "2026-11-20T15:54:50+07:00",
+      "update": "Add full elevation-grid CSV export with measured DEM and modeled bathymetry columns"
+    },
+    {
+      "path": "explore/wind-farm-3d/",
+      "title": "3D Wind Farm Lab",
+      "category": "Explore",
+      "date": "2026-11-22T19:01:05+07:00",
+      "update": "Wind farm lab: build-mode browser checks and README"
+    },
+    {
       "path": "world/",
       "title": "World Viewer",
       "category": "Apps",
@@ -170,16 +128,30 @@
       "update": "Finish shared site chrome across games, music and research"
     },
     {
-      "path": "music/sound-of-d4/",
-      "title": "Sound of D₄",
-      "category": "Music",
-      "date": "2026-11-16T23:36:29+07:00",
-      "update": "Finish shared site chrome across games, music and research"
+      "path": "explore/music-from-symmetry/",
+      "title": "Music to Picture",
+      "category": "Explore",
+      "date": "2026-11-21T16:26:19+07:00",
+      "update": "Use extracted shared music extras module in Music to Picture"
     },
     {
-      "path": "music/sound-of-a5/",
-      "title": "Sound of A₅",
+      "path": "music/studio/",
+      "title": "Music Studio",
       "category": "Music",
+      "date": "2026-11-21T17:05:05+07:00",
+      "update": "Studio page: NoteGrid piano roll, score text, versions, export"
+    },
+    {
+      "path": "explore/rubiks-cube/",
+      "title": "Vector Cube",
+      "category": "Explore",
+      "date": "2026-11-16T23:35:52+07:00",
+      "update": "Apply shared minimal navigation and author credit to additional apps"
+    },
+    {
+      "path": "sketches/corn-cob/",
+      "title": "Corn Cob",
+      "category": "Sketches",
       "date": "2026-11-16T23:36:29+07:00",
       "update": "Finish shared site chrome across games, music and research"
     },
@@ -191,41 +163,6 @@
       "update": "Finish shared site chrome across games, music and research"
     },
     {
-      "path": "levels/05-minesweeper/",
-      "title": "Minesweeper",
-      "category": "Levels",
-      "date": "2026-11-16T23:36:29+07:00",
-      "update": "Finish shared site chrome across games, music and research"
-    },
-    {
-      "path": "sketches/corn-cob/",
-      "title": "Corn Cob",
-      "category": "Sketches",
-      "date": "2026-11-16T23:36:29+07:00",
-      "update": "Finish shared site chrome across games, music and research"
-    },
-    {
-      "path": "explore/zeta-map/",
-      "title": "Zeta Map",
-      "category": "Explore",
-      "date": "2026-11-16T23:36:09+07:00",
-      "update": "Add shared minimal navigation to fractal and game pages"
-    },
-    {
-      "path": "levels/02-vector-pairs/",
-      "title": "Vector Pairs",
-      "category": "Levels",
-      "date": "2026-11-16T23:36:09+07:00",
-      "update": "Add shared minimal navigation to fractal and game pages"
-    },
-    {
-      "path": "explore/snowflake/",
-      "title": "Snowflake Group Viewer",
-      "category": "Explore",
-      "date": "2026-11-16T23:36:09+07:00",
-      "update": "Add shared minimal navigation to fractal and game pages"
-    },
-    {
       "path": "levels/01-smiley-paths/",
       "title": "Smiley Paths",
       "category": "Levels",
@@ -233,9 +170,9 @@
       "update": "Add shared minimal navigation to fractal and game pages"
     },
     {
-      "path": "explore/simple-groups/",
-      "title": "Periodic Table of Finite Simple Groups",
-      "category": "Explore",
+      "path": "levels/02-vector-pairs/",
+      "title": "Vector Pairs",
+      "category": "Levels",
       "date": "2026-11-16T23:36:09+07:00",
       "update": "Add shared minimal navigation to fractal and game pages"
     },
@@ -254,106 +191,29 @@
       "update": "Add shared minimal navigation to fractal and game pages"
     },
     {
-      "path": "explore/rubiks-cube/",
-      "title": "Vector Cube",
-      "category": "Explore",
-      "date": "2026-11-16T23:35:52+07:00",
-      "update": "Apply shared minimal navigation and author credit to additional apps"
+      "path": "levels/05-minesweeper/",
+      "title": "Minesweeper",
+      "category": "Levels",
+      "date": "2026-11-16T23:36:29+07:00",
+      "update": "Finish shared site chrome across games, music and research"
     },
     {
-      "path": "explore/riemann-explorer/",
-      "title": "Riemann Explorer",
-      "category": "Explore",
-      "date": "2026-11-16T23:35:52+07:00",
-      "update": "Apply shared minimal navigation and author credit to additional apps"
+      "path": "levels/06-cayley-catch/",
+      "title": "Cayley Catch",
+      "category": "Levels",
+      "date": "2026-11-19T14:23:11+07:00",
+      "update": "Add category tags (Map viewer, Game, Laboratory, Graphics) and Cayley Catch game"
     },
     {
-      "path": "explore/rainbow/",
-      "title": "Rainbow Vectors",
+      "path": "explore/julia-field-invariance-lab/",
+      "title": "Julia Field Invariance",
       "category": "Explore",
-      "date": "2026-11-16T23:35:52+07:00",
-      "update": "Apply shared minimal navigation and author credit to additional apps"
-    },
-    {
-      "path": "explore/nonsimple/",
-      "title": "Non-Simple Group Explorer",
-      "category": "Explore",
-      "date": "2026-11-16T23:35:52+07:00",
-      "update": "Apply shared minimal navigation and author credit to additional apps"
-    },
-    {
-      "path": "explore/m24/",
-      "title": "M₂₄ Viewer",
-      "category": "Explore",
-      "date": "2026-11-16T23:34:22+07:00",
-      "update": "Add shared navigation to logistic and group viewers"
-    },
-    {
-      "path": "explore/m11/",
-      "title": "M11 symmetry",
-      "category": "Explore",
-      "date": "2026-11-16T23:34:22+07:00",
-      "update": "Add shared navigation to logistic and group viewers"
-    },
-    {
-      "path": "explore/m11-tree/",
-      "title": "M11 Discovery Tree",
-      "category": "Explore",
-      "date": "2026-11-16T23:34:22+07:00",
-      "update": "Add shared navigation to logistic and group viewers"
-    },
-    {
-      "path": "explore/logistic-lab/",
-      "title": "Logistic Map Lab",
-      "category": "Explore",
-      "date": "2026-11-16T23:34:22+07:00",
-      "update": "Add shared navigation to logistic and group viewers"
-    },
-    {
-      "path": "explore/fractal-map-survey/",
-      "title": "Mandelbrot Survey Map",
-      "category": "Explore",
-      "date": "2026-11-16T23:33:49+07:00",
-      "update": "Add common navigation to map and Julia labs"
-    },
-    {
-      "path": "explore/j1/",
-      "title": "Livingstone Graph Explorer",
-      "category": "Explore",
-      "date": "2026-11-16T23:33:49+07:00",
-      "update": "Add common navigation to map and Julia labs"
-    },
-    {
-      "path": "explore/julia-lab/",
-      "title": "Julia Lab",
-      "category": "Explore",
-      "date": "2026-11-16T23:33:49+07:00",
-      "update": "Add common navigation to map and Julia labs"
-    },
-    {
-      "path": "explore/golay/",
-      "title": "Golay MOG Lab",
-      "category": "Explore",
-      "date": "2026-11-16T23:33:49+07:00",
-      "update": "Add common navigation to map and Julia labs"
-    },
-    {
-      "path": "explore/galois/",
-      "title": "Galois Workbench",
-      "category": "Explore",
-      "date": "2026-11-16T23:33:49+07:00",
-      "update": "Add common navigation to map and Julia labs"
-    },
-    {
-      "path": "explore/calculus-lab/",
-      "title": "Vector Calculus in 2D",
-      "category": "Explore",
-      "date": "2026-11-16T23:33:15+07:00",
-      "update": "Add shared chrome to fractal and constants labs"
+      "date": "2026-11-24T23:45:47+07:00",
+      "update": "Estimate asymptotic amplitude and simplify convergence controls"
     },
     {
       "path": "explore/constants-table/",
-      "title": "The table of physical constants",
+      "title": "Table of Physical Constants",
       "category": "Explore",
       "date": "2026-11-16T23:33:15+07:00",
       "update": "Add shared chrome to fractal and constants labs"
@@ -366,39 +226,25 @@
       "update": "Add shared chrome to fractal and constants labs"
     },
     {
-      "path": "explore/fractal-atlas/terrain.html",
-      "title": "Fractal Geography · Atlas",
-      "category": "Fractal Atlas",
-      "date": "2026-11-16T23:33:15+07:00",
-      "update": "Add shared chrome to fractal and constants labs"
-    },
-    {
-      "path": "boundary-wave-lab.html",
-      "title": "Circular Boundary · Wave Release Lab",
-      "category": "Standalone",
-      "date": "2026-11-16T23:32:53+07:00",
-      "update": "Apply shared navigation to site and first lab pages"
-    },
-    {
-      "path": "explore/boundary-lab/",
-      "title": "Boundary Release Lab",
+      "path": "explore/rainbow/",
+      "title": "Rainbow Vectors",
       "category": "Explore",
-      "date": "2026-11-16T23:32:53+07:00",
-      "update": "Apply shared navigation to site and first lab pages"
+      "date": "2026-11-16T23:35:52+07:00",
+      "update": "Apply shared minimal navigation and author credit to additional apps"
     },
     {
-      "path": "explore/an-lab/",
-      "title": "Aₙ(q) Lab",
-      "category": "Explore",
-      "date": "2026-11-16T23:32:53+07:00",
-      "update": "Apply shared navigation to site and first lab pages"
+      "path": "music/sound-of-a5/",
+      "title": "Sound of A₅",
+      "category": "Music",
+      "date": "2026-11-16T23:36:29+07:00",
+      "update": "Finish shared site chrome across games, music and research"
     },
     {
-      "path": "explore/a5/",
-      "title": "A₅ Viewer",
-      "category": "Explore",
-      "date": "2026-11-16T23:32:53+07:00",
-      "update": "Apply shared navigation to site and first lab pages"
+      "path": "music/sound-of-d4/",
+      "title": "Sound of D₄",
+      "category": "Music",
+      "date": "2026-11-16T23:36:29+07:00",
+      "update": "Finish shared site chrome across games, music and research"
     }
   ]
 }

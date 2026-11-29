@@ -1,0 +1,26 @@
+import json, pathlib, re, unittest
+root=pathlib.Path(__file__).resolve().parents[1]
+class CatalogTests(unittest.TestCase):
+    def test_registry(self):
+        apps=json.loads((root/'public-apps.js').read_text().split('window.PUBLIC_APPS = ',1)[1].strip().removesuffix(';'))
+        paths=[a['path'] for a in apps]
+        self.assertEqual(len(paths),len(set(paths)))
+        self.assertEqual([a['path'] for a in apps if a.get('pin')],['explore/renormalization-atlas/decoder.html','explore/birth-of-structure-lab/'])
+        for a in apps:
+            p=a['path']
+            self.assertIn(a['status'],['core','incubator'])
+            self.assertTrue((root/(p+'index.html' if p.endswith('/') else p)).is_file(),p)
+            self.assertNotRegex(p,r'/(dynamics|dynamics-map)/|^legacy/')
+        self.assertEqual(set(paths),{a['path'] for a in json.loads((root/'app-catalog.json').read_text())['apps']})
+    def test_redirects(self):
+        for d in ['stopping-lab','feigenbaum-constant-lab','orbit-stability-lab']:
+            for p in ['dynamics','dynamics-map']:
+                f=root/'explore'/d/p/'index.html'
+                self.assertIn("location.replace('../../birth-of-structure-lab/dynamics-map/'+location.search+location.hash)",f.read_text())
+                self.assertTrue((f.parent/'../../birth-of-structure-lab/dynamics-map/index.html').resolve().is_file())
+    def test_curated_home(self):
+        home=(root/'index.html').read_text()
+        self.assertIn('window.PUBLIC_APPS',home)
+        self.assertIn("draw(incubating,'incubating')",home)
+        self.assertNotIn('fallbackItems',home)
+if __name__=='__main__': unittest.main()
