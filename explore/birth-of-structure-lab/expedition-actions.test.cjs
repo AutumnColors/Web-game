@@ -57,3 +57,35 @@ test('delta contracts both components toward the dictionary target without requi
  }
  assert.throws(()=>A.deltaFrame(c.seed,ref,13));
 });
+
+test('quartic real and rotated dictionary branches use their own target',()=>{
+ const q=dict.classes.find(c=>c.criticalOrder===4),m=q.members.find(m=>m.name==='Quartic');
+ for(let k=0;k<3;k++){const angle=2*Math.PI*k/3,rot=x=>[x*Math.cos(angle),x*Math.sin(angle)];
+  const end=rot(m.accumulation);
+  assert.equal(A.validate('accumulation',cfg(...end,4),{dictionary:dict}).status,'ready');
+  for(const p of [2,4,8]){const start=rot(m.superstableParameters[Math.log2(p)]),c=cfg(...start,4);
+   const result=A.validate('delta',c,{dictionary:dict});
+   assert.equal(result.status,'ready');
+   assert.ok(Math.hypot(result.reference.accumulation-end[0],result.reference.accumulationIm-end[1])<1e-12);
+   const next=A.deltaFrame(c.seed,result.reference,1);
+   assert.ok(Math.hypot(next.re-(end[0]+(start[0]-end[0])/q.delta),next.im-(end[1]+(start[1]-end[1])/q.delta))<1e-12);
+  }
+  assert.equal(A.validate('delta',cfg(...end,4),{dictionary:dict}).status,'unavailable');
+ }
+});
+test('selected nonprincipal branches retain their own endpoint and require evidence',()=>{
+ const q=dict.classes.find(c=>c.criticalOrder===4);
+ for(const p of [3,6]){
+  const origin=[-.8,.2],point=[-.82,.24],start=cfg(...origin,4),end=cfg(...point,4);
+  const init={degree:4,period:p,seed:start.seed};
+  const evidence={degree:4,period:p,origin,point,stageCount:6,change:1e-9,scalingHistory:[{alpha:[q.alpha,0],delta:[q.delta,0]},{alpha:[q.alpha,0],delta:[q.delta,0]}]};
+  assert.equal(A.validate('delta',start,{dictionary:dict,initialization:init}).status,'unavailable');
+  const r=A.validate('delta',start,{dictionary:dict,initialization:init,evidence});
+  assert.equal(r.status,'numerical');assert.equal(r.reference.accumulation,point[0]);assert.equal(r.reference.accumulationIm,point[1]);
+  assert.equal(A.validate('accumulation',end,{dictionary:dict,evidence}).status,'numerical');
+  assert.equal(A.validate('delta',end,{dictionary:dict,evidence}).status,'unavailable');
+  assert.equal(A.validate('accumulation',end,{dictionary:dict,evidence:{...evidence,change:1e-2}}).status,'experimental');
+  assert.equal(A.validate('delta',start,{dictionary:dict,evidence:{...evidence,scalingHistory:[]}}).status,'experimental');
+  assert.equal(A.validate('accumulation',cfg(-.3,.2,4),{dictionary:dict,evidence}).status,'experimental');
+ }
+});
