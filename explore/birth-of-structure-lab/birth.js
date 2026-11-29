@@ -1,12 +1,13 @@
 (()=>{'use strict';
 function powerXY(x,y,d){if(d===2)return [x*x-y*y,2*x*y];const r=Math.hypot(x,y)**d,a=d*Math.atan2(y,x);return [r*Math.cos(a),r*Math.sin(a)];} const F=window.FractalLab, A=[0,-1,-1.3107026413368328,-1.3815474844320615,-1.3969453597045606,-1.4002530812147828], delta=4.669201609, alpha=-2.502907875, accumulation=-1.4011551890920506;
 let universalityDictionary=null,dictionaryFailure=null;
-fetch(new URL('../renormalization-atlas/dictionary.json',document.baseURI)).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json();}).then(d=>{universalityDictionary=d;}).catch(e=>{dictionaryFailure=e.message;});
+window.birthLoadUniversality=()=>Universality.load().then(d=>{universalityDictionary=d;dictionaryFailure=null;return d;}).catch(e=>{dictionaryFailure=e.message;throw e;});
+window.birthLoadUniversality().catch(()=>{});
 function dictionaryCascade(init){
  if(!universalityDictionary)throw Error(dictionaryFailure?'Universality dictionary unavailable: '+dictionaryFailure:'Universality dictionary is loading; retry shortly');
  const cls=universalityDictionary.classes.find(x=>x.criticalOrder===init.degree&&x.returnMultiplier===2);
- const names={2:'Quadratic',4:'Quartic',6:'Sextic'},m=cls?.members.find(x=>x.name===names[init.degree]);
- if(!m||!Number.isFinite(cls.alpha)||Math.abs(cls.alpha)<=1||!Number.isFinite(cls.delta)||cls.delta<=1)throw Error('No matching polynomial universality class in dictionary');
+ const names={2:'Quadratic',4:'Quartic',6:'Sextic'},m=cls?.members?.find(x=>x.name===names[init.degree]);
+ if(!m||cls.experimental||!Number.isFinite(cls.alpha)||Math.abs(cls.alpha)<=1||!Number.isFinite(cls.delta)||cls.delta<=1)throw Error('No matching polynomial universality class in dictionary');
  const k=Math.log2(init.period),cs=m.superstableParameters;
  if(!Number.isInteger(k)||k<0||k>=cs.length||Math.hypot(init.seed.re-cs[k],init.seed.im)>1e-10)throw Error('Selected cycle is not on the dictionary’s real doubling branch');
  const points=[];for(let n=0;n<=6&&k+n<cs.length;n++){const c=cs[k+n],period=init.period*2**n,predicted=n?ExpeditionActions.deltaPredict(points[n-1].c[0],m.accumulation,cls.delta):c;let z=0,min=Infinity;

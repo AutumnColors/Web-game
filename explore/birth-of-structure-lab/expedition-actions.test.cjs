@@ -1,5 +1,5 @@
 const test=require('node:test'), assert=require('node:assert/strict');
-const A=require('./expedition-actions.js'),dict=require('../renormalization-atlas/dictionary.json');
+const A=require('./expedition-actions.js'),dict=require('../../shared/universality/classes.json');
 const cfg=(re=-1,im=0,d=2)=>({fractal:'julia',seed:{re,im},juliaPower:d});
 test('alpha reference is experimental away from accumulation, ready near known target',()=>{
  const ref=A.alphaReference(dict,cfg());
@@ -88,4 +88,13 @@ test('selected nonprincipal branches retain their own endpoint and require evide
   assert.equal(A.validate('delta',start,{dictionary:dict,evidence:{...evidence,scalingHistory:[]}}).status,'experimental');
   assert.equal(A.validate('accumulation',cfg(-.3,.2,4),{dictionary:dict,evidence}).status,'experimental');
  }
+});
+
+test('shared higher-order reference supports selected complex branch without promoting provisional data',async()=>{
+ const U=require('../../shared/universality/index.js'),data=await U.load(),q=await U.getClass(8,2);assert.ok(q.experimental);
+ const origin=[-.95,.15],point=[-.96,.16],evidence={degree:8,period:3,origin,point,stageCount:6,change:1e-9,scalingHistory:Array.from({length:2},()=>({alpha:[q.alpha,0],delta:[q.delta,0]}))};
+ const alpha=A.validate('accumulation',cfg(...point,8),{dictionary:data,evidence});assert.equal(alpha.status,'experimental');assert.equal(alpha.reference.alpha,q.alpha);assert.equal(alpha.reference.accumulation,point[0]);
+ const delta=A.validate('delta',cfg(...origin,8),{dictionary:data,evidence});assert.equal(delta.status,'experimental');assert.equal(delta.reference.delta,q.delta);assert.equal(delta.reference.accumulationIm,point[1]);
+ assert.equal(A.validate('accumulation',cfg(q.members[0].accumulation,0,8),{dictionary:data}).status,'experimental');
+ assert.equal(A.validate('complete',cfg(...origin,8),{dictionary:data,evidence}).status,'unavailable');
 });
