@@ -49,6 +49,22 @@ const RenormalizationError=(()=>{
   if(value<=a.e+b.e&&!(z[0]===0&&z[1]===0))return {status:'unresolved'};
   return {status:'finite',value:z[0]===0&&z[1]===0?0:value};
  }
+ // Real logistic dynamics in their native coordinate x, centered on x=1/2.
+ function logisticParameter(r){return Number.isFinite(r)&&r>=1&&r<=4?r*(2-r)/4:null;}
+ function logisticR(c){return Number.isFinite(c)&&c>=-2&&c<=.25?1+Math.sqrt(1-4*c):null;}
+ function logisticOrbit(r,x,n){for(let i=0;i<n;i++){x=r*x*(1-x);if(!Number.isFinite(x))return NaN;}return x;}
+ function curves(cfg,n,s,t){
+  const r=cfg.juliaPower===2&&cfg.seed.im===0?logisticR(cfg.seed.re):null;
+  const l=r===null?NaN:logisticOrbit(r,.5,n)-.5, m=r===null?NaN:logisticOrbit(r,.5,2*n)-.5;
+  const native=(x,k,h)=>Number.isFinite(h)&&Math.abs(h)>1e-14?(logisticOrbit(r,.5+h*x,k)-.5)/h:NaN;
+  const points=Array.from({length:129},(_,i)=>{
+   const x=-1+i/64,a=normalized(cfg,[x,0],n,s),b=normalized(cfg,[x,0],2*n,t);
+   const value=q=>q.status==='finite'?q.v[0]:null;
+   const v=value(a),w=value(b),lv=v===null?NaN:native(x,n,l),lw=w===null?NaN:native(x,2*n,m);
+   return {x,a:v,b:w,logisticA:Number.isFinite(lv)?lv:null,logisticB:Number.isFinite(lw)?lw:null};
+  });
+  return {r,points};
+ }
  function frame(cfg,n,aspect=1){
   if(!Number.isSafeInteger(n)||n<1||2*n>MAX_RETURN||!Number.isFinite(aspect)||aspect<=0)return {n,scale:null,nextScale:null,ratio:NaN,rms:null,coverage:0,status:'return-time-limit',W:1,H:1,errorValues:new Float64Array([NaN]),flags:new Uint8Array([2])};
   const s=scale(cfg,n),t=scale(cfg,2*n),m=s.z?abs(s.z):NaN,ratio=t.z?abs(t.z)/m:NaN;
@@ -68,10 +84,10 @@ const RenormalizationError=(()=>{
    const q=sample(DOMAIN*(i+.5-size/2)/size,DOMAIN*(size/2-j-.5)/size);
    if(q.status==='finite'){valid++;rms=Math.hypot(rms,q.value);}
   }
-  return {...out,W,H,errorValues:V,flags,rms:valid?rms/Math.sqrt(valid):null,coverage:valid/(size*size),status:valid?'finite':'unresolved-field'};
+  return {...out,W,H,errorValues:V,flags,rms:valid?rms/Math.sqrt(valid):null,coverage:valid/(size*size),status:valid?'finite':'unresolved-field',curves:curves(cfg,n,s,t)};
  }
  function shade(v){return Math.round(255*Math.max(0,Math.min(1,Math.log1p(v*100)/Math.log1p(100))));}
  function color(v,flag){if(flag===1)return [116,64,20];if(flag===3)return [181,35,79];if(flag||!Number.isFinite(v))return [55,73,112];const g=shade(v);return [g,g,g];}
- return {frame,scale,compare,color,DOMAIN,MAX_RETURN};
+ return {frame,scale,compare,color,logisticParameter,logisticR,DOMAIN,MAX_RETURN};
 })();
 if(typeof module!=='undefined')module.exports=RenormalizationError;

@@ -34,3 +34,18 @@ test('fixed transfer function and explicit invalid states',()=>{
  const a=R.frame(cfg(2,-1.39),1,1),b=R.frame(cfg(2,-1.39),1,1.618);
  assert.equal(a.rms,b.rms);assert.equal(a.coverage,b.coverage);
 });
+
+test('logistic map uses the exact affine conjugacy and independent normalized returns',()=>{
+ assert.equal(R.logisticParameter(2),0);
+ assert.ok(Math.abs(R.logisticParameter(1+Math.sqrt(5))+1)<1e-14);
+ assert.equal(R.logisticParameter(5),null);
+ const c=-1.4011551890920506,r=R.logisticR(c);
+ assert.ok(Math.abs(R.logisticParameter(r)-c)<1e-14);
+ for(const n of [2,4,8,16]){
+  const q=R.frame(cfg(2,c),n);
+  assert.equal(q.curves.points.length,129);
+  for(const p of q.curves.points){assert.ok(Math.abs(p.a-p.logisticA)<1e-8);assert.ok(Math.abs(p.b-p.logisticB)<1e-8);}
+  assert.equal(q.curves.points[64].a,1);
+ }
+ assert.equal(R.frame(cfg(3,-.5),1).curves.r,null);
+});

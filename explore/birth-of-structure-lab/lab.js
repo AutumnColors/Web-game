@@ -329,6 +329,17 @@ function chooseSeed(re,im){
   draft.seed={re,im};$('cin').value=cText(re,im,15).replace(/−/g,'-');
   $('cin').classList.remove('bad');syncSeedPicker();thumbs();
 }
+function chooseLogistic(r){
+ const c=RenormalizationError.logisticParameter(r);
+ if(c===null){$('logisticNote').textContent='Enter r between 1 and 4.';return;}
+ draft.juliaPower=2;draft.fractal='julia';
+ $('logisticR').value=String(r);chooseSeed(c,0);syncCfg();
+ $('logisticNote').textContent='Logistic r = '+r+' · equivalent quadratic c = '+c.toPrecision(15)+'. Select Renormalization Error to compare native logistic and quadratic returns.';
+}
+$('logisticApply').onclick=()=>chooseLogistic($('logisticR').valueAsNumber);
+$('logisticBirth').onclick=()=>chooseLogistic(2);
+$('logisticBasilica').onclick=()=>chooseLogistic(1+Math.sqrt(5));
+$('logisticAccumulation').onclick=()=>chooseLogistic(RenormalizationError.logisticR(-1.4011551890920506));
 for(const id of ['seedReal','seedImag']){
   const sel=$(id);for(const v of SEED_VALUES){const o=document.createElement('option');o.value=String(v);o.textContent=v===Math.PI?'π':v===Math.E?'e':String(v);sel.append(o);}
   sel.onchange=()=>chooseSeed(+$('seedReal').value,+$('seedImag').value);

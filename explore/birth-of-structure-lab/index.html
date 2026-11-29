@@ -216,6 +216,7 @@ body.clean #birth-record-toolbar{display:none!important}
       <div class="lbl" style="margin-top:9px">Selected c (editable)</div>
       <input id="cin" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" placeholder="-0.8 + 0.156i" aria-label="Seed c">
       <div class="note" id="seedCurrent">Select a preset or enter any complex number.</div>
+      <details id="logisticControls"><summary>Logistic map · x → r x(1 − x)</summary><p class="note">Real logistic dynamics, with the complex Julia view in the conjugate coordinate z = r(½ − x). Degree 2; c = r(2 − r)/4.</p><label>Logistic parameter r <input id="logisticR" type="number" min="1" max="4" step="any" value="3.569945671870944" aria-label="Logistic parameter r"></label><div class="chips"><button type="button" id="logisticApply">Use r</button><button type="button" id="logisticBirth">Period 1 center</button><button type="button" id="logisticBasilica">Period 2 center</button><button type="button" id="logisticAccumulation">Accumulation</button></div><output id="logisticNote" class="note" role="status"></output></details>
       <div class="note">The seed c is fixed; every pixel is a starting point z₀. In a Mandelbrot simulation you can also pin a point and open its Julia set from ⓘ.</div>
     </div>
     <div class="params" id="pMulti">
