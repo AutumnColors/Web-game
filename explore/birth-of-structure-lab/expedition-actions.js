@@ -21,7 +21,7 @@ function alphaReference(dictionary,cfg,evidence=null){
   const point=rot(member.accumulation),centers=(member.superstableParameters||[]).map(rot);
   rotations.push({point,centers,k,endpoint:near(seed,point),center:centers.some(q=>near(seed,q,1e-10))});
  }
- const base={id:entry.id,alpha:entry.alpha,delta:entry.delta,source:'renormalization-atlas/dictionary.json'};
+ const base={id:entry.id,alpha:entry.alpha,delta:entry.delta,source:'shared/universality',experimentalReference:!!entry.experimental};
  const exact=rotations.find(q=>q.endpoint)||rotations.find(q=>q.center);
  const ev=evidence?.degree===cfg.juliaPower&&finitePair(evidence.point)&&finitePair(evidence.origin)&&
   (near(seed,evidence.point,1e-12)||near(seed,evidence.origin,1e-12))?evidence:null;
@@ -30,14 +30,14 @@ function alphaReference(dictionary,cfg,evidence=null){
  const fromDictionary=ev?evMatch:exact;
  if(fromDictionary){
   const q=fromDictionary;
-  return {...base,accumulation:q.point[0],accumulationIm:q.point[1],branch:'dictionary',rotation:q.k,
+  return {...base,accumulation:q.point[0],accumulationIm:q.point[1],branch:entry.experimental?'experimental':'dictionary',rotation:q.k,
    atAccumulation:near(seed,q.point)||!!(evMatch&&near(seed,ev.point,1e-12)),knownStart:q.center||!!evMatch};
  }
  if(ev){
   const history=ev.scalingHistory||[],last=history.slice(-2);
   const consistent=last.length===2&&last.every(q=>finitePair(q.alpha)&&finitePair(q.delta)&&
    distance(q.alpha,[entry.alpha,0])<=.05*Math.abs(entry.alpha)&&distance(q.delta,[entry.delta,0])<=.05*entry.delta);
-  const validated=ev.stageCount>=5&&Number.isFinite(ev.change)&&ev.change<=1e-7*Math.max(1,Math.hypot(...ev.point))&&consistent;
+  const validated=!entry.experimental&&ev.stageCount>=5&&Number.isFinite(ev.change)&&ev.change<=1e-7*Math.max(1,Math.hypot(...ev.point))&&consistent;
   return {...base,accumulation:ev.point[0],accumulationIm:ev.point[1],branch:validated?'numerical':'experimental',
    atAccumulation:near(seed,ev.point,1e-12),knownStart:near(seed,ev.origin,1e-12),evidence:ev,
    source:validated?'calculated cascade + dictionary scaling':'calculated cascade + unverified reference scaling'};
@@ -58,20 +58,21 @@ function validate(mode,cfg,{dictionary,initialization,evidence}={}){
  if(!Number.isInteger(cfg.juliaPower))return fail('This action requires an integer polynomial degree.');
  if(!dictionary)return fail('Universality dictionary unavailable or still loading.');
  const ref=alphaReference(dictionary,cfg,evidence);
- if(!ref)return fail('No verified scaling constants in the shared dictionary for degree '+cfg.juliaPower+'.');
+ if(!ref)return fail('No supported real period-doubling scaling reference for degree '+cfg.juliaPower+'.');
  if(mode==='delta'){
   if(!Number.isFinite(ref.accumulation))return fail('No accumulation target for this polynomial.');
   if(ref.atAccumulation)return fail('Already at accumulation. Choose the starting cycle (Use for Delta) rather than the endpoint (Use for Alpha).');
   if(ref.branch==='reference'&&sameCycle(initialization,cfg))return fail('This cycle is not on a recognized dictionary branch. Calculate its accumulation and choose Use for Delta.');
   if(ref.branch==='dictionary')return {...ready('Dictionary branch · predicted delta contractions, not exact cycle centers.'),reference:ref};
   if(ref.branch==='numerical')return {status:'numerical',message:'Numerically supported branch · predicted delta contractions, not exact cycle centers.',reference:ref};
-  return {...experimental(ref.branch==='experimental'?'Calculated branch target; reference delta is not validated for this cascade.':'No selected cascade; experimental prediction toward the nearest dictionary target.'),reference:ref};
+  return {...experimental(ref.experimentalReference?'Provisional higher-order delta; prediction is not a verified cascade.':ref.branch==='experimental'?'Calculated branch target; reference delta is not validated for this cascade.':'No selected cascade; experimental prediction toward the nearest dictionary target.'),reference:ref};
  }
  if(mode==='accumulation'){
   if(ref.atAccumulation&&ref.branch==='dictionary')return {...ready('Alpha scaling at the dictionary accumulation estimate (including rotational conjugates).'),reference:ref};
   if(ref.atAccumulation&&ref.branch==='numerical')return {status:'numerical',message:'Calculated accumulation; finite cascade scaling agrees with the dictionary class.',reference:ref};
-  return {...experimental('Reference alpha at selected c; accumulation or class agreement is not validated.'),reference:ref};
+  return {...experimental(ref.experimentalReference?'Provisional higher-order alpha; accumulation and scaling agreement are not verified.':'Reference alpha at selected c; accumulation or class agreement is not validated.'),reference:ref};
  }
+ if(ref.experimentalReference)return fail('This journey requires saved cycle checkpoints; use Alpha or Delta for provisional scaling.');
  if(!sameCycle(initialization,cfg))return fail('Select or generate a verified starting cycle matching the selected c and degree.');
  return ready('Verified starting cycle; checking dictionary continuation.');
 }

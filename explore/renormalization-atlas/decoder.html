@@ -4,32 +4,12 @@ body{font:16px system-ui;background:#10151d;color:#e6edf5;margin:0;padding:20px}
 <p>Independent Taylor truncation of R[g], not the return-map refit above. For each class, solve g = TₙR[g] with g(0)=1 and powers xᵈ, x²ᵈ, … . Compare minimal models with 1–4 nonconstant coefficients. A small coefficient residual is not proof of convergence to the universal function.</p>
 <label>Critical order <select id="spectral-class"></select></label>
 <div id="spectral-summary"></div><div id="spectral-detail"></div>
-<p>α = 1/g(1). All eigenvalues of the finite coefficient Jacobian are shown, including complex pairs. A dominant positive real eigenvalue is only a δ candidate. Extra unstable modes and large deviations are truncation warnings, not new universal constants. When multiple negative-scale roots are found, choose the one nearest the return fit on [0,1]; this is a numerical branch-selection heuristic.</p></section><p id="status" role="status"></p></main><script>
+<p>α = 1/g(1). All eigenvalues of the finite coefficient Jacobian are shown, including complex pairs. A dominant positive real eigenvalue is only a δ candidate. Extra unstable modes and large deviations are truncation warnings, not new universal constants. When multiple negative-scale roots are found, choose the one nearest the return fit on [0,1]; this is a numerical branch-selection heuristic.</p></section><p id="status" role="status"></p></main><script src="../../shared/universality/decoder.js"></script><script src="../../shared/universality/spectrum.js"></script><script src="../../shared/universality/index.js"></script><script>
 const $=id=>document.getElementById(id);
-function poly(a,x){return a.reduceRight((s,v)=>s*x+v,0)}
-function solve(A,b){let m=A.map((r,i)=>[...r,b[i]]),n=b.length;for(let k=0;k<n;k++){let j=k;for(let i=k+1;i<n;i++)if(Math.abs(m[i][k])>Math.abs(m[j][k]))j=i;[m[k],m[j]]=[m[j],m[k]];let v=m[k][k];if(Math.abs(v)<1e-14)throw Error('Singular fit');for(let c=k;c<=n;c++)m[k][c]/=v;for(let i=0;i<n;i++)if(i!==k){let q=m[i][k];for(let c=k;c<=n;c++)m[i][c]-=q*m[k][c]}}return m.map(r=>r[n])}
-function decode(a,d){let n=a.length-1;if(!n||a[0]!==1)throw Error('Unsupported normalization');let t=Array.from({length:n+1},(_,i)=>(1-Math.cos(Math.PI*i/n))/2),V=t.map(x=>a.map((_,i)=>x**i));function R(b){let s=poly(b,1);if(Math.abs(s)<1e-10)throw Error('Zero scale');return solve(V,t.map(x=>poly(b,poly(b,x*s**d)**d)/s))}
-let r=R(a),J=Array.from({length:n},()=>Array(n));for(let j=0;j<n;j++){let b=a.slice(),c=a.slice(),h=1e-6;b[j+1]+=h;c[j+1]-=h;let u=R(b),v=R(c);for(let i=0;i<n;i++)J[i][j]=(u[i+1]-v[i+1])/(2*h)}
-let v=Array(n).fill(1/Math.sqrt(n)),lambda=0,residual=Infinity;for(let k=0;k<150;k++){let w=J.map(row=>row.reduce((s,x,i)=>s+x*v[i],0)),norm=Math.hypot(...w);if(!Number.isFinite(norm)||norm===0)throw Error('Eigenvalue iteration failed');lambda=w.reduce((s,x,i)=>s+x*v[i],0);residual=Math.hypot(...w.map((x,i)=>x-lambda*v[i]));v=w.map(x=>x/norm);if(residual<1e-9)break}
-return {alpha:1/poly(a,1),delta:lambda,residual,drift:Math.max(...r.map((x,i)=>Math.abs(x-a[i]))),J}}
+const decode=Universality.decode;
 const fmt=x=>Number.isFinite(x)?x.toFixed(9):'—',err=(x,y)=> (100*Math.abs(x-y)/Math.abs(y)).toPrecision(4)+'%';
 
-function generate(d){
- const it=(x,c,k)=>{for(let i=0;i<2**k;i++)x=x**d+c;return x};
- let p=[0,-1];
- for(let k=2;k<=8;k++){
-  let last=p[k-1],step=Math.abs(last-p[k-2]),lo=last-step*.0005,fl=it(0,lo,k),root;
-  for(let j=1;j<=1000;j++){let hi=last-step*(.0005+j*.001),fh=it(0,hi,k);
-   if(Number.isFinite(fh)&&fl*fh<0){for(let z=0;z<55;z++){let m=(lo+hi)/2;if(m===lo||m===hi)break;let fm=it(0,m,k);if(fl*fm<=0)hi=m;else{lo=m;fl=fm}}root=(lo+hi)/2;break}lo=hi;fl=fh;
-  }if(root===undefined)throw Error('Missing root, order '+d+' level '+k);p.push(root);
- }
- let delta=(p[7]-p[6])/(p[8]-p[7]),c=p[8]+(p[8]-p[7])/(delta-1);
- let k=6,s=it(0,c,k),alpha=s/it(0,c,k+1),n=5,t=Array.from({length:n+1},(_,i)=>(1-Math.cos(Math.PI*i/n))/2);
- let a=solve(t.map(x=>t.map((_,i)=>x**i)),t.map(x=>it(s*x**(1/d),c,k)/s));a[0]=1;
- let fitError=Math.max(...Array.from({length:101},(_,i)=>Math.abs(poly(a,i/100)-it(s*(i/100)**(1/d),c,k)/s)));
- if(![alpha,delta,fitError,...a].every(Number.isFinite)||delta<=1||alpha>=-1)throw Error('Invalid cascade order '+d);
- return {criticalOrder:d,returnMultiplier:2,alpha,delta,experimental:true,fitError,function:{coefficients:a.map((value,i)=>({power:i*d,value}))}};
-}
+
 function plots(rows){
  const series=[['|α|',c=>Math.abs(c.alpha),r=>Math.abs(r.alpha),1],['δ',c=>c.delta,r=>r.delta,null],['d ln |α|',c=>c.criticalOrder*Math.log(Math.abs(c.alpha)),(r,c)=>c.criticalOrder*Math.log(Math.abs(r.alpha)),null]];
  $('plots').innerHTML=series.map(([name,ref,dec,limit])=>{
@@ -40,39 +20,10 @@ function plots(rows){
 }
 
 
-function taylorSpectrum(entry,n){
- const d=entry.criticalOrder, ref=entry.function.coefficients.slice(1).map(x=>x.value);
- const sum=a=>a.reduce((s,x)=>s+x,0), norm=a=>Math.max(...a.map(Math.abs));
- const mul=(a,b)=>{let c=Array(n+1).fill(0);for(let i=0;i<=n;i++)for(let j=0;j<=n-i;j++)c[i+j]+=a[i]*b[j];return c};
- function R(a){let s=1+sum(a);if(Math.abs(s)<1e-8)return a.map(()=>NaN);let u=[1,...a.map((x,i)=>x*s**(d*(i+1)))],p=[1,...Array(n).fill(0)],out=Array(n+1).fill(0);for(let j=1;j<=n*d;j++){p=mul(p,u);if(j%d===0)for(let k=1;k<=n;k++)out[k]+=a[j/d-1]*p[k]}return out.slice(1).map(x=>x/s)}
- function J(a){return a.map((_,i)=>a.map((_,j)=>{let b=a.slice(),c=a.slice(),h=1e-6*Math.max(1,Math.abs(a[j]));b[j]+=h;c[j]-=h;return (R(b)[i]-R(c)[i])/(2*h)}))}
- function linear(A,b){let m=A.map((r,i)=>[...r,b[i]]);for(let k=0;k<n;k++){let j=k;for(let i=k+1;i<n;i++)if(Math.abs(m[i][k])>Math.abs(m[j][k]))j=i;[m[k],m[j]]=[m[j],m[k]];let v=m[k][k];if(!Number.isFinite(v)||Math.abs(v)<1e-12)return null;for(let l=k;l<=n;l++)m[k][l]/=v;for(let i=0;i<n;i++)if(i!==k){let q=m[i][k];for(let l=k;l<=n;l++)m[i][l]-=q*m[k][l]}}return m.map(r=>r[n])}
- const residual=a=>R(a).map((x,i)=>x-a[i]);
- let lo=0,hi=1;for(let i=0;i<60;i++){let t=(lo+hi)/2;if(d*(1+t)*t**(d-1)>1)hi=t;else lo=t}
- const one=-1-(lo+hi)/2;
- const shape=(a,t)=>1+a.reduce((s,x,i)=>s+x*t**(i+1),0);
- const score=a=>Array.from({length:21},(_,i)=>(shape(a,i/20)-shape(ref,i/20))**2).reduce((a,b)=>a+b,0);
- let seeds=[Array.from({length:n},(_,i)=>ref[i]||0),[one,...Array(n-1).fill(0)]];
- if(n>1){let prev=taylorSpectrum(entry,n-1);if(prev.ok)seeds.push([...prev.coefficients,0]);}
- for(let f of [.5,.75,1.25,1.5]){let a=Array.from({length:n},(_,i)=>i===0?ref[0]:f*(ref[i]||0));seeds.push(a)}
- let initial=seeds.slice();for(let a of initial){let s=1+sum(ref),b=a.slice();b[0]+=s-1-sum(b);seeds.push(b)}
- let best=null;
- for(let a of seeds){for(let k=0;k<65;k++){let r=residual(a),e=norm(r);if(!Number.isFinite(e))break;if(e<1e-10){let s=1+sum(a);if(a[0]<-.1&&s<0&&s> -1&&(!best||score(a)<score(best)))best=a;break}let A=J(a).map((row,i)=>row.map((x,j)=>x-(i===j?1:0))),dx=linear(A,r);if(!dx)break;let accepted=false;for(let t=1;t>=1/1024;t/=2){let b=a.map((x,i)=>x-t*dx[i]);if(norm(residual(b))<e){a=b;accepted=true;break}}if(!accepted)break}}
- if(!best)return {ok:false,reason:"No acceptable negative-scale fixed point found"};
- let M=J(best),scale=Math.max(1,...M.map(r=>r.reduce((s,x)=>s+Math.abs(x),0))), A=M.map(r=>r.map(x=>x/scale)),B=A.map((r,i)=>r.map((_,j)=>i===j?1:0)), coeff=[1];
- // Faddeev–LeVerrier characteristic polynomial for scaled matrix
- for(let k=1;k<=n;k++){B=A.map(r=>r.map((_,j)=>r.reduce((s,x,i)=>s+x*B[i][j],0)));let c=-B.reduce((s,r,i)=>s+r[i],0)/k;coeff.push(c);B=B.map((r,i)=>r.map((x,j)=>x+(i===j?c:0)))}
- const cm=(a,b)=>[a[0]*b[0]-a[1]*b[1],a[0]*b[1]+a[1]*b[0]],cs=(a,b)=>[a[0]-b[0],a[1]-b[1]],cd=(a,b)=>{let q=b[0]**2+b[1]**2;return [(a[0]*b[0]+a[1]*b[1])/q,(a[1]*b[0]-a[0]*b[1])/q]};
- const pe=z=>coeff.reduce((v,c)=>{let u=cm(v,z);return [u[0]+c,u[1]]},[0,0]);
- let z=Array.from({length:n},(_,i)=>[1.1*Math.cos(2*Math.PI*(i+.23)/n),1.1*Math.sin(2*Math.PI*(i+.23)/n)]);
- for(let k=0;k<500;k++){let dz=z.map((x,i)=>cd(pe(x),z.reduce((p,y,j)=>i===j?p:cm(p,cs(x,y)),[1,0])));z=z.map((x,i)=>cs(x,dz[i]));if(Math.max(...dz.map(x=>Math.hypot(...x)))<1e-13)break;}
- let eigenResidual=Math.max(...z.map(x=>Math.hypot(...pe(x))));if(!Number.isFinite(eigenResidual)||eigenResidual>1e-10)return {ok:false,reason:"Characteristic root solver failed"};
- let eigenvalues=z.map(([r,i])=>({re:r*scale,im:Math.abs(i*scale)<1e-8?0:i*scale})).sort((a,b)=>Math.hypot(b.re,b.im)-Math.hypot(a.re,a.im));
- return {ok:true,coefficients:best,alpha:1/(1+sum(best)),eigenvalues,residual:norm(residual(best)),eigenResidual,J:M,unstable:eigenvalues.filter(x=>Math.hypot(x.re,x.im)>1+1e-7).length};
-}
+
 const spectrumCache=new Map();
 function spectrumFormat(e){return fmt(e.re)+(e.im?(e.im<0?' − ':' + ')+fmt(Math.abs(e.im))+'i':'')}
-function spectrumRows(c){if(!spectrumCache.has(c.criticalOrder))spectrumCache.set(c.criticalOrder,[1,2,3,4].map(n=>taylorSpectrum(c,n)));return spectrumCache.get(c.criticalOrder)}
+function spectrumRows(c){if(!spectrumCache.has(c.criticalOrder))spectrumCache.set(c.criticalOrder,[1,2,3,4].map(n=>Universality.spectrumFor(c,n)));return spectrumCache.get(c.criticalOrder)}
 function renderSpectrum(){
  let c=classes[+$('spectral-class').value],rows=spectrumRows(c);
  $('spectral-summary').innerHTML='<p>Return-map references: α '+fmt(c.alpha)+' · δ '+fmt(c.delta)+(c.experimental?' (provisional)':'')+'</p><div style="overflow-x:auto"><table><thead><tr><th>Coefficients</th><th>α</th><th>δ candidate</th><th>Unstable modes</th><th>Residual</th></tr></thead><tbody>'+rows.map((r,i)=>r.ok?'<tr><td>'+(i+1)+'</td><td>'+fmt(r.alpha)+'</td><td>'+(r.eigenvalues[0].im===0&&r.eigenvalues[0].re>1?fmt(r.eigenvalues[0].re):'—')+'</td><td>'+r.unstable+'</td><td>'+r.residual.toExponential(2)+'</td></tr>':'<tr><td>'+(i+1)+'</td><td colspan="4">'+r.reason+'</td></tr>').join('')+'</tbody></table></div>';
@@ -81,5 +32,5 @@ function renderSpectrum(){
 function initSpectrum(){$('spectral-class').innerHTML=classes.map((c,i)=>'<option value="'+i+'">Order '+c.criticalOrder+(c.experimental?' *':'')+'</option>').join('');$('spectral-class').onchange=renderSpectrum;renderSpectrum()}
 
 let classes=[];function render(){let n=+$('depth').value;let rows=classes.map(c=>{let a=c.function.coefficients.slice(0,n+1).map(x=>x.value);return decode(a,c.criticalOrder)});$('summary').innerHTML='<table><thead><tr><th>Order</th><th>Cascade α</th><th>Decoded α</th><th>Cascade δ</th><th>Decoded δ*</th><th>δ error</th></tr></thead><tbody>'+classes.map((c,i)=>{let r=rows[i];return '<tr><td>'+c.criticalOrder+(c.experimental?' *':'')+'</td><td>'+fmt(c.alpha)+'</td><td>'+fmt(r.alpha)+'</td><td>'+fmt(c.delta)+'</td><td>'+fmt(r.delta)+'</td><td>'+err(r.delta,c.delta)+'</td></tr>'}).join('')+'</tbody></table><p>* Dominant eigenvalue of the normalized, finite-dimensional renormalization Jacobian; interpretation as δ requires convergence near a fixed point.</p>';plots(rows);let i=+$('cls').value,c=classes[i],r=rows[i];$('detail').innerHTML='<table><tr><th>Power</th><th>Return coefficient</th><th>Used</th></tr>'+c.function.coefficients.map((a,j)=>'<tr><td>'+a.power+'</td><td>'+fmt(a.value)+'</td><td>'+(j<=n?'Yes':'No')+'</td></tr>').join('')+'</table><p>Fixed-point coefficient residual: '+r.drift.toExponential(4)+' · Eigenpair residual: '+r.residual.toExponential(4)+'</p><h2>Renormalization Jacobian</h2><table>'+r.J.map(row=>'<tr>'+row.map(x=>'<td>'+x.toFixed(5)+'</td>').join('')+'</tr>').join('')+'</table><p>α = 1/g(1). R[g](x) = g(g(g(1)x))/g(1). Refit on Chebyshev–Lobatto nodes in t = xᵈ; central differences in nonconstant coefficients.</p>';$('status').textContent='Atlas + provisional computed higher-order classes (*). Real period doubling only.'}
-fetch('./dictionary.json').then(r=>{if(!r.ok)throw Error('Atlas HTTP '+r.status);return r.json()}).then(data=>{classes=data.classes.filter(c=>c.returnMultiplier===2&&c.criticalOrder%2===0&&c.function.coefficients.every((a,i)=>a.power===i*c.criticalOrder));if(!classes.length)throw Error('No supported classes');let failures=[];for(let d of [8,10,12,16,24,32,48,64]){try{classes.push(generate(d))}catch(e){failures.push(e.message)}}if(failures.length){let p=document.createElement('p');p.textContent=failures.join('; ');document.querySelector('main').append(p)}let n=Math.min(...classes.map(c=>c.function.coefficients.length-1));$('depth').innerHTML=Array.from({length:n},(_,i)=>'<option value="'+(i+1)+'">'+(i+1)+'</option>').join('');$('depth').value=n;$('cls').innerHTML=classes.map((c,i)=>'<option value="'+i+'">Order '+c.criticalOrder+'</option>').join('');$('depth').onchange=$('cls').onchange=()=>{try{render()}catch(e){$('status').textContent=e.message}};render();initSpectrum()}).catch(e=>$('status').textContent=e.message);
+Universality.load().then(data=>{classes=data.classes;if(!classes.length)throw Error('No supported classes');if(data.failures.length){let p=document.createElement('p');p.textContent=data.failures.map(f=>f.message).join('; ');document.querySelector('main').append(p)}let n=Math.min(...classes.map(c=>c.function.coefficients.length-1));$('depth').innerHTML=Array.from({length:n},(_,i)=>'<option value="'+(i+1)+'">'+(i+1)+'</option>').join('');$('depth').value=n;$('cls').innerHTML=classes.map((c,i)=>'<option value="'+i+'">Order '+c.criticalOrder+'</option>').join('');$('depth').onchange=$('cls').onchange=()=>{try{render()}catch(e){$('status').textContent=e.message}};render();initSpectrum()}).catch(e=>$('status').textContent=e.message);
 </script></html>

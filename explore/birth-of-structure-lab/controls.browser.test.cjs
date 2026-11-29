@@ -276,7 +276,7 @@ test('manual preview advances exactly one action and discards exploratory camera
   const start=await camera();
   await page.evaluate(()=>{const F=window.FractalLab;F.apply(F.clone(F.cfg),{...F.view,cx:.15,w:F.view.w*.4});});
   await bar.getByRole('button',{name:'Next step →'}).click();await ready(1);
-  const alpha=await page.evaluate(async()=>{const d=await (await fetch('../renormalization-atlas/dictionary.json')).json();return d.classes.find(q=>q.criticalOrder===2&&q.returnMultiplier===2).alpha;});
+  const alpha=await page.evaluate(async()=>{const d=await window.Universality.load();return d.classes.find(q=>q.criticalOrder===2&&q.returnMultiplier===2).alpha;});
   const zoomed=await camera();assert.equal(zoomed.cx,start.cx);assert.ok(Math.abs(zoomed.w-start.w/Math.abs(alpha))<1e-8);assert.ok(Math.abs(Math.cos(zoomed.a-start.a)-Math.sign(alpha))<1e-8);
   assert.equal(await page.evaluate(()=>window.FractalLab.cfg.seed.re),-1.4011551890920506);
   await bar.getByRole('button',{name:'Next step →'}).click();await ready(2);
@@ -386,7 +386,7 @@ test('Delta Lab advances parameter only and preserves canonical camera across st
  const ready=n=>page.waitForFunction(n=>{const s=window.birthExpeditionStatus();return s.manualStep&&!s.stepPending&&s.step===n;},n,{timeout:60000});
  await ready(0);
  const initial=await page.evaluate(()=>({camera:{...window.FractalLab.view},seed:window.FractalLab.cfg.seed}));
- const ref=await page.evaluate(async()=>{const d=await (await fetch('../renormalization-atlas/dictionary.json')).json();return ExpeditionActions.alphaReference(d,window.FractalLab.cfg);});
+ const ref=await page.evaluate(async()=>{const d=await window.Universality.load();return ExpeditionActions.alphaReference(d,window.FractalLab.cfg);});
  await page.locator('#birth-step-preview').getByRole('button',{name:'Next step →'}).click();await ready(1);
  const next=await page.evaluate(()=>({camera:{...window.FractalLab.view},seed:window.FractalLab.cfg.seed}));
  for(const key of ['cx','cy','w','a'])assert.equal(next.camera[key],initial.camera[key]);

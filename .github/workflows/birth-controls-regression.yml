@@ -4,7 +4,7 @@ on:
     branches: [rotation-coherence-control-design, rotation-coherence, expedition-coherence, expedition-checkpoint, accumulation-first, coherence-render-stability, coherence-angular-calibration]
   pull_request:
     branches: [main]
-    paths: ['explore/birth-of-structure-lab/**', '.github/workflows/birth-controls-regression.yml']
+    paths: ['explore/birth-of-structure-lab/**', 'shared/universality/**', 'explore/renormalization-atlas/**', '.github/workflows/birth-controls-regression.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -18,7 +18,7 @@ jobs:
           node-version: '22'
       - name: JavaScript syntax
         run: |
-          find explore/birth-of-structure-lab -name '*.js' -print0 | xargs -0 -n1 node --check
+          find explore/birth-of-structure-lab shared/universality -name '*.js' -print0 | xargs -0 -n1 node --check
       - name: Inline JavaScript syntax
         run: |
           python3 - <<'PY'
@@ -28,6 +28,8 @@ jobs:
               if script.strip():
                   subprocess.run(['node','--check','-'],input=script,text=True,check=True)
           PY
+      - name: Shared universality regression
+        run: node --test shared/universality/universality.test.cjs
       - name: Expedition action regression
         run: node --test explore/birth-of-structure-lab/expedition-actions.test.cjs
       - name: Cycle evolution regression
