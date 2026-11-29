@@ -41,9 +41,9 @@ function logFundamentalSpan(c=cfg){const d=c.juliaPower;if(c.fractal!=='julia'||
 function logDomainSpan(c=cfg){return c.logDomain==='fundamental'?logFundamentalSpan(c):TAU;}
 function resetLogAngular(){cfg.logAngleSpan=logDomainSpan();view.a=wrap(cfg.logAngleSpan/2);}
 function logInnerFloor(c=cfg){const d=c.juliaPower,a=Math.hypot(c.seed.re,c.seed.im);return Math.max(-32,d>0&&a>0?Math.log(8*Number.EPSILON*a)/d:-32);}
-function syncLogCamera(){if(!zeroLog())return;view.cx=0;view.cy=0;const maxA=logDomainSpan();cfg.logAngleSpan=Math.max(Math.min(.001,maxA),Math.min(maxA,cfg.logAngleSpan||maxA));if(maxA<TAU){view.a=Math.max(cfg.logAngleSpan/2,Math.min(maxA-cfg.logAngleSpan/2,wrap(view.a)));}cfg.logSpan=Math.max(.001,Math.min(cfg.logSpan,Math.log(HOME.w*1.1)-logInnerFloor()));cfg.logOuter=Math.max(logInnerFloor()+cfg.logSpan,Math.min(Math.log(HOME.w*1.1),cfg.logOuter));view.w=2*Math.exp(cfg.logOuter);}
-function magnifyLog(px,py,f){if(!(f>0&&Number.isFinite(f)))return;const x=px/Wd-.5,y=py/Hd,oldA=cfg.logAngleSpan||TAU,oldR=cfg.logSpan;const nextA=Math.max(.001,Math.min(logDomainSpan(),oldA/f)),nextR=Math.max(.001,Math.min(Math.log(HOME.w*1.1)-logInnerFloor(),oldR/f));view.a=wrap(view.a+x*(oldA-nextA));cfg.logOuter+=y*(nextR-oldR);cfg.logAngleSpan=nextA;cfg.logSpan=nextR;syncLogCamera();lastMin=0;boost=1;dirty=true;needDraw=true;updateZoomLimit();}
-function setLogDomain(kind){if(!zeroLog()||!['full','fundamental'].includes(kind))return;if(kind==='fundamental'&&logFundamentalSpan()>=TAU){toast('This layer or polynomial has no supported symmetry reduction');return;}logPlaying=false;cfg.logDomain=kind;resetLogAngular();syncLogCamera();base=null;under=null;cur=null;dirty=true;needDraw=true;writeHash();}
+function syncLogCamera(){if(!zeroLog())return;view.cx=0;view.cy=0;const maxA=logDomainSpan();cfg.logAngleSpan=circularLog()?TAU:Math.max(Math.min(.001,maxA),Math.min(maxA,cfg.logAngleSpan||maxA));if(maxA<TAU){view.a=Math.max(cfg.logAngleSpan/2,Math.min(maxA-cfg.logAngleSpan/2,wrap(view.a)));}cfg.logSpan=Math.max(.001,Math.min(cfg.logSpan,Math.log(HOME.w*1.1)-logInnerFloor()));cfg.logOuter=Math.max(logInnerFloor()+cfg.logSpan,Math.min(Math.log(HOME.w*1.1),cfg.logOuter));view.w=2*Math.exp(cfg.logOuter);}
+function magnifyLog(px,py,f){if(!(f>0&&Number.isFinite(f)))return;const circular=circularLog(),x=px/Wd-.5,y=circular?Math.max(0,Math.min(1,circularLogUV(px,py,Wd,Hd).t)):py/Hd,oldA=cfg.logAngleSpan||TAU,oldR=cfg.logSpan;const nextA=circular?TAU:Math.max(.001,Math.min(logDomainSpan(),oldA/f)),nextR=Math.max(.001,Math.min(Math.log(HOME.w*1.1)-logInnerFloor(),oldR/f));view.a=wrap(view.a+x*(oldA-nextA));cfg.logOuter+=y*(nextR-oldR);cfg.logAngleSpan=nextA;cfg.logSpan=nextR;syncLogCamera();lastMin=0;boost=1;dirty=true;needDraw=true;updateZoomLimit();}
+function setLogDomain(kind){if(!zeroLog()||!['full','fundamental','circular'].includes(kind))return;if(kind==='fundamental'&&logFundamentalSpan()>=TAU){toast('This layer or polynomial has no supported symmetry reduction');return;}logPlaying=false;const sameFull=cfg.logDomain!=='fundamental'&&kind!=='fundamental'&&Math.abs(cfg.logAngleSpan-TAU)<1e-9;cfg.logDomain=kind;if(!sameFull)resetLogAngular();syncLogCamera();if(!sameFull){base=null;under=null;cur=null;dirty=true;}needDraw=true;syncCoordPickers();writeHash();}
 function shiftLog(delta){const old=cfg.logOuter;cfg.logOuter-=delta;syncLogCamera();if(cfg.logOuter===old&&delta>0)logPlaying=false;if(cfg.logOuter!==old){lastMin=0;boost=1;dirty=true;needDraw=true;}updateZoomLimit();}
 window.birthToggleLogTravel=()=>{if(!zeroLog())return false;logPlaying=!logPlaying;logLastStep=0;return logPlaying;};
 window.birthLogTravelActive=()=>logPlaying;
@@ -76,6 +76,14 @@ function zoomAt(px,py,f){
   view.w=w;pinTo(px,py,wx,wy);clampView();dirty=true;needDraw=true;
 }
 function rotateAt(px,py,dA){if(cfg.bottcher){view.a=wrap(view.a+dA);dirty=true;needDraw=true;return;}if(cfg.polar){view.a=wrap(view.a+dA);if(zeroLog())syncLogCamera();dirty=true;needDraw=true;return;} const [wx,wy]=toWorld(px,py); view.a=wrap(view.a+dA); pinTo(px,py,wx,wy); clampView(); dirty=true; needDraw=true; }
+function panGesture(before,after){
+  if(!circularLog()){panBy(after[0]-before[0],after[1]-before[1]);return;}
+  const a=circularLogUV(before[0],before[1],Wd,Hd),b=circularLogUV(after[0],after[1],Wd,Hd);
+  // A radial gesture translates the log-depth interval; tangential movement
+  // rotates it continuously across the 0/360 seam.
+  const du=wrap((b.u-a.u)*TAU)/TAU;
+  panBy(du*Wd,(b.t-a.t)*Hd);
+}
 function panBy(dx,dy){
   if(zeroLog()){logPlaying=false;view.a=wrap(view.a-(cfg.logAngleSpan||TAU)*dx/Wd);shiftLog(-dy/Hd*cfg.logSpan);dirty=true;needDraw=true;return;}
   if(cfg.bottcher){view.a=wrap(view.a-TAU*dx/Wd);shiftBottcher(dy/Hd*Math.log(cfg.bottcherGMax/cfg.bottcherGMin));return;}
@@ -114,14 +122,14 @@ cv.addEventListener('pointermove',e=>{
   const after=ids.map(id=>ptrs.get(id)), now=performance.now();
   if(ptrs.size===1){
     const dx=after[0][0]-before[0][0], dy=after[0][1]-before[0][1]; moved+=Math.abs(dx)+Math.abs(dy);
-    panBy(dx,dy);
+    panGesture(before[0],after[0]);
     const dt=Math.max(1,now-lastMove), a=0.75; vel.x=a*dx/dt+(1-a)*vel.x; vel.y=a*dy/dt+(1-a)*vel.y; lastMove=now;
   } else {
     if(!ids.includes(e.pointerId)) return;
     const mid=q=>[(q[0][0]+q[1][0])/2,(q[0][1]+q[1][1])/2], dist=q=>Math.hypot(q[0][0]-q[1][0],q[0][1]-q[1][1]), ang=q=>Math.atan2(q[1][1]-q[0][1],q[1][0]-q[0][0]);
     const m0=mid(before), m1=mid(after), d0=dist(before), d1=dist(after);
     moved+=99; vel.x=vel.y=0;
-    panBy(m1[0]-m0[0], m1[1]-m0[1]);
+    panGesture(m0,m1);
     if(d0>2 && d1>2 && !back) zoomAt(m1[0],m1[1],d1/d0);
     if(d0>20*DPR && d1>20*DPR && !back){
       const dA=wrap(ang(after)-ang(before));
@@ -142,11 +150,12 @@ function up(e){
     if(moved<12){
       const rx=(e.clientX-cv.getBoundingClientRect().left)*DPR, ry=(e.clientY-cv.getBoundingClientRect().top)*DPR, [x,y]=mapPt(rx,ry,gOrigin);
       if(!cfg.clean){
-        if(hitCompass(rx,ry)){if(cfg.polar){view.a=0;dirty=true;needDraw=true;}else northUp();tapT=0;return;}
+        if(!circularLog()&&hitCompass(rx,ry)){if(cfg.polar){view.a=0;dirty=true;needDraw=true;}else northUp();tapT=0;return;}
         if(hit(labelBox,rx,ry)){ copyPin(); tapT=0; return; }
         const tg=tagBoxes.find(b=>hit(b,rx,ry));
         if(tg){ const order=MODES.filter(m=>m.v!=='compare').map(m=>m.v); const next=clone(cfg); next.panels[tg.k]=order[(order.indexOf(cfg.panels[tg.k])+1)%order.length]; applyConfig(next,{...view}); tapT=0; return; }
       }
+      if(circularLog()){const {t}=circularLogUV(x,y,Wd,Hd);if(t<0||t>1){tapT=0;return;}}
       if(now-tapT<320 && Math.hypot(x-tapX,y-tapY)<40*DPR*(cmp()?2:1)){ clearTimeout(pinTimer); glide={px:tapX,py:tapY,f:2.5,t0:now,dur:280,done:1}; tapT=0; }
       else { tapT=now; tapX=x; tapY=y; clearTimeout(pinTimer);
         pinTimer=setTimeout(()=>{ if(back||cfg.clean) return; if(secTool) sectionTap(tapX,tapY); else placePin(tapX,tapY); },300); }
@@ -218,7 +227,7 @@ function syncCoordPickers(){
     el.querySelector('option[value="bottcher"]').disabled=!supportsBottcher(c);
   }
   $('coordHelp').textContent=draft.bottcher?'Exterior only: Julia dynamical plane or Mandelbrot parameter plane. The interior is not represented.':zeroLog(draft)?'Angle horizontally; logarithmic depth downward, centered at zero.':draft.polar?'Angle runs horizontally; radius vertically.':'Original complex-plane view.';
-  $('coordHelpQuick').textContent=cfg.bottcher?'Exterior only. Drag vertically to approach the boundary, horizontally to change external angle; pinch to magnify potential.':zeroLog()?'Pinch / wheel to magnify. Drag to navigate; vertically to travel in depth. Complete / Fundamental domain in Navigation.':cfg.polar?'Drag to change angle and radial range.':'Original complex-plane view.';
+  $('coordHelpQuick').textContent=cfg.bottcher?'Exterior only. Drag vertically to approach the boundary, horizontally to change external angle; pinch to magnify potential.':zeroLog()?'Pinch / wheel to magnify. Drag to navigate; vertically to travel in depth. Complete / Fundamental / Circular view in Navigation.':cfg.polar?'Drag to change angle and radial range.':'Original complex-plane view.';
 }
 function syncPolarButton(){syncCoordPickers();}
 $('coordPicker').onchange=e=>{if(setCoord(draft,e.target.value))syncCfg();else syncCoordPickers();};
@@ -443,7 +452,7 @@ function writeHash(){
 function readHash(){
   const q={}; location.hash.replace(/^#/,'').split('&').forEach(p=>{ const i=p.indexOf('='); if(i>0) q[p.slice(0,i)]=decodeURIComponent(p.slice(i+1)); });
   if(!q.f || !FRACTALS.some(f=>f.v===q.f)) return null;
-  const c=clone(DEFAULTS); c.fractal=q.f; if(Object.hasOwn(SCALAR_SOURCES,q.sf))c.scalarSource=q.sf; if(isGeometry(c.fractal)){c.geometryDepth=+q.gd||0;Object.assign(c,geometryParameters({...q,fractal:c.fractal}));} c.polar=q.polar==='1'; c.bottcher=q.bt==='1'&&(c.fractal==='julia'||c.fractal==='mandelbrot'); if(Number.isFinite(+q.bg0)&&+q.bg0>=1e-5)c.bottcherGMin=+q.bg0; if(Number.isFinite(+q.bg1)&&+q.bg1>c.bottcherGMin)c.bottcherGMax=+q.bg1; c.logPolar=c.polar&&q.lp==='1';c.logDomain=q.ld==='fundamental'?'fundamental':'full'; if(q.lo!==undefined&&Number.isFinite(+q.lo)&&+q.lo>=-32&&+q.lo<=32)c.logOuter=+q.lo; if(q.ls!==undefined&&Number.isFinite(+q.ls)&&+q.ls>=.001&&+q.ls<=36)c.logSpan=+q.ls; if(q.la!==undefined&&Number.isFinite(+q.la)&&+q.la>=.001&&+q.la<=TAU+1e-8)c.logAngleSpan=Math.min(TAU,+q.la);
+  const c=clone(DEFAULTS); c.fractal=q.f; if(Object.hasOwn(SCALAR_SOURCES,q.sf))c.scalarSource=q.sf; if(isGeometry(c.fractal)){c.geometryDepth=+q.gd||0;Object.assign(c,geometryParameters({...q,fractal:c.fractal}));} c.polar=q.polar==='1'; c.bottcher=q.bt==='1'&&(c.fractal==='julia'||c.fractal==='mandelbrot'); if(Number.isFinite(+q.bg0)&&+q.bg0>=1e-5)c.bottcherGMin=+q.bg0; if(Number.isFinite(+q.bg1)&&+q.bg1>c.bottcherGMin)c.bottcherGMax=+q.bg1; c.logPolar=c.polar&&q.lp==='1';c.logDomain=['fundamental','circular'].includes(q.ld)?q.ld:'full'; if(q.lo!==undefined&&Number.isFinite(+q.lo)&&+q.lo>=-32&&+q.lo<=32)c.logOuter=+q.lo; if(q.ls!==undefined&&Number.isFinite(+q.ls)&&+q.ls>=.001&&+q.ls<=36)c.logSpan=+q.ls; if(q.la!==undefined&&Number.isFinite(+q.la)&&+q.la>=.001&&+q.la<=TAU+1e-8)c.logAngleSpan=Math.min(TAU,+q.la);
   if(MODES.some(m=>m.v===q.m)) c.mode=q.m; if(PALETTES[q.pal]) c.palette=q.pal;
   if(Number.isInteger(+q.it)&&+q.it>=0&&+q.it<=40000) c.iter=+q.it; if(Number.isFinite(+q.R)&&+q.R>=0.01&&+q.R<=1000000)c.radius=+q.R; if(['outward','inward','fixed'].includes(q.sm))c.stopMode=q.sm; if([0,3,10,25].includes(+q.d)) c.depth=+q.d;
   if(+q.n>=3 && +q.n<=8) c.power=Math.round(+q.n);
