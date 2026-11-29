@@ -7,3 +7,5 @@ Public entry points are explicitly maintained in public-apps.js. The homepage an
 - Integrate dictionary/decoder/experiment UI and boundary-circle physics, group convolution engine, Riemann views, rotational 3D and group sonification. Current links are navigation consolidation, not claims of shared engines.
 - Assess physical constants/A5 hypothesis, scale of constants and rainbow vector research goals.
 - Keep all existing direct URLs until compatibility is tested.
+
+Group convolution engine consolidated in shared/groups/convolution.js. Both views use the same unordered pair census, class numbering, left-action transition maps, and identity-start recurrence; matrix view retains exact BigInt counts and rank/determinant.
