@@ -84,6 +84,11 @@ function axisFrame(p,q){
  if(![p.x,p.y,q.x,q.y,L].every(Number.isFinite)||L<=0)throw Error('Choose two distinct stem points');
  return {x:p.x,y:p.y,ux:dx/L,uy:dy/L,L};
 }
+// Inverse of a centered chart preview rotated by t and translated by (dx,dy).
+function axisFromAlignment(w,h,t,dx,dy){
+ const c=Math.cos(t),s=Math.sin(t),x=w/2-c*dx-s*dy,y=h/2+s*dx-c*dy,L=Math.min(w,h)/4;
+ return axisFrame({x,y},{x:x-s*L,y:y-c*L});
+}
 function axisTo(a,x,y){
  const dx=x-a.x,dy=y-a.y;
  return {x:-a.uy*dx+a.ux*dy,y:a.ux*dx+a.uy*dy};
@@ -117,5 +122,5 @@ function axisCompare(g,a,b,n=160){
 function axisLog(y,L){return Math.sign(y)*L*Math.log1p(Math.abs(y)/L);}
 function axisUnlog(y,L){return Math.sign(y)*L*Math.expm1(Math.abs(y)/L);}
 
-return {axisFrame,axisTo,axisFrom,axisBounds,axisSample,axisPair,axisCompare,axisLog,axisUnlog,perturbationStart,perturbationFrame,fold,frame,point,patch,profile,compare,find,observe,DELTA_COUNT,ALPHA_COUNT,FIT_ALPHA_SCALES,TOTAL,sequenceFrame,radialFit};
+return {axisFrame,axisFromAlignment,axisTo,axisFrom,axisBounds,axisSample,axisPair,axisCompare,axisLog,axisUnlog,perturbationStart,perturbationFrame,fold,frame,point,patch,profile,compare,find,observe,DELTA_COUNT,ALPHA_COUNT,FIT_ALPHA_SCALES,TOTAL,sequenceFrame,radialFit};
 });
