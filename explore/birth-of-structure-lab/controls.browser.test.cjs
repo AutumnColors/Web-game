@@ -12,7 +12,7 @@ test('mobile toolbar shell and panel lifecycle',async()=>{
  assert.equal(await buttons.count(),7);
  assert.equal(await page.evaluate(()=>window.birthCameraOrientation()),'portrait');
  assert.deepEqual(await buttons.evaluateAll(bs=>bs.map(b=>b.getAttribute('aria-label'))),['Picture','Expedition','Layers','Fractal controls','Current layer','Navigation','Tools']);
- assert.deepEqual(await page.locator('#entryChoices [data-expedition]').evaluateAll(bs=>bs.map(b=>b.dataset.expedition)),['complete','lifetime','accumulation','delta','corn-valley','corn-valley-perturbation','coherence','renormalization-error','birth']);
+ assert.deepEqual(await page.locator('#entryChoices [data-expedition]').evaluateAll(bs=>bs.map(b=>b.dataset.expedition)),['complete','lifetime','accumulation','delta','corn-valley','corn-valley-quartic','corn-valley-period-3','corn-valley-perturbation','coherence','renormalization-error','birth']);
  assert.deepEqual(await page.evaluate(()=>({fractal:draft.fractal,degree:draft.juliaPower,seed:draft.seed})),{fractal:'julia',degree:2,seed:{re:-1.4011551890920506,im:0}});
  assert.equal(await page.locator('[data-expedition=birth]').getAttribute('aria-pressed'),'true');
  await page.locator('#seedCycle').click();
@@ -494,3 +494,21 @@ test('Corn Leaf stem study is manual, reversible and leaves the expedition check
  assert.deepEqual(await checkpoint(),before);assert.deepEqual(errors,[]);
  }finally{await browser.close();}
 });
+
+ test('Corn Valley comparison choices reuse the live preview and their own scaling',async()=>{
+ const browser=await chromium.launch({headless:true});try{
+ for(const [choice,degree,scenario] of [['corn-valley-quartic',4,'quartic'],['corn-valley-period-3',2,'period-3']]){
+ const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto('http://127.0.0.1:8765/explore/birth-of-structure-lab/',{waitUntil:'load'});
+ await page.evaluate(()=>{draft.iter=64;});await page.locator('[data-expedition='+choice+']').click();assert.equal(await page.locator('[data-expedition='+choice+']').getAttribute('aria-pressed'),'true');
+ await page.locator('#useCfg').click();await page.waitForFunction(()=>window.birthHasInitialCheckpoint()&&!document.querySelector('#cfg').classList.contains('on'),null,{timeout:60000});
+ const ref=await page.evaluate(async scenario=>ExpeditionActions.cornReference(await window.birthLoadUniversality(),scenario),scenario);
+ assert.ok(await page.evaluate(()=>window.birthPrepareStepPreview()));
+ const ready=n=>page.waitForFunction(n=>{const s=window.birthExpeditionStatus();return s.manualStep&&!s.stepPending&&s.step===n;},n,{timeout:60000});
+ const snapshot=()=>page.evaluate(()=>({degree:FractalLab.cfg.juliaPower,seed:FractalLab.cfg.seed,w:FractalLab.view.w,span:FractalLab.cfg.logSpan,angle:FractalLab.cfg.logAngleSpan}));
+ const next=page.locator('#birth-step-preview').getByRole('button',{name:'Next step →'});await ready(0);const start=await snapshot();assert.equal(start.degree,degree);assert.equal(start.seed.re,ref.start);assert.ok(Math.abs(start.angle-Math.PI/degree)<1e-12);
+ for(let i=1;i<=13;i++){await next.click();try{await ready(i);}catch(e){const status=await page.evaluate(()=>window.birthExpeditionStatus());throw Error(choice+' failed at step '+i+'; status '+JSON.stringify(status)+'; page errors '+JSON.stringify(errors),{cause:e});}}
+ const end=await snapshot();assert.equal(end.degree,degree);assert.ok(Math.abs(end.seed.re-(ref.accumulation+(ref.start-ref.accumulation)/ref.delta**7))<1e-12);assert.ok(Math.abs(end.w/start.w-Math.abs(ref.alpha)**-5)<1e-10);assert.ok(Math.abs(end.span-3*Math.log(Math.abs(ref.alpha)))<1e-10);assert.deepEqual(errors,[]);await page.close();
+ }
+ }finally{await browser.close();}
+ });
