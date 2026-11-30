@@ -50,13 +50,7 @@ const angleInput=stemDialog.querySelector('[data-angle]'),angleRead=stemDialog.q
 const fingers=new Map();
 function resetAlignment(){rotation=0;panX=0;panY=0;fingers.clear();axis=null;metrics=null;bounds=null;}
 function setRotation(v){rotation=((v+180)%360+360)%360-180;axis=null;metrics=null;bounds=null;}
-function selectedAxis(){
- const t=rotation*Math.PI/180,c=Math.cos(t),s=Math.sin(t);
- // Invert the preview's rotate/translate transform at its fixed grid origin.
- const x=snap.width/2-c*panX-s*panY,y=snap.height/2+s*panX-c*panY;
- const L=Math.min(snap.width,snap.height)/4;
- return M.axisFrame({x,y},{x:x-s*L,y:y-c*L});
-}
+function selectedAxis(){return M.axisFromAlignment(snap.width,snap.height,rotation*Math.PI/180,panX,panY);}
 
 const M=CornValley;
 const pct=v=>v===null?'unavailable':(100*v).toFixed(2)+'%';
@@ -73,9 +67,8 @@ function transformedY(y){return logBox.checked?M.axisLog(y,axis.L):y;}
 function originalY(y){return logBox.checked?M.axisUnlog(y,axis.L):y;}
 function showSource(){
  const {width:w,height:h,image}=snap;
- if(!sm.width||!sm.height||sm.dataset.sourceSize!==w+'x'+h){setMapSize(w,h);}
- else if(studyMode==='source'){setMapSize(w,h);}
- sm.dataset.sourceSize=w+'x'+h;
+ const f=Math.min(1,1100/Math.max(w,h)),sw=Math.max(1,Math.ceil(w*f)),sh=Math.max(1,Math.ceil(h*f));
+ if(sm.width!==sw||sm.height!==sh)setMapSize(w,h);
  previewScale=Math.min(sm.width/w,sm.height/h);
  sg.fillStyle='#202733';sg.fillRect(0,0,sm.width,sm.height);
  sg.save();sg.translate(sm.width/2+panX*previewScale,sm.height/2+panY*previewScale);
