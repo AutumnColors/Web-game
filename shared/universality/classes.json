@@ -15,6 +15,22 @@
   "classes": [
     {
       "id": "real-doubling-2",
+      "cornPrecision": {
+        "original": {
+          "accumulation": -1.4011551890920506,
+          "decimal": "-1.40115518909205065728611534431",
+          "previousEstimate": "-1.40115518909205183883158601083",
+          "lastPeriod": 8192,
+          "arithmeticDigits": 45
+        },
+        "period-3": {
+          "accumulation": -1.7798180758349913,
+          "decimal": "-1.77981807583499138244522432534",
+          "previousEstimate": "-1.77981807583499176031555837060",
+          "lastPeriod": 12288,
+          "arithmeticDigits": 45
+        }
+      },
       "cornValleyBranches": [
         {
           "id": "period-3",
@@ -214,6 +230,15 @@
     },
     {
       "id": "real-doubling-4",
+      "cornPrecision": {
+        "quartic": {
+          "accumulation": -1.1683633962002844,
+          "decimal": "-1.16836339620028431606428602135",
+          "previousEstimate": "-1.16836339620028380326790531164",
+          "lastPeriod": 4096,
+          "arithmeticDigits": 45
+        }
+      },
       "criticalOrder": 4,
       "returnMultiplier": 2,
       "alpha": -1.6903137473175158,
