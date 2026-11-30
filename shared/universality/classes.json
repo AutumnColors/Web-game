@@ -15,6 +15,42 @@
   "classes": [
     {
       "id": "real-doubling-2",
+      "cornValleyBranches": [
+        {
+          "id": "period-3",
+          "name": "Cycle Comparison",
+          "startingPeriod": 3,
+          "accumulation": -1.7798180758349895,
+          "superstableParameters": [
+            -1.7548776662466927,
+            -1.7728929033816239,
+            -1.778266821111082,
+            -1.7794823875518126,
+            -1.7797460275941444,
+            -1.7798026381018635,
+            -1.7798147692180588,
+            -1.7798173676438036,
+            -1.7798179241614356,
+            -1.7798180433511288,
+            -1.7798180688779413
+          ],
+          "periods": [
+            3,
+            6,
+            12,
+            24,
+            48,
+            96,
+            192,
+            384,
+            768,
+            1536,
+            3072
+          ],
+          "method": "65-digit numerical critical-return roots through period 3072; geometric extrapolation with limiting quadratic delta",
+          "estimated": true
+        }
+      ],
       "criticalOrder": 2,
       "returnMultiplier": 2,
       "alpha": -2.5029079987208442,
