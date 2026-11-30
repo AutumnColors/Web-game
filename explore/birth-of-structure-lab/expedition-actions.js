@@ -115,6 +115,13 @@ function alphaCamera(camera,alpha,step){
  if(!(mag>1)||!Number.isFinite(mag)||!Number.isInteger(step)||step<0)throw Error('Invalid alpha scaling action.');
  return {...camera,cx:0,cy:0,w:camera.w/mag**step,a:(camera.a||0)-step*Math.atan2(pair[1],pair[0])};
 }
+// Experimental magnitude changes only radial scale, not the reference phase.
+function alphaScaledCamera(camera,alpha,factors){
+ if(!Array.isArray(factors)||factors.some(f=>!Number.isFinite(f)||f<=1))throw Error('Alpha magnitude must be finite and greater than 1');
+ const shown=alphaCamera(camera,alpha,factors.length);
+ shown.w=factors.reduce((w,f)=>w/f,camera.w);
+ return shown;
+}
 function observerConfig(cfg,camera){return cfg.polar&&cfg.logPolar&&!cfg.bottcher?{...cfg,logOuter:Math.log(camera.w/2)}:cfg;}
 function deltaPredict(c,target,delta){
  if(!Number.isFinite(delta)||delta<=1||!Number.isFinite(c)||!Number.isFinite(target))throw Error('Invalid real delta action.');
@@ -133,5 +140,5 @@ function journeyFrame(cascade,camera,index,complete=false){
  const q=cascade.points[last],n=index-last;
  return {stage:'alpha',point:null,parameter:q.c,camera:alphaCamera(alphaCamera(camera,cascade.alpha,q.s),cascade.alpha,n),alphaStep:n};
 }
-return {cornReference,ALPHA_STEPS,DELTA_STEPS,deltaFrame,alphaReference,validate,alphaCamera,observerConfig,deltaPredict,journeyFrame};
+return {cornReference,ALPHA_STEPS,DELTA_STEPS,deltaFrame,alphaReference,validate,alphaCamera,alphaScaledCamera,observerConfig,deltaPredict,journeyFrame};
 });
