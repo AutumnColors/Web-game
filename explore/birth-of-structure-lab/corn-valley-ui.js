@@ -17,6 +17,8 @@ function download(blob,name){const u=URL.createObjectURL(blob),a=document.create
 function wait(id){return new Promise((resolve,reject)=>{const t=performance.now();function poll(){if(id!==token){reject(Error('Cancelled'));return;}if(F.settled()){resolve();return;}if(performance.now()-t>30000){reject(Error('Renderer did not settle at this resolution'));return;}requestAnimationFrame(poll);}requestAnimationFrame(poll);});}
 function xy(a,u){return [picture.width*a/grid.angleSpan,picture.height*(grid.outer-u)/grid.span];}
 function paint(){if(!grid||!raw)return;const ctx=picture.getContext('2d');ctx.drawImage(raw,0,0,picture.width,picture.height);const scale=Math.max(1,picture.width/650);ctx.lineWidth=1.8*scale;
+ // Coordinate guides remain in the observer's fundamental angular domain.
+ ctx.save();ctx.lineWidth=.6*scale;ctx.font=(10*scale)+'px monospace';ctx.fillStyle='#e5eaf4';ctx.strokeStyle='#d5dceb55';for(let i=0;i<=6;i++){const x=picture.width*i/6;ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,picture.height);ctx.stroke();ctx.fillText(Math.round(deg(grid.angleSpan)*i/6)+'°',Math.min(picture.width-26*scale,x+3*scale),13*scale);}for(let j=1;j<6;j++){const y=picture.height*j/6;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(picture.width,y);ctx.stroke();ctx.fillText(Math.exp(grid.outer-grid.span*j/6).toPrecision(3),3*scale,y-3*scale);}ctx.restore();
  const item=current(),pred=item?.prediction,obs=item?.observation;
  if(pred){const [x,y]=xy(pred.theta,pred.u);ctx.strokeStyle='#f5bd63';ctx.setLineDash([5*scale,4*scale]);ctx.beginPath();ctx.moveTo(x-12*scale,y);ctx.lineTo(x+12*scale,y);ctx.moveTo(x,y-12*scale);ctx.lineTo(x,y+12*scale);ctx.stroke();ctx.setLineDash([]);}
  if(obs){const [x,y]=xy(obs.theta,obs.u);ctx.strokeStyle='#69e5cf';ctx.beginPath();ctx.arc(x,y,7*scale,0,2*Math.PI);ctx.stroke();if(pred){const [px,py]=xy(pred.theta,pred.u);ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(x,y);ctx.stroke();}}
@@ -27,7 +29,7 @@ function paint(){if(!grid||!raw)return;const ctx=picture.getContext('2d');ctx.dr
  read.textContent=lines.join('\n');controls();}
 function choose(theta,u,match=null){const item=current();if(!item||!grid)return;item.observation=M.observe(grid,theta,u);item.match=match;history().length=index+1;status.textContent=match?'Candidate found. Inspect or tap to correct it.':'Landmark anchored. Descend when ready.';paint();}
 picture.addEventListener('click',e=>{if(busy||!grid)return;const b=picture.getBoundingClientRect(),x=(e.clientX-b.left)/b.width,y=(e.clientY-b.top)/b.height;if(x<0||x>=1||y<0||y>=1)return;choose(x*grid.angleSpan,grid.outer-y*grid.span);});
-async function show(n){if(busy||!modal.open)return;const id=++token;busy=true;grid=raw=null;controls();status.textContent='Rendering step '+n+'…';try{
+async function show(n){if(busy||!modal.open)return;const id=++token;busy=true;grid=raw=null;controls();status.textContent='Rendering step '+n+'…';read.textContent='';try{
  const h=history(),saved=h[n],prev=h[n-1],f=M.frame(A,seed,reference,startCamera,n,kind.value),span=logFundamentalSpan(config),camera={...f.camera,a:span/2},c={...F.clone(config),seed:f.parameter,logDomain:'fundamental',logAngleSpan:span,logOuter:Math.log(camera.w/2)};
  if(c.logOuter-c.logSpan<logInnerFloor(c)-1e-9)throw Error('Computational horizon reached. Go back or restart.');
  F.apply(c,camera);await wait(id);if(id!==token)return;
@@ -39,9 +41,9 @@ async function show(n){if(busy||!modal.open)return;const id=++token;busy=true;gr
  h[n]=item;
  status.textContent=item.observation?(saved?'Restored checkpoint.':'Candidate found. Inspect or tap to correct it.'):(n?'No reliable automatic match. Tap the corresponding tentacle.':'Tap the first recognizable tentacle.');
  }catch(e){if(id!==token)return;status.textContent=e.message;grid=raw=null; // Keep the last valid index and permit a retry/back through the controls.
- }finally{if(id===token){busy=false;if(grid)paint();else{controls();back.disabled=index===0;reset.disabled=false;kind.disabled=false;}}}
+ }finally{if(id===token){busy=false;if(grid)paint();else{controls();back.disabled=!history()[index];reset.disabled=false;kind.disabled=false;}}}
 }
-back.onclick=()=>show(Math.max(0,index-1));next.onclick=()=>{if(current()?.observation)show(index+1);};reset.onclick=()=>{histories[kind.value]=[];index=0;show(0);};kind.onchange=()=>{index=0;show(0);};
+back.onclick=()=>show(Math.max(0,grid?index-1:index));next.onclick=()=>{if(current()?.observation)show(index+1);};reset.onclick=()=>{histories[kind.value]=[];index=0;show(0);};kind.onchange=()=>{index=0;show(0);};
 save.onclick=()=>picture.toBlob(b=>{if(b)download(b,'corn-valley-'+kind.value+'-'+index+'.png');},'image/png');
 exportBtn.onclick=()=>download(new Blob([JSON.stringify({schemaVersion:1,expedition:'Corn Valley',system:'Basilica quadratic cascade',reference,polynomial,startingSeed:seed,baseCamera:startCamera,checkpoints:histories},null,2)],{type:'application/json'}),'corn-valley-measurements.json');
 function close(){token++;busy=false;grid=raw=null;if(modal.open)modal.close();if(restore){const r=restore;restore=null;F.apply(r.config,r.camera);if(r.configOpen)document.getElementById('cfg').classList.add('on');}session=null;}
