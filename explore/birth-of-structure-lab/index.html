@@ -139,7 +139,16 @@ body.unified-ready #birth-record-toolbar{display:none!important}
 body.unified-ready #experiment{display:none!important}
 body.unified-ready[data-unified-panel=diagnostics] #experiment{display:block!important;left:64px;bottom:12px;max-height:70dvh;overflow:auto;z-index:13}
 body.unified-ready[data-unified-panel=settings] #pop #qMode,body.unified-ready[data-unified-panel=settings] #pop > .lbl:first-child{display:none}
-body.unified-ready[data-unified-panel=settings] #pop{z-index:13}
+/* Legacy layer settings and auxiliary panels use the same free viewport as the unified panel.
+   The measured preview reserve already includes its bottom safe-area padding. */
+body.unified-ready[data-unified-panel=settings] #pop,
+body.unified-ready[data-unified-panel=diagnostics] #experiment{
+  top:auto;bottom:calc(12px + env(safe-area-inset-bottom) + var(--step-preview-reserve,0px));
+  max-height:max(0px,calc(100dvh - var(--viewer-top,60px) - 24px - env(safe-area-inset-bottom) - var(--step-preview-reserve,0px)));
+  box-sizing:border-box;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;
+  touch-action:pan-y;scroll-padding:12px;-webkit-overflow-scrolling:touch;z-index:13
+}
+body.clean-view #pop,body.clean-view #experiment{display:none!important}
 body.unified-ready[data-unified-panel=video] #birth-record-toolbar[style*='display: none']{display:none!important}
 body.unified-ready[data-unified-panel=video] #birth-record-toolbar{display:flex!important;left:calc(64px + env(safe-area-inset-left))!important;transform:none!important;width:min(440px,calc(100vw - 80px))!important;z-index:13}
 body.clean #birth-record-toolbar{display:none!important}
