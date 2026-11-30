@@ -38,3 +38,9 @@ test('final radial fit preserves the mathematical endpoint and outer radius; rev
  assert.deepEqual(M.radialFit(fit,ref),fit);assert.deepEqual(M.radialFit({...cfg,logSpan:1},ref),{...cfg,logSpan:1});assert.deepEqual(M.radialFit({...cfg,logPolar:false},ref),{...cfg,logPolar:false});
  assert.deepEqual(M.sequenceFrame(A,seed,ref,camera,12),a);
 });
+
+test('perturbation starts at the same endpoint and actions are independent',()=>{
+ const seed={re:-1,im:0},ref={alpha:-2.5029079,delta:4.6692016,accumulation:-1.401155189},camera={cx:0,cy:0,w:2.26,a:Math.PI/4};
+ const base=M.perturbationStart(A,seed,ref,camera),end=M.sequenceFrame(A,seed,ref,camera,M.TOTAL);assert.deepEqual(base.parameter,end.parameter);assert.deepEqual(base.camera,end.camera);assert.equal(base.fitted,true);
+ const a=M.perturbationFrame(A,base,ref,'alpha'),d=M.perturbationFrame(A,a,ref,'delta'),f=M.perturbationFrame(A,d,ref,'radial-fit');assert.deepEqual(a.parameter,base.parameter);assert.equal(a.alphaStep,6);assert.deepEqual(d.camera,a.camera);assert.equal(d.deltaStep,8);assert.notEqual(d.parameter.re,a.parameter.re);assert.deepEqual(f.camera,d.camera);assert.deepEqual(f.parameter,d.parameter);assert.deepEqual(M.perturbationFrame(A,M.perturbationFrame(A,base,ref,'delta'),ref,'alpha').parameter,d.parameter);assert.equal(base.deltaStep,7);assert.throws(()=>M.perturbationFrame(A,{...base,parameter:{re:ref.accumulation,im:0}},ref,'delta'),/precision/);
+});
