@@ -69,3 +69,16 @@ test('reflection compares raw values only on shared coverage and separates mask 
  assert.equal(M.axisSample(g,-1,10),null);
  T.fill(65535);assert.equal(M.axisCompare(g,a,b,40).fieldError,null);
 });
+
+
+test('fixed central grid defines the inverse of the exact rotated and translated chart',()=>{
+ const w=380,h=800;
+ for(const t of [0,.7,-1.2,Math.PI])for(const [dx,dy] of [[0,0],[15,-90],[-83,30]]){
+  const a=M.axisFromAlignment(w,h,t,dx,dy),c=Math.cos(t),s=Math.sin(t);
+  for(const [x,y] of [[0,0],[w,h],[37,81]]){
+   const q=M.axisTo(a,x,y),u=x-w/2,v=y-h/2;
+   assert.ok(Math.abs(q.x-(c*u-s*v+dx))<1e-10);
+   assert.ok(Math.abs(q.y-(-s*u-c*v-dy))<1e-10);
+  }
+ }
+});
