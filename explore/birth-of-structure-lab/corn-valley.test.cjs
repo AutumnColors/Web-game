@@ -24,8 +24,17 @@ test('flat or missing field is not a reliable match',()=>{
 test('seven delta then five alpha: fixed width in delta, fixed parameter in alpha, deterministic reverse',()=>{
  const seed={re:-1,im:0},reference={alpha:-2.5029079,delta:4.6692016,accumulation:-1.401155189,accumulationIm:0},camera={cx:0,cy:0,w:2.26,a:Math.PI/4};
  const frames=Array.from({length:13},(_,i)=>M.sequenceFrame(A,seed,reference,camera,i));
- assert.equal(M.TOTAL,12);for(let i=0;i<=7;i++)assert.equal(frames[i].camera.w,camera.w);
+ assert.equal(M.TOTAL,13);for(let i=0;i<=7;i++)assert.equal(frames[i].camera.w,camera.w);
  for(let i=8;i<=12;i++){assert.deepEqual(frames[i].parameter,frames[7].parameter);assert.equal(frames[i].alphaStep,i-7);}
  assert.equal(frames[7].deltaStep,7);assert.equal(frames[12].camera.w,camera.w/Math.abs(reference.alpha)**5);
  assert.deepEqual(M.sequenceFrame(A,seed,reference,camera,11),frames[11]);
+});
+test('final radial fit preserves the mathematical endpoint and outer radius; reverse restores original span',()=>{
+ const seed={re:-1,im:0},ref={alpha:-2.5029079,delta:4.6692016,accumulation:-1.401155189},camera={cx:0,cy:0,w:2.26,a:Math.PI/4};
+ const a=M.sequenceFrame(A,seed,ref,camera,12),b=M.sequenceFrame(A,seed,ref,camera,13);
+ assert.equal(b.stage,'radial-fit');assert.equal(b.alphaStep,5);assert.deepEqual(b.parameter,a.parameter);assert.deepEqual(b.camera,a.camera);
+ const cfg={polar:true,logPolar:true,bottcher:false,logSpan:Math.log(1000),logOuter:Math.log(a.camera.w/2),logAngleSpan:Math.PI/2,mode:'sens',palette:'classic',seed:a.parameter};
+ const fit=M.radialFit(cfg,ref);assert.equal(fit.logSpan,3*Math.log(Math.abs(ref.alpha)));assert.deepEqual({...fit,logSpan:cfg.logSpan},cfg);assert.equal(cfg.logSpan,Math.log(1000));
+ assert.deepEqual(M.radialFit(fit,ref),fit);assert.deepEqual(M.radialFit({...cfg,logSpan:1},ref),{...cfg,logSpan:1});assert.deepEqual(M.radialFit({...cfg,logPolar:false},ref),{...cfg,logPolar:false});
+ assert.deepEqual(M.sequenceFrame(A,seed,ref,camera,12),a);
 });

@@ -421,7 +421,7 @@ test('Delta Lab advances parameter only and preserves canonical camera across st
  }finally{await browser.close();}
 });
 
- test('Corn Valley uses the real preview: seven delta actions, five alpha actions, and reversible checkpoints',async()=>{
+ test('Corn Valley uses the real preview: seven delta, five alpha, radial fit, and reversible checkpoints',async()=>{
  const browser=await chromium.launch({headless:true});try{
  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://127.0.0.1:8765/explore/birth-of-structure-lab/',{waitUntil:'load'});
@@ -431,7 +431,7 @@ test('Delta Lab advances parameter only and preserves canonical camera across st
  assert.equal(await page.locator('#corn-valley-expedition').count(),0);
  assert.ok(await page.evaluate(()=>window.birthPrepareStepPreview()));
  const ready=n=>page.waitForFunction(n=>{const s=window.birthExpeditionStatus();return s.manualStep&&!s.stepPending&&s.step===n;},n,{timeout:60000});
- const snapshot=()=>page.evaluate(()=>({camera:{...window.FractalLab.view},seed:window.FractalLab.cfg.seed}));
+ const snapshot=()=>page.evaluate(()=>({camera:{...window.FractalLab.view},seed:window.FractalLab.cfg.seed,span:window.FractalLab.cfg.logSpan,outer:window.FractalLab.cfg.logOuter,angle:window.FractalLab.cfg.logAngleSpan,mode:window.FractalLab.cfg.mode,palette:window.FractalLab.cfg.palette}));
  const bar=page.locator('#birth-step-preview'),next=bar.getByRole('button',{name:'Next step →'}),back=bar.getByRole('button',{name:'Previous step'});
  await ready(0);const base=await snapshot();assert.deepEqual(base.seed,{re:-1,im:0});
  const info=page.locator('#corn-valley-info');assert.equal(await info.evaluate(e=>e.open),false);
@@ -440,8 +440,9 @@ test('Delta Lab advances parameter only and preserves canonical camera across st
  const delta=await snapshot();assert.equal(delta.camera.w,base.camera.w);assert.notEqual(delta.seed.re,-1);
  for(let i=8;i<=12;i++){await next.click();await ready(i);}
  const final=await snapshot(),ref=await page.evaluate(async()=>await Universality.getScaling(2,2));assert.deepEqual(final.seed,delta.seed);assert.ok(Math.abs(final.camera.w/base.camera.w-Math.abs(ref.alpha)**-5)<1e-10);
- assert.equal(await next.isDisabled(),true);await back.click();await ready(11);assert.ok((await snapshot()).camera.w>final.camera.w);
- await next.click();await ready(12);assert.deepEqual(await snapshot(),final);
+ await next.click();await ready(13);const fitted=await snapshot();assert.ok(Math.abs(fitted.span-3*Math.log(Math.abs(ref.alpha)))<1e-10);assert.deepEqual({...fitted,span:final.span},final);assert.equal(await next.isDisabled(),true);
+ await back.click();await ready(12);assert.deepEqual(await snapshot(),final);await back.click();await ready(11);assert.ok((await snapshot()).camera.w>final.camera.w);
+ await next.click();await ready(12);assert.deepEqual(await snapshot(),final);await next.click();await ready(13);assert.deepEqual(await snapshot(),fitted);
  assert.ok(await page.locator('#c').evaluate(e=>e.getBoundingClientRect().width>=window.innerWidth*.9));
  assert.deepEqual(errors,[]);
  }finally{await browser.close();}

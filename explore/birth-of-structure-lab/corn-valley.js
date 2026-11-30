@@ -44,12 +44,19 @@ function find(grid,template,theta,u){
  return {...best,runnerUp:second?.score??null};
 }
 function observe(grid,theta,u){return {theta,u,r:Math.exp(u),patch:patch(grid,theta,u),profile:profile(grid,theta,u)};}
-const DELTA_COUNT=7,ALPHA_COUNT=5,TOTAL=DELTA_COUNT+ALPHA_COUNT;
+const DELTA_COUNT=7,ALPHA_COUNT=5,FIT_ALPHA_SCALES=3,TOTAL=DELTA_COUNT+ALPHA_COUNT+1;
+// Observer-only fit: keep the outer radius and angular domain, narrow ln(r).
+function radialFit(config,reference){
+ if(!config.polar||!config.logPolar||config.bottcher)return {...config};
+ const mag=Math.hypot(...[].concat(reference.alpha));
+ if(!(mag>1)||!Number.isFinite(mag)||!(config.logSpan>0))throw Error('Invalid Corn Valley radial fit');
+ return {...config,logSpan:Math.min(config.logSpan,FIT_ALPHA_SCALES*Math.log(mag))};
+}
 function sequenceFrame(actions,seed,reference,camera,index){
  if(!Number.isInteger(index)||index<0||index>TOTAL)throw Error('Invalid Corn Valley checkpoint');
- const d=Math.min(index,DELTA_COUNT),a=Math.max(0,index-DELTA_COUNT);
- return {index,deltaStep:d,alphaStep:a,stage:index===0?'base':a?'alpha':'delta',
+ const d=Math.min(index,DELTA_COUNT),a=Math.min(ALPHA_COUNT,Math.max(0,index-DELTA_COUNT));
+ return {index,deltaStep:d,alphaStep:a,stage:index===TOTAL?'radial-fit':index===0?'base':a?'alpha':'delta',
   parameter:actions.deltaFrame(seed,reference,d),camera:actions.alphaCamera(camera,reference.alpha,a)};
 }
-return {fold,frame,point,patch,profile,compare,find,observe,DELTA_COUNT,ALPHA_COUNT,TOTAL,sequenceFrame};
+return {fold,frame,point,patch,profile,compare,find,observe,DELTA_COUNT,ALPHA_COUNT,FIT_ALPHA_SCALES,TOTAL,sequenceFrame,radialFit};
 });

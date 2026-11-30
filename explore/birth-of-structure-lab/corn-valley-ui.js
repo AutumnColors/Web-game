@@ -23,13 +23,13 @@ window.birthCornPrepare=async()=>{
 const info=document.createElement('details');
 info.id='corn-valley-info';info.hidden=true;
 info.style.cssText='position:fixed;z-index:15;right:12px;top:calc(var(--viewer-top,0px) + 66px);width:max-content;max-width:min(220px,70vw);padding:5px 9px;border:1px solid #ffffff35;border-radius:9px;background:#101624e8;color:white;font:12px system-ui';
-info.innerHTML='<summary style="cursor:pointer">Valley info</summary><output style="display:block;white-space:pre-wrap;font:11px monospace;margin:6px 0"></output><small>Predicted δ contractions, not exact cycle centers. α scales space at the last δ parameter.</small>';
+info.innerHTML='<summary style="cursor:pointer">Valley info</summary><output style="display:block;white-space:pre-wrap;font:11px monospace;margin:6px 0"></output><small>Predicted δ contractions, not exact cycle centers. α scales space at the last δ parameter. Radial fit changes only the log-radius span.</small>';
 document.body.append(info);const out=info.querySelector('output');
 let lastKey='',activeBefore=false,lastFrame=null;
 function tick(){const status=window.birthExpeditionStatus?.(),active=status?.mode==='corn-valley'&&status.stage!=='idle';if(active&&status.cornFrame)lastFrame=status.cornFrame;if(active&&!activeBefore){info.open=false;}activeBefore=active;
  const cfgOpen=document.getElementById('cfg').classList.contains('on'),visible=active&&!cfgOpen&&!document.body.classList.contains('clean');
  info.hidden=!visible;if(!active)info.open=false;
- if(visible&&info.open&&lastFrame){const f=lastFrame,text='δ '+f.deltaStep+'/7 · α '+f.alphaStep+'/5\nc = '+f.parameter.re.toPrecision(14)+'\nWidth = '+f.camera.w.toPrecision(7)+'\nStage: '+f.stage;if(text!==lastKey){lastKey=text;out.textContent=text;}}
+ if(visible&&info.open&&lastFrame){const f=lastFrame,text='δ '+f.deltaStep+'/7 · α '+f.alphaStep+'/5\nc = '+f.parameter.re.toPrecision(14)+'\nWidth = '+f.camera.w.toPrecision(7)+'\nStage: '+f.stage+(f.radialFit?'\nRadial span: '+f.radialFit.alphaScales.toFixed(2)+' α scales':'');if(text!==lastKey){lastKey=text;out.textContent=text;}}
  requestAnimationFrame(tick);
 }tick();
 })();
