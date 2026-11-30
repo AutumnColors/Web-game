@@ -45,6 +45,15 @@ function find(grid,template,theta,u){
 }
 function observe(grid,theta,u){return {theta,u,r:Math.exp(u),patch:patch(grid,theta,u),profile:profile(grid,theta,u)};}
 const DELTA_COUNT=12,ALPHA_COUNT=5,FIT_ALPHA_SCALES=3,TOTAL=DELTA_COUNT+ALPHA_COUNT+1;
+function alphaCount(reference){return reference?.alphaCount??ALPHA_COUNT;}
+function totalSteps(reference){return DELTA_COUNT+alphaCount(reference)+1;}
+// Reserve 64 machine epsilons of critical-orbit displacement at the deepest visible radius.
+function precisionPlan(reference,camera){
+ const logA=Math.log(Math.abs(reference.alpha)),outer=Math.log(camera.w/2),floor=Math.max(-32,Math.log(64*Number.EPSILON*Math.max(Math.abs(reference.start),Math.abs(reference.accumulation)))/reference.degree),margin=.01;
+ const maxAlpha=Math.floor((outer-floor-margin)/logA-FIT_ALPHA_SCALES),n=alphaCount(reference),span=Math.min(Math.log(1000),outer-n*logA-floor-margin);
+ if(!(logA>0&&Number.isInteger(n)&&n>=0&&n<=maxAlpha&&span>=FIT_ALPHA_SCALES*logA))throw Error('Insufficient radial precision for this Corn Valley preset');
+ return {outer,span,floor,maxAlpha,alphaCount:n,magnification:Math.exp(n*logA)};
+}
 // Observer-only fit: keep the outer radius and angular domain, narrow ln(r).
 function radialFit(config,reference){
  if(!config.polar||!config.logPolar||config.bottcher)return {...config};
@@ -53,13 +62,14 @@ function radialFit(config,reference){
  return {...config,logSpan:Math.min(config.logSpan,FIT_ALPHA_SCALES*Math.log(mag))};
 }
 function sequenceFrame(actions,seed,reference,camera,index){
- if(!Number.isInteger(index)||index<0||index>TOTAL)throw Error('Invalid Corn Valley checkpoint');
- const d=Math.min(index,DELTA_COUNT),a=Math.min(ALPHA_COUNT,Math.max(0,index-DELTA_COUNT));
- return {index,deltaStep:d,alphaStep:a,deltaCount:DELTA_COUNT,stage:index===TOTAL?'radial-fit':index===0?'base':a?'alpha':'delta',
+ const count=alphaCount(reference),total=totalSteps(reference);
+ if(!Number.isInteger(index)||index<0||index>total)throw Error('Invalid Corn Valley checkpoint');
+ const d=Math.min(index,DELTA_COUNT),a=Math.min(count,Math.max(0,index-DELTA_COUNT));
+ return {index,deltaStep:d,alphaStep:a,deltaCount:DELTA_COUNT,alphaCount:count,stage:index===total?'radial-fit':index===0?'base':a?'alpha':'delta',
   parameter:actions.deltaFrame(seed,reference,d),camera:actions.alphaCamera(camera,reference.alpha,a),parameterGap:Math.hypot(seed.re-reference.accumulation,seed.im-(reference.accumulationIm??0))/Math.hypot(...[].concat(reference.delta))**d};
 }
 function perturbationStart(actions,seed,ref,camera){
- return {...sequenceFrame(actions,seed,ref,camera,TOTAL),index:0,stage:'base',fitted:true};
+ return {...sequenceFrame(actions,seed,ref,camera,totalSteps(ref)),index:0,stage:'base',fitted:true};
 }
 function perturbationFrame(actions,previous,ref,action){
  const next={...previous,index:previous.index+1,stage:action,parameter:{...previous.parameter},camera:{...previous.camera}};
@@ -123,5 +133,5 @@ function axisCompare(g,a,b,n=160){
 function axisLog(y,L){return Math.sign(y)*L*Math.log1p(Math.abs(y)/L);}
 function axisUnlog(y,L){return Math.sign(y)*L*Math.expm1(Math.abs(y)/L);}
 
-return {axisFrame,axisFromAlignment,axisTo,axisFrom,axisBounds,axisSample,axisPair,axisCompare,axisLog,axisUnlog,perturbationStart,perturbationFrame,fold,frame,point,patch,profile,compare,find,observe,DELTA_COUNT,ALPHA_COUNT,FIT_ALPHA_SCALES,TOTAL,sequenceFrame,radialFit};
+return {alphaCount,totalSteps,precisionPlan,axisFrame,axisFromAlignment,axisTo,axisFrom,axisBounds,axisSample,axisPair,axisCompare,axisLog,axisUnlog,perturbationStart,perturbationFrame,fold,frame,point,patch,profile,compare,find,observe,DELTA_COUNT,ALPHA_COUNT,FIT_ALPHA_SCALES,TOTAL,sequenceFrame,radialFit};
 });
