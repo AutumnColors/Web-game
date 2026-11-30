@@ -151,14 +151,46 @@ function journeyFrame(cascade,camera,index,complete=false){
  return {stage:'alpha',point:null,parameter:q.c,camera:alphaCamera(alphaCamera(camera,cascade.alpha,q.s),cascade.alpha,n),alphaStep:n};
 }
 // A physical logarithmic ruler, anchored at r=1 and shifted by a fraction of one interval.
-function alphaGridLines(outer,span,magnitude,phase=0,minFraction=0){
- if(![outer,span,magnitude,phase,minFraction].every(Number.isFinite)||span<=0||magnitude<=1||minFraction<0)return [];
- const spacing=Math.log(magnitude),anchor=phase*spacing,lo=(anchor-outer)/spacing,hi=(anchor-outer+span)/spacing;
+function alphaGridLines(outer,span,magnitude,phase=0,minFraction=0,logAnchor=0){
+ if(![outer,span,magnitude,phase,minFraction,logAnchor].every(Number.isFinite)||span<=0||magnitude<=1||minFraction<0)return [];
+ const spacing=Math.log(magnitude),anchor=logAnchor+phase*spacing,lo=(anchor-outer)/spacing,hi=(anchor-outer+span)/spacing;
  if(!Number.isFinite(lo)||!Number.isFinite(hi)||Math.abs(lo)>Number.MAX_SAFE_INTEGER||Math.abs(hi)>Number.MAX_SAFE_INTEGER)return [];
  const stride=Math.max(1,Math.ceil(minFraction*span/spacing),Math.ceil((hi-lo)/512));
  const first=Math.ceil((lo-1e-10)/stride)*stride,last=Math.floor((hi+1e-10)/stride)*stride,result=[];
  for(let n=first;n<=last;n+=stride){const logRadius=anchor-n*spacing,t=(outer-logRadius)/span;if(t>=-1e-9&&t<=1+1e-9)result.push({n,logRadius,t:Math.max(0,Math.min(1,t)),stride});}
  return result;
 }
-return {alphaGridLines,cornReference,ALPHA_STEPS,DELTA_STEPS,deltaFrame,alphaReference,validate,alphaCamera,alphaScaledCamera,alphaObserverSupported,alphaObserverConfig,observerConfig,deltaPredict,journeyFrame};
+// Fixed numerical protocol: inspect critical returns at p*2^n, never image pixels.
+function alphaOrbitAnchor(cfg,referenceMagnitude,baseReturn=1){
+ const d=cfg?.juliaPower,c=cfg?.seed,valid=Number.isInteger(d)&&d>=2&&d<=128&&finiteSeed(c)&&Number.isSafeInteger(baseReturn)&&baseReturn>=1&&baseReturn<=64;
+ if(!valid)return {returns:[],anchor:null,reason:'Unsupported polynomial or base return'};
+ const hasReference=Number.isFinite(referenceMagnitude)&&referenceMagnitude>1,step=hasReference?Math.log(referenceMagnitude):null;
+ let re=0,im=0,k=0,best=null,stable=false,reason='Iteration cap',returns=[];
+ for(let n=0;n<=16&&baseReturn*2**n<=65536;n++){
+  const target=baseReturn*2**n;
+  for(;k<target;k++){
+   if(im===0&&c.im===0){re=re**d+c.re;}
+   else if(d===2){const x=re*re-im*im+c.re;im=2*re*im+c.im;re=x;}
+   else{let xr=1,xi=0,br=re,bi=im,p=d;while(p){if(p%2){const x=xr*br-xi*bi;xi=xr*bi+xi*br;xr=x;}p=Math.floor(p/2);if(p){const x=br*br-bi*bi;bi=2*br*bi;br=x;}}re=xr+c.re;im=xi+c.im;}
+   if(!Number.isFinite(re)||!Number.isFinite(im)||Math.hypot(re,im)>Math.max(2,Math.hypot(c.re,c.im)+1)){reason='Critical orbit escaped';break;}
+  }
+  if(k<target)break;
+  const radius=Math.hypot(re,im);
+  if(!Number.isFinite(radius)||radius<=32*Number.EPSILON*Math.max(1,Math.hypot(c.re,c.im))){reason='Zero or numerical radius floor';break;}
+  const logRadius=Math.log(radius),logAnchor=hasReference?logRadius+n*step:null;
+  const prev=returns.at(-1);
+  if(stable&&Math.abs(logAnchor-prev.logAnchor)>.002){reason='Return scaling drift exceeds 0.2%';break;}
+  returns.push({n,iterations:target,radius,logRadius,logAnchor});
+  if(hasReference&&returns.length>=3){
+   const win=returns.slice(-3),values=win.map(q=>q.logAnchor),spread=Math.max(...values)-Math.min(...values);
+   if(spread<=.002){stable=true;if(!best||spread<best.spread)best={logAnchor:values.reduce((x,y)=>x+y,0)/3,spread,from:win[0].n,to:n};}
+  }
+ }
+ return {returns,anchor:best?Math.exp(best.logAnchor):null,logAnchor:best?.logAnchor??null,window:best?[best.from,best.to]:null,spread:best?.spread??null,reason:best?reason:reason+'; no stable 3-return window',baseReturn};
+}
+function alphaOrbitGridLines(outer,span,returns){
+ if(!Number.isFinite(outer)||!Number.isFinite(span)||span<=0)return [];
+ return returns.map(q=>({...q,t:(outer-q.logRadius)/span})).filter(q=>q.t>=0&&q.t<=1);
+}
+return {alphaOrbitAnchor,alphaOrbitGridLines,alphaGridLines,cornReference,ALPHA_STEPS,DELTA_STEPS,deltaFrame,alphaReference,validate,alphaCamera,alphaScaledCamera,alphaObserverSupported,alphaObserverConfig,observerConfig,deltaPredict,journeyFrame};
 });
