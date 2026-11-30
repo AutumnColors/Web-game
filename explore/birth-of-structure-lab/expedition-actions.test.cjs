@@ -108,3 +108,17 @@ test('odd-degree measured complex branch drives alpha and delta only with matchi
  for(const ev of [null,{...evidence,degree:3},{...evidence,scalingHistory:[]},{...evidence,change:.1}])assert.equal(A.validate('accumulation',cfg(...point,5),{dictionary:dict,evidence:ev}).status,'unavailable');
  assert.equal(A.validate('delta',cfg(...point,5),{dictionary:dict,evidence}).status,'unavailable');assert.equal(A.validate('complete',cfg(...origin,5),{dictionary:dict,evidence}).status,'unavailable');
 });
+
+ test('Corn Valley presets distinguish critical order from starting cycle',()=>{
+ const original=A.cornReference(dict),quartic=A.cornReference(dict,'quartic'),p3=A.cornReference(dict,'period-3');
+ assert.equal(original.degree,2);assert.equal(quartic.degree,4);assert.equal(quartic.period,2);assert.equal(quartic.start,-1);
+ assert.notEqual(quartic.alpha,original.alpha);assert.notEqual(quartic.delta,original.delta);
+ assert.equal(p3.period,3);assert.equal(p3.alpha,original.alpha);assert.equal(p3.delta,original.delta);assert.notEqual(p3.accumulation,original.accumulation);
+ for(const r of [original,quartic,p3]){
+  let z=0;for(let i=0;i<r.period;i++){z=z**r.degree+r.start;if(i<r.period-1)assert.ok(Math.abs(z)>1e-8);}assert.ok(Math.abs(z)<1e-12);
+  assert.deepEqual(A.validate('corn-valley',cfg(r.start,0,r.degree),{dictionary:dict}).reference,r);
+  assert.equal(A.validate('corn-valley',cfg(r.start,.01,r.degree),{dictionary:dict}).status,'unavailable');
+  const last=A.deltaFrame({re:r.start,im:0},r,7);assert.ok(Math.abs(last.re-r.accumulation)<Math.abs(r.start-r.accumulation));
+ }
+ assert.equal(A.validate('corn-valley-perturbation',cfg(-1,0,4),{dictionary:dict}).status,'unavailable');
+ });
