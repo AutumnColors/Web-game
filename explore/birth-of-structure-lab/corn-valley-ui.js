@@ -10,8 +10,12 @@ window.birthCornPrepare=async(mode='corn-valley',scenario='original')=>{
  try{
   const dictionary=await window.birthLoadUniversality(),ref=ExpeditionActions.cornReference(dictionary,mode==='corn-valley-perturbation'?'original':scenario);
   if(!ref)throw Error('Corn Valley universality reference unavailable');
-  const source=F.draft||F.cfg,seed={re:ref.start,im:0},camera={cx:0,cy:0,w:2.26,a:Math.PI/4};
-  const config={...F.clone(source),fractal:'julia',juliaPower:ref.degree,seed,mode:'sens',polar:true,logPolar:true,bottcher:false,logDomain:'fundamental',logAngleSpan:Math.PI/2,logOuter:Math.log(camera.w/2),logSpan:Math.log(1000),depth:0,clean:false,contours:false};
+  const source=F.draft||F.cfg,seed={re:ref.start,im:0},camera={cx:0,cy:0,w:2.26,a:Math.PI/(2*ref.degree)};
+  // Reserve enough inner-radius precision for all five alpha steps. The quartic
+  // critical orbit loses resolution at a larger radius than the quadratic.
+  const floor=Math.max(-32,Math.log(8*Number.EPSILON*Math.max(Math.abs(ref.start),Math.abs(ref.accumulation)))/ref.degree),outer=Math.log(camera.w/2),span=Math.min(Math.log(1000),outer-CornValley.ALPHA_COUNT*Math.log(Math.abs(ref.alpha))-floor-0.01);
+  if(!(span>=CornValley.FIT_ALPHA_SCALES*Math.log(Math.abs(ref.alpha))))throw Error('Insufficient radial precision for this Corn Valley preset');
+  const config={...F.clone(source),fractal:'julia',juliaPower:ref.degree,seed,mode:'sens',polar:true,logPolar:true,bottcher:false,logDomain:'fundamental',logAngleSpan:Math.PI/ref.degree,logOuter:outer,logSpan:span,depth:0,clean:false,contours:false};
   const title=ref.scenario==='quartic'?'Chaotic Corn Valley (quartic)':ref.scenario==='period-3'?'Cycle Comparison (period 3)':'Corn Valley';
   if(!window.birthSelectExpedition(mode))throw Error('Stop the current expedition first');
   F.apply(config,camera);
