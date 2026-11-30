@@ -44,5 +44,12 @@ function find(grid,template,theta,u){
  return {...best,runnerUp:second?.score??null};
 }
 function observe(grid,theta,u){return {theta,u,r:Math.exp(u),patch:patch(grid,theta,u),profile:profile(grid,theta,u)};}
-return {fold,frame,point,patch,profile,compare,find,observe};
+const DELTA_COUNT=7,ALPHA_COUNT=5,TOTAL=DELTA_COUNT+ALPHA_COUNT;
+function sequenceFrame(actions,seed,reference,camera,index){
+ if(!Number.isInteger(index)||index<0||index>TOTAL)throw Error('Invalid Corn Valley checkpoint');
+ const d=Math.min(index,DELTA_COUNT),a=Math.max(0,index-DELTA_COUNT);
+ return {index,deltaStep:d,alphaStep:a,stage:index===0?'base':a?'alpha':'delta',
+  parameter:actions.deltaFrame(seed,reference,d),camera:actions.alphaCamera(camera,reference.alpha,a)};
+}
+return {fold,frame,point,patch,profile,compare,find,observe,DELTA_COUNT,ALPHA_COUNT,TOTAL,sequenceFrame};
 });
