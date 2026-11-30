@@ -12,7 +12,7 @@ test('mobile toolbar shell and panel lifecycle',async()=>{
  assert.equal(await buttons.count(),7);
  assert.equal(await page.evaluate(()=>window.birthCameraOrientation()),'portrait');
  assert.deepEqual(await buttons.evaluateAll(bs=>bs.map(b=>b.getAttribute('aria-label'))),['Picture','Expedition','Layers','Fractal controls','Current layer','Navigation','Tools']);
- assert.equal(await page.locator('[data-expedition]').count(),8);
+ assert.deepEqual(await page.locator('#entryChoices [data-expedition]').evaluateAll(bs=>bs.map(b=>b.dataset.expedition)),['complete','lifetime','accumulation','delta','corn-valley','corn-valley-perturbation','coherence','renormalization-error','birth']);
  assert.deepEqual(await page.evaluate(()=>({fractal:draft.fractal,degree:draft.juliaPower,seed:draft.seed})),{fractal:'julia',degree:2,seed:{re:-1.4011551890920506,im:0}});
  assert.equal(await page.locator('[data-expedition=birth]').getAttribute('aria-pressed'),'true');
  await page.locator('#seedCycle').click();
