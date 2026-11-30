@@ -12,12 +12,9 @@ window.birthCornPrepare=async(mode='corn-valley',scenario='original')=>{
   if(!ref)throw Error('Corn Valley universality reference unavailable');
   lastReference=ref;
   const source=F.draft||F.cfg,seed={re:ref.start,im:0},camera={cx:0,cy:0,w:2.26,a:Math.PI/(2*ref.degree)};
-  // Reserve enough inner-radius precision for all five alpha steps. The quartic
-  // critical orbit loses resolution at a larger radius than the quadratic.
-  const floor=Math.max(-32,Math.log(8*Number.EPSILON*Math.max(Math.abs(ref.start),Math.abs(ref.accumulation)))/ref.degree),outer=Math.log(camera.w/2),span=Math.min(Math.log(1000),outer-CornValley.ALPHA_COUNT*Math.log(Math.abs(ref.alpha))-floor-0.01);
-  if(!(span>=CornValley.FIT_ALPHA_SCALES*Math.log(Math.abs(ref.alpha))))throw Error('Insufficient radial precision for this Corn Valley preset');
+  const {outer,span}=CornValley.precisionPlan(ref,camera);
   const config={...F.clone(source),fractal:'julia',juliaPower:ref.degree,seed,mode:'sens',polar:true,logPolar:true,bottcher:false,logDomain:'fundamental',logAngleSpan:Math.PI/ref.degree,logOuter:outer,logSpan:span,depth:0,clean:false,contours:false};
-  const title=ref.scenario==='quartic'?'Chaotic Corn Valley (quartic)':ref.scenario==='period-3'?'Cycle Comparison (period 3)':'Corn Valley';
+  const title=ref.scenario==='sextic'?'Sextic Corn Valley':ref.scenario==='quartic'?'Chaotic Corn Valley (quartic)':ref.scenario==='period-3'?'Cycle Comparison (period 3)':'Corn Valley';
   if(!window.birthSelectExpedition(mode))throw Error('Stop the current expedition first');
   F.apply(config,camera);
   if(!window.birthSaveInitialCheckpoint({interval:1}))throw Error('Corn Valley preparation failed');
@@ -31,13 +28,13 @@ window.birthCornPrepare=async(mode='corn-valley',scenario='original')=>{
 const info=document.createElement('details');
 info.id='corn-valley-info';info.hidden=true;
 info.style.cssText='position:fixed;z-index:15;right:12px;top:calc(var(--viewer-top,0px) + 66px);width:max-content;max-width:min(220px,70vw);padding:5px 9px;border:1px solid #ffffff35;border-radius:9px;background:#101624e8;color:white;font:12px system-ui';
-info.innerHTML='<summary style="cursor:pointer">Valley info</summary><output style="display:block;white-space:pre-wrap;font:11px monospace;margin:6px 0"></output><small>Predicted δ contractions, not exact cycle centers. α scales space at the last δ parameter. Radial fit changes only the log-radius span.</small>';
+info.innerHTML='<summary style="cursor:pointer">Valley info</summary><output style="display:block;white-space:pre-wrap;font:11px monospace;margin:6px 0"></output><small>Predicted δ contractions, not exact cycle centers. α scales space at the last δ parameter; negative α rotates by π (equivalent under the even-degree fundamental symmetry). Radial fit changes only the log-radius span.</small>';
 document.body.append(info);const out=info.querySelector('output');
 let lastKey='',activeBefore=false,lastFrame=null,lastReference=null;
 function tick(){const status=window.birthExpeditionStatus?.(),active=['corn-valley','corn-valley-perturbation'].includes(status?.mode)&&status.stage!=='idle';if(active&&status.cornFrame)lastFrame=status.cornFrame;if(active&&!activeBefore){info.open=false;}activeBefore=active;
  const cfgOpen=document.getElementById('cfg').classList.contains('on'),visible=active&&!cfgOpen&&!document.body.classList.contains('clean');
  info.hidden=!visible;if(!active)info.open=false;
- if(visible&&info.open&&lastFrame){const f=lastFrame,text='δ '+f.deltaStep+(status.mode==='corn-valley'?'/'+CornValley.DELTA_COUNT:'')+' · α '+f.alphaStep+(status.mode==='corn-valley'?'/5':'')+'\nc = '+f.parameter.re.toPrecision(17)+'\n|c − c∞| = '+(f.parameterGap??(lastReference?Math.hypot(f.parameter.re-lastReference.accumulation,f.parameter.im-(lastReference.accumulationIm??0)):NaN)).toExponential(3)+'\nWidth = '+f.camera.w.toPrecision(7)+'\nStage: '+f.stage+(f.radialFit?'\nRadial span: '+f.radialFit.alphaScales.toFixed(2)+' α scales':'');if(text!==lastKey){lastKey=text;out.textContent=text;}}
+ if(visible&&info.open&&lastFrame){const f=lastFrame,text='δ '+f.deltaStep+(status.mode==='corn-valley'?'/'+CornValley.DELTA_COUNT:'')+' · α '+f.alphaStep+(status.mode==='corn-valley'?'/'+(f.alphaCount??CornValley.alphaCount(lastReference)):'')+'\nc = '+f.parameter.re.toPrecision(17)+'\n|c − c∞| = '+(f.parameterGap??(lastReference?Math.hypot(f.parameter.re-lastReference.accumulation,f.parameter.im-(lastReference.accumulationIm??0)):NaN)).toExponential(3)+'\nWidth = '+f.camera.w.toPrecision(7)+'\nStage: '+f.stage+(f.radialFit?'\nRadial span: '+f.radialFit.alphaScales.toFixed(2)+' α scales':'');if(text!==lastKey){lastKey=text;out.textContent=text;}}
  requestAnimationFrame(tick);
 }tick();
 

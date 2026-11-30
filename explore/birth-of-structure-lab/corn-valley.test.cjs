@@ -82,3 +82,17 @@ test('fixed central grid defines the inverse of the exact rotated and translated
   }
  }
 });
+
+ test('degree-specific alpha depths stay within the conservative log-radius precision budget',()=>{
+ const dict=require('../../shared/universality/classes.json');
+ for(const [scenario,n] of [['original',5],['quartic',9],['sextic',11],['period-3',5]]){
+ const ref=A.cornReference(dict,scenario),camera={cx:0,cy:0,w:2.26,a:Math.PI/(2*ref.degree)},plan=M.precisionPlan(ref,camera),seed={re:ref.start,im:0};
+ assert.equal(M.alphaCount(ref),n);assert.equal(plan.alphaCount,n);assert.ok(plan.maxAlpha>=n);assert.ok(plan.span>=3*Math.log(Math.abs(ref.alpha)));
+ const end=M.sequenceFrame(A,seed,ref,camera,M.totalSteps(ref)),before=M.sequenceFrame(A,seed,ref,camera,M.totalSteps(ref)-1);
+ assert.equal(end.alphaStep,n);assert.equal(end.deltaStep,12);assert.equal(end.stage,'radial-fit');assert.deepEqual(end.camera,before.camera);assert.deepEqual(end.parameter,before.parameter);
+ assert.ok(Math.abs(end.camera.w-camera.w/Math.abs(ref.alpha)**n)<1e-12);
+ assert.ok(Math.abs(end.camera.a-(camera.a-n*Math.PI))<1e-12);
+ const inner=Math.exp(Math.log(end.camera.w/2)-plan.span);assert.ok(inner**ref.degree>=64*Number.EPSILON*Math.max(Math.abs(ref.start),Math.abs(ref.accumulation)));
+ assert.throws(()=>M.sequenceFrame(A,seed,ref,camera,M.totalSteps(ref)+1),/checkpoint/);
+ }
+ });
