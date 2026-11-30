@@ -5,24 +5,29 @@
 /* ---------- drawing ---------- */
 let needDraw=true;
 // Observer state is deliberately independent of expedition checkpoints and parameter changes.
-const alphaGridState={enabled:false,magnitude:2.5,reference:true,phase:0,opacity:.5};
+const alphaGridState={enabled:false,magnitude:2.5,reference:true,phase:0,opacity:.5,mode:'manual',baseReturn:1};
+let alphaOrbitCache=null;
 function alphaGridCurrent(){
  const ref=window.birthAlphaGridReference?.(),mag=ref?Math.hypot(...[].concat(ref.alpha)):null;
- return {...alphaGridState,magnitude:alphaGridState.reference?mag:alphaGridState.magnitude,referenceMagnitude:mag,source:ref?.source??null,provisional:!!ref?.experimentalReference||ref?.branch==='reference'||ref?.branch==='experimental'};
+ let orbit=null;if(alphaGridState.mode!=='manual'&&cfg.fractal==='julia'){const key=JSON.stringify([cfg.juliaPower,cfg.seed,mag,alphaGridState.baseReturn]);if(alphaOrbitCache?.key!==key)alphaOrbitCache={key,result:ExpeditionActions.alphaOrbitAnchor(cfg,mag,alphaGridState.baseReturn)};orbit=alphaOrbitCache.result;}
+ return {...alphaGridState,magnitude:alphaGridState.reference?mag:alphaGridState.magnitude,referenceMagnitude:mag,source:ref?.source??null,provisional:!!ref?.experimentalReference||ref?.branch==='reference'||ref?.branch==='experimental',orbit};
 }
 window.birthAlphaGridState=alphaGridCurrent;
 window.birthSetAlphaGrid=patch=>{
  if('magnitude' in patch&&(!Number.isFinite(patch.magnitude)||patch.magnitude<=1))return false;
  if('phase' in patch&&(!Number.isFinite(patch.phase)||patch.phase<0||patch.phase>1))return false;
  if('opacity' in patch&&(!Number.isFinite(patch.opacity)||patch.opacity<0||patch.opacity>1))return false;
- for(const k of ['enabled','magnitude','reference','phase','opacity'])if(k in patch)alphaGridState[k]=patch[k];
+ if('mode' in patch&&!['manual','orbit','normalized'].includes(patch.mode))return false;
+ if('baseReturn' in patch&&(!Number.isSafeInteger(patch.baseReturn)||patch.baseReturn<1||patch.baseReturn>64))return false;
+ for(const k of ['enabled','magnitude','reference','phase','opacity','mode','baseReturn'])if(k in patch)alphaGridState[k]=patch[k];
  needDraw=true;return true;
 };
 function drawAlphaGrid(four){
  if(!alphaGridState.enabled||!zeroLog())return;
  const g=alphaGridCurrent();
- if(!g.magnitude)return;
- const w=Wd/(four?2:1),h=Hd/(four?2:1),lines=ExpeditionActions.alphaGridLines(cfg.logOuter,cfg.logSpan,g.magnitude,g.phase,6*DPR/h);
+ if(g.mode==='normalized'&&!g.orbit?.anchor)return;
+ if(g.mode!=='orbit'&&!g.magnitude)return;
+ const w=Wd/(four?2:1),h=Hd/(four?2:1),lines=g.mode==='orbit'?ExpeditionActions.alphaOrbitGridLines(cfg.logOuter,cfg.logSpan,g.orbit?.returns??[]):ExpeditionActions.alphaGridLines(cfg.logOuter,cfg.logSpan,g.magnitude,g.mode==='manual'?g.phase:0,6*DPR/h,g.mode==='normalized'?g.orbit.logAnchor:0);
  ctx.save();ctx.globalAlpha=g.opacity;ctx.strokeStyle='#ffd479';ctx.lineWidth=Math.max(1,DPR*.85);ctx.setLineDash([5*DPR,4*DPR]);
  for(let k=0;k<(four?4:1);k++){
   ctx.save();ctx.translate((k&1)*w,(k>>1)*h);ctx.beginPath();ctx.rect(0,0,w,h);ctx.clip();
