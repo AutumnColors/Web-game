@@ -81,13 +81,14 @@ function validate(mode,cfg,{dictionary,initialization,evidence}={}){
  if(cfg.fractal!=='julia'||!finiteSeed(cfg.seed)||!Number.isFinite(cfg.juliaPower)||cfg.juliaPower<=1)return fail('Choose a Julia parameter with finite c and power greater than 1.');
  // External Böttcher coordinates do not use the physical camera width.
  if(cfg.bottcher&&mode!=='delta')return fail('This expedition scales physical space around the critical point. Böttcher coordinates use external potential instead; select Cartesian or log-polar coordinates.');
- if(cfg.polar&&cfg.logPolar&&cfg.logDomain==='fundamental'&&!['coherence','delta'].includes(mode))return fail('Signed physical scaling needs the full angular domain. Select full 360° log-polar or Cartesian coordinates.');
+ if(cfg.polar&&cfg.logPolar&&cfg.logDomain==='fundamental'&&!['coherence','delta','accumulation'].includes(mode))return fail('Signed physical scaling needs the full angular domain. Select full 360° log-polar or Cartesian coordinates.');
  if(mode==='renormalization-error')return ready('Any valid Julia parameter. Convergence is measured, not assumed.');
  if(mode==='coherence')return experimental('Fixed selected parameter; no cycle required. Coherence is measured, not assumed.');
  if(!Number.isInteger(cfg.juliaPower))return fail('This action requires an integer polynomial degree.');
  if(!dictionary)return fail('Universality dictionary unavailable or still loading.');
  const ref=alphaReference(dictionary,cfg,evidence);
  if(!ref)return fail('Degree '+cfg.juliaPower+': no real scaling reference or sufficiently stable complex cascade estimate. Calculate accumulation and select a matching result.');
+ if(mode==='accumulation'&&!alphaObserverSupported(cfg,ref.alpha))return fail('This alpha phase is not represented by the selected coordinates. Use full log-polar or Cartesian.');
  if(ref.branch==='measured-complex'){
   if(mode==='accumulation'&&ref.atAccumulation)return {...experimental('Measured complex α at the selected accumulation estimate; finite-cascade scaling, not a verified universal class.'),reference:ref};
   if(mode==='delta'&&ref.knownStart&&!ref.atAccumulation)return {...experimental('Measured complex δ; predicted rotating contractions toward the selected endpoint, not exact cycle centers.'),reference:ref};
@@ -122,6 +123,15 @@ function alphaScaledCamera(camera,alpha,factors){
  shown.w=factors.reduce((w,f)=>w/f,camera.w);
  return shown;
 }
+// Physical scaling and the observer projection are independent. A folded domain can represent a phase only when it is a rotational symmetry of the displayed field.
+function alphaObserverSupported(cfg,alpha){
+ if(cfg.bottcher)return false;
+ if(!(cfg.polar&&cfg.logPolar&&cfg.logDomain==='fundamental'))return true;
+ if(!['escape','binary','potential','sens','ridges','waves','flat'].includes(cfg.mode)||!Number.isInteger(cfg.juliaPower))return false;
+ const p=Array.isArray(alpha)?alpha:[alpha,0],turn=Math.atan2(p[1],p[0])*cfg.juliaPower/(2*Math.PI);
+ return Math.abs(turn-Math.round(turn))<1e-10;
+}
+function alphaObserverConfig(base,live){const next={...base};for(const k of ['polar','logPolar','bottcher','logDomain','logAngleSpan','logSpan'])if(k in live)next[k]=live[k];return next;}
 function observerConfig(cfg,camera){return cfg.polar&&cfg.logPolar&&!cfg.bottcher?{...cfg,logOuter:Math.log(camera.w/2)}:cfg;}
 function deltaPredict(c,target,delta){
  if(!Number.isFinite(delta)||delta<=1||!Number.isFinite(c)||!Number.isFinite(target))throw Error('Invalid real delta action.');
@@ -140,5 +150,5 @@ function journeyFrame(cascade,camera,index,complete=false){
  const q=cascade.points[last],n=index-last;
  return {stage:'alpha',point:null,parameter:q.c,camera:alphaCamera(alphaCamera(camera,cascade.alpha,q.s),cascade.alpha,n),alphaStep:n};
 }
-return {cornReference,ALPHA_STEPS,DELTA_STEPS,deltaFrame,alphaReference,validate,alphaCamera,alphaScaledCamera,observerConfig,deltaPredict,journeyFrame};
+return {cornReference,ALPHA_STEPS,DELTA_STEPS,deltaFrame,alphaReference,validate,alphaCamera,alphaScaledCamera,alphaObserverSupported,alphaObserverConfig,observerConfig,deltaPredict,journeyFrame};
 });
