@@ -1,0 +1,48 @@
+/* Corn Field research: first expedition, Corn Valley.
+ * Numeric profile matching on the existing sensitivity grid. No new fractal renderer. */
+(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.CornValley=api;})(globalThis,()=>{
+'use strict';
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const fold=(a,span)=>{const x=((a%(2*span))+2*span)%(2*span);return x>span?2*span-x:x;};
+function frame(actions,seed,reference,camera,step,kind){
+ const signed=actions.alphaCamera(camera,reference.alpha,step);
+ const parameter=kind==='alpha'?{re:reference.accumulation,im:reference.accumulationIm??0}:actions.deltaFrame(seed,reference,step);
+ return {parameter,camera:signed,step,kind};
+}
+function point(grid,theta,u){
+ const x=Math.floor(theta/grid.angleSpan*grid.W),y=Math.floor((grid.outer-u)/grid.span*grid.H);
+ if(x<0||y<0||x>=grid.W||y>=grid.H)return null;
+ const i=y*grid.W+x,inside=grid.T[i]===65535,s=grid.S[i];
+ return {inside,s:!inside&&Number.isFinite(s)?s:null};
+}
+const halfAngle=0.105,halfLog=0.13;
+function patch(grid,theta,u){
+ const samples=[];for(let y=-2;y<=2;y++)for(let x=-4;x<=4;x++)samples.push(point(grid,theta+x*halfAngle/4,u+y*halfLog/2));
+ return samples;
+}
+function profile(grid,theta,u){
+ return Array.from({length:41},(_,i)=>{const offset=(i-20)*0.0125,p=point(grid,theta+offset,u);return {offset,...(p||{inside:null,s:null})};});
+}
+function compare(a,b){
+ let n=0,mask=0,aa=[],bb=[];for(let i=0;i<a.length;i++){const x=a[i],y=b[i];if(!x||!y)continue;n++;mask+=x.inside===y.inside?1:0;if(x.s!==null&&y.s!==null){aa.push(x.s);bb.push(y.s);}}
+ if(n<a.length*.75||aa.length<6)return null;
+ const ma=aa.reduce((s,v)=>s+v,0)/aa.length,mb=bb.reduce((s,v)=>s+v,0)/bb.length;
+ let ab=0,va=0,vb=0;for(let i=0;i<aa.length;i++){const x=aa[i]-ma,y=bb[i]-mb;ab+=x*y;va+=x*x;vb+=y*y;}
+ if(!(va>1e-16&&vb>1e-16))return null;
+ const correlation=clamp(ab/Math.sqrt(va*vb),-1,1);
+ return {score:.65*(correlation+1)/2+.35*mask/n,correlation,maskAgreement:mask/n,coverage:n/a.length};
+}
+function find(grid,template,theta,u){
+ let best=null,second=null;
+ for(let j=-12;j<=12;j++)for(let i=-18;i<=18;i++){
+  const a=theta+i*.0125,b=u+j*.02;if(a<0||a>grid.angleSpan)continue;
+  const result=compare(template,patch(grid,a,b));if(!result)continue;
+  const candidate={theta:a,u:b,...result};
+  if(!best||candidate.score>best.score){second=best;best=candidate;}else if(!second||candidate.score>second.score)second=candidate;
+ }
+ if(!best||best.score<.6)return null;
+ return {...best,runnerUp:second?.score??null};
+}
+function observe(grid,theta,u){return {theta,u,r:Math.exp(u),patch:patch(grid,theta,u),profile:profile(grid,theta,u)};}
+return {fold,frame,point,patch,profile,compare,find,observe};
+});

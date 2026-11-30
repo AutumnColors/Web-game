@@ -1,0 +1,22 @@
+const test=require('node:test'),assert=require('node:assert/strict');
+const M=require('./corn-valley.js'),A=require('./expedition-actions.js');
+test('coupled frame uses shared signed alpha and delta actions; alpha control fixes parameter',()=>{
+ const seed={re:-1,im:0},ref={alpha:-2.5,delta:4.67,accumulation:-1.4,accumulationIm:0},camera={cx:0,cy:0,w:1,a:0};
+ const a=M.frame(A,seed,ref,camera,2,'coupled'),b=M.frame(A,seed,ref,camera,2,'alpha');
+ assert.deepEqual(a.camera,A.alphaCamera(camera,ref.alpha,2));assert.deepEqual(a.parameter,A.deltaFrame(seed,ref,2));assert.deepEqual(b.parameter,{re:-1.4,im:0});assert.deepEqual(a.camera,b.camera);
+ assert.ok(Math.abs(M.fold(.9-Math.PI,Math.PI/2)-.9)<1e-12);
+});
+function field(dx=0,du=0){const W=360,H=360,angleSpan=Math.PI/2,outer=0,span=2,T=new Uint16Array(W*H),S=new Float64Array(W*H);
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const a=(x+.5)/W*angleSpan-dx,u=outer-(y+.5)/H*span-du,i=y*W+x;
+ S[i]=Math.exp(-((a-.7)**2/.005+(u+.8)**2/.011))*10+3*Math.sin(15*a+12*u)+a*a+u*u;
+ if(a>.67&&a<.72&&u>-.85&&u<-.79)T[i]=65535;
+ }return {W,H,T,S,angleSpan,outer,span};}
+test('profile records masked and exterior samples, and matcher detects synthetic displacement',()=>{
+ const a=field(),b=field(.05,-.08),obs=M.observe(a,.7,-.8),m=M.find(b,obs.patch,.7,-.8);
+ assert.equal(obs.profile.length,41);assert.ok(obs.patch.some(p=>p?.inside));assert.ok(obs.patch.some(p=>p?.s!==null&&p?.s!==undefined));
+ assert.ok(m);assert.ok(Math.abs(m.theta-.75)<.04);assert.ok(Math.abs(m.u+.88)<.06);assert.ok(m.score>.8);
+});
+test('flat or missing field is not a reliable match',()=>{
+ const a=field();a.S.fill(0);assert.equal(M.find(a,M.patch(a,.7,-.8),.7,-.8),null);
+ assert.equal(M.point(a,-.2,-.8),null);
+});

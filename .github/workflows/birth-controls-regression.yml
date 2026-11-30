@@ -32,6 +32,8 @@ jobs:
         run: node --test shared/universality/universality.test.cjs
       - name: Expedition action regression
         run: node --test explore/birth-of-structure-lab/expedition-actions.test.cjs
+      - name: Corn Valley numerical regression
+        run: node --test explore/birth-of-structure-lab/corn-valley.test.cjs
       - name: Cycle evolution regression
         run: node --test explore/birth-of-structure-lab/cycle-evolution.test.cjs
       - name: Renormalization error numerical regression
