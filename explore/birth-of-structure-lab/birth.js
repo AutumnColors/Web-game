@@ -2,7 +2,8 @@
 function powerXY(x,y,d){if(d===2)return [x*x-y*y,2*x*y];const r=Math.hypot(x,y)**d,a=d*Math.atan2(y,x);return [r*Math.cos(a),r*Math.sin(a)];} const F=window.FractalLab, A=[0,-1,-1.3107026413368328,-1.3815474844320615,-1.3969453597045606,-1.4002530812147828], delta=4.669201609, alpha=-2.502907875, accumulation=-1.4011551890920506;
 let universalityDictionary=null,dictionaryFailure=null;
 window.birthLoadUniversality=()=>Universality.load().then(d=>{universalityDictionary=d;dictionaryFailure=null;return d;}).catch(e=>{dictionaryFailure=e.message;throw e;});
-window.birthLoadUniversality().catch(()=>{});
+window.birthLoadUniversality().then(()=>{needDraw=true;}).catch(()=>{});
+window.birthAlphaGridReference=()=>{if(!universalityDictionary||F.cfg.fractal!=='julia')return null;return ExpeditionActions.alphaReference(universalityDictionary,F.cfg,window.FractalCycle?.getBranch?.(F.cfg));};
 function dictionaryCascade(init){
  if(!universalityDictionary)throw Error(dictionaryFailure?'Universality dictionary unavailable: '+dictionaryFailure:'Universality dictionary is loading; retry shortly');
  const cls=universalityDictionary.classes.find(x=>x.criticalOrder===init.degree&&x.returnMultiplier===2);
