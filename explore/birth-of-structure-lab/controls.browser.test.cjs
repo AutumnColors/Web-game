@@ -435,15 +435,24 @@ test('Delta Lab advances parameter only and preserves canonical camera across st
  const bar=page.locator('#birth-step-preview'),next=bar.getByRole('button',{name:'Next step →'}),back=bar.getByRole('button',{name:'Previous step'});
  await ready(0);const base=await snapshot();assert.deepEqual(base.seed,{re:-1,im:0});
  const info=page.locator('#corn-valley-info');assert.equal(await info.evaluate(e=>e.open),false);
- await info.locator('summary').click();assert.equal(await info.evaluate(e=>e.open),true);await info.locator('summary').click();
+ await info.locator(':scope > summary').click();assert.equal(await info.evaluate(e=>e.open),true);await info.locator(':scope > summary').click();
  for(let i=1;i<=7;i++){await next.click();await ready(i);}
  const delta=await snapshot();assert.equal(delta.camera.w,base.camera.w);assert.notEqual(delta.seed.re,-1);
  for(let i=8;i<=12;i++){await next.click();await ready(i);}
- const final=await snapshot(),ref=await page.evaluate(async()=>await Universality.getScaling(2,2));assert.deepEqual(final.seed,delta.seed);assert.ok(Math.abs(final.camera.w/base.camera.w-Math.abs(ref.alpha)**-5)<1e-10);
+ const final=await snapshot(),ref=await page.evaluate(async()=>(await Universality.getClass(2,2)).asymptoticReference);assert.deepEqual(final.seed,delta.seed);assert.ok(Math.abs(final.camera.w/base.camera.w-Math.abs(ref.alpha)**-5)<1e-10);
  await next.click();await ready(13);const fitted=await snapshot();assert.ok(Math.abs(fitted.span-3*Math.log(Math.abs(ref.alpha)))<1e-10);assert.deepEqual({...fitted,span:final.span},final);assert.equal(await next.isDisabled(),true);
  await back.click();await ready(12);assert.deepEqual(await snapshot(),final);await back.click();await ready(11);assert.ok((await snapshot()).camera.w>final.camera.w);
  await next.click();await ready(12);assert.deepEqual(await snapshot(),final);await next.click();await ready(13);assert.deepEqual(await snapshot(),fitted);
  assert.ok(await page.locator('#c').evaluate(e=>e.getBoundingClientRect().width>=window.innerWidth*.9));
+ await info.locator(':scope > summary').click();
+ await info.getByText('Stem geometry',{exact:true}).click();
+ await info.getByRole('button',{name:'Trace stem'}).click();
+ for(const [x,y] of [[180,320],[180,370],[180,420],[180,470]])await page.mouse.click(x,y);
+ await info.getByRole('button',{name:'Finish trace'}).click();
+ assert.match(await info.locator('details output').textContent(),/Cartesian RMS/);
+ await info.getByRole('button',{name:'Clear',exact:true}).click();
+ assert.match(await info.locator('details output').textContent(),/No stem selected/);
+
  assert.deepEqual(errors,[]);
  }finally{await browser.close();}
 });
