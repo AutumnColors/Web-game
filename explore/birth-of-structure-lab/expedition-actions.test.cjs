@@ -123,3 +123,13 @@ test('odd-degree measured complex branch drives alpha and delta only with matchi
  }
  assert.equal(A.validate('corn-valley-perturbation',cfg(-1,0,4),{dictionary:dict}).status,'unavailable');
  });
+
+ test('variable alpha magnitudes preserve reference phase and replay exact prefixes',()=>{
+ const cam={cx:1,cy:2,w:12,a:.2},ref=-2.502907875;
+ const first=A.alphaScaledCamera(cam,ref,[2]),second=A.alphaScaledCamera(cam,ref,[2,3]);
+ assert.equal(first.w,6);assert.equal(second.w,2);assert.equal(first.cx,0);assert.equal(first.cy,0);
+ assert.ok(Math.abs(first.a-(cam.a-Math.PI))<1e-12);assert.ok(Math.abs(second.a-(cam.a-2*Math.PI))<1e-12);
+ assert.deepEqual(A.alphaScaledCamera(cam,ref,[2]),first);assert.equal(A.alphaScaledCamera(cam,ref,[]).w,12);
+ for(const x of [1,0,NaN,Infinity,-2])assert.throws(()=>A.alphaScaledCamera(cam,ref,[x]));
+ assert.ok(Math.abs(A.alphaScaledCamera(cam,ref,[Math.abs(ref),Math.abs(ref)]).w-A.alphaCamera(cam,ref,2).w)<1e-12);
+ });
