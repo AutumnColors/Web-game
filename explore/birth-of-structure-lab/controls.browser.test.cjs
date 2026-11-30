@@ -293,6 +293,10 @@ test('manual preview advances exactly one action and discards exploratory camera
   assert.equal(await page.evaluate(()=>window.FractalLab.cfg.seed.re),-1.4011551890920506);
   await bar.getByRole('button',{name:'Next step →'}).click();await ready(2);
   const second=await camera();assert.ok(Math.abs(second.w-start.w/Math.abs(alpha)**2)<1e-8);assert.ok(Math.abs(Math.cos(second.a-start.a)-1)<1e-8);
+  const magnitude=bar.getByRole('spinbutton',{name:'Alpha magnitude'});await magnitude.fill('2');await bar.getByRole('button',{name:'Next step →'}).click();await ready(3);const third=await camera();assert.ok(Math.abs(third.w-second.w/2)<1e-8);assert.equal(await page.evaluate(()=>window.FractalLab.cfg.seed.re),-1.4011551890920506);
+  await bar.getByRole('button',{name:'Previous step'}).click();await ready(2);assert.ok(Math.abs((await camera()).w-second.w)<1e-8);
+  await magnitude.fill('3');await bar.getByRole('button',{name:'Next step →'}).click();await ready(3);assert.ok(Math.abs((await camera()).w-second.w/3)<1e-8);
+  await bar.getByRole('button',{name:'Restart α'}).click();await ready(0);assert.ok(Math.abs((await camera()).w-start.w)<1e-8);await bar.getByRole('button',{name:'Known α'}).click();assert.equal(Number(await magnitude.inputValue()),Math.abs(alpha));
   await bar.getByRole('button',{name:'Stop',exact:true}).click();
   await page.waitForFunction(()=>window.birthExpeditionStatus().stage==='idle');
   assert.deepEqual(errors,[]);
