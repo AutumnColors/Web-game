@@ -456,3 +456,35 @@ test('Corn Valley Perturbation starts fitted and accepts independent preview act
  await bar.locator('[data-corn-action=delta]').click();await ready(1);const d=await snap();assert.notEqual(d.seed.re,base.seed.re);assert.equal(d.w,base.w);await bar.locator('[data-corn-action=alpha]').click();await ready(2);const a=await snap();assert.deepEqual(a.seed,d.seed);assert.ok(a.w<d.w);await bar.locator('[data-corn-action=radial-fit]').click();await ready(3);const f=await snap();assert.equal(f.w,a.w);assert.deepEqual(f.seed,a.seed);await bar.getByRole('button',{name:'Previous step'}).click();await ready(2);assert.deepEqual(await snap(),a);assert.deepEqual(errors,[]);
  }finally{await browser.close();}
 });
+
+
+test('Corn Leaf stem study is manual, reversible and leaves the expedition checkpoint unchanged',async()=>{
+ const browser=await chromium.launch({headless:true});try{
+ const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto('http://127.0.0.1:8765/explore/birth-of-structure-lab/',{waitUntil:'load'});
+ await page.evaluate(()=>{draft.iter=64;});
+ await page.locator('[data-expedition=corn-valley-perturbation]').click();await page.locator('#useCfg').click();
+ await page.waitForFunction(()=>window.birthHasInitialCheckpoint()&&!document.querySelector('#cfg').classList.contains('on'),null,{timeout:60000});
+ assert.ok(await page.evaluate(()=>window.birthLaunchCheckpoint(false)));
+ await page.waitForFunction(()=>{const s=window.birthExpeditionStatus();return s.manualStep&&!s.stepPending&&s.step===0&&window.FractalLab.settled();},null,{timeout:60000});
+ const checkpoint=()=>page.evaluate(()=>({config:window.FractalLab.clone(window.FractalLab.cfg),camera:{...window.FractalLab.view},step:window.birthExpeditionStatus().step}));
+ const before=await checkpoint();
+ await page.locator('#corn-valley-info summary').click();await page.locator('#corn-stem-open').click();
+ const dialog=page.locator('#corn-stem-dialog'),canvas=dialog.locator('[data-stem-map]');await dialog.waitFor({state:'visible'});
+ assert.equal(await dialog.locator('[data-view=aligned]').isDisabled(),true);
+ const r=await canvas.boundingBox();assert.ok(r&&r.width>20&&r.height>20);
+ await page.touchscreen.tap(r.x+r.width*.37,r.y+r.height*.75);await page.touchscreen.tap(r.x+r.width*.66,r.y+r.height*.25);
+ assert.equal(await dialog.locator('[data-view=aligned]').isDisabled(),false);
+ await dialog.locator('[data-view=aligned]').click();
+ assert.match(await dialog.locator('[data-stem-stats]').textContent(),/Paired coverage/);
+ await dialog.locator('[data-view=fold]').click();
+ await dialog.locator('[data-log]').check();
+ await dialog.locator('[data-view=sections]').click();
+ assert.equal(await dialog.locator('[data-section]').isVisible(),true);
+ await dialog.locator('[data-action=reset]').click();
+ assert.equal(await dialog.locator('[data-view=aligned]').isDisabled(),true);
+ await dialog.locator('[data-action=close]').click();
+ assert.deepEqual(await checkpoint(),before);assert.deepEqual(errors,[]);
+ }finally{await browser.close();}
+});
