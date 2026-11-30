@@ -1,55 +1,35 @@
-/* Dedicated Corn Valley expedition, hosted by the Universal Lab renderer. */
+/* Corn Valley is a standard expedition. This add-on only prepares its base camp
+ * and provides optional, non-modal observations. The live renderer is the view. */
 (()=>{
 'use strict';
-const F=window.FractalLab,M=window.CornValley,A=window.ExpeditionActions;
-const modal=document.createElement('dialog');
-modal.id='corn-valley-expedition';
-modal.style.cssText='box-sizing:border-box;width:min(97vw,1080px);max-height:94dvh;overflow:auto;background:#111827;color:#edf2f8;border:1px solid #69758d;border-radius:12px;padding:12px';
-modal.innerHTML='<div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><strong>Corn Valley · Corn Field</strong><button class="pill small" data-close>Close</button></div><div style="display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:8px 0"><label>Descent <select data-kind><option value="coupled">α + δ · Basilica</option><option value="alpha">α only · accumulation</option></select></label><button class="pill small" data-back>← Back</button><button class="pill small" data-next>Descend →</button><button class="pill small" data-reset>Restart</button></div><div data-status role="status" aria-live="polite" style="font-size:12px;margin:6px 0"></div><div style="display:grid;place-items:center;background:#080b14"><canvas data-image style="display:block;max-width:100%;max-height:54dvh;object-fit:contain;touch-action:manipulation;cursor:crosshair"></canvas></div><div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:8px"><span data-read style="font:12px monospace;white-space:pre-wrap;flex:1;min-width:150px"></span><canvas data-profile width="220" height="85" style="width:min(100%,220px);height:auto;background:#090f1a"></canvas></div><p style="font-size:12px;color:#aab5c8;margin:6px 0">Tap a tentacle to anchor or correct the match. The transverse profile uses numerical sensitivity samples, not image colors. Dashed cross: prediction; solid ring: observation.</p><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="pill small" data-save>Save frame</button><button class="pill small" data-export>Export measurements</button></div>';
-document.body.append(modal);
-const q=s=>modal.querySelector(s),picture=q('[data-image]'),graph=q('[data-profile]'),status=q('[data-status]'),read=q('[data-read]'),kind=q('[data-kind]'),back=q('[data-back]'),next=q('[data-next]'),reset=q('[data-reset]'),save=q('[data-save]'),exportBtn=q('[data-export]');
-let restore=null,session=null,index=0,grid=null,raw=null,busy=false,token=0,reference=null,polynomial=null,seed=null,startCamera=null,config=null;
-const histories={coupled:[],alpha:[]};
-const history=()=>histories[kind.value],current=()=>history()[index];
-const deg=x=>x*180/Math.PI,fmt=x=>Number.isFinite(x)?x.toPrecision(6):'—';
-function controls(){const active=modal.open&&!busy&&!!grid;back.disabled=!active||index===0;next.disabled=!active||!current()?.observation||index>=A.DELTA_STEPS;reset.disabled=busy;kind.disabled=busy;save.disabled=!active;exportBtn.disabled=busy||!history().some(x=>x?.observation);}
-function download(blob,name){const u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1500);}
-function wait(id){return new Promise((resolve,reject)=>{const t=performance.now();function poll(){if(id!==token){reject(Error('Cancelled'));return;}if(F.settled()){resolve();return;}if(performance.now()-t>30000){reject(Error('Renderer did not settle at this resolution'));return;}requestAnimationFrame(poll);}requestAnimationFrame(poll);});}
-function xy(a,u){return [picture.width*a/grid.angleSpan,picture.height*(grid.outer-u)/grid.span];}
-function paint(){if(!grid||!raw)return;const ctx=picture.getContext('2d');ctx.drawImage(raw,0,0,picture.width,picture.height);const scale=Math.max(1,picture.width/650);ctx.lineWidth=1.8*scale;
- // Coordinate guides remain in the observer's fundamental angular domain.
- ctx.save();ctx.lineWidth=.6*scale;ctx.font=(10*scale)+'px monospace';ctx.fillStyle='#e5eaf4';ctx.strokeStyle='#d5dceb55';for(let i=0;i<=6;i++){const x=picture.width*i/6;ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,picture.height);ctx.stroke();ctx.fillText(Math.round(deg(grid.angleSpan)*i/6)+'°',Math.min(picture.width-26*scale,x+3*scale),13*scale);}for(let j=1;j<6;j++){const y=picture.height*j/6;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(picture.width,y);ctx.stroke();ctx.fillText(Math.exp(grid.outer-grid.span*j/6).toPrecision(3),3*scale,y-3*scale);}ctx.restore();
- const item=current(),pred=item?.prediction,obs=item?.observation;
- if(pred){const [x,y]=xy(pred.theta,pred.u);ctx.strokeStyle='#f5bd63';ctx.setLineDash([5*scale,4*scale]);ctx.beginPath();ctx.moveTo(x-12*scale,y);ctx.lineTo(x+12*scale,y);ctx.moveTo(x,y-12*scale);ctx.lineTo(x,y+12*scale);ctx.stroke();ctx.setLineDash([]);}
- if(obs){const [x,y]=xy(obs.theta,obs.u);ctx.strokeStyle='#69e5cf';ctx.beginPath();ctx.arc(x,y,7*scale,0,2*Math.PI);ctx.stroke();if(pred){const [px,py]=xy(pred.theta,pred.u);ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(x,y);ctx.stroke();}}
- const gc=graph.getContext('2d');gc.clearRect(0,0,graph.width,graph.height);gc.fillStyle='#090f1a';gc.fillRect(0,0,graph.width,graph.height);gc.font='10px sans-serif';gc.fillStyle='#acb8cb';gc.fillText('Transverse sensitivity',7,12);
- if(obs){const p=obs.profile,values=p.filter(v=>v.s!==null).map(v=>v.s),lo=Math.min(...values),hi=Math.max(...values);gc.strokeStyle='#e9a95a';gc.beginPath();let pen=false;p.forEach((v,i)=>{if(v.s===null){pen=false;return;}const x=8+i*(graph.width-16)/(p.length-1),y=graph.height-8-(graph.height-27)*(v.s-lo)/Math.max(1e-12,hi-lo);if(pen)gc.lineTo(x,y);else gc.moveTo(x,y);pen=true;});gc.stroke();gc.strokeStyle='#69e5cf';gc.beginPath();gc.moveTo(graph.width/2,19);gc.lineTo(graph.width/2,graph.height-5);gc.stroke();}
- const lines=['Step '+index+' / '+A.DELTA_STEPS+' · '+(kind.value==='alpha'?'fixed c':'predicted δ contractions'),'c = '+fmt(item?.parameter.re)+' · |α| '+fmt(Math.abs(reference.alpha)),'grid '+grid.W+' × '+grid.H+' · iterations '+grid.maxIt];
- if(obs){lines.push('r = '+fmt(obs.r)+' · θ = '+fmt(deg(obs.theta))+'°');if(pred){lines.push('Δ ln r = '+fmt(obs.u-pred.u)+' · Δθ = '+fmt(deg(obs.theta-pred.theta))+'°');}if(item.match)lines.push('Match score '+fmt(item.match.score)+' (heuristic)');else lines.push('Manual landmark');}
- read.textContent=lines.join('\n');controls();}
-function choose(theta,u,match=null){const item=current();if(!item||!grid)return;item.observation=M.observe(grid,theta,u);item.match=match;history().length=index+1;status.textContent=match?'Candidate found. Inspect or tap to correct it.':'Landmark anchored. Descend when ready.';paint();}
-picture.addEventListener('click',e=>{if(busy||!grid)return;const b=picture.getBoundingClientRect(),x=(e.clientX-b.left)/b.width,y=(e.clientY-b.top)/b.height;if(x<0||x>=1||y<0||y>=1)return;choose(x*grid.angleSpan,grid.outer-y*grid.span);});
-async function show(n){if(busy||!modal.open)return;const id=++token;busy=true;grid=raw=null;controls();status.textContent='Rendering step '+n+'…';read.textContent='';try{
- const h=history(),saved=h[n],prev=h[n-1],f=M.frame(A,seed,reference,startCamera,n,kind.value),span=logFundamentalSpan(config),camera={...f.camera,a:span/2},c={...F.clone(config),seed:f.parameter,logDomain:'fundamental',logAngleSpan:span,logOuter:Math.log(camera.w/2)};
- if(c.logOuter-c.logSpan<logInnerFloor(c)-1e-9)throw Error('Computational horizon reached. Go back or restart.');
- F.apply(c,camera);await wait(id);if(id!==token)return;
- const L=base;if(!L?.S||!L.ring||!L.logPolar||Math.abs(L.logOuter-F.cfg.logOuter)>1e-9||Math.abs(L.logAngleSpan-span)>1e-9||Math.abs(L.logSpan-F.cfg.logSpan)>1e-9||Math.abs(F.view.w-camera.w)>1e-8*camera.w)throw Error('Settled sensitivity grid does not match the requested coordinates');
- const image=F.paint(L,'sens');if(!image)throw Error('Sensitivity image unavailable');
- grid={W:L.W,H:L.H,T:L.T,S:L.S,angleSpan:span,outer:L.logOuter,span:L.logSpan,maxIt:L.maxIt};raw=image;const ratio=Math.min(1,1400/Math.max(L.W,L.H));picture.width=Math.max(2,Math.round(L.W*ratio));picture.height=Math.max(2,Math.round(L.H*ratio));index=n;
- const item=saved||{step:n,parameter:f.parameter,signedCamera:f.camera,observer:{...F.view},outer:grid.outer,span:grid.span,angleSpan:span,resolution:[L.W,L.H],iterations:L.maxIt,prediction:null,observation:null,match:null};
- if(!saved&&prev?.observation){const a=Array.isArray(reference.alpha)?Math.atan2(reference.alpha[1],reference.alpha[0]):reference.alpha<0?Math.PI:0;item.prediction={theta:M.fold(prev.observation.theta-a,span),u:prev.observation.u-Math.log(Math.abs(reference.alpha))};const hit=M.find(grid,prev.observation.patch,item.prediction.theta,item.prediction.u);if(hit){item.observation=M.observe(grid,hit.theta,hit.u);item.match=hit;}}
- h[n]=item;
- status.textContent=item.observation?(saved?'Restored checkpoint.':'Candidate found. Inspect or tap to correct it.'):(n?'No reliable automatic match. Tap the corresponding tentacle.':'Tap the first recognizable tentacle.');
- }catch(e){if(id!==token)return;status.textContent=e.message;grid=raw=null; // Keep the last valid index and permit a retry/back through the controls.
- }finally{if(id===token){busy=false;if(grid)paint();else{controls();back.disabled=!history()[index];reset.disabled=false;kind.disabled=false;}}}
-}
-back.onclick=()=>show(Math.max(0,grid?index-1:index));next.onclick=()=>{if(current()?.observation)show(index+1);};reset.onclick=()=>{histories[kind.value]=[];index=0;show(0);};kind.onchange=()=>{index=0;show(0);};
-save.onclick=()=>picture.toBlob(b=>{if(b)download(b,'corn-valley-'+kind.value+'-'+index+'.png');},'image/png');
-exportBtn.onclick=()=>download(new Blob([JSON.stringify({schemaVersion:1,expedition:'Corn Valley',system:'Basilica quadratic cascade',reference,polynomial,startingSeed:seed,baseCamera:startCamera,checkpoints:histories},null,2)],{type:'application/json'}),'corn-valley-measurements.json');
-function close(){token++;busy=false;grid=raw=null;if(modal.open)modal.close();if(restore){const r=restore;restore=null;F.apply(r.config,r.camera);if(r.configOpen)document.getElementById('cfg').classList.add('on');}session=null;}
-modal.addEventListener('cancel',e=>{e.preventDefault();close();});q('[data-close]').onclick=close;
-window.birthCornStart=async()=>{if(session||window.birthExpeditionActive?.()||window.birthRecordingActive?.()){F.toast('Stop the current expedition before entering Corn Valley');return false;}session={};const id=++token;restore={config:F.clone(F.cfg),camera:{...F.view},configOpen:document.getElementById('cfg').classList.contains('on')};document.getElementById('cfg').classList.remove('on');modal.showModal();busy=true;controls();status.textContent='Loading quadratic universality reference…';try{
- const cls=await Universality.getClass(2,2);if(id!==token)return false;const member=cls?.members?.find(m=>m.name==='Quadratic');if(!member||!Number.isFinite(member.superstableParameters?.[1])||!Number.isFinite(member.accumulation))throw Error('Quadratic reference missing from dictionary');seed={re:member.superstableParameters[1],im:0};reference={id:cls.id,alpha:cls.alpha,delta:cls.delta,accumulation:member.accumulation,accumulationIm:0,source:'shared/universality'};polynomial=cls.function;
- config={...F.clone(F.cfg),fractal:'julia',juliaPower:2,seed,mode:'sens',polar:true,logPolar:true,bottcher:false,logDomain:'fundamental',logAngleSpan:Math.PI/2,logSpan:Math.log(1000),logOuter:Math.log(.5),depth:0,clean:false,contours:false};startCamera={cx:0,cy:0,w:1,a:Math.PI/4};histories.alpha=[];histories.coupled=[];kind.value='coupled';index=0;busy=false;await show(0);return true;
- }catch(e){if(id===token){busy=false;status.textContent=e.message;controls();}return false;}};
+const F=window.FractalLab;
+let preparing=false;
+window.birthCornPrepare=async()=>{
+ if(preparing||window.birthExpeditionActive?.()||window.birthRecordingActive?.())return false;
+ preparing=true;
+ try{
+  const dictionary=await window.birthLoadUniversality(),cls=dictionary.classes.find(q=>q.criticalOrder===2&&q.returnMultiplier===2),m=cls?.members?.find(q=>q.name==='Quadratic');
+  if(!m||!Number.isFinite(m.superstableParameters?.[1]))throw Error('Basilica reference unavailable');
+  const source=F.draft||F.cfg,seed={re:m.superstableParameters[1],im:0},camera={cx:0,cy:0,w:2.26,a:Math.PI/4};
+  const config={...F.clone(source),fractal:'julia',juliaPower:2,seed,mode:'sens',polar:true,logPolar:true,bottcher:false,logDomain:'fundamental',logAngleSpan:Math.PI/2,logOuter:Math.log(camera.w/2),logSpan:Math.log(1000),depth:0,clean:false,contours:false};
+  if(!window.birthSelectExpedition('corn-valley'))throw Error('Stop the current expedition first');
+  F.apply(config,camera);
+  if(!window.birthSaveInitialCheckpoint({interval:1}))throw Error('Corn Valley preparation failed');
+  document.getElementById('cfg').classList.remove('on');
+  F.toast('Corn Valley prepared · use the standard Preview or Step-by-step preview');
+  return true;
+ }catch(e){F.toast(e.message,5000);return false;}finally{preparing=false;}
+};
+const info=document.createElement('details');
+info.id='corn-valley-info';info.hidden=true;
+info.style.cssText='position:fixed;z-index:15;right:12px;top:calc(var(--viewer-top,0px) + 66px);width:max-content;max-width:min(220px,70vw);padding:5px 9px;border:1px solid #ffffff35;border-radius:9px;background:#101624e8;color:white;font:12px system-ui';
+info.innerHTML='<summary style="cursor:pointer">Valley info</summary><output style="display:block;white-space:pre-wrap;font:11px monospace;margin:6px 0"></output><small>Predicted δ contractions, not exact cycle centers. α scales space at the last δ parameter.</small>';
+document.body.append(info);const out=info.querySelector('output');
+let lastKey='',activeBefore=false,lastFrame=null;
+function tick(){const status=window.birthExpeditionStatus?.(),active=status?.mode==='corn-valley'&&status.stage!=='idle';if(active&&status.cornFrame)lastFrame=status.cornFrame;if(active&&!activeBefore){info.open=false;}activeBefore=active;
+ const cfgOpen=document.getElementById('cfg').classList.contains('on'),visible=active&&!cfgOpen&&!document.body.classList.contains('clean');
+ info.hidden=!visible;if(!active)info.open=false;
+ if(visible&&info.open&&lastFrame){const f=lastFrame,text='δ '+f.deltaStep+'/7 · α '+f.alphaStep+'/5\nc = '+f.parameter.re.toPrecision(14)+'\nWidth = '+f.camera.w.toPrecision(7)+'\nStage: '+f.stage;if(text!==lastKey){lastKey=text;out.textContent=text;}}
+ requestAnimationFrame(tick);
+}tick();
 })();
