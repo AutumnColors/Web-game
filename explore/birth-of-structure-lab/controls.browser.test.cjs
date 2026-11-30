@@ -421,7 +421,7 @@ test('Delta Lab advances parameter only and preserves canonical camera across st
  }finally{await browser.close();}
 });
 
- test('Corn Valley uses the real preview: seven delta, five alpha, radial fit, and reversible checkpoints',async()=>{
+ test('Corn Valley uses the real preview: twelve delta, five alpha, radial fit, and reversible checkpoints',async()=>{
  const browser=await chromium.launch({headless:true});try{
  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://127.0.0.1:8765/explore/birth-of-structure-lab/',{waitUntil:'load'});
@@ -436,13 +436,13 @@ test('Delta Lab advances parameter only and preserves canonical camera across st
  await ready(0);const base=await snapshot();assert.deepEqual(base.seed,{re:-1,im:0});
  const info=page.locator('#corn-valley-info');assert.equal(await info.evaluate(e=>e.open),false);
  await info.locator('summary').click();assert.equal(await info.evaluate(e=>e.open),true);await info.locator('summary').click();
- for(let i=1;i<=7;i++){await next.click();await ready(i);}
+ for(let i=1;i<=12;i++){await next.click();await ready(i);}
  const delta=await snapshot();assert.equal(delta.camera.w,base.camera.w);assert.notEqual(delta.seed.re,-1);
- for(let i=8;i<=12;i++){await next.click();await ready(i);}
+ for(let i=13;i<=17;i++){await next.click();await ready(i);}
  const final=await snapshot(),ref=await page.evaluate(async()=>await Universality.getScaling(2,2));assert.deepEqual(final.seed,delta.seed);assert.ok(Math.abs(final.camera.w/base.camera.w-Math.abs(ref.alpha)**-5)<1e-10);
- await next.click();await ready(13);const fitted=await snapshot();assert.ok(Math.abs(fitted.span-3*Math.log(Math.abs(ref.alpha)))<1e-10);assert.deepEqual({...fitted,span:final.span},final);assert.equal(await next.isDisabled(),true);
- await back.click();await ready(12);assert.deepEqual(await snapshot(),final);await back.click();await ready(11);assert.ok((await snapshot()).camera.w>final.camera.w);
- await next.click();await ready(12);assert.deepEqual(await snapshot(),final);await next.click();await ready(13);assert.deepEqual(await snapshot(),fitted);
+ await next.click();await ready(18);const fitted=await snapshot();assert.ok(Math.abs(fitted.span-3*Math.log(Math.abs(ref.alpha)))<1e-10);assert.deepEqual({...fitted,span:final.span},final);assert.equal(await next.isDisabled(),true);
+ await back.click();await ready(17);assert.deepEqual(await snapshot(),final);await back.click();await ready(16);assert.ok((await snapshot()).camera.w>final.camera.w);
+ await next.click();await ready(17);assert.deepEqual(await snapshot(),final);await next.click();await ready(18);assert.deepEqual(await snapshot(),fitted);
  assert.ok(await page.locator('#c').evaluate(e=>e.getBoundingClientRect().width>=window.innerWidth*.9));
  assert.deepEqual(errors,[]);
  }finally{await browser.close();}
@@ -452,7 +452,7 @@ test('Corn Valley Perturbation starts fitted and accepts independent preview act
  const browser=await chromium.launch({headless:true});try{
  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://127.0.0.1:8765/explore/birth-of-structure-lab/',{waitUntil:'load'});await page.evaluate(()=>{draft.iter=64;});await page.locator('[data-expedition=corn-valley-perturbation]').click();await page.locator('#useCfg').click();await page.waitForFunction(()=>window.birthHasInitialCheckpoint()&&!document.querySelector('#cfg').classList.contains('on'),null,{timeout:60000});assert.ok(await page.evaluate(()=>window.birthLaunchCheckpoint(false)));
- const ready=n=>page.waitForFunction(n=>{const s=window.birthExpeditionStatus();return s.manualStep&&!s.stepPending&&s.step===n;},n,{timeout:60000});const snap=()=>page.evaluate(()=>({frame:window.birthExpeditionStatus().cornFrame,seed:window.FractalLab.cfg.seed,w:window.FractalLab.view.w,span:window.FractalLab.cfg.logSpan}));const bar=page.locator('#birth-step-preview');await ready(0);const base=await snap();assert.equal(base.frame.deltaStep,7);assert.equal(base.frame.alphaStep,5);assert.ok(base.frame.fitted);assert.equal(await bar.getByRole('button',{name:'Next step →'}).isVisible(),false);
+ const ready=n=>page.waitForFunction(n=>{const s=window.birthExpeditionStatus();return s.manualStep&&!s.stepPending&&s.step===n;},n,{timeout:60000});const snap=()=>page.evaluate(()=>({frame:window.birthExpeditionStatus().cornFrame,seed:window.FractalLab.cfg.seed,w:window.FractalLab.view.w,span:window.FractalLab.cfg.logSpan}));const bar=page.locator('#birth-step-preview');await ready(0);const base=await snap();assert.equal(base.frame.deltaStep,12);assert.equal(base.frame.alphaStep,5);assert.ok(base.frame.fitted);assert.equal(await bar.getByRole('button',{name:'Next step →'}).isVisible(),false);
  await bar.locator('[data-corn-action=delta]').click();await ready(1);const d=await snap();assert.notEqual(d.seed.re,base.seed.re);assert.equal(d.w,base.w);await bar.locator('[data-corn-action=alpha]').click();await ready(2);const a=await snap();assert.deepEqual(a.seed,d.seed);assert.ok(a.w<d.w);await bar.locator('[data-corn-action=radial-fit]').click();await ready(3);const f=await snap();assert.equal(f.w,a.w);assert.deepEqual(f.seed,a.seed);await bar.getByRole('button',{name:'Previous step'}).click();await ready(2);assert.deepEqual(await snap(),a);assert.deepEqual(errors,[]);
  }finally{await browser.close();}
 });
@@ -507,8 +507,8 @@ test('Corn Leaf stem study is manual, reversible and leaves the expedition check
  const ready=n=>page.waitForFunction(n=>{const s=window.birthExpeditionStatus();return s.manualStep&&!s.stepPending&&s.step===n;},n,{timeout:60000});
  const snapshot=()=>page.evaluate(()=>({degree:FractalLab.cfg.juliaPower,seed:FractalLab.cfg.seed,w:FractalLab.view.w,span:FractalLab.cfg.logSpan,angle:FractalLab.cfg.logAngleSpan}));
  const next=page.locator('#birth-step-preview').getByRole('button',{name:'Next step →'});await ready(0);const start=await snapshot();assert.equal(start.degree,degree);assert.equal(start.seed.re,ref.start);assert.ok(Math.abs(start.angle-Math.PI/degree)<1e-12);
- for(let i=1;i<=13;i++){await next.click();try{await ready(i);}catch(e){const status=await page.evaluate(()=>window.birthExpeditionStatus());throw Error(choice+' failed at step '+i+'; status '+JSON.stringify(status)+'; page errors '+JSON.stringify(errors),{cause:e});}}
- const end=await snapshot();assert.equal(end.degree,degree);assert.ok(Math.abs(end.seed.re-(ref.accumulation+(ref.start-ref.accumulation)/ref.delta**7))<1e-12);assert.ok(Math.abs(end.w/start.w-Math.abs(ref.alpha)**-5)<1e-10);assert.ok(Math.abs(end.span-3*Math.log(Math.abs(ref.alpha)))<1e-10);assert.deepEqual(errors,[]);await page.close();
+ for(let i=1;i<=18;i++){await next.click();try{await ready(i);}catch(e){const status=await page.evaluate(()=>window.birthExpeditionStatus());throw Error(choice+' failed at step '+i+'; status '+JSON.stringify(status)+'; page errors '+JSON.stringify(errors),{cause:e});}}
+ const end=await snapshot();assert.equal(end.degree,degree);assert.ok(Math.abs(end.seed.re-(ref.accumulation+(ref.start-ref.accumulation)/ref.delta**12))<1e-12);assert.ok(Math.abs(end.w/start.w-Math.abs(ref.alpha)**-5)<1e-10);assert.ok(Math.abs(end.span-3*Math.log(Math.abs(ref.alpha)))<1e-10);assert.deepEqual(errors,[]);await page.close();
  }
  }finally{await browser.close();}
  });
