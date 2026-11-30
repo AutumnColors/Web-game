@@ -44,7 +44,7 @@ function find(grid,template,theta,u){
  return {...best,runnerUp:second?.score??null};
 }
 function observe(grid,theta,u){return {theta,u,r:Math.exp(u),patch:patch(grid,theta,u),profile:profile(grid,theta,u)};}
-const DELTA_COUNT=7,ALPHA_COUNT=5,FIT_ALPHA_SCALES=3,TOTAL=DELTA_COUNT+ALPHA_COUNT+1;
+const DELTA_COUNT=12,ALPHA_COUNT=5,FIT_ALPHA_SCALES=3,TOTAL=DELTA_COUNT+ALPHA_COUNT+1;
 // Observer-only fit: keep the outer radius and angular domain, narrow ln(r).
 function radialFit(config,reference){
  if(!config.polar||!config.logPolar||config.bottcher)return {...config};
@@ -55,8 +55,8 @@ function radialFit(config,reference){
 function sequenceFrame(actions,seed,reference,camera,index){
  if(!Number.isInteger(index)||index<0||index>TOTAL)throw Error('Invalid Corn Valley checkpoint');
  const d=Math.min(index,DELTA_COUNT),a=Math.min(ALPHA_COUNT,Math.max(0,index-DELTA_COUNT));
- return {index,deltaStep:d,alphaStep:a,stage:index===TOTAL?'radial-fit':index===0?'base':a?'alpha':'delta',
-  parameter:actions.deltaFrame(seed,reference,d),camera:actions.alphaCamera(camera,reference.alpha,a)};
+ return {index,deltaStep:d,alphaStep:a,deltaCount:DELTA_COUNT,stage:index===TOTAL?'radial-fit':index===0?'base':a?'alpha':'delta',
+  parameter:actions.deltaFrame(seed,reference,d),camera:actions.alphaCamera(camera,reference.alpha,a),parameterGap:Math.hypot(seed.re-reference.accumulation,seed.im-(reference.accumulationIm??0))/Math.hypot(...[].concat(reference.delta))**d};
 }
 function perturbationStart(actions,seed,ref,camera){
  return {...sequenceFrame(actions,seed,ref,camera,TOTAL),index:0,stage:'base',fitted:true};
@@ -68,6 +68,7 @@ function perturbationFrame(actions,previous,ref,action){
   next.parameter=actions.deltaFrame(previous.parameter,ref,1);
   if(next.parameter.re===previous.parameter.re&&next.parameter.im===previous.parameter.im)throw Error('δ parameter precision limit reached');
   next.deltaStep++;
+  next.parameterGap=Math.hypot(next.parameter.re-ref.accumulation,next.parameter.im-(ref.accumulationIm??0));
  }else if(action==='alpha'){
   next.camera=actions.alphaCamera(previous.camera,ref.alpha,1);
   next.alphaStep++;
