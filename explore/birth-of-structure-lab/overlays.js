@@ -19,8 +19,9 @@ window.birthSetAlphaGrid=patch=>{
  needDraw=true;return true;
 };
 function drawAlphaGrid(four){
+ if(!alphaGridState.enabled||!zeroLog())return;
  const g=alphaGridCurrent();
- if(!g.enabled||!g.magnitude||!zeroLog())return;
+ if(!g.magnitude)return;
  const w=Wd/(four?2:1),h=Hd/(four?2:1),lines=ExpeditionActions.alphaGridLines(cfg.logOuter,cfg.logSpan,g.magnitude,g.phase,6*DPR/h);
  ctx.save();ctx.globalAlpha=g.opacity;ctx.strokeStyle='#ffd479';ctx.lineWidth=Math.max(1,DPR*.85);ctx.setLineDash([5*DPR,4*DPR]);
  for(let k=0;k<(four?4:1);k++){
