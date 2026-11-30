@@ -421,18 +421,28 @@ test('Delta Lab advances parameter only and preserves canonical camera across st
  }finally{await browser.close();}
 });
 
- test('Corn Valley launches from the expedition selector and supports reversible coupled checkpoints',async()=>{
+ test('Corn Valley uses the real preview: seven delta actions, five alpha actions, and reversible checkpoints',async()=>{
  const browser=await chromium.launch({headless:true});try{
  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://127.0.0.1:8765/explore/birth-of-structure-lab/',{waitUntil:'load'});
- await page.evaluate(()=>{const F=window.FractalLab;F.apply({...F.clone(F.cfg),iter:96});});
+ await page.evaluate(()=>{draft.iter=64;});
  await page.locator('[data-expedition=corn-valley]').click();await page.locator('#useCfg').click();
- const d=page.locator('#corn-valley-expedition');await d.waitFor();
- await page.waitForFunction(()=>document.querySelector('#corn-valley-expedition [data-status]').textContent.includes('Tap the first'),null,{timeout:60000});
- const cv=d.locator('[data-image]');const bounds=await cv.boundingBox();await cv.click({position:{x:bounds.width*.55,y:bounds.height*.25}});
- await d.locator('[data-next]').click();await page.waitForFunction(()=>document.querySelector('#corn-valley-expedition [data-read]').textContent.includes('Step 1 /'),null,{timeout:60000});
- await d.locator('[data-back]').click();await page.waitForFunction(()=>document.querySelector('#corn-valley-expedition [data-read]').textContent.includes('Step 0 /'),null,{timeout:60000});
- assert.match(await d.locator('[data-status]').textContent(),/Restored checkpoint/);assert.equal(await d.locator('[data-next]').isEnabled(),true);
- await d.locator('[data-close]').click();assert.equal(await d.isVisible(),false);assert.deepEqual(errors,[]);
+ await page.waitForFunction(()=>window.birthHasInitialCheckpoint()&&!document.querySelector('#cfg').classList.contains('on'),null,{timeout:60000});
+ assert.equal(await page.locator('#corn-valley-expedition').count(),0);
+ assert.ok(await page.evaluate(()=>window.birthPrepareStepPreview()));
+ const ready=n=>page.waitForFunction(n=>{const s=window.birthExpeditionStatus();return s.manualStep&&!s.stepPending&&s.step===n;},n,{timeout:60000});
+ const snapshot=()=>page.evaluate(()=>({camera:{...window.FractalLab.view},seed:window.FractalLab.cfg.seed}));
+ const bar=page.locator('#birth-step-preview'),next=bar.getByRole('button',{name:'Next step →'}),back=bar.getByRole('button',{name:'Previous step'});
+ await ready(0);const base=await snapshot();assert.deepEqual(base.seed,{re:-1,im:0});
+ const info=page.locator('#corn-valley-info');assert.equal(await info.evaluate(e=>e.open),false);
+ await info.locator('summary').click();assert.equal(await info.evaluate(e=>e.open),true);await info.locator('summary').click();
+ for(let i=1;i<=7;i++){await next.click();await ready(i);}
+ const delta=await snapshot();assert.equal(delta.camera.w,base.camera.w);assert.notEqual(delta.seed.re,-1);
+ for(let i=8;i<=12;i++){await next.click();await ready(i);}
+ const final=await snapshot(),ref=await page.evaluate(async()=>await Universality.getScaling(2,2));assert.deepEqual(final.seed,delta.seed);assert.ok(Math.abs(final.camera.w/base.camera.w-Math.abs(ref.alpha)**-5)<1e-10);
+ assert.equal(await next.isDisabled(),true);await back.click();await ready(11);assert.ok((await snapshot()).camera.w>final.camera.w);
+ await next.click();await ready(12);assert.deepEqual(await snapshot(),final);
+ assert.ok(await page.locator('#c').evaluate(e=>e.getBoundingClientRect().width>=window.innerWidth*.9));
+ assert.deepEqual(errors,[]);
  }finally{await browser.close();}
 });
