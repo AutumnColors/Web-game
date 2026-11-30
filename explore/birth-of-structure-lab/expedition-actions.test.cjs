@@ -133,3 +133,5 @@ test('odd-degree measured complex branch drives alpha and delta only with matchi
  for(const x of [1,0,NaN,Infinity,-2])assert.throws(()=>A.alphaScaledCamera(cam,ref,[x]));
  assert.ok(Math.abs(A.alphaScaledCamera(cam,ref,[Math.abs(ref),Math.abs(ref)]).w-A.alphaCamera(cam,ref,2).w)<1e-12);
  });
+
+ test('fixed radial fit does not change the outer radius or depend on the experimental magnitude',()=>{const C=require('./corn-valley.js'),ref={alpha:-2.502907875},cam=A.alphaScaledCamera({w:3.6,a:0},ref.alpha,[2,3]),cfg=A.observerConfig({polar:true,logPolar:true,logSpan:Math.log(1000),seed:{re:-1.4,im:0}},cam),fit=C.radialFit(cfg,ref);assert.equal(fit.logOuter,cfg.logOuter);assert.deepEqual(fit.seed,cfg.seed);assert.ok(Math.abs(fit.logSpan-3*Math.log(Math.abs(ref.alpha)))<1e-12);});
