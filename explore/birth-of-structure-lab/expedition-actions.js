@@ -150,5 +150,15 @@ function journeyFrame(cascade,camera,index,complete=false){
  const q=cascade.points[last],n=index-last;
  return {stage:'alpha',point:null,parameter:q.c,camera:alphaCamera(alphaCamera(camera,cascade.alpha,q.s),cascade.alpha,n),alphaStep:n};
 }
-return {cornReference,ALPHA_STEPS,DELTA_STEPS,deltaFrame,alphaReference,validate,alphaCamera,alphaScaledCamera,alphaObserverSupported,alphaObserverConfig,observerConfig,deltaPredict,journeyFrame};
+// A physical logarithmic ruler, anchored at r=1 and shifted by a fraction of one interval.
+function alphaGridLines(outer,span,magnitude,phase=0,minFraction=0){
+ if(![outer,span,magnitude,phase,minFraction].every(Number.isFinite)||span<=0||magnitude<=1||minFraction<0)return [];
+ const spacing=Math.log(magnitude),anchor=phase*spacing,lo=(anchor-outer)/spacing,hi=(anchor-outer+span)/spacing;
+ if(!Number.isFinite(lo)||!Number.isFinite(hi)||Math.abs(lo)>Number.MAX_SAFE_INTEGER||Math.abs(hi)>Number.MAX_SAFE_INTEGER)return [];
+ const stride=Math.max(1,Math.ceil(minFraction*span/spacing),Math.ceil((hi-lo)/512));
+ const first=Math.ceil((lo-1e-10)/stride)*stride,last=Math.floor((hi+1e-10)/stride)*stride,result=[];
+ for(let n=first;n<=last;n+=stride){const logRadius=anchor-n*spacing,t=(outer-logRadius)/span;if(t>=-1e-9&&t<=1+1e-9)result.push({n,logRadius,t:Math.max(0,Math.min(1,t)),stride});}
+ return result;
+}
+return {alphaGridLines,cornReference,ALPHA_STEPS,DELTA_STEPS,deltaFrame,alphaReference,validate,alphaCamera,alphaScaledCamera,alphaObserverSupported,alphaObserverConfig,observerConfig,deltaPredict,journeyFrame};
 });
