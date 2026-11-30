@@ -15,6 +15,14 @@
   "classes": [
     {
       "id": "real-doubling-2",
+      "asymptoticReference": {
+        "alpha": -2.502907875095892822283902873218215786,
+        "delta": 4.669201609102990671853203820466201617,
+        "quadraticAccumulation": -1.4011551890920506,
+        "alphaDecimal": "-2.502907875095892822283902873218215786",
+        "deltaDecimal": "4.669201609102990671853203820466201617",
+        "sources": ["https://sprott.physics.wisc.edu/phys505/feigen.htm", "https://www.mrob.com/pub/muency/feigenbaumpoint.html"]
+      },
       "criticalOrder": 2,
       "returnMultiplier": 2,
       "alpha": -2.5029079987208442,
