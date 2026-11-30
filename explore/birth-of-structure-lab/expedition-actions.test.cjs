@@ -118,7 +118,7 @@ test('odd-degree measured complex branch drives alpha and delta only with matchi
   let z=0;for(let i=0;i<r.period;i++){z=z**r.degree+r.start;if(i<r.period-1)assert.ok(Math.abs(z)>1e-8);}assert.ok(Math.abs(z)<1e-12);
   assert.deepEqual(A.validate('corn-valley',cfg(r.start,0,r.degree),{dictionary:dict}).reference,r);
   assert.equal(A.validate('corn-valley',cfg(r.start,.01,r.degree),{dictionary:dict}).status,'unavailable');
-  const last=A.deltaFrame({re:r.start,im:0},r,7);assert.ok(Math.abs(last.re-r.accumulation)<Math.abs(r.start-r.accumulation));
+  const last=A.deltaFrame({re:r.start,im:0},r,12);assert.ok(Math.abs(last.re-r.accumulation)<Math.abs(r.start-r.accumulation));assert.ok(Math.abs(last.re-r.accumulation)>32*Number.EPSILON*Math.abs(r.accumulation));assert.ok(r.precision.lastPeriod>=4096);
  }
  assert.equal(A.validate('corn-valley-perturbation',cfg(-1,0,4),{dictionary:dict}).status,'unavailable');
  });
