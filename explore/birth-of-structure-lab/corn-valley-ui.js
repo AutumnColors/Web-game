@@ -33,4 +33,124 @@ function tick(){const status=window.birthExpeditionStatus?.(),active=['corn-vall
  if(visible&&info.open&&lastFrame){const f=lastFrame,text='δ '+f.deltaStep+(status.mode==='corn-valley'?'/7':'')+' · α '+f.alphaStep+(status.mode==='corn-valley'?'/5':'')+'\nc = '+f.parameter.re.toPrecision(14)+'\nWidth = '+f.camera.w.toPrecision(7)+'\nStage: '+f.stage+(f.radialFit?'\nRadial span: '+f.radialFit.alphaScales.toFixed(2)+' α scales':'');if(text!==lastKey){lastKey=text;out.textContent=text;}}
  requestAnimationFrame(tick);
 }tick();
+
+/* Stem study is a read-only snapshot of a settled rectangular sensitivity
+ * chart. It does not modify the camera, expedition checkpoint or polynomial. */
+const stemButton=document.createElement('button');
+stemButton.type='button';stemButton.className='pill';stemButton.textContent='Stem axis';stemButton.id='corn-stem-open';info.append(stemButton);
+const stemDialog=document.createElement('dialog');
+stemDialog.id='corn-stem-dialog';
+stemDialog.style.cssText='box-sizing:border-box;width:min(96vw,1050px);max-width:96vw;max-height:94dvh;overflow:auto;background:#101624;color:white;border:1px solid #ffffff35;border-radius:12px;padding:10px;margin:auto';
+stemDialog.innerHTML='<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><b>Intrinsic stem axis</b><button type="button" class="pill" data-action="close" style="margin-left:auto">Close</button></div><p data-stem-note style="font-size:12px;margin:6px 0"></p><div style="display:flex;gap:5px;flex-wrap:wrap"><button type="button" class="pill" data-view="source">Define stem</button><button type="button" class="pill" data-view="aligned">Align</button><button type="button" class="pill" data-view="fold">Fold / difference</button><button type="button" class="pill" data-view="sections">Cross-sections</button><button type="button" class="pill" data-action="reset">Reset stem</button><label style="font-size:12px"><input type="checkbox" data-log> Log along stem</label></div><div style="display:flex;justify-content:center;margin:8px 0"><canvas data-stem-map style="display:block;max-width:100%;max-height:57dvh;width:auto;height:auto;touch-action:none;background:#111827;cursor:crosshair"></canvas></div><div data-section hidden><label style="display:block;font-size:12px">Position along stem <input type="range" min="0" max="1000" value="500" style="width:100%" data-section-pos></label><canvas data-profile width="650" height="130" style="width:100%;height:auto;max-height:140px"></canvas><div data-profile-info style="font-size:11px"></div></div><output data-stem-stats style="display:block;font:12px monospace;white-space:pre-wrap;margin:6px 0"></output><small>Geometry uses the aspect ratio of the captured log-polar chart, not the complex plane. Unpaired regions are unavailable, not symmetric. Numerical differences use raw sensitivity and bounded-orbit mask.</small>';
+document.body.append(stemDialog);
+const sm=stemDialog.querySelector('[data-stem-map]'),sg=sm.getContext('2d'),note=stemDialog.querySelector('[data-stem-note]'),stats=stemDialog.querySelector('[data-stem-stats]'),section=stemDialog.querySelector('[data-section]'),position=stemDialog.querySelector('[data-section-pos]'),profileCanvas=stemDialog.querySelector('[data-profile]'),logBox=stemDialog.querySelector('[data-log]');
+let snap=null,points=[],axis=null,bounds=null,studyMode='source',metrics=null;
+const M=CornValley;
+const pct=v=>v===null?'unavailable':(100*v).toFixed(2)+'%';
+function setMapSize(w,h){
+ const scale=Math.min(1,1100/Math.max(w,h));sm.width=Math.max(1,Math.ceil(w*scale));sm.height=Math.max(1,Math.ceil(h*scale));
+}
+function mark(x,y,color='#f9c75c'){
+ sg.fillStyle=color;sg.beginPath();sg.arc(x,y,Math.max(3,sm.width/180),0,2*Math.PI);sg.fill();
+}
+function outline(x1,y1,x2,y2,color='#f9c75c'){
+ sg.strokeStyle=color;sg.lineWidth=1.5;sg.beginPath();sg.moveTo(x1,y1);sg.lineTo(x2,y2);sg.stroke();
+}
+function transformedY(y){return logBox.checked?M.axisLog(y,axis.L):y;}
+function originalY(y){return logBox.checked?M.axisUnlog(y,axis.L):y;}
+function showSource(){
+ const {width:w,height:h,image}=snap;
+ setMapSize(w,h);sg.drawImage(image,0,0,sm.width,sm.height);
+ if(points.length===2)outline(points[0].x/w*sm.width,points[0].y/h*sm.height,points[1].x/w*sm.width,points[1].y/h*sm.height);
+ for(const p of points)mark(p.x/w*sm.width,p.y/h*sm.height);
+}
+function mapColor(p){
+ if(!p||p.x<0||p.y<0||p.x>=snap.width||p.y>=snap.height)return [32,39,51,255];
+ const i=(Math.floor(p.y/snap.height*snap.H)*snap.W+Math.floor(p.x/snap.width*snap.W))*4;
+ return snap.rgba.subarray(i,i+4);
+}
+function diffColor(l,r){
+ if(!l||!r)return [32,39,51,255];
+ if(l.inside!==r.inside)return [255,93,115,255];
+ if(l.inside)return [24,48,47,255];
+ if(l.s===null||r.s===null)return [32,39,51,255];
+ const den=Math.hypot(l.s,r.s),d=den?Math.min(1,Math.abs(l.s-r.s)/den):0;
+ return [Math.round(24+231*d),Math.round(170-95*d),Math.round(154-115*d),255];
+}
+function drawProfile(y,extent){
+ const g=profileCanvas.getContext('2d'),w=profileCanvas.width,h=profileCanvas.height,pad=12,n=240;
+ const vals=Array.from({length:n},(_,i)=>M.axisPair(snap,axis,(i+.5)/n*extent,y));
+ let scale=0,paired=0,mismatch=0;for(const [a,b] of vals){if(a&&b){paired++;if(a.inside!==b.inside)mismatch++;}for(const p of [a,b])if(p?.s!==null&&p?.s!==undefined)scale=Math.max(scale,Math.abs(p.s));}
+ g.clearRect(0,0,w,h);g.fillStyle='#172033';g.fillRect(0,0,w,h);
+ const px=i=>pad+i/(n-1)*(w-2*pad),py=v=>h/2-(scale?v/scale:0)*(h/2-pad);
+ g.strokeStyle='#64748b';g.beginPath();g.moveTo(pad,h/2);g.lineTo(w-pad,h/2);g.stroke();
+ for(let k=0;k<2;k++){
+  g.strokeStyle=k?'#f59e68':'#60a5fa';g.lineWidth=1.5;g.beginPath();let pen=false;
+  vals.forEach((v,i)=>{const s=v[k]?.s;if(s===null||s===undefined){pen=false;return;}if(pen)g.lineTo(px(i),py(s));else g.moveTo(px(i),py(s));pen=true;});g.stroke();
+ }
+ stemDialog.querySelector('[data-profile-info]').textContent='Blue: left · orange: right · distance from axis increases → · gaps = bounded or unavailable · mask mismatch '+(paired?pct(mismatch/paired):'unavailable')+' · signed stem position '+(y/axis.L).toFixed(3)+' stem lengths';
+}
+function showAligned(){
+ const fold=studyMode==='fold',b=bounds,extent=Math.max(-b.minX,b.maxX);
+ const x0=fold?0:b.minX,x1=fold?extent:b.maxX,y0=transformedY(b.minY),y1=transformedY(b.maxY);
+ setMapSize(x1-x0,y1-y0);
+ const img=sg.createImageData(sm.width,sm.height);
+ for(let j=0;j<sm.height;j++){
+  const y=originalY(y1-(j+.5)/sm.height*(y1-y0));
+  for(let i=0;i<sm.width;i++){
+   const x=x0+(i+.5)/sm.width*(x1-x0),c=fold?diffColor(...M.axisPair(snap,axis,x,y)):mapColor(M.axisFrom(axis,x,y));
+   img.data.set(c,(j*sm.width+i)*4);
+  }
+ }
+ sg.putImageData(img,0,0);
+ const sx=x=>((x-x0)/(x1-x0))*sm.width,sy=y=>(y1-transformedY(y))/(y1-y0)*sm.height;
+ outline(sx(0),0,sx(0),sm.height);
+ mark(sx(0),sy(0));mark(sx(0),sy(axis.L));
+ if(studyMode==='sections'){
+  const y=originalY(y0+(y1-y0)*Number(position.value)/1000);
+  outline(0,sy(y),sm.width,sy(y),'#fff');
+  drawProfile(y,extent);
+ }
+}
+function refreshStem(){
+ if(!snap)return;
+ for(const b of stemDialog.querySelectorAll('[data-view]')){b.disabled=b.dataset.view!=='source'&&!axis;b.setAttribute('aria-pressed',String(b.dataset.view===studyMode));}
+ logBox.disabled=!axis||studyMode==='source';section.hidden=studyMode!=='sections'||!axis;
+ if(studyMode==='source'||!axis){showSource();note.textContent=points.length===0?'Tap the base of the stem.':points.length===1?'Tap a second point toward the tip.':'Stem defined. Choose Align, Fold or Cross-sections; tap again to redefine.';}
+ else{showAligned();note.textContent=studyMode==='fold'?'Green = matched · orange/red = sensitivity or mask difference · slate = unavailable.':studyMode==='sections'?'Move the slider to inspect paired raw sensitivity profiles perpendicular to the stem.':'Entire captured chart aligned vertically; no cropping. Slate = outside the original chart.';}
+ if(axis){
+  const angle=Math.atan2(-axis.uy,axis.ux)*180/Math.PI;
+  const dx=axis.ux*snap.angleSpan/snap.width,du=-axis.uy*snap.logSpan/snap.height;
+  stats.textContent='Chart angle: '+angle.toFixed(4)+'° · native (θ, ln r) angle: '+(Math.atan2(du,dx)*180/Math.PI).toFixed(4)+'°\nPaired coverage: '+pct(metrics.coverage)+' · mask mismatch: '+pct(metrics.maskError)+'\nRaw sensitivity relative RMS: '+pct(metrics.fieldError)+' · '+metrics.exteriorPairs+' exterior pairs\nGrid: '+snap.W+' × '+snap.H+' · iteration limit: '+snap.maxIt+' · c = '+snap.seed.re.toPrecision(13);
+ }else stats.textContent='No axis selected. Raw grid: '+snap.W+' × '+snap.H;
+}
+stemButton.onclick=()=>{
+ const status=window.birthExpeditionStatus?.();
+ if((status?.stage==='running'&&!status.manualStep)||status?.stepPending||window.birthRecordingActive?.()){F.toast('Pause the expedition before studying a stem');return;}
+ if(!F.settled()||!base||base.job!==cur.id||!base.S||!base.imgs[0]){F.toast('The numerical field is not ready yet');return;}
+ if(!F.cfg.logPolar||!F.cfg.polar||F.cfg.bottcher||F.cfg.logDomain==='circular'||!['sens','waves'].includes(F.cfg.mode)){F.toast('Choose rectangular log-polar Sensitivity or Hide Set');return;}
+ const [width,height]=F.size(),L=base,source=document.createElement('canvas');source.width=L.W;source.height=L.H;
+ const c=source.getContext('2d');c.drawImage(L.imgs[0],0,0,L.W,L.H);
+ snap={width,height,W:L.W,H:L.H,T:L.T.slice(),S:L.S.slice(),rgba:c.getImageData(0,0,L.W,L.H).data,image:source,angleSpan:L.logAngleSpan,logSpan:L.logSpan,maxIt:L.maxIt,seed:{...F.cfg.seed}};
+ points=[];axis=null;metrics=null;studyMode='source';logBox.checked=false;
+ stemDialog.showModal();refreshStem();
+};
+sm.addEventListener('pointerup',e=>{
+ if(studyMode!=='source'||!snap)return;
+ const r=sm.getBoundingClientRect(),p={x:(e.clientX-r.left)/r.width*snap.width,y:(e.clientY-r.top)/r.height*snap.height};
+ if(points.length===2){points=[];axis=null;metrics=null;}
+ if(points.length===1&&Math.hypot(p.x-points[0].x,p.y-points[0].y)<Math.max(snap.width,snap.height)*.003){note.textContent='Choose a point farther along the stem.';return;}
+ points.push(p);
+ if(points.length===2){axis=M.axisFrame(...points);bounds=M.axisBounds(axis,snap.width,snap.height);metrics=M.axisCompare(snap,axis,bounds);}
+ refreshStem();
+});
+stemDialog.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.action==='close'){stemDialog.close();return;}
+ if(b.dataset.action==='reset'){points=[];axis=null;metrics=null;studyMode='source';logBox.checked=false;refreshStem();return;}
+ if(b.dataset.view){studyMode=b.dataset.view;refreshStem();}
+});
+logBox.onchange=refreshStem;position.oninput=refreshStem;
+stemDialog.addEventListener('close',()=>{snap=null;points=[];axis=null;bounds=null;metrics=null;});
+
 })();

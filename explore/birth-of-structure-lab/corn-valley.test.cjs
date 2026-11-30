@@ -44,3 +44,28 @@ test('perturbation starts at the same endpoint and actions are independent',()=>
  const base=M.perturbationStart(A,seed,ref,camera),end=M.sequenceFrame(A,seed,ref,camera,M.TOTAL);assert.deepEqual(base.parameter,end.parameter);assert.deepEqual(base.camera,end.camera);assert.equal(base.fitted,true);
  const a=M.perturbationFrame(A,base,ref,'alpha'),d=M.perturbationFrame(A,a,ref,'delta'),f=M.perturbationFrame(A,d,ref,'radial-fit');assert.deepEqual(a.parameter,base.parameter);assert.equal(a.alphaStep,6);assert.deepEqual(d.camera,a.camera);assert.equal(d.deltaStep,8);assert.notEqual(d.parameter.re,a.parameter.re);assert.deepEqual(f.camera,d.camera);assert.deepEqual(f.parameter,d.parameter);assert.deepEqual(M.perturbationFrame(A,M.perturbationFrame(A,base,ref,'delta'),ref,'alpha').parameter,d.parameter);assert.equal(base.deltaStep,7);assert.throws(()=>M.perturbationFrame(A,{...base,parameter:{re:ref.accumulation,im:0}},ref,'delta'),/precision/);
 });
+
+
+test('manual stem chart rotation is orthonormal and reversible, including vertical lines',()=>{
+ for(const [p,q] of [[{x:3,y:7},{x:9,y:1}],[{x:3,y:7},{x:3,y:0}],[{x:1,y:1},{x:8,y:1}]]){
+  const a=M.axisFrame(p,q),end=M.axisTo(a,q.x,q.y);
+  assert.ok(Math.abs(end.x)<1e-12);assert.ok(Math.abs(end.y-a.L)<1e-12);
+  const z={x:15,y:25},t=M.axisTo(a,z.x,z.y),v=M.axisFrom(a,t.x,t.y);
+  assert.ok(Math.hypot(v.x-z.x,v.y-z.y)<1e-12);
+  assert.ok(Math.abs(Math.hypot(t.x,t.y)-Math.hypot(z.x-p.x,z.y-p.y))<1e-12);
+  const b=M.axisBounds(a,30,40);
+  for(const [x,y] of [[0,0],[30,0],[0,40],[30,40]]){const c=M.axisTo(a,x,y);assert.ok(c.x>=b.minX&&c.x<=b.maxX&&c.y>=b.minY&&c.y<=b.maxY);}
+ }
+ assert.throws(()=>M.axisFrame({x:1,y:1},{x:1,y:1}),/distinct/);
+ for(const y of [-10,-1,0,1,10])assert.ok(Math.abs(M.axisUnlog(M.axisLog(y,2),2)-y)<1e-12);
+});
+test('reflection compares raw values only on shared coverage and separates mask mismatch',()=>{
+ const W=40,H=40,T=new Uint16Array(W*H),S=new Float64Array(W*H);
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;S[i]=Math.abs(x+.5-20)+y;T[i]=Math.abs(x+.5-20)<4?65535:0;}
+ const g={W,H,T,S,width:W,height:H},a=M.axisFrame({x:20,y:40},{x:20,y:0}),b=M.axisBounds(a,W,H);
+ const perfect=M.axisCompare(g,a,b,40);assert.equal(perfect.coverage,1);assert.equal(perfect.maskError,0);assert.equal(perfect.fieldError,0);assert.ok(perfect.exteriorPairs>0);
+ const shifted=M.axisFrame({x:16,y:40},{x:16,y:0}),m=M.axisCompare(g,shifted,M.axisBounds(shifted,W,H),40);
+ assert.ok(m.coverage<1&&m.maskError>0&&m.fieldError>0);
+ assert.equal(M.axisSample(g,-1,10),null);
+ T.fill(65535);assert.equal(M.axisCompare(g,a,b,40).fieldError,null);
+});

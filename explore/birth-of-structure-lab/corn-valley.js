@@ -76,5 +76,46 @@ function perturbationFrame(actions,previous,ref,action){
  }else throw Error('Unknown Corn Valley action');
  return next;
 }
-return {perturbationStart,perturbationFrame,fold,frame,point,patch,profile,compare,find,observe,DELTA_COUNT,ALPHA_COUNT,FIT_ALPHA_SCALES,TOTAL,sequenceFrame,radialFit};
+
+/* Intrinsic coordinates of a manually selected axis in the rectangular display
+ * chart (x right, y down). Not a rotation of the complex dynamical plane. */
+function axisFrame(p,q){
+ const dx=q.x-p.x,dy=q.y-p.y,L=Math.hypot(dx,dy);
+ if(![p.x,p.y,q.x,q.y,L].every(Number.isFinite)||L<=0)throw Error('Choose two distinct stem points');
+ return {x:p.x,y:p.y,ux:dx/L,uy:dy/L,L};
+}
+function axisTo(a,x,y){
+ const dx=x-a.x,dy=y-a.y;
+ return {x:-a.uy*dx+a.ux*dy,y:a.ux*dx+a.uy*dy};
+}
+function axisFrom(a,x,y){return {x:a.x-a.uy*x+a.ux*y,y:a.y+a.ux*x+a.uy*y};}
+function axisBounds(a,w,h){
+ const p=[[0,0],[w,0],[0,h],[w,h]].map(([x,y])=>axisTo(a,x,y));
+ return {minX:Math.min(...p.map(q=>q.x)),maxX:Math.max(...p.map(q=>q.x)),minY:Math.min(...p.map(q=>q.y)),maxY:Math.max(...p.map(q=>q.y))};
+}
+function axisSample(g,x,y){
+ if(!(x>=0&&y>=0&&x<g.width&&y<g.height))return null;
+ const i=Math.floor(y/g.height*g.H)*g.W+Math.floor(x/g.width*g.W);
+ const inside=g.T[i]===65535,s=g.S[i];
+ return {inside,s:!inside&&Number.isFinite(s)?s:null};
+}
+function axisPair(g,a,x,y){
+ const p=axisFrom(a,-x,y),q=axisFrom(a,x,y);
+ return [axisSample(g,p.x,p.y),axisSample(g,q.x,q.y)];
+}
+function axisCompare(g,a,b,n=160){
+ const width=Math.max(-b.minX,b.maxX),height=b.maxY-b.minY,step=Math.max(width,height)/n;
+ if(!(step>0))return null;
+ let covered=0,total=0,mismatch=0,count=0,err=0,energy=0;
+ for(let y=b.minY+step/2;y<b.maxY;y+=step)for(let x=step/2;x<width;x+=step){
+  const [l,r]=axisPair(g,a,x,y);if(!l&&!r)continue;total++;if(!l||!r)continue;
+  covered++;if(l.inside!==r.inside)mismatch++;
+  if(l.s!==null&&r.s!==null){count++;err+=(l.s-r.s)**2;energy+=l.s*l.s+r.s*r.s;}
+ }
+ return {coverage:total?covered/total:null,maskError:covered?mismatch/covered:null,fieldError:energy>0?Math.sqrt(err/energy):null,paired:covered,exteriorPairs:count};
+}
+function axisLog(y,L){return Math.sign(y)*L*Math.log1p(Math.abs(y)/L);}
+function axisUnlog(y,L){return Math.sign(y)*L*Math.expm1(Math.abs(y)/L);}
+
+return {axisFrame,axisTo,axisFrom,axisBounds,axisSample,axisPair,axisCompare,axisLog,axisUnlog,perturbationStart,perturbationFrame,fold,frame,point,patch,profile,compare,find,observe,DELTA_COUNT,ALPHA_COUNT,FIT_ALPHA_SCALES,TOTAL,sequenceFrame,radialFit};
 });
