@@ -126,7 +126,7 @@ function refreshStem(){
 }
 stemButton.onclick=()=>{
  const status=window.birthExpeditionStatus?.();
- if(status?.stage==='running'||window.birthRecordingActive?.()){F.toast('Pause the expedition before studying a stem');return;}
+ if((status?.stage==='running'&&!status.manualStep)||status?.stepPending||window.birthRecordingActive?.()){F.toast('Pause the expedition before studying a stem');return;}
  if(!F.settled()||!base||base.job!==cur.id||!base.S||!base.imgs[0]){F.toast('The numerical field is not ready yet');return;}
  if(!F.cfg.logPolar||!F.cfg.polar||F.cfg.bottcher||F.cfg.logDomain==='circular'||!['sens','waves'].includes(F.cfg.mode)){F.toast('Choose rectangular log-polar Sensitivity or Hide Set');return;}
  const [width,height]=F.size(),L=base,source=document.createElement('canvas');source.width=L.W;source.height=L.H;
