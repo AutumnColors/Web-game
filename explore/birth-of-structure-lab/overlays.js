@@ -4,6 +4,40 @@
 
 /* ---------- drawing ---------- */
 let needDraw=true;
+// Observer state is deliberately independent of expedition checkpoints and parameter changes.
+const alphaGridState={enabled:false,magnitude:2.5,reference:true,phase:0,opacity:.5};
+function alphaGridCurrent(){
+ const ref=window.birthAlphaGridReference?.(),mag=ref?Math.hypot(...[].concat(ref.alpha)):null;
+ return {...alphaGridState,magnitude:alphaGridState.reference?mag:alphaGridState.magnitude,referenceMagnitude:mag,source:ref?.source??null,provisional:!!ref?.experimentalReference||ref?.branch==='reference'||ref?.branch==='experimental'};
+}
+window.birthAlphaGridState=alphaGridCurrent;
+window.birthSetAlphaGrid=patch=>{
+ if('magnitude' in patch&&(!Number.isFinite(patch.magnitude)||patch.magnitude<=1))return false;
+ if('phase' in patch&&(!Number.isFinite(patch.phase)||patch.phase<0||patch.phase>1))return false;
+ if('opacity' in patch&&(!Number.isFinite(patch.opacity)||patch.opacity<0||patch.opacity>1))return false;
+ for(const k of ['enabled','magnitude','reference','phase','opacity'])if(k in patch)alphaGridState[k]=patch[k];
+ needDraw=true;return true;
+};
+function drawAlphaGrid(four){
+ if(!alphaGridState.enabled||!zeroLog())return;
+ const g=alphaGridCurrent();
+ if(!g.magnitude)return;
+ const w=Wd/(four?2:1),h=Hd/(four?2:1),lines=ExpeditionActions.alphaGridLines(cfg.logOuter,cfg.logSpan,g.magnitude,g.phase,6*DPR/h);
+ ctx.save();ctx.globalAlpha=g.opacity;ctx.strokeStyle='#ffd479';ctx.lineWidth=Math.max(1,DPR*.85);ctx.setLineDash([5*DPR,4*DPR]);
+ for(let k=0;k<(four?4:1);k++){
+  ctx.save();ctx.translate((k&1)*w,(k>>1)*h);ctx.beginPath();ctx.rect(0,0,w,h);ctx.clip();
+  const circle=circularLog(),bounds=circle?circularLogBounds(w,h):null;
+  for(const q of lines){
+   ctx.beginPath();
+   if(circle){ctx.arc(w/2,h/2,bounds.outer-(bounds.outer-bounds.inner)*q.t,0,TAU);}
+   else{ctx.moveTo(0,q.t*h);ctx.lineTo(w,q.t*h);}
+   ctx.stroke();
+  }
+  ctx.restore();
+ }
+ ctx.restore();
+}
+
 const frameFallback=document.createElement('canvas');
 const frameFallbackCtx=frameFallback.getContext('2d');
 let hasFallback=false, fbView=null, fbRing=false;
@@ -82,6 +116,7 @@ function draw(overlays=!cfg.clean){
   hasFallback=true; fbView={cx:view.cx,cy:view.cy,w:view.w,a:view.a,bottcher:!!cfg.bottcher,bottcherGMin:cfg.bottcherGMin,bottcherGMax:cfg.bottcherGMax,logPolar:!!cfg.logPolar,logAngleSpan:cfg.logAngleSpan||TAU,logOuter:cfg.logOuter,logSpan:cfg.logSpan}; fbRing=ringView();
   }
   if(circularLog())projectCircularLog(four);
+  drawAlphaGrid(four);
   if(four){ ctx.fillStyle='rgba(255,255,255,.55)'; ctx.fillRect(Wd/2-DPR/2,0,DPR,Hd); ctx.fillRect(0,Hd/2-DPR/2,Wd,DPR); }
   if(typeof juliaFields!=='undefined') juliaFields.draw(); // hides its panel outside Julia; draws nothing in four-panel mode
   if(!four && typeof vectorOverlay!=='undefined' && vectorOverlay.enabled) vectorOverlay.draw();
