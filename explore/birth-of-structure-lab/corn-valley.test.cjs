@@ -20,3 +20,12 @@ test('flat or missing field is not a reliable match',()=>{
  const a=field();a.S.fill(0);assert.equal(M.find(a,M.patch(a,.7,-.8),.7,-.8),null);
  assert.equal(M.point(a,-.2,-.8),null);
 });
+
+test('seven delta then five alpha: fixed width in delta, fixed parameter in alpha, deterministic reverse',()=>{
+ const seed={re:-1,im:0},reference={alpha:-2.5029079,delta:4.6692016,accumulation:-1.401155189,accumulationIm:0},camera={cx:0,cy:0,w:2.26,a:Math.PI/4};
+ const frames=Array.from({length:13},(_,i)=>M.sequenceFrame(A,seed,reference,camera,i));
+ assert.equal(M.TOTAL,12);for(let i=0;i<=7;i++)assert.equal(frames[i].camera.w,camera.w);
+ for(let i=8;i<=12;i++){assert.deepEqual(frames[i].parameter,frames[7].parameter);assert.equal(frames[i].alphaStep,i-7);}
+ assert.equal(frames[7].deltaStep,7);assert.equal(frames[12].camera.w,camera.w/Math.abs(reference.alpha)**5);
+ assert.deepEqual(M.sequenceFrame(A,seed,reference,camera,11),frames[11]);
+});
