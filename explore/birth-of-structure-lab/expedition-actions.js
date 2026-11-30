@@ -60,22 +60,22 @@ function alphaReference(dictionary,cfg,evidence=null){
 function sameCycle(init,cfg){return !!init&&init.degree===cfg.juliaPower&&finiteSeed(init.seed)&&Math.hypot(init.seed.re-cfg.seed.re,init.seed.im-cfg.seed.im)<=1e-12;}
 // Corn Valley presets are different parameter branches, not different renderers.
 function cornReference(dictionary,scenario='original'){
- const degree=scenario==='quartic'?4:2,period=scenario==='period-3'?3:2;
- if(!['original','quartic','period-3'].includes(scenario))return null;
+ const degree=scenario==='sextic'?6:scenario==='quartic'?4:2,period=scenario==='period-3'?3:2;
+ if(!['original','quartic','sextic','period-3'].includes(scenario))return null;
  const cls=dictionary?.classes?.find(q=>q.criticalOrder===degree&&q.returnMultiplier===2);
- const m=period===3?cls?.cornValleyBranches?.find(q=>q.id==='period-3'):cls?.members?.find(q=>q.name===(degree===4?'Quartic':'Quadratic'));
+ const m=period===3?cls?.cornValleyBranches?.find(q=>q.id==='period-3'):cls?.members?.find(q=>q.name===({2:'Quadratic',4:'Quartic',6:'Sextic'}[degree]));
  const start=m?.superstableParameters?.[period===3?0:1];
  if(!Number.isFinite(start)||!Number.isFinite(m?.accumulation)||!Number.isFinite(cls?.alpha)||Math.abs(cls.alpha)<=1||!Number.isFinite(cls.delta)||cls.delta<=1)return null;
- return {id:cls.id,scenario,degree,period,start,alpha:cls.alpha,delta:cls.delta,accumulation:cls.cornPrecision?.[scenario]?.accumulation??m.accumulation,accumulationIm:0,source:'shared/universality',estimated:true,precision:cls.cornPrecision?.[scenario]??null};
+ return {id:cls.id,scenario,degree,period,start,alphaCount:({2:5,4:9,6:11}[degree]),alpha:cls.alpha,delta:cls.delta,accumulation:cls.cornPrecision?.[scenario]?.accumulation??m.accumulation,accumulationIm:0,source:'shared/universality',estimated:true,precision:cls.cornPrecision?.[scenario]??null};
 }
 function validate(mode,cfg,{dictionary,initialization,evidence}={}){
  if(mode==='birth')return ready('Free exploration.');
  if(['corn-valley','corn-valley-perturbation'].includes(mode)){
   if(cfg.fractal!=='julia'||!finiteSeed(cfg.seed))return fail('Choose a Corn Valley starting cycle');
-  const scenarios=mode==='corn-valley-perturbation'?['original']:['original','quartic','period-3'];
+  const scenarios=mode==='corn-valley-perturbation'?['original']:['original','quartic','sextic','period-3'];
   const ref=scenarios.map(q=>cornReference(dictionary,q)).find(q=>q&&cfg.juliaPower===q.degree&&near([cfg.seed.re,cfg.seed.im],[q.start,0],1e-12));
   if(!ref)return fail('Corn Valley requires its preset starting cycle and universality reference');
-  return {...ready(mode==='corn-valley-perturbation'?'Start at the fitted Corn Valley endpoint; apply α, δ or radial fit independently.':'Twelve predicted δ contractions, then five signed α steps at fixed parameter.'),reference:ref};
+  return {...ready(mode==='corn-valley-perturbation'?'Start at the fitted Corn Valley endpoint; apply α, δ or radial fit independently.':'Twelve predicted δ contractions, then '+ref.alphaCount+' signed α steps at fixed parameter.'),reference:ref};
  }
  if(!['accumulation','delta','lifetime','complete','coherence','renormalization-error'].includes(mode))return fail('Unknown expedition.');
  if(cfg.fractal!=='julia'||!finiteSeed(cfg.seed)||!Number.isFinite(cfg.juliaPower)||cfg.juliaPower<=1)return fail('Choose a Julia parameter with finite c and power greater than 1.');
