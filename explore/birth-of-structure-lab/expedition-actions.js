@@ -60,11 +60,11 @@ function alphaReference(dictionary,cfg,evidence=null){
 function sameCycle(init,cfg){return !!init&&init.degree===cfg.juliaPower&&finiteSeed(init.seed)&&Math.hypot(init.seed.re-cfg.seed.re,init.seed.im-cfg.seed.im)<=1e-12;}
 function validate(mode,cfg,{dictionary,initialization,evidence}={}){
  if(mode==='birth')return ready('Free exploration.');
- if(mode==='corn-valley'){
+ if(['corn-valley','corn-valley-perturbation'].includes(mode)){
   const cls=dictionary?.classes?.find(q=>q.criticalOrder===2&&q.returnMultiplier===2),m=cls?.members?.find(q=>q.name==='Quadratic');
   if(!m||!Number.isFinite(m.accumulation)||!Number.isFinite(cls.alpha)||Math.abs(cls.alpha)<=1||!Number.isFinite(cls.delta)||cls.delta<=1)return fail('Quadratic universality reference unavailable');
   if(cfg.fractal!=='julia'||cfg.juliaPower!==2||!finiteSeed(cfg.seed)||!near([cfg.seed.re,cfg.seed.im],[m.superstableParameters[1],0],1e-12))return fail('Corn Valley starts at the Basilica');
-  return {...ready('Seven predicted δ contractions, then five signed α steps at fixed parameter.'),reference:{id:cls.id,alpha:cls.alpha,delta:cls.delta,accumulation:m.accumulation,accumulationIm:0,source:'shared/universality'}};
+  return {...ready(mode==='corn-valley-perturbation'?'Start at the fitted Corn Valley endpoint; apply α, δ or radial fit independently.':'Seven predicted δ contractions, then five signed α steps at fixed parameter.'),reference:{id:cls.id,alpha:cls.alpha,delta:cls.delta,accumulation:m.accumulation,accumulationIm:0,source:'shared/universality'}};
  }
  if(!['accumulation','delta','lifetime','complete','coherence','renormalization-error'].includes(mode))return fail('Unknown expedition.');
  if(cfg.fractal!=='julia'||!finiteSeed(cfg.seed)||!Number.isFinite(cfg.juliaPower)||cfg.juliaPower<=1)return fail('Choose a Julia parameter with finite c and power greater than 1.');

@@ -58,5 +58,23 @@ function sequenceFrame(actions,seed,reference,camera,index){
  return {index,deltaStep:d,alphaStep:a,stage:index===TOTAL?'radial-fit':index===0?'base':a?'alpha':'delta',
   parameter:actions.deltaFrame(seed,reference,d),camera:actions.alphaCamera(camera,reference.alpha,a)};
 }
-return {fold,frame,point,patch,profile,compare,find,observe,DELTA_COUNT,ALPHA_COUNT,FIT_ALPHA_SCALES,TOTAL,sequenceFrame,radialFit};
+function perturbationStart(actions,seed,ref,camera){
+ return {...sequenceFrame(actions,seed,ref,camera,TOTAL),index:0,stage:'base',fitted:true};
+}
+function perturbationFrame(actions,previous,ref,action){
+ const next={...previous,index:previous.index+1,stage:action,parameter:{...previous.parameter},camera:{...previous.camera}};
+ delete next.radialFit;
+ if(action==='delta'){
+  next.parameter=actions.deltaFrame(previous.parameter,ref,1);
+  if(next.parameter.re===previous.parameter.re&&next.parameter.im===previous.parameter.im)throw Error('δ parameter precision limit reached');
+  next.deltaStep++;
+ }else if(action==='alpha'){
+  next.camera=actions.alphaCamera(previous.camera,ref.alpha,1);
+  next.alphaStep++;
+ }else if(action==='radial-fit'){
+  next.fitted=true;
+ }else throw Error('Unknown Corn Valley action');
+ return next;
+}
+return {perturbationStart,perturbationFrame,fold,frame,point,patch,profile,compare,find,observe,DELTA_COUNT,ALPHA_COUNT,FIT_ALPHA_SCALES,TOTAL,sequenceFrame,radialFit};
 });
