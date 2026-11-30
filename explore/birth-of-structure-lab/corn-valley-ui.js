@@ -41,10 +41,17 @@ stemButton.type='button';stemButton.className='pill';stemButton.textContent='Ste
 const stemDialog=document.createElement('dialog');
 stemDialog.id='corn-stem-dialog';
 stemDialog.style.cssText='box-sizing:border-box;width:min(96vw,1050px);max-width:96vw;max-height:94dvh;overflow:auto;background:#101624;color:white;border:1px solid #ffffff35;border-radius:12px;padding:10px;margin:auto';
-stemDialog.innerHTML='<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><b>Intrinsic stem axis</b><button type="button" class="pill" data-action="close" style="margin-left:auto">Close</button></div><p data-stem-note style="font-size:12px;margin:6px 0"></p><div style="display:flex;gap:5px;flex-wrap:wrap"><button type="button" class="pill" data-view="source">Define stem</button><button type="button" class="pill" data-view="aligned">Align</button><button type="button" class="pill" data-view="fold">Fold / difference</button><button type="button" class="pill" data-view="sections">Cross-sections</button><button type="button" class="pill" data-action="reset">Reset stem</button><label style="font-size:12px"><input type="checkbox" data-log> Log along stem</label></div><div style="display:flex;justify-content:center;margin:8px 0"><canvas data-stem-map style="display:block;max-width:100%;max-height:57dvh;width:auto;height:auto;touch-action:none;background:#111827;cursor:crosshair"></canvas></div><div data-section hidden><label style="display:block;font-size:12px">Position along stem <input type="range" min="0" max="1000" value="500" style="width:100%" data-section-pos></label><canvas data-profile width="650" height="130" style="width:100%;height:auto;max-height:140px"></canvas><div data-profile-info style="font-size:11px"></div></div><output data-stem-stats style="display:block;font:12px monospace;white-space:pre-wrap;margin:6px 0"></output><small>Geometry uses the aspect ratio of the captured log-polar chart, not the complex plane. Unpaired regions are unavailable, not symmetric. Numerical differences use raw sensitivity and bounded-orbit mask.</small>';
+stemDialog.innerHTML='<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap"><b>Intrinsic stem axis</b><button type="button" class="pill" data-action="close" style="margin-left:auto">Close</button></div><p data-stem-note style="font-size:12px;margin:6px 0"></p><div style="display:flex;gap:5px;flex-wrap:wrap"><button type="button" class="pill" data-view="source">Align stem</button><button type="button" class="pill" data-view="aligned">Align</button><button type="button" class="pill" data-view="fold">Fold / difference</button><button type="button" class="pill" data-view="sections">Cross-sections</button><button type="button" class="pill" data-action="reset">Reset</button><label style="font-size:12px"><input type="checkbox" data-log> Log along stem</label></div><div data-align-controls style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 0"><button type="button" class="pill" data-turn="-0.1" aria-label="Rotate left 0.1 degrees">−</button><input type="range" min="-180" max="180" step="0.1" value="0" data-angle aria-label="Rotation" style="flex:1;min-width:100px"><button type="button" class="pill" data-turn="0.1" aria-label="Rotate right 0.1 degrees">+</button><output data-angle-read style="font:12px monospace">0.0°</output><button type="button" class="pill" data-action="confirm">Use axis</button></div><div style="display:flex;justify-content:center;margin:8px 0"><canvas data-stem-map style="display:block;max-width:100%;max-height:57dvh;width:auto;height:auto;touch-action:none;background:#111827;cursor:crosshair"></canvas></div><div data-section hidden><label style="display:block;font-size:12px">Position along stem <input type="range" min="0" max="1000" value="500" style="width:100%" data-section-pos></label><canvas data-profile width="650" height="130" style="width:100%;height:auto;max-height:140px"></canvas><div data-profile-info style="font-size:11px"></div></div><output data-stem-stats style="display:block;font:12px monospace;white-space:pre-wrap;margin:6px 0"></output><small>Geometry uses the captured log-polar chart aspect ratio, not the complex plane. The grid intersection is the origin; the signed log scale uses one quarter of the shorter chart side. Unpaired regions are unavailable, not symmetric. Numerical differences use raw sensitivity and bounded-orbit mask.</small>';
 document.body.append(stemDialog);
 const sm=stemDialog.querySelector('[data-stem-map]'),sg=sm.getContext('2d'),note=stemDialog.querySelector('[data-stem-note]'),stats=stemDialog.querySelector('[data-stem-stats]'),section=stemDialog.querySelector('[data-section]'),position=stemDialog.querySelector('[data-section-pos]'),profileCanvas=stemDialog.querySelector('[data-profile]'),logBox=stemDialog.querySelector('[data-log]');
-let snap=null,points=[],axis=null,bounds=null,studyMode='source',metrics=null;
+let snap=null,axis=null,bounds=null,studyMode='source',metrics=null;
+let rotation=0,panX=0,panY=0,previewScale=1;
+const angleInput=stemDialog.querySelector('[data-angle]'),angleRead=stemDialog.querySelector('[data-angle-read]'),alignControls=stemDialog.querySelector('[data-align-controls]');
+const fingers=new Map();
+function resetAlignment(){rotation=0;panX=0;panY=0;fingers.clear();axis=null;metrics=null;bounds=null;}
+function setRotation(v){rotation=((v+180)%360+360)%360-180;axis=null;metrics=null;bounds=null;}
+function selectedAxis(){return M.axisFromAlignment(snap.width,snap.height,rotation*Math.PI/180,panX,panY);}
+
 const M=CornValley;
 const pct=v=>v===null?'unavailable':(100*v).toFixed(2)+'%';
 function setMapSize(w,h){
@@ -60,9 +67,18 @@ function transformedY(y){return logBox.checked?M.axisLog(y,axis.L):y;}
 function originalY(y){return logBox.checked?M.axisUnlog(y,axis.L):y;}
 function showSource(){
  const {width:w,height:h,image}=snap;
- setMapSize(w,h);sg.drawImage(image,0,0,sm.width,sm.height);
- if(points.length===2)outline(points[0].x/w*sm.width,points[0].y/h*sm.height,points[1].x/w*sm.width,points[1].y/h*sm.height);
- for(const p of points)mark(p.x/w*sm.width,p.y/h*sm.height);
+ const f=Math.min(1,1100/Math.max(w,h)),sw=Math.max(1,Math.ceil(w*f)),sh=Math.max(1,Math.ceil(h*f));
+ if(sm.width!==sw||sm.height!==sh)setMapSize(w,h);
+ previewScale=Math.min(sm.width/w,sm.height/h);
+ sg.fillStyle='#202733';sg.fillRect(0,0,sm.width,sm.height);
+ sg.save();sg.translate(sm.width/2+panX*previewScale,sm.height/2+panY*previewScale);
+ sg.rotate(rotation*Math.PI/180);sg.scale(previewScale,previewScale);sg.drawImage(image,-w/2,-h/2,w,h);sg.restore();
+ // Grid stays fixed in screen coordinates; only the picture moves.
+ const cx=sm.width/2,cy=sm.height/2,step=Math.max(24,Math.min(sm.width,sm.height)/6);
+ for(let x=cx%step;x<sm.width;x+=step)outline(x,0,x,sm.height,'#ffffff25');
+ for(let y=cy%step;y<sm.height;y+=step)outline(0,y,sm.width,y,'#ffffff25');
+ outline(cx,0,cx,sm.height,'#f9c75c');outline(0,cy,sm.width,cy,'#ffffff90');
+ angleInput.value=String(rotation);angleRead.textContent=rotation.toFixed(1)+'°';
 }
 function mapColor(p){
  if(!p||p.x<0||p.y<0||p.x>=snap.width||p.y>=snap.height)return [32,39,51,255];
@@ -88,7 +104,7 @@ function drawProfile(y,extent){
   g.strokeStyle=k?'#f59e68':'#60a5fa';g.lineWidth=1.5;g.beginPath();let pen=false;
   vals.forEach((v,i)=>{const s=v[k]?.s;if(s===null||s===undefined){pen=false;return;}if(pen)g.lineTo(px(i),py(s));else g.moveTo(px(i),py(s));pen=true;});g.stroke();
  }
- stemDialog.querySelector('[data-profile-info]').textContent='Blue: left · orange: right · distance from axis increases → · gaps = bounded or unavailable · mask mismatch '+(paired?pct(mismatch/paired):'unavailable')+' · signed stem position '+(y/axis.L).toFixed(3)+' stem lengths';
+ stemDialog.querySelector('[data-profile-info]').textContent='Blue: left · orange: right · distance from axis increases → · gaps = bounded or unavailable · mask mismatch '+(paired?pct(mismatch/paired):'unavailable')+' · signed stem position '+(y/axis.L).toFixed(3)+' reference lengths';
 }
 function showAligned(){
  const fold=studyMode==='fold',b=bounds,extent=Math.max(-b.minX,b.maxX);
@@ -116,13 +132,14 @@ function refreshStem(){
  if(!snap)return;
  for(const b of stemDialog.querySelectorAll('[data-view]')){b.disabled=b.dataset.view!=='source'&&!axis;b.setAttribute('aria-pressed',String(b.dataset.view===studyMode));}
  logBox.disabled=!axis||studyMode==='source';section.hidden=studyMode!=='sections'||!axis;
- if(studyMode==='source'||!axis){showSource();note.textContent=points.length===0?'Tap the base of the stem.':points.length===1?'Tap a second point toward the tip.':'Stem defined. Choose Align, Fold or Cross-sections; tap again to redefine.';}
+ alignControls.style.display=studyMode==='source'?'flex':'none';
+ if(studyMode==='source'||!axis){showSource();note.textContent='Drag to center the stem; twist with two fingers or use the angle slider. Align it with the gold vertical line, then tap Use axis.';}
  else{showAligned();note.textContent=studyMode==='fold'?'Green = matched · orange/red = sensitivity or mask difference · slate = unavailable.':studyMode==='sections'?'Move the slider to inspect paired raw sensitivity profiles perpendicular to the stem.':'Entire captured chart aligned vertically; no cropping. Slate = outside the original chart.';}
  if(axis){
   const angle=Math.atan2(-axis.uy,axis.ux)*180/Math.PI;
   const dx=axis.ux*snap.angleSpan/snap.width,du=-axis.uy*snap.logSpan/snap.height;
   stats.textContent='Chart angle: '+angle.toFixed(4)+'° · native (θ, ln r) angle: '+(Math.atan2(du,dx)*180/Math.PI).toFixed(4)+'°\nPaired coverage: '+pct(metrics.coverage)+' · mask mismatch: '+pct(metrics.maskError)+'\nRaw sensitivity relative RMS: '+pct(metrics.fieldError)+' · '+metrics.exteriorPairs+' exterior pairs\nGrid: '+snap.W+' × '+snap.H+' · iteration limit: '+snap.maxIt+' · c = '+snap.seed.re.toPrecision(13);
- }else stats.textContent='No axis selected. Raw grid: '+snap.W+' × '+snap.H;
+ }else stats.textContent='Align the grid to define an axis. Raw grid: '+snap.W+' × '+snap.H;
 }
 stemButton.onclick=()=>{
  const status=window.birthExpeditionStatus?.();
@@ -132,25 +149,39 @@ stemButton.onclick=()=>{
  const [width,height]=F.size(),L=base,source=document.createElement('canvas');source.width=L.W;source.height=L.H;
  const c=source.getContext('2d');c.drawImage(L.imgs[0],0,0,L.W,L.H);
  snap={width,height,W:L.W,H:L.H,T:L.T.slice(),S:L.S.slice(),rgba:c.getImageData(0,0,L.W,L.H).data,image:source,angleSpan:L.logAngleSpan,logSpan:L.logSpan,maxIt:L.maxIt,seed:{...F.cfg.seed}};
- points=[];axis=null;metrics=null;studyMode='source';logBox.checked=false;
+ resetAlignment();studyMode='source';logBox.checked=false;
  stemDialog.showModal();refreshStem();
 };
-sm.addEventListener('pointerup',e=>{
+function pointerPoint(e){
+ const r=sm.getBoundingClientRect();return {x:(e.clientX-r.left)*sm.width/r.width,y:(e.clientY-r.top)*sm.height/r.height};
+}
+function twistAngle(a,b){return Math.atan2(b.y-a.y,b.x-a.x);}
+sm.addEventListener('pointerdown',e=>{
  if(studyMode!=='source'||!snap)return;
- const r=sm.getBoundingClientRect(),p={x:(e.clientX-r.left)/r.width*snap.width,y:(e.clientY-r.top)/r.height*snap.height};
- if(points.length===2){points=[];axis=null;metrics=null;}
- if(points.length===1&&Math.hypot(p.x-points[0].x,p.y-points[0].y)<Math.max(snap.width,snap.height)*.003){note.textContent='Choose a point farther along the stem.';return;}
- points.push(p);
- if(points.length===2){axis=M.axisFrame(...points);bounds=M.axisBounds(axis,snap.width,snap.height);metrics=M.axisCompare(snap,axis,bounds);}
- refreshStem();
+ e.preventDefault();sm.setPointerCapture(e.pointerId);fingers.set(e.pointerId,pointerPoint(e));
 });
+sm.addEventListener('pointermove',e=>{
+ if(studyMode!=='source'||!fingers.has(e.pointerId))return;
+ const old=fingers.get(e.pointerId),p=pointerPoint(e);
+ if(fingers.size===1){panX+=(p.x-old.x)/previewScale;panY+=(p.y-old.y)/previewScale;axis=null;metrics=null;bounds=null;}
+ else if(fingers.size===2){
+  const other=[...fingers.entries()].find(([id])=>id!==e.pointerId)[1];
+  let d=twistAngle(other,p)-twistAngle(other,old);d=Math.atan2(Math.sin(d),Math.cos(d));
+  setRotation(rotation+d*180/Math.PI);
+ }
+ fingers.set(e.pointerId,p);refreshStem();
+});
+for(const type of ['pointerup','pointercancel','lostpointercapture'])sm.addEventListener(type,e=>fingers.delete(e.pointerId));
+angleInput.oninput=()=>{setRotation(Number(angleInput.value));refreshStem();};
 stemDialog.addEventListener('click',e=>{
  const b=e.target.closest('button');if(!b)return;
  if(b.dataset.action==='close'){stemDialog.close();return;}
- if(b.dataset.action==='reset'){points=[];axis=null;metrics=null;studyMode='source';logBox.checked=false;refreshStem();return;}
+ if(b.dataset.action==='reset'){resetAlignment();studyMode='source';logBox.checked=false;refreshStem();return;}
+ if(b.dataset.turn){setRotation(rotation+Number(b.dataset.turn));refreshStem();return;}
+ if(b.dataset.action==='confirm'){axis=selectedAxis();bounds=M.axisBounds(axis,snap.width,snap.height);metrics=M.axisCompare(snap,axis,bounds);studyMode='aligned';refreshStem();return;}
  if(b.dataset.view){studyMode=b.dataset.view;refreshStem();}
 });
 logBox.onchange=refreshStem;position.oninput=refreshStem;
-stemDialog.addEventListener('close',()=>{snap=null;points=[];axis=null;bounds=null;metrics=null;});
+stemDialog.addEventListener('close',()=>{snap=null;resetAlignment();});
 
 })();

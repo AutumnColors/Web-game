@@ -474,9 +474,15 @@ test('Corn Leaf stem study is manual, reversible and leaves the expedition check
  const dialog=page.locator('#corn-stem-dialog'),canvas=dialog.locator('[data-stem-map]');await dialog.waitFor({state:'visible'});
  assert.equal(await dialog.locator('[data-view=aligned]').isDisabled(),true);
  const r=await canvas.boundingBox();assert.ok(r&&r.width>20&&r.height>20);
- await page.touchscreen.tap(r.x+r.width*.37,r.y+r.height*.75);await page.touchscreen.tap(r.x+r.width*.66,r.y+r.height*.25);
+ await dialog.locator('[data-angle]').evaluate(el=>{el.value='35';el.dispatchEvent(new Event('input',{bubbles:true}));});
+ assert.equal(await dialog.locator('[data-angle-read]').textContent(),'35.0°');
+ await dialog.locator('[data-turn="0.1"]').click();
+ assert.equal(await dialog.locator('[data-angle-read]').textContent(),'35.1°');
+ await page.mouse.move(r.x+r.width*.5,r.y+r.height*.5);await page.mouse.down();await page.mouse.move(r.x+r.width*.6,r.y+r.height*.55);await page.mouse.up();
+ assert.equal(await dialog.locator('[data-view=aligned]').isDisabled(),true);
+ await dialog.locator('[data-action=confirm]').click();
  assert.equal(await dialog.locator('[data-view=aligned]').isDisabled(),false);
- await dialog.locator('[data-view=aligned]').click();
+ assert.equal(await dialog.locator('[data-align-controls]').isVisible(),false);
  assert.match(await dialog.locator('[data-stem-stats]').textContent(),/Paired coverage/);
  await dialog.locator('[data-view=fold]').click();
  await dialog.locator('[data-log]').check();
