@@ -44,3 +44,16 @@ test('perturbation starts at the same endpoint and actions are independent',()=>
  const base=M.perturbationStart(A,seed,ref,camera),end=M.sequenceFrame(A,seed,ref,camera,M.TOTAL);assert.deepEqual(base.parameter,end.parameter);assert.deepEqual(base.camera,end.camera);assert.equal(base.fitted,true);
  const a=M.perturbationFrame(A,base,ref,'alpha'),d=M.perturbationFrame(A,a,ref,'delta'),f=M.perturbationFrame(A,d,ref,'radial-fit');assert.deepEqual(a.parameter,base.parameter);assert.equal(a.alphaStep,6);assert.deepEqual(d.camera,a.camera);assert.equal(d.deltaStep,8);assert.notEqual(d.parameter.re,a.parameter.re);assert.deepEqual(f.camera,d.camera);assert.deepEqual(f.parameter,d.parameter);assert.deepEqual(M.perturbationFrame(A,M.perturbationFrame(A,base,ref,'delta'),ref,'alpha').parameter,d.parameter);assert.equal(base.deltaStep,7);assert.throws(()=>M.perturbationFrame(A,{...base,parameter:{re:ref.accumulation,im:0}},ref,'delta'),/precision/);
 });
+
+test('stem metrics distinguish a radial line, a straight offset line and a log spiral',()=>{
+ const radii=[1,2,4,8,16],ray=radii.map(r=>[r*Math.cos(.8),r*Math.sin(.8)]),m=M.stemMetrics(ray);
+ assert.ok(m.cartesian.rms<1e-14);assert.ok(m.logPolar.rms<1e-14);assert.ok(m.angularRms<1e-14);
+ const offset=M.stemMetrics(radii.map(r=>[r,2]));assert.ok(offset.cartesian.rms<1e-14);assert.ok(offset.angularRms>.1);
+ const spiral=M.stemMetrics(radii.map(r=>[r*Math.cos(.3*Math.log(r)),r*Math.sin(.3*Math.log(r))]));assert.ok(spiral.logPolar.rms<1e-14);assert.ok(spiral.cartesian.rms>.01);assert.ok(spiral.angularRms>.1);
+ assert.equal(M.stemMetrics([[1,1],[2,2]]),null);
+});
+test('Corn Valley uses asymptotic references without replacing finite-cascade estimates',()=>{
+ const cls={id:'q',criticalOrder:2,returnMultiplier:2,alpha:-2.5,delta:4.67,asymptoticReference:{alpha:-2.502907875095893,delta:4.669201609102991,quadraticAccumulation:-1.4011551890920506},members:[{name:'Quadratic',accumulation:-1.401155189092073,superstableParameters:[0,-1]}]};
+ const r=A.validate('corn-valley',{fractal:'julia',juliaPower:2,seed:{re:-1,im:0}},{dictionary:{classes:[cls]}}).reference;
+ assert.equal(r.alpha,cls.asymptoticReference.alpha);assert.equal(r.delta,cls.asymptoticReference.delta);assert.equal(r.accumulation,cls.asymptoticReference.quadraticAccumulation);assert.equal(cls.alpha,-2.5);
+});

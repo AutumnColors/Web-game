@@ -76,5 +76,22 @@ function perturbationFrame(actions,previous,ref,action){
  }else throw Error('Unknown Corn Valley action');
  return next;
 }
-return {perturbationStart,perturbationFrame,fold,frame,point,patch,profile,compare,find,observe,DELTA_COUNT,ALPHA_COUNT,FIT_ALPHA_SCALES,TOTAL,sequenceFrame,radialFit};
+// Orthogonal least squares: residuals normalized by the traced extent, not pixel aspect ratio.
+function lineFit(points){
+ if(points.length<3||points.some(p=>!Array.isArray(p)||p.length!==2||!p.every(Number.isFinite)))return null;
+ const n=points.length,x=points.reduce((s,p)=>s+p[0],0)/n,y=points.reduce((s,p)=>s+p[1],0)/n;
+ let xx=0,xy=0,yy=0;for(const p of points){const a=p[0]-x,b=p[1]-y;xx+=a*a;xy+=a*b;yy+=b*b;}
+ const a=.5*Math.atan2(2*xy,xx-yy),dx=Math.cos(a),dy=Math.sin(a),t=points.map(p=>(p[0]-x)*dx+(p[1]-y)*dy),e=points.map(p=>Math.abs(-(p[0]-x)*dy+(p[1]-y)*dx)),length=Math.max(...t)-Math.min(...t);
+ if(!(length>0))return null;
+ return {center:[x,y],direction:[dx,dy],angle:a,length,rms:Math.hypot(...e)/Math.sqrt(n)/length,max:Math.max(...e)/length};
+}
+function stemMetrics(points,origin=[0,0]){
+ if(points.length<3)return null;
+ const polar=[];for(const p of points){const x=p[0]-origin[0],y=p[1]-origin[1],r=Math.hypot(x,y);if(!(r>0))return null;let a=Math.atan2(y,x);if(polar.length){const prev=polar.at(-1)[0];a=prev+Math.atan2(Math.sin(a-prev),Math.cos(a-prev));}polar.push([a,Math.log(r)]);}
+ const cartesian=lineFit(points),logPolar=lineFit(polar);
+ if(!cartesian||!logPolar)return null;
+ const angle=polar.reduce((s,p)=>s+p[0],0)/polar.length,angularRms=Math.hypot(...polar.map(p=>p[0]-angle))/Math.sqrt(polar.length);
+ return {cartesian,logPolar,rayAngle:angle,angularRms,angularMax:Math.max(...polar.map(p=>Math.abs(p[0]-angle))),count:points.length};
+}
+return {lineFit,stemMetrics,perturbationStart,perturbationFrame,fold,frame,point,patch,profile,compare,find,observe,DELTA_COUNT,ALPHA_COUNT,FIT_ALPHA_SCALES,TOTAL,sequenceFrame,radialFit};
 });
