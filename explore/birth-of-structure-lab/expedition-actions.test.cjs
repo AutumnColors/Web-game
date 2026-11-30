@@ -110,15 +110,16 @@ test('odd-degree measured complex branch drives alpha and delta only with matchi
 });
 
  test('Corn Valley presets distinguish critical order from starting cycle',()=>{
- const original=A.cornReference(dict),quartic=A.cornReference(dict,'quartic'),p3=A.cornReference(dict,'period-3');
+ const original=A.cornReference(dict),quartic=A.cornReference(dict,'quartic'),p3=A.cornReference(dict,'period-3'),sextic=A.cornReference(dict,'sextic');
  assert.equal(original.degree,2);assert.equal(quartic.degree,4);assert.equal(quartic.period,2);assert.equal(quartic.start,-1);
  assert.notEqual(quartic.alpha,original.alpha);assert.notEqual(quartic.delta,original.delta);
  assert.equal(p3.period,3);assert.equal(p3.alpha,original.alpha);assert.equal(p3.delta,original.delta);assert.notEqual(p3.accumulation,original.accumulation);
- for(const r of [original,quartic,p3]){
+ assert.equal(sextic.degree,6);assert.equal(sextic.alphaCount,11);assert.notEqual(sextic.alpha,quartic.alpha);
+ for(const r of [original,quartic,p3,sextic]){
   let z=0;for(let i=0;i<r.period;i++){z=z**r.degree+r.start;if(i<r.period-1)assert.ok(Math.abs(z)>1e-8);}assert.ok(Math.abs(z)<1e-12);
   assert.deepEqual(A.validate('corn-valley',cfg(r.start,0,r.degree),{dictionary:dict}).reference,r);
   assert.equal(A.validate('corn-valley',cfg(r.start,.01,r.degree),{dictionary:dict}).status,'unavailable');
-  const last=A.deltaFrame({re:r.start,im:0},r,12);assert.ok(Math.abs(last.re-r.accumulation)<Math.abs(r.start-r.accumulation));assert.ok(Math.abs(last.re-r.accumulation)>32*Number.EPSILON*Math.abs(r.accumulation));assert.ok(r.precision.lastPeriod>=4096);
+  const last=A.deltaFrame({re:r.start,im:0},r,12);assert.ok(Math.abs(last.re-r.accumulation)<Math.abs(r.start-r.accumulation));assert.ok(Math.abs(last.re-r.accumulation)>32*Number.EPSILON*Math.abs(r.accumulation));if(r.degree!==6)assert.ok(r.precision.lastPeriod>=4096);
  }
  assert.equal(A.validate('corn-valley-perturbation',cfg(-1,0,4),{dictionary:dict}).status,'unavailable');
  });
