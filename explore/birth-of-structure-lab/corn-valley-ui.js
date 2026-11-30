@@ -4,20 +4,22 @@
 'use strict';
 const F=window.FractalLab;
 let preparing=false;
-window.birthCornPrepare=async(mode='corn-valley')=>{
+window.birthCornPrepare=async(mode='corn-valley',scenario='original')=>{
  if(preparing||window.birthExpeditionActive?.()||window.birthRecordingActive?.())return false;
  preparing=true;
  try{
-  const dictionary=await window.birthLoadUniversality(),cls=dictionary.classes.find(q=>q.criticalOrder===2&&q.returnMultiplier===2),m=cls?.members?.find(q=>q.name==='Quadratic');
-  if(!m||!Number.isFinite(m.superstableParameters?.[1]))throw Error('Basilica reference unavailable');
-  const source=F.draft||F.cfg,seed={re:m.superstableParameters[1],im:0},camera={cx:0,cy:0,w:2.26,a:Math.PI/4};
-  const config={...F.clone(source),fractal:'julia',juliaPower:2,seed,mode:'sens',polar:true,logPolar:true,bottcher:false,logDomain:'fundamental',logAngleSpan:Math.PI/2,logOuter:Math.log(camera.w/2),logSpan:Math.log(1000),depth:0,clean:false,contours:false};
+  const dictionary=await window.birthLoadUniversality(),ref=ExpeditionActions.cornReference(dictionary,mode==='corn-valley-perturbation'?'original':scenario);
+  if(!ref)throw Error('Corn Valley universality reference unavailable');
+  const source=F.draft||F.cfg,seed={re:ref.start,im:0},camera={cx:0,cy:0,w:2.26,a:Math.PI/4};
+  const config={...F.clone(source),fractal:'julia',juliaPower:ref.degree,seed,mode:'sens',polar:true,logPolar:true,bottcher:false,logDomain:'fundamental',logAngleSpan:Math.PI/2,logOuter:Math.log(camera.w/2),logSpan:Math.log(1000),depth:0,clean:false,contours:false};
+  const title=ref.scenario==='quartic'?'Chaotic Corn Valley (quartic)':ref.scenario==='period-3'?'Cycle Comparison (period 3)':'Corn Valley';
   if(!window.birthSelectExpedition(mode))throw Error('Stop the current expedition first');
   F.apply(config,camera);
   if(!window.birthSaveInitialCheckpoint({interval:1}))throw Error('Corn Valley preparation failed');
   document.getElementById('cfg').classList.remove('on');
   if(mode==='corn-valley-perturbation'){const ref=window.birthValidateExpedition(mode,config,null).reference,f=CornValley.perturbationStart(ExpeditionActions,seed,ref,camera),cam={...f.camera,a:camera.a};F.apply(CornValley.radialFit(ExpeditionActions.observerConfig({...config,seed:f.parameter},cam),ref),cam);}
- F.toast(mode==='corn-valley-perturbation'?'Corn Valley ready · open Preview for manual α and δ':'Corn Valley prepared · use the standard Preview or Step-by-step preview');
+ info.querySelector('summary').textContent=title+' info';
+ F.toast(mode==='corn-valley-perturbation'?'Corn Valley ready · open Preview for manual α and δ':title+' prepared · use the standard Preview or Step-by-step preview');
   return true;
  }catch(e){F.toast(e.message,5000);return false;}finally{preparing=false;}
 };
