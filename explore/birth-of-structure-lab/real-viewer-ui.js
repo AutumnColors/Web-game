@@ -6,7 +6,26 @@ if(!V||!open)return;
 const dialog=document.createElement('dialog');
 dialog.id='realViewer';
 dialog.style.cssText='position:fixed;inset:0;margin:0;width:100%;height:100%;max-width:none;max-height:none;padding:0;border:0;background:#101624;color:#eef2fb;box-sizing:border-box';
-dialog.innerHTML='<div style="height:100%;display:flex;flex-direction:column;gap:8px;padding:12px;box-sizing:border-box"><header style="display:flex;align-items:center;gap:10px"><button type="button" data-action="close">Back</button><strong style="flex:1">Logistic map · native viewer</strong><button type="button" data-action="clean">Clean</button></header><label>Viewing engine <select id="realViewMode"><option value="bifurcation">Bifurcation diagram</option><option value="return-map">Normalized return map</option></select></label><div style="flex:1;min-height:0;position:relative"><canvas id="realCanvas" aria-label="Native real dynamics plot" style="width:100%;height:100%;display:block"></canvas></div><div id="realReadout" role="status" style="font:12px monospace;white-space:pre-wrap"></div><div id="realControls" style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding-bottom:env(safe-area-inset-bottom,0px)"><button type="button" data-action="back">←</button><button type="button" data-action="alpha">α</button><button type="button" data-action="delta">δ</button><button type="button" data-action="both">α + δ</button><button type="button" data-action="play">Play</button><button type="button" data-action="reset">Reset</button></div></div>';
+dialog.innerHTML='<div style="height:100%;display:flex;flex-direction:column;gap:8px;padding:12px;box-sizing:border-box"><header style="display:flex;align-items:center;gap:10px"><button type="button" data-action="close">Back</button><strong style="flex:1">Logistic map · native viewer</strong><button type="button" data-action="clean">Clean</button></header><label>Viewing engine <select id="realViewMode"><option value="bifurcation">Bifurcation diagram</option><option value="return-map">Normalized return map</option></select></label><div style="flex:1;min-height:0;position:relative"><canvas id="realCanvas" aria-label="Native real dynamics plot" style="width:100%;height:100%;display:block"></canvas></div><div id="realReadout" role="status" style="font:12px monospace;white-space:pre-wrap"></div><div id="realControls" style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;padding-bottom:env(safe-area-inset-bottom,0px)"><button type="button" data-action="back" aria-label="Previous step">←</button><button type="button" data-action="alpha">α</button><button type="button" data-action="delta">δ</button><button type="button" data-action="both">α + δ</button><button type="button" data-action="play">Play</button><button type="button" data-action="reset">Reset</button></div></div>';
+const style=document.createElement('style');
+style.textContent=`
+#realViewer { color-scheme:dark; }
+#realViewer button, #realViewer select {
+ appearance:none; -webkit-appearance:none; box-sizing:border-box; min-height:44px;
+ border:1px solid #52617a; border-radius:9px; background:#253149; color:#f1f5ff;
+ font:600 15px/1.2 system-ui,sans-serif; padding:9px 12px; opacity:1;
+ text-shadow:none; cursor:pointer; -webkit-text-fill-color:#f1f5ff;
+}
+#realViewer button:disabled { background:#182235; color:#a5b2c7; -webkit-text-fill-color:#a5b2c7; opacity:1; cursor:default; }
+#realViewer button:not(:disabled):active { background:#364964; }
+#realViewer button:focus-visible, #realViewer select:focus-visible { outline:2px solid #35d0bd; outline-offset:2px; }
+#realViewer select { appearance:auto; -webkit-appearance:auto; max-width:100%; }
+#realViewer select option { background:#253149; color:#f1f5ff; }
+#realViewer header strong { font-size:15px; line-height:1.2; }
+#realViewer header button { flex-shrink:0; }
+#realControls button { flex:1 1 auto; min-width:44px; }
+`;
+document.head.append(style);
 document.body.append(dialog);
 const get=id=>dialog.querySelector('#'+id),canvas=get('realCanvas'),mode=get('realViewMode'),read=get('realReadout'),controls=get('realControls'),ctx=canvas.getContext('2d');
 const button=a=>dialog.querySelector('[data-action="'+a+'"]');
