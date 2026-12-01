@@ -60,3 +60,25 @@ test('bifurcation samples always use critical orbit, never camera center or out-
  for(let i=0;i<b.points.length;i+=2){const p=b.points[i],y=b.points[i+1]-.25;if(y>=0&&y<=1)assert.ok(a.points.some((v,j)=>j%2===0&&v===p&&Math.abs(a.points[j+1]-y)<1e-12));}
  assert.ok(V.sample({...s,r:5,rSpan:.1},ref,{columns:3,burn:10,count:10}).points.length===0);
 });
+
+test('free exploration can start from full domain and return to the accumulation window',()=>{
+ const home=V.overview(ref),a=V.worldAt(home,0,0),b=V.worldAt(home,1,1);
+ near(a.r,0);near(b.r,4);near(a.x,1);near(b.x,0);
+ const s=V.initial(ref);assert.deepEqual(V.freeTransform(s,'both',ref),V.transform(s,'both',ref));
+});
+test('viewer session retains each observation, captures a checkpoint and undoes mixed operations chronologically',()=>{
+ const v=V.session(ref),initial=v.capture();
+ const s=V.pan(v.camera(),.1,.2);v.move(s);v.apply('both');
+ const scaled=v.capture();v.select('return-map');v.doubleReturn();v.move(V.zoom(v.camera(),2,2));
+ const zoomed=v.capture();assert.equal(zoomed.views['return-map'].level,1);
+ v.back();assert.equal(v.capture().views['return-map'].level,1);
+ v.back();assert.equal(v.capture().views['return-map'].level,0);
+ v.select('bifurcation');assert.deepEqual(v.camera(),scaled.views.bifurcation.camera);
+ v.restore(initial);assert.deepEqual(v.capture(),initial);
+ const external=v.capture();external.views.bifurcation.camera.r=99;assert.deepEqual(v.capture(),initial);
+ const bad=v.capture();bad.views.bifurcation.camera.rSpan=0;assert.throws(()=>v.restore(bad));assert.deepEqual(v.capture(),initial);
+});
+test('off-domain return curve points are masked rather than passed into unbounded logistic iteration',()=>{
+ const p=V.returnMap(ref.r,ref.x,0,100);assert.equal(p.value,null);assert.equal(p.status,'outside-domain');
+ const q=V.returnMap(ref.r,ref.x,0,.25);assert.ok(Number.isFinite(q.value));assert.equal(q.status,'finite');
+});
