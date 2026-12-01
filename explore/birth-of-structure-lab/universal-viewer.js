@@ -1,0 +1,53 @@
+/* Viewer registry and native real-dynamics mathematics. Legacy engines are not modified. */
+(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.UniversalViewer=api;})(globalThis,()=>{
+'use strict';
+const registry=Object.freeze([
+ Object.freeze({id:'complex',systems:Object.freeze(['julia','mandelbrot','multibrot','logistic']),coordinates:'complex'}),
+ Object.freeze({id:'geometric',systems:Object.freeze(['koch','tree','carpet','gasket','dust']),coordinates:'plane'}),
+ Object.freeze({id:'bifurcation',systems:Object.freeze(['logistic']),coordinates:'parameter-state'}),
+ Object.freeze({id:'return-map',systems:Object.freeze(['logistic']),coordinates:'normalized-state'})
+]);
+function viewerFor(system,id){const v=registry.find(q=>q.id===id&&q.systems.includes(system));if(!v)throw Error('Unsupported system / viewer: '+system+' / '+id);return v;}
+function logisticReference(dictionary){
+ const m=dictionary?.classes?.find(q=>q.criticalOrder===2&&q.returnMultiplier===2)?.members?.find(q=>q.name==='Logistic');
+ if(!m||![m.accumulation,m.criticalPoint,m.alpha,m.delta].every(Number.isFinite)||m.accumulation<1||m.accumulation>4||m.criticalPoint!==.5||m.alpha>=-1||m.delta<=1)throw Error('Verified logistic reference unavailable');
+ return Object.freeze({r:m.accumulation,x:m.criticalPoint,alpha:m.alpha,delta:m.delta,source:'shared/universality: Logistic member (finite numerical estimates)'});
+}
+const logistic=(r,x)=>r*x*(1-x);
+function initial(ref){return {r:ref.r,x:ref.x,rSpan:ref.r-3,xSpan:.5,orientation:1,deltaSteps:0,alphaSteps:0};}
+function validate(s,ref){
+ if(s.r!==ref.r||s.x!==ref.x||![s.rSpan,s.xSpan].every(Number.isFinite)||s.rSpan<=64*Number.EPSILON*Math.max(1,Math.abs(s.r))||s.xSpan<=64*Number.EPSILON||s.r-s.rSpan<0||s.x-s.xSpan<0||s.x+s.xSpan>1||![1,-1].includes(s.orientation)||![s.deltaSteps,s.alphaSteps].every(v=>Number.isSafeInteger(v)&&v>=0))throw Error('Camera precision or domain limit');
+}
+function transform(s,action,ref){
+ validate(s,ref);if(!['alpha','delta','both'].includes(action))throw Error('Unsupported camera action');
+ const t={...s};
+ if(action!=='alpha'){t.rSpan/=ref.delta;t.deltaSteps++;}
+ if(action!=='delta'){t.xSpan/=Math.abs(ref.alpha);t.orientation*=-1;t.alphaSteps++;}
+ validate(t,ref);return t;
+}
+function history(s,ref){
+ validate(s,ref);const states=[{...s}];let i=0;
+ return {current:()=>({...states[i]}),step(action){const next=transform(states[i],action,ref);states.splice(i+1);states.push(next);i++;return {...next};},back(){i=Math.max(0,i-1);return {...states[i]};},reset(){i=0;states.splice(1);return {...states[0]};},index:()=>i};
+}
+function returnMap(r,xc,k,u){
+ if(!Number.isFinite(r)||r<1||r>4||xc!==.5||!Number.isInteger(k)||k<0||k>16||!Number.isFinite(u))throw Error('Invalid real return');
+ const n=2**k,iterate=x=>{for(let i=0;i<n;i++)x=logistic(r,x);return x;},scale=iterate(xc)-xc;
+ if(!Number.isFinite(scale)||Math.abs(scale)<=64*Number.EPSILON)throw Error('Unresolved return scale');
+ const value=(iterate(xc+scale*u)-xc)/scale;
+ if(!Number.isFinite(value))throw Error('Nonfinite normalized return');
+ return {value,scale,period:n};
+}
+// Finite orbit samples, not an exact attractor; budget and uncertainty must be exposed.
+function sample(s,ref,{columns=360,burn=2048,count=256}={}){
+ validate(s,ref);
+ if(![columns,burn,count].every(Number.isSafeInteger)||columns<2||columns>1600||burn<0||count<1||burn+count>65536)throw Error('Sampling budget exceeded');
+ const points=[];
+ for(let i=0;i<columns;i++){
+  const r=s.r-s.rSpan*(1-i/(columns-1));let x=s.x;
+  for(let k=0;k<burn;k++)x=logistic(r,x);
+  for(let k=0;k<count;k++){x=logistic(r,x);const y=.5-(x-s.x)*s.orientation/(2*s.xSpan);if(y>=0&&y<=1)points.push(i/(columns-1),y);}
+ }
+ return {points,columns,burn,count,approximate:true};
+}
+return {registry,viewerFor,logisticReference,logistic,initial,transform,history,returnMap,sample};
+});
