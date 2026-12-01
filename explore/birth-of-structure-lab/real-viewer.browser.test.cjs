@@ -24,6 +24,29 @@ test('native viewer switches observation without modifying the legacy draft or c
  await page.locator('#realViewMode').selectOption('return-map');await page.waitForFunction(()=>document.querySelector('#realReadout').textContent.includes('Return 2^0'));
  await act('both').click();await page.waitForFunction(()=>document.querySelector('#realReadout').textContent.includes('Return 2^1'));
  await page.locator('#realViewMode').selectOption('bifurcation');await page.waitForFunction(()=>document.querySelector('#realReadout').textContent.includes('δ 0 · α 1'));
+ // Free navigation is independent from mathematical actions and survives view switching.
+ await act('reset').click();
+ await page.waitForFunction(()=>document.querySelector('#realReadout').textContent.includes('δ 0 · α 0'));
+ const camera=()=>page.evaluate(()=>window.RealDynamicsViewer.camera());
+ const home=await camera(),box=await page.locator('#realCanvas').boundingBox(),px=box.x+box.width*.55,py=box.y+box.height*.5;
+ await page.mouse.move(px,py);await page.mouse.down();await page.mouse.move(px+30,py+35,{steps:3});await page.mouse.up();
+ const moved=await camera();assert.notEqual(moved.r,home.r);assert.notEqual(moved.x,home.x);assert.equal(moved.rSpan,home.rSpan);
+ await page.locator('#realAxis').selectOption('r');await act('zoom-in').click();
+ const zoomed=await camera();assert.ok(zoomed.rSpan<moved.rSpan);assert.equal(zoomed.xSpan,moved.xSpan);
+ await page.locator('#realAnchor').selectOption('center');await act('alpha').click();
+ const scaled=await camera();assert.equal(scaled.x,zoomed.x);assert.equal(scaled.orientation,-zoomed.orientation);assert.equal(scaled.rSpan,zoomed.rSpan);
+ await act('back').click();assert.deepEqual(await camera(),zoomed);
+ await page.locator('#realViewMode').selectOption('return-map');
+ await act('zoom-in').click();
+ await page.locator('#realViewMode').selectOption('bifurcation');assert.deepEqual(await camera(),zoomed);
+ // Two real touch contacts, using Chromium's touch input rather than synthetic DOM events.
+ await page.locator('#realAxis').selectOption('both');
+ const client=await page.context().newCDPSession(page),touch=(type,points)=>client.send('Input.dispatchTouchEvent',{type,touchPoints:points});
+ await touch('touchStart',[{x:px-25,y:py,id:1},{x:px+25,y:py,id:2}]);
+ await touch('touchMove',[{x:px-60,y:py,id:1},{x:px+60,y:py,id:2}]);
+ await touch('touchEnd',[]);
+ await page.waitForFunction(old=>window.RealDynamicsViewer.camera().rSpan<old,zoomed.rSpan);
+ const pinched=await camera();assert.ok(pinched.xSpan<zoomed.xSpan);
  const bounds=await act('both').boundingBox();assert.ok(bounds.y+bounds.height<=844);
  await act('clean').click();assert.equal(await page.locator('#realControls').isVisible(),false);
  await act('clean').click();await act('close').click();assert.equal(await page.locator('#realViewer').isVisible(),false);
