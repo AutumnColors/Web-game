@@ -13,7 +13,7 @@ test('native viewer switches observation without modifying the legacy draft or c
  const read=page.locator('#realReadout'),act=a=>page.locator('#realViewer [data-action="'+a+'"]');
  await page.waitForFunction(()=>document.querySelector('#realReadout').textContent.includes('δ 0 · α 0'));
  // Check rendered colors, not just whether the controls exist.
- const contrast=await page.locator('#realViewer button, #realViewMode').evaluateAll(nodes=>{
+ const contrast=await page.locator('#realViewer button, #realViewer select').evaluateAll(nodes=>{
   const lum=c=>{const a=c.match(/[\d.]+/g).slice(0,3).map(Number).map(v=>{v/=255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;});return .2126*a[0]+.7152*a[1]+.0722*a[2];};
   return nodes.map(e=>{const s=getComputedStyle(e),a=lum(s.color),b=lum(s.backgroundColor);return {name:e.textContent.trim(),ratio:(Math.max(a,b)+.05)/(Math.min(a,b)+.05),opacity:Number(s.opacity),height:e.getBoundingClientRect().height};});
  });
@@ -47,6 +47,16 @@ test('native viewer switches observation without modifying the legacy draft or c
  await touch('touchEnd',[]);
  await page.waitForFunction(old=>window.RealDynamicsViewer.camera().rSpan<old,zoomed.rSpan);
  const pinched=await camera();assert.ok(pinched.xSpan<zoomed.xSpan);
+ // Whole-domain overview and portable checkpoint round-trip.
+ const cp=await page.evaluate(()=>window.RealDynamicsViewer.capture());
+ await act('overview').click();const overview=await camera();assert.equal(overview.r,4);assert.equal(overview.rSpan,4);
+ await act('back').click();assert.deepEqual(await camera(),pinched);
+ await page.locator('#realViewMode').selectOption('return-map');
+ await act('both').click();const doubled=await page.evaluate(()=>window.RealDynamicsViewer.capture());
+ await act('zoom-in').click();await act('back').click();
+ assert.deepEqual(await page.evaluate(()=>window.RealDynamicsViewer.capture()),doubled);
+ await page.evaluate(c=>window.RealDynamicsViewer.restore(c),cp);
+ assert.deepEqual(await page.evaluate(()=>window.RealDynamicsViewer.capture()),cp);
  const bounds=await act('both').boundingBox();assert.ok(bounds.y+bounds.height<=844);
  await act('clean').click();assert.equal(await page.locator('#realControls').isVisible(),false);
  await act('clean').click();await act('close').click();assert.equal(await page.locator('#realViewer').isVisible(),false);
