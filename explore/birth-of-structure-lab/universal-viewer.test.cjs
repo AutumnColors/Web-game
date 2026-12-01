@@ -35,3 +35,28 @@ test('registry rejects unsupported system / viewer pairs and preserves legacy se
  assert.equal(V.viewerFor('julia','complex').id,'complex');assert.equal(V.viewerFor('koch','geometric').id,'geometric');
  assert.equal(V.viewerFor('logistic','bifurcation').id,'bifurcation');assert.throws(()=>V.viewerFor('logistic','geometric'));
 });
+
+test('free camera preserves cursor coordinates under anchored zoom and translates in both axes',()=>{
+ const s=V.initial(ref),p=V.worldAt(s,.35,.7),t=V.zoom(s,2,3,.35,.7);
+ near(V.worldAt(t,.35,.7).r,p.r);near(V.worldAt(t,.35,.7).x,p.x);
+ near(t.rSpan,s.rSpan/2);near(t.xSpan,s.xSpan/3);
+ const q=V.pan(t,.2,-.1);near(V.worldAt(q,.55,.6).r,p.r);near(V.worldAt(q,.55,.6).x,p.x);
+ const flip=V.freeTransform(s,'alpha',ref);near(V.worldAt(V.zoom(flip,2,2,.35,.7),.35,.7).x,V.worldAt(flip,.35,.7).x);
+});
+test('universal scaling acts on arbitrary view about explicit anchors without recentering',()=>{
+ const s=V.pan(V.zoom(V.initial(ref),2,2,.5,.5),.12,.2),anchor={r:3.55,x:.52};
+ const t=V.freeTransform(s,'both',ref,anchor);
+ near(t.r,anchor.r+(s.r-anchor.r)/ref.delta);near(t.x,anchor.x+(s.x-anchor.x)/ref.alpha);
+ near(t.rSpan,s.rSpan/ref.delta);near(t.xSpan,s.xSpan/Math.abs(ref.alpha));assert.equal(t.orientation,-s.orientation);
+ assert.deepEqual(t,V.freeTransform(V.freeTransform(s,'alpha',ref,anchor),'delta',ref,anchor));
+ assert.deepEqual(V.freeTransform(V.initial(ref),'both',ref),V.transform(V.initial(ref),'both',ref));
+});
+test('free history restores manual navigation and mathematical actions exactly',()=>{
+ const s=V.initial(ref),h=V.freeHistory(s,ref),p=V.pan(s,.1,.15);h.commit(p);h.step('both');assert.deepEqual(h.back(),p);assert.deepEqual(h.back(),s);
+ assert.throws(()=>h.commit({...s,rSpan:0}));assert.deepEqual(h.current(),s);
+});
+test('bifurcation samples always use critical orbit, never camera center or out-of-domain parameters',()=>{
+ const s=V.initial(ref),m=V.pan(s,0,.25),a=V.sample(s,ref,{columns:3,burn:64,count:32}),b=V.sample(m,ref,{columns:3,burn:64,count:32});
+ for(let i=0;i<b.points.length;i+=2){const p=b.points[i],y=b.points[i+1]-.25;if(y>=0&&y<=1)assert.ok(a.points.some((v,j)=>j%2===0&&v===p&&Math.abs(a.points[j+1]-y)<1e-12));}
+ assert.ok(V.sample({...s,r:5,rSpan:.1},ref,{columns:3,burn:10,count:10}).points.length===0);
+});
