@@ -30,6 +30,8 @@ jobs:
           PY
       - name: Shared universality regression
         run: node --test shared/universality/universality.test.cjs
+      - name: Universal viewer mathematical contract
+        run: node --test explore/birth-of-structure-lab/universal-viewer.test.cjs
       - name: Expedition action regression
         run: node --test explore/birth-of-structure-lab/expedition-actions.test.cjs
       - name: Corn Valley numerical regression
