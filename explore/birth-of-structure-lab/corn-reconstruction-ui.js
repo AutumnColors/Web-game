@@ -81,7 +81,7 @@ function tick(){
  if(nextKey!==key){key=nextKey;paintKey='';error='';data=null;try{data=M.build(f.parameter.re,f.camera.w)}catch(e){error=e.message}}
  // Keep the original full-width Julia canvas unchanged. The observer
  // reserves only the space occupied by real controls in the workspace.
- const clean=document.body.classList.contains('clean-view');
+ const clean=document.body.classList.contains('clean-view');canvas.style.zIndex=clean?'2301':'3';
  const toolbar=document.getElementById('tools'),tr=toolbar?.getBoundingClientRect(),end=document.getElementById('birth-end-expedition'),er=end?.getBoundingClientRect(),desktop=document.getElementById('desktop-expedition-actions'),dr=desktop?.getBoundingClientRect();
  const visible=el=>el&&getComputedStyle(el).display!=='none'&&el.getBoundingClientRect().width>0;
  const left=clean?8:Math.max(8,visible(toolbar)?Math.ceil(tr.right-b.left)+8:0,visible(end)?Math.ceil(er.right-b.left)+8:0);

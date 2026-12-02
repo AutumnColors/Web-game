@@ -55,3 +55,12 @@ jobs:
           trap 'kill "$server"' EXIT
           for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
           node --test explore/birth-of-structure-lab/controls.browser.test.cjs
+
+      - name: Upload reconstruction viewport screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: corn-reconstruction-viewport-screenshots
+          path: test-artifacts/corn-reconstruction/*.png
+          if-no-files-found: ignore
+          retention-days: 7
