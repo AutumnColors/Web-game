@@ -1,0 +1,3 @@
+import {universe,launch} from './expedition.mjs';
+import {preservationAtlas,responseAtlas} from './atlas.mjs';
+const c=universe();self.onmessage=({data:m})=>{try{let data;if(m.kind==='preservation')data=preservationAtlas(c);else if(m.kind==='response')data=responseAtlas(m.options,c);else if(m.kind==='detail')data=[m.a,m.b].map(planet=>launch({planet,probe:m.probe,seed:20261202,control:false},c));else throw Error('Unknown atlas action');self.postMessage({id:m.id,data})}catch(e){self.postMessage({id:m.id,error:e.message})}};

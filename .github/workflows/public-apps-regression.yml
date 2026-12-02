@@ -16,7 +16,7 @@ jobs:
         with:
           node-version: '22'
       - run: node --test shared/groups/convolution.test.cjs
-      - run: node research/planet-probe-lab/replay.mjs && node research/planet-probe-lab/expanded-test.mjs
+      - run: node research/planet-probe-lab/replay.mjs && node research/planet-probe-lab/expanded-test.mjs && node research/planet-probe-lab/atlas-test.mjs
       - run: python3 scripts/test-public-apps.py
       - run: python3 scripts/generate-app-catalog.py && python3 scripts/test-public-apps.py
       - run: |
