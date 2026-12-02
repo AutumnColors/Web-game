@@ -1,9 +1,9 @@
-import {characterProbes,charValue} from './characters.mjs';
+import {characterProbes,charValue,integerRound} from './characters.mjs';
 export const sourceLabels=['1','3','3′','4','5'],targetLabels=['1','10a','10b','10c','11','16a','16b','44','45','55'];
 const sourceTable=characterProbes.find(g=>g.table.id==='alt5').table,targetTable=characterProbes.find(g=>g.table.id==='M11').table;
 const powerNames={2:['1A','2A'],3:['1A','3A','3A'],5:['1A','5A','5B','5B','5A']};
 const ckDot=(a,b)=>a.reduce((s,x,i)=>s+x*b[i],0),ckSum=a=>a.reduce((s,x)=>s+x,0);
-function spectrum(t,p){return t.chars.map(row=>{const x=powerNames[p].map(c=>charValue(t,row[t.classes.findIndex(k=>k.name===(t===targetTable&&c==='5B'?'5A':c))]));const v=Array.from({length:p},(_,k)=>{let re=0,im=0;for(let j=0;j<p;j++){const a=2*Math.PI*j*k/p;re+=x[j][0]*Math.cos(a)+x[j][1]*Math.sin(a);im+=x[j][1]*Math.cos(a)-x[j][0]*Math.sin(a)}const n=Math.round(re/p);if(Math.abs(re/p-n)>1e-5||Math.abs(im/p)>1e-5||n<0)throw Error('Invalid frequency');return n===0?0:n});if(ckSum(v)!==row[0])throw Error('Dimension mismatch');return v})}
+function spectrum(t,p){return t.chars.map(row=>{const x=powerNames[p].map(c=>charValue(t,row[t.classes.findIndex(k=>k.name===(t===targetTable&&c==='5B'?'5A':c))]));const v=Array.from({length:p},(_,k)=>{let re=0,im=0;for(let j=0;j<p;j++){const a=2*Math.PI*j*k/p;re+=x[j][0]*Math.cos(a)+x[j][1]*Math.sin(a);im+=x[j][1]*Math.cos(a)-x[j][0]*Math.sin(a)}const n=integerRound(re/p);if(Math.abs(re/p-n)>1e-5||Math.abs(im/p)>1e-5||n<0)throw Error('Invalid frequency');return n});if(ckSum(v)!==row[0])throw Error('Dimension mismatch');return v})}
 export function channel(p,clean=false){const source=spectrum(sourceTable,p),target=spectrum(targetTable,p),den=clean?p:1,num=source.map(x=>target.map(y=>clean?p*ckDot(x,y)-ckSum(x)*ckSum(y):ckDot(x,y)));return {p,source,target,num,den,matrix:num.map(r=>r.map(x=>x/den))}}
 const ckGcd=(a,b)=>b?ckGcd(b,a%b):a<0n?-a:a;
 function primitive(r){let d=r.reduce((s,x)=>ckGcd(s,x),0n)||1n;if(r.find(x=>x!==0n)<0n)d=-d;return r.map(x=>x/d)}

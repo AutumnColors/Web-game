@@ -46,3 +46,6 @@ Rows are probe irreducible characters; columns are target irreducible characters
 
 ### All-pairs common ambient comparison
 Default comparison now uses M24 as a common ambient group: the matrix entry is the character inner product in M24 of Ind_H^M24(chi_i) with Ind_K^M24(psi^k eta_j). The target Adams operator is applied before induction. It is a comparison of induced representations, not an assertion that H embeds in K. Every ordered Mathieu pair has at least one compatible ambient fusion. The direct restriction mode remains available on supported pairs and is automatically replaced with the ambient mode when direct is unavailable. All M24 class fusion candidates are still conditional on the stored maps, not independently certified. Large coefficients reflect induction and the shared dimension channel, so they are not anomaly scores. Regression covers all variants, powers and ordered pairs and ordinary overlap symmetry.
+
+## Direct signal expedition
+A5 embeds in PSL(2,11) in M11 (ATLAS). Natural class fusion yields induction (a,b,c,d,e) -> (132a,12b,6c,0,d+e,0,0,0,0,0). Full outgoing and received characters, optional irreducible coefficients, raw JSON. Identity spike may be hidden for chart readability only. Cyclic prototype remains separate. Rank four; kernel spanned by the difference of the two three-dimensional characters.
