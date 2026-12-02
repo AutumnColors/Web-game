@@ -111,7 +111,7 @@ function flowFrame(w,h){
    const c=m.right[i],a=m.right[Math.max(0,i-1)],b=m.right[Math.min(m.right.length-1,i+1)],y=Y(c.t);
    const dy=Math.max(1,(Y(b.t)-Y(a.t))/2);
    for(const band of c.bs){
-    g.fillStyle=band.phase%2?'rgba(174,154,245,.20)':'rgba(174,154,245,.12)';
+    g.fillStyle=$('flow-layer').value==='phase'?(band.phase%2?'rgba(174,154,245,.28)':'rgba(174,154,245,.09)'):'rgba(174,154,245,.14)';
     g.fillRect(X(band.lo),y-dy/2,Math.max(.5,X(band.hi)-X(band.lo)),dy);
    }
    g.fillStyle='rgba(174,154,245,.25)';
@@ -155,10 +155,11 @@ function draw(){
 $('depth').onchange=()=>{stop();change(R.periods.indexOf(+$('depth').value))};$('reset').onclick=()=>{stop();change(0)};$('previous').onclick=()=>{stop();change(k-1)};$('next').onclick=()=>{stop();change(k+1)};
 $('play').onclick=()=>{if(timer!==null){stop();return}if(k===R.periods.length-1)change(0);$('play').textContent='Pause';timer=setInterval(()=>change(k+1),1400)};
 $('match').onchange=()=>{stop();compute()};for(const id of ['field','side','critical','seam'])$(id).onchange=requestDraw;
-$('view').onchange=()=>{stop();const active=$('view').value==='flow';$('flowbar').hidden=!active;$('flow-rule-label').hidden=!active;if(!active){flowRunning=false;$('flow-send').textContent='Send particles'}flowTick=0;requestDraw()};
+$('view').onchange=()=>{stop();const active=$('view').value==='flow';$('flowbar').hidden=!active;$('flow-rule-label').hidden=!active;$('flow-layer-label').hidden=!active;if(!active){flowRunning=false;$('flow-send').textContent='Send particles'}flowTick=0;requestDraw()};
 $('flow-send').onclick=()=>{if(!getFlow())return;flowRunning=!flowRunning;flowTick=0;$('flow-send').textContent=flowRunning?'Pause particles':'Send particles';requestDraw()};
 $('flow-clear').onclick=()=>{resetFlow();requestDraw()};
 $('flow-rule').onchange=()=>{resetFlow();requestDraw()};
+$('flow-layer').onchange=()=>{flowCache=null;requestDraw()};
 $('more').onclick=()=>{const h=$('settings').hidden;$('settings').hidden=!h;$('more').setAttribute('aria-expanded',String(h))};$('clean').onclick=()=>{$('settings').hidden=true;$('more').setAttribute('aria-expanded','false');document.body.classList.add('clean');requestDraw()};
 canvas.addEventListener('pointerup',()=>{const now=performance.now();if(now-lastTap<350&&document.body.classList.contains('clean')){document.body.classList.remove('clean');requestDraw()}lastTap=now});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){document.body.classList.remove('clean');$('settings').hidden=true;$('more').setAttribute('aria-expanded','false');requestDraw()}});
