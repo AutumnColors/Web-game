@@ -1,0 +1,33 @@
+# Planet–Probe Lab
+
+An experiment is a planet + probe + explicit action + observable + control. The engine does not infer the intrinsic symmetry of arbitrary functions. An invariance result is relative to a specific group action.
+
+## Layout
+- engine.mjs: exact squarefree-monomial permutation adapter, orbit and overlap engine, deterministic seeded noise.
+- catalog.mjs: initial planet and probe definitions. M11 acts on 11 points embedded in 12, M12 acts on 12.
+- replay.mjs: command-line reproducible Mathieu calibration and assertions.
+- index.html / worker.mjs: browser experiment interface and JSON export.
+
+Run with Node 18+ (no dependencies):
+```sh
+node research/planet-probe-lab/replay.mjs
+```
+For the browser from the repository root: `python -m http.server 8000`, then visit /research/planet-probe-lab/. No server-side calculation is required.
+
+## Mathematical contract
+A planet supplies typed mathematical data (here a set of squarefree monomials encoded as bit masks). A probe supplies a group, a representation/action, generators and order. An expedition selects these plus an observable and optional seeded controls. An incompatible pair is an error, not a zero measurement.
+
+For a support B, the orbit under the generators is enumerated exactly. Each orbit member occurs for |G|/|Orb(B)| group elements, yielding the complete overlap histogram and stabilizer size without enumerating every group element separately. Overlap / |B| is the normalized dot product for these unit-coefficient support polynomials. Exact invariance is the fraction with full overlap. The replay independently verifies generator group orders and Witt-design incidence axioms.
+
+This calibration is intentionally constructed using the group generators: successful recovery is a positive control, not independent discovery of M11/M12. A seeded shuffled support preserves degree, point count and number of monomials but need not preserve design axioms. The PRNG differs from the original Python script, so equal seeds need not give equal supports. This version uses Mulberry32. These are conventional Witt designs S(4,5,11) and S(5,6,12).
+
+## Expansion plan
+Keep separate registries (stable IDs, versioned data, source, expected invariants used only for validation):
+- Planets: sparse weighted multivariate polynomials; cyclic/dihedral/alternating/symmetric examples; number-theory polynomials; Witt designs; damaged designs; seeded noise.
+- Probes: each group representation separately, with generators, action domain and reference to the existing group atlas; add natural Mathieu M22/M23/M24 actions and independently supplied designs.
+- Actions: squarefree permutations (implemented); weighted monomial permutations; Frobenius factor-cycle signature comparison; character-power projection (sampling, not an invariance detector); representation/tensor actions.
+- Observables: exact stabilizer, orbit and overlap histogram (implemented); Gram matrix, character decomposition, modular-factor signature and blind calibration error.
+- Expeditions: versioned JSON recipes with planet/probe IDs, action, observable, seed, alignment policy, exact/sampled mode, engine version, expected calibration checks. Export full input and results, never just colors. Separate observed metrics from expected labels.
+- Archive: replay and compare runs, including controls and raw outputs. Larger computations should use a worker or backend, and report whether they are exact or sampled.
+
+Do not claim prior Gamma or Mathieu character heatmap numerical results are reproduced by this adapter. The historical Galois and general polynomial calibration scripts, character tables and projection methods still need migration and independent verification. A scalar or arbitrary polynomial does not automatically define a group action.
