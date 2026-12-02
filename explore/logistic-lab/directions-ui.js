@@ -3,7 +3,7 @@
 const R=window.LogisticReconstruction,D=window.LogisticDirections,$=id=>document.getElementById(id),canvas=$('plot'),ctx=canvas.getContext('2d'),space=$('space'),green='#35d3b1',violet='#ae9af5',gold='#efb75f',muted='#a4bcbf';
 let k=0,data=null,columns=[],timer=null,raf=0,lastTap=0;const critical=D.criticalSlice();
 const F=window.LogisticPipeFlow;let flowModel=null,flowError='',flowRunning=false,particles=[],arrivals=new Uint32Array(80),arrived=0,launched=0,flowTick=0,credit=0,flowCache=null;
-if(new URLSearchParams(location.search).get('from')==='universal')$('back').href='../birth-of-structure-lab/';
+// The Logistic Map Lab owns this expedition, including legacy deep links.
 function text(t,x,y,size=11,align='center',color=muted,max){ctx.font=size+'px system-ui';ctx.textAlign=align;ctx.fillStyle=color;ctx.fillText(t,x,y,Math.max(1,max??(align==='center'?2*Math.min(x,canvas.clientWidth-x):align==='right'?x-3:canvas.clientWidth-x-3)))}
 function line(points,color,width=1,alpha=1,dash=[]){if(points.length<2)return;ctx.save();ctx.strokeStyle=color;ctx.lineWidth=width;ctx.globalAlpha=alpha;ctx.setLineDash(dash);ctx.beginPath();for(let i=0;i<points.length;i++)i?ctx.lineTo(...points[i]):ctx.moveTo(...points[i]);ctx.stroke();ctx.restore()}
 function dot(x,y,color,r=2){ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill()}
@@ -107,17 +107,28 @@ function flowFrame(w,h){
   g.save();g.beginPath();g.rect(x0,top,x1-x0,bottom-top);g.clip();
   // Each row is a parameter slice; preserve nested band boundaries and
   // alternate phase ancestry subtly to expose layers, not fabricated depth.
-  for(let i=0;i<m.right.length;i++){
-   const c=m.right[i],a=m.right[Math.max(0,i-1)],b=m.right[Math.min(m.right.length-1,i+1)],y=Y(c.t);
-   const dy=Math.max(1,(Y(b.t)-Y(a.t))/2);
-   for(const band of c.bs){
+  const field=$('field').value,ts=c=>D.joinedCoordinate(c.r,data.gapLeft,data.gapRight);
+  const dy=Math.max(.8,half/180);
+  for(const c of columns){
+   const y=Y(ts(c));
+   if(field==='both'||field==='bands')for(const band of c.bs){
     g.fillStyle=$('flow-layer').value==='phase'?(band.phase%2?'rgba(174,154,245,.28)':'rgba(174,154,245,.09)'):'rgba(174,154,245,.14)';
     g.fillRect(X(band.lo),y-dy/2,Math.max(.5,X(band.hi)-X(band.lo)),dy);
    }
-   g.fillStyle='rgba(174,154,245,.25)';
-   for(const list of c.lists)for(let j=0;j<list.length;j+=Math.max(1,Math.ceil(list.length/32)))g.fillRect(X(list[j]),y,1,1);
+   if(field==='both'||field==='samples'){
+    g.fillStyle='rgba(174,154,245,.20)';
+    for(let i=0;i<Math.min(2048,c.values.length);i++)g.fillRect(X(c.values[i]),y,1,1);
+   }
   }
-  g.strokeStyle=green;g.lineWidth=1.15;
+  if(field==='edges'){
+   g.strokeStyle=violet;g.lineWidth=1;
+   for(let i=1;i<columns.length;i++){
+    const a=columns[i-1],b=columns[i];
+    if(a.n!==b.n||a.bs.length!==a.n||b.bs.length!==b.n)continue;
+    for(let j=0;j<a.n;j++)for(const edge of ['lo','hi']){g.beginPath();g.moveTo(X(a.bs[j][edge]),Y(ts(a)));g.lineTo(X(b.bs[j][edge]),Y(ts(b)));g.stroke()}
+   }
+  }
+  g.strokeStyle=green;g.lineWidth=data.left.N<=16?1.5:1;
   for(const stage of m.stages)for(const path of stage.paths){g.beginPath();path.forEach((p,i)=>i?g.lineTo(X(p.x),Y(p.t)):g.moveTo(X(p.x),Y(p.t)));g.stroke()}
   g.strokeStyle='rgba(239,183,95,.65)';g.setLineDash([3,4]);g.beginPath();g.moveTo(x0,mid);g.lineTo(x1,mid);g.stroke();g.setLineDash([]);
   // Gold connectors mark unmatched state values at the display seam.
@@ -126,7 +137,7 @@ function flowFrame(w,h){
   g.restore();flowCache={w,h,bg};
  }
  ctx.drawImage(flowCache.bg,0,0,w,h);
- text('Green pipes · geometry-weighted branching',w/2,12,10,'center',green);
+ text($('flow-rule').value==='equal'?'Green pipes · equal split':'Green pipes · geometry-weighted branching',w/2,12,10,'center',green);
  text('Display seam · phase handoff',w/2,mid-5,9,'center',gold);
  text('Purple layers · conditional orbit samples',w/2,bottom+11,10,'center',violet);
  const now=performance.now(),dt=flowTick?Math.min(.08,(now-flowTick)/1000):0;flowTick=now;
@@ -154,8 +165,20 @@ function draw(){
 }
 $('depth').onchange=()=>{stop();change(R.periods.indexOf(+$('depth').value))};$('reset').onclick=()=>{stop();change(0)};$('previous').onclick=()=>{stop();change(k-1)};$('next').onclick=()=>{stop();change(k+1)};
 $('play').onclick=()=>{if(timer!==null){stop();return}if(k===R.periods.length-1)change(0);$('play').textContent='Pause';timer=setInterval(()=>change(k+1),1400)};
-$('match').onchange=()=>{stop();compute()};for(const id of ['field','side','critical','seam'])$(id).onchange=requestDraw;
-$('view').onchange=()=>{stop();const active=$('view').value==='flow';$('flowbar').hidden=!active;$('flow-rule-label').hidden=!active;$('flow-layer-label').hidden=!active;if(!active){flowRunning=false;$('flow-send').textContent='Send particles'}flowTick=0;requestDraw()};
+$('match').onchange=()=>{stop();compute()};for(const id of ['side','critical','seam'])$(id).onchange=requestDraw;
+$('field').onchange=()=>{flowCache=null;requestDraw()};
+let previousView='cascade',previousSeam='joined',previousSide='both',lastView='cascade';
+$('view').onchange=()=>{
+ stop();const active=$('view').value==='flow';
+ if(active&&lastView!=='flow'){previousView=lastView;previousSeam=$('seam').value;previousSide=$('side').value;$('seam').value='joined';$('side').value='both';}
+ if(!active&&lastView==='flow'){$('seam').value=previousSeam;$('side').value=previousSide;flowRunning=false;$('flow-send').textContent='Send particles'}
+ lastView=$('view').value;
+ $('flow-toggle').textContent=active?'Return to '+(previousView==='phase'?'phase':'cascade'):'Pipes · 90°';
+ $('flow-toggle').setAttribute('aria-pressed',String(active));
+ for(const id of ['flow-send','flow-clear','flow-stat','flow-rule-label','flow-layer-label'])$(id).hidden=!active;
+ $('seam').disabled=active;$('side').disabled=active;flowTick=0;requestDraw();
+};
+$('flow-toggle').onclick=()=>{$('view').value=$('view').value==='flow'?previousView:'flow';$('view').onchange()};
 $('flow-send').onclick=()=>{if(!getFlow())return;flowRunning=!flowRunning;flowTick=0;$('flow-send').textContent=flowRunning?'Pause particles':'Send particles';requestDraw()};
 $('flow-clear').onclick=()=>{resetFlow();requestDraw()};
 $('flow-rule').onchange=()=>{resetFlow();requestDraw()};
