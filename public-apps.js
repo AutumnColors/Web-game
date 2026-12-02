@@ -1,7 +1,23 @@
 // Explicit public entry points. Add new labs deliberately; internal HTML is not a public app.
 window.PUBLIC_APPS = [
-  {"path":"research/planet-probe-lab/","title":"Planet–Probe Lab","badge":"P·G","status":"core"},
-  {"path":"explore/periodic-universality/","title":"Periodic Table of Universality","badge":"𝒰","status":"core"},
+  {
+    "path": "research/induction-lab/",
+    "title": "Induction Lab",
+    "badge": "H→G",
+    "status": "core"
+  },
+  {
+    "path": "research/planet-probe-lab/",
+    "title": "Planet–Probe Lab",
+    "badge": "P·G",
+    "status": "core"
+  },
+  {
+    "path": "explore/periodic-universality/",
+    "title": "Periodic Table of Universality",
+    "badge": "𝒰",
+    "status": "core"
+  },
   {
     "path": "explore/renormalization-atlas/decoder.html",
     "title": "Universality Decoder",
