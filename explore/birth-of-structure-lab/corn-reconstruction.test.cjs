@@ -43,3 +43,13 @@ test('residual has explicit paired coverage and gamma ratios are not imposed',()
  const r=M.residual(d,25);assert.ok(r.coverage>0&&r.coverage<=1);assert.ok(Number.isFinite(r.rms)&&r.rms>=0);assert.equal(r.rows.length,25);
  const a=M.gamma(g.c),b=M.gamma(-1.40115518909205);assert.ok(a.length>0);assert.ok(a.some((v,i)=>Math.abs(v.ratio-(b[i]?.ratio??v.ratio))>1e-5));
 });
+
+test('independently evaluated quadratic sensitivity at the seven-delta anchor contains an observed graph',()=>{
+ const W=240,H=336,c=-1.40114689794,alpha=2.502907875,logOuter=Math.log(2.26/2/alpha**5),logSpan=3*Math.log(alpha),a=Math.PI/4,angleSpan=Math.PI/2,T=new Uint16Array(W*H),S=new Float64Array(W*H);
+ for(let j=0;j<H;j++)for(let i=0;i<W;i++){const k=j*W+i,r=Math.exp(logOuter-logSpan*(j+.5)/H),theta=a+angleSpan*((i+.5)/W-.5);let x=r*Math.cos(theta),y=r*Math.sin(theta),logD=0,n=0;
+  while(n<724&&x*x+y*y<=4){logD+=Math.log(2*Math.hypot(x,y));const z=x*x-y*y+c;y=2*x*y;x=z;n++}
+  if(n>=724){T[k]=65535;continue}T[k]=n;S[k]=logD>40?logD:Math.log1p(Math.exp(logD));
+ }
+ const d=M.build({W,H,T,S,rgba:new Uint8ClampedArray(W*H*4),a,angleSpan,logOuter,logSpan,c});
+ assert.ok(d.ridge.nodes.length>500);assert.ok(d.normalization.valid);assert.ok(M.correspondence(d).hits.length>0);assert.ok(M.residual(d).coverage>.5);
+});

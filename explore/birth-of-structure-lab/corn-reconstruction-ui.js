@@ -112,7 +112,7 @@ function joinedView(d,stage,w,h){
  if(stage==='connect'){matches??=M.correspondence(d);label(matches.hits.length+' return candidates · '+matches.checked+' nodes checked',w/2,h-24,11);label('Dashed links: image within 2.1 ridge-grid pixels',w/2,h-10,10)}
  else if(stage==='residual'){delta??=M.residual(d);label('RMS '+(delta.rms===null?'unresolved':(100*delta.rms).toFixed(1)+'%')+' · coverage '+Math.round(delta.coverage*100)+'%',w/2,h-24,11);label('Green = close · red = different · dark = unavailable',w/2,h-10,10)}
  else if(stage==='normalize')label(n.valid?'Measured scales: along '+n.ratio.s.toFixed(3)+' · across '+n.ratio.t.toFixed(3):'Insufficient structure for normalization',w/2,h-16,11);
- else label(stage==='conjugate'?'Conjugation reverses transverse orientation':'Cascade reflection reverses the depth coordinate',w/2,h-16,11);
+ else label(stage==='conjugate'?'Conjugation uses the conjugate stem frame':'Cascade reflection reverses the depth coordinate',w/2,h-16,11);
 }
 function gammaView(d,w,h){
  gamma??=M.gamma(d.c);delta??=M.residual(d);
@@ -141,8 +141,8 @@ function tick(){
  if(activeStage!==stage){activeStage=stage;transformOverride=null;dirty()}
  canvas.style.pointerEvents=stage==='anchor'&&!document.body.classList.contains('clean-view')?'auto':'none';canvas.style.touchAction=stage==='anchor'?'none':'auto';
  const f=status.cornFrame,b=viewer.getBoundingClientRect(),w=Math.max(1,Math.round(b.width)),h=Math.max(1,Math.round(b.height)),dpr=Math.min(2,window.devicePixelRatio||1),cfg=F.cfg;
- const nextKey=[f.parameter.re,f.camera.w,cfg.mode,cfg.palette,cfg.logDomain,cfg.polar,cfg.logPolar,cfg.bottcher,cfg.iter,cfg.radius,cfg.contours].join(':');
- if(nextKey!==key){try{source=capture();key=nextKey;rebuild()}catch(e){error=e.message;data=null;paintKey='';if(!F.settled()){requestAnimationFrame(tick);return}key=nextKey}}
+ const nextKey=[f.parameter.re,f.camera.w,cfg.mode,cfg.palette,cfg.logDomain,cfg.polar,cfg.logPolar,cfg.bottcher,cfg.iter,cfg.radius,cfg.contours,cfg.contourLevels,cfg.contourOpacity,cfg.contourColor].join(':');
+ if(nextKey!==key){try{source=capture();key=nextKey;rebuild()}catch(e){error=e.message;data=null;paintKey='';if(!F.settled()||e.message.startsWith('Waiting for')){requestAnimationFrame(tick);return}key=nextKey}}
  const clean=document.body.classList.contains('clean-view');canvas.style.zIndex=clean?'2301':'3';
  const toolbar=document.getElementById('tools'),tr=toolbar?.getBoundingClientRect(),end=document.getElementById('birth-end-expedition'),er=end?.getBoundingClientRect(),desktop=document.getElementById('desktop-expedition-actions'),dr=desktop?.getBoundingClientRect();
  const visible=el=>el&&getComputedStyle(el).display!=='none'&&el.getBoundingClientRect().width>0;
@@ -163,7 +163,7 @@ function tick(){
  canvas.style.left=b.left+'px';canvas.style.top=b.top+'px';canvas.style.width=w+'px';canvas.style.height=h+'px';
  canvas.dataset.plotBounds=JSON.stringify({left:b.left+left,top:b.top+top,right:b.left+left+pw,bottom:b.top+top+ph});
  rawRect=stage==='anchor'?{x:left+5,y:top+40,w:pw-10,h:ph-75}:null;canvas.dataset.pins=String(pins.length);
- canvas.dataset.stage=stage;canvas.dataset.resolved=String(!!data&&!error);canvas.dataset.axisResolved=String(!!data?.resolved);canvas.dataset.sourceWidth=String(source?.W??0);canvas.dataset.sourceHeight=String(source?.H??0);
+ canvas.dataset.stage=stage;canvas.dataset.resolved=String(!!data&&!error);canvas.dataset.axisResolved=String(!!data?.resolved);canvas.dataset.sourceWidth=String(source?.W??0);canvas.dataset.sourceHeight=String(source?.H??0);canvas.dataset.ridgeNodes=String(data?.ridge.nodes.length??0);canvas.dataset.axisConfidence=String(data?.confidence??0);
  if(p!==paintKey){paintKey=p;canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#071319';ctx.fillRect(0,0,w,h);ctx.save();ctx.translate(left,top);ctx.beginPath();ctx.rect(0,0,pw,ph);ctx.clip();if(ph>=120&&pw>=120)render(stage,pw,ph);else{layoutWidth=pw;label('Rotate for more room',pw/2,ph/2,11)}ctx.restore()}
  requestAnimationFrame(tick);
 }requestAnimationFrame(tick);
