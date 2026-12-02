@@ -16,7 +16,8 @@ jobs:
           node-version: '22'
       - run: node --check explore/logistic-lab/reconstruction-ui.js
       - run: node --check explore/logistic-lab/directions-ui.js
-      - run: node --test explore/logistic-lab/reconstruction.test.cjs explore/logistic-lab/directions.test.cjs explore/logistic-lab/residual.test.cjs
+      - run: node --check explore/logistic-lab/slides-ui.js
+      - run: node --test explore/logistic-lab/reconstruction.test.cjs explore/logistic-lab/directions.test.cjs explore/logistic-lab/residual.test.cjs explore/logistic-lab/slides.test.cjs
       - run: npm install --no-save --package-lock=false playwright && npx playwright install --with-deps chromium
       - name: Phone and desktop expedition checks
         run: |
@@ -24,7 +25,7 @@ jobs:
           server=$!
           trap 'kill "$server"' EXIT
           for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
-          node --test explore/logistic-lab/reconstruction.browser.test.cjs explore/logistic-lab/directions.browser.test.cjs explore/logistic-lab/residual.browser.test.cjs
+          node --test explore/logistic-lab/reconstruction.browser.test.cjs explore/logistic-lab/directions.browser.test.cjs explore/logistic-lab/residual.browser.test.cjs explore/logistic-lab/slides.browser.test.cjs
       - uses: actions/upload-artifact@v4
         if: always()
         with:
