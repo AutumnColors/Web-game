@@ -566,6 +566,18 @@ test('Corn Valley Reconstruction continues real Preview and can return to the fi
  assert.equal(await page.evaluate(()=>window.birthExpeditionStatus().actionStage),'emergence');
  assert.equal(await next.isDisabled(),true);
  const residual=await page.evaluate(()=>{const s=window.birthExpeditionStatus();return CornReconstruction.build(s.cornFrame.parameter.re,s.cornFrame.camera.w).relativeError});assert.ok(residual<1e-7);
+ for(const viewport of [{width:320,height:568},{width:390,height:844},{width:844,height:390},{width:1280,height:800}]){
+  await page.setViewportSize(viewport);
+  await page.waitForFunction(()=>{const dock=document.querySelector('#birth-step-preview'),c=document.querySelector('#corn-reconstruction-view'),r=c.getBoundingClientRect(),d=dock.getBoundingClientRect();return c.dataset.resolved==='true'&&Math.abs(r.bottom-d.top)<2&&Math.abs(d.bottom-innerHeight)<2;},null,{timeout:60000});
+  const layout=await page.evaluate(()=>{const dock=document.querySelector('#birth-step-preview'),r=dock.getBoundingClientRect(),out=dock.querySelector('output'),p=JSON.parse(document.querySelector('#corn-reconstruction-view').dataset.plotBounds),toolbar=document.querySelector('#tools').getBoundingClientRect(),buttons=[...dock.querySelectorAll('button')].filter(e=>getComputedStyle(e).display!=='none'&&!e.hidden).map(e=>{const b=e.getBoundingClientRect();return {x:b.left,y:b.top,right:b.right,bottom:b.bottom,w:b.width,h:b.height,hit:e.disabled||e.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2))}});return {width:innerWidth,height:innerHeight,dock:{top:r.top,bottom:r.bottom,height:r.height},output:{bottom:out.getBoundingClientRect().bottom,text:out.textContent},p,toolbar:{right:toolbar.right},buttons}});
+  assert.match(layout.output.text,/18 \/ 18.*Emergence/);
+  assert.equal(layout.buttons.length,4);
+  assert.ok(layout.dock.height<110,JSON.stringify(layout));
+  for(const b of layout.buttons){assert.ok(b.x>=0&&b.right<=layout.width&&b.bottom<=layout.height&&b.y>=layout.output.bottom-1&&b.h>=43&&b.hit,JSON.stringify(layout));}
+  for(let i=1;i<layout.buttons.length;i++)assert.ok(layout.buttons[i].x>=layout.buttons[i-1].right-1,JSON.stringify(layout));
+  assert.ok(layout.p.left>=layout.toolbar.right&&layout.p.right<=layout.width&&layout.p.bottom<=layout.dock.top&&layout.p.bottom-layout.p.top>=95,JSON.stringify(layout));
+ }
+ await page.setViewportSize({width:390,height:844});
  for(let i=17;i>=13;i--){await back.click();await ready(i)}
  await observer.waitFor({state:'hidden'});assert.deepEqual(await snap(),fitted);assert.deepEqual(errors,[]);
  }finally{await browser.close()}
