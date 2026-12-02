@@ -51,5 +51,19 @@
   const i=clamp(u,0,1)*(p.length-1),j=Math.min(p.length-2,Math.floor(i)),a=p[j],b=p[j+1],f=i-j;
   return {t:a.t+(b.t-a.t)*f,x:a.x+(b.x-a.x)*f};
  }
- return {build,launch,at,quantile};
+ // Shared camera bounds include every calculated band and sample, not a
+ // hardcoded x interval. Padding is display-only and never changes transport.
+ function extent(data,columns){
+  let lo=Infinity,hi=-Infinity;
+  const take=x=>{if(Number.isFinite(x)){lo=Math.min(lo,x);hi=Math.max(hi,x)}};
+  for(const stage of data.left.stages)for(const row of stage.rows)for(const x of row.v)take(x);
+  for(const c of [...columns,{bs:data.bands,values:data.orbit.values}]){
+   for(const b of c.bs){take(b.lo);take(b.hi)}
+   for(const x of c.values)take(x);
+  }
+  if(!Number.isFinite(lo)||!Number.isFinite(hi))throw Error('No finite geometry');
+  const pad=Math.max(.005,(hi-lo)*.035);
+  return {lo:lo-pad,hi:hi+pad,dataLo:lo,dataHi:hi};
+ }
+ return {build,launch,at,quantile,extent};
 });
