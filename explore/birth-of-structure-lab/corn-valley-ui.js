@@ -14,7 +14,7 @@ window.birthCornPrepare=async(mode='corn-valley',scenario='original')=>{
   const source=F.draft||F.cfg,seed={re:ref.start,im:0},camera={cx:0,cy:0,w:2.26,a:Math.PI/(2*ref.degree)};
   const {outer,span}=CornValley.precisionPlan(ref,camera);
   const config={...F.clone(source),fractal:'julia',juliaPower:ref.degree,seed,mode:'sens',polar:true,logPolar:true,bottcher:false,logDomain:'fundamental',logAngleSpan:Math.PI/ref.degree,logOuter:outer,logSpan:span,depth:0,clean:false,contours:false};
-  const title=ref.scenario==='sextic'?'Sextic Corn Valley':ref.scenario==='quartic'?'Chaotic Corn Valley (quartic)':ref.scenario==='period-3'?'Cycle Comparison (period 3)':'Corn Valley';
+  const title=mode==='corn-valley-reconstruction'?'Corn Valley Reconstruction':ref.scenario==='sextic'?'Sextic Corn Valley':ref.scenario==='quartic'?'Chaotic Corn Valley (quartic)':ref.scenario==='period-3'?'Cycle Comparison (period 3)':'Corn Valley';
   if(!window.birthSelectExpedition(mode))throw Error('Stop the current expedition first');
   F.apply(config,camera);
   if(!window.birthSaveInitialCheckpoint({interval:1}))throw Error('Corn Valley preparation failed');
@@ -31,10 +31,10 @@ info.style.cssText='position:fixed;z-index:15;right:12px;top:calc(var(--viewer-t
 info.innerHTML='<summary style="cursor:pointer">Valley info</summary><output style="display:block;white-space:pre-wrap;font:11px monospace;margin:6px 0"></output><small>Predicted δ contractions, not exact cycle centers. α scales space at the last δ parameter; negative α rotates by π (equivalent under the even-degree fundamental symmetry). Radial fit changes only the log-radius span.</small>';
 document.body.append(info);const out=info.querySelector('output');
 let lastKey='',activeBefore=false,lastFrame=null,lastReference=null;
-function tick(){const status=window.birthExpeditionStatus?.(),active=['corn-valley','corn-valley-perturbation'].includes(status?.mode)&&status.stage!=='idle';if(active&&status.cornFrame)lastFrame=status.cornFrame;if(active&&!activeBefore){info.open=false;}activeBefore=active;
+function tick(){const status=window.birthExpeditionStatus?.(),active=['corn-valley','corn-valley-perturbation','corn-valley-reconstruction'].includes(status?.mode)&&status.stage!=='idle';if(active&&status.cornFrame)lastFrame=status.cornFrame;if(active&&!activeBefore){info.open=false;}activeBefore=active;
  const cfgOpen=document.getElementById('cfg').classList.contains('on'),visible=active&&!cfgOpen&&!document.body.classList.contains('clean');
  info.hidden=!visible;if(!active)info.open=false;
- if(visible&&info.open&&lastFrame){const f=lastFrame,text='δ '+f.deltaStep+(status.mode==='corn-valley'?'/'+CornValley.DELTA_COUNT:'')+' · α '+f.alphaStep+(status.mode==='corn-valley'?'/'+(f.alphaCount??CornValley.alphaCount(lastReference)):'')+'\nc = '+f.parameter.re.toPrecision(17)+'\n|c − c∞| = '+(f.parameterGap??(lastReference?Math.hypot(f.parameter.re-lastReference.accumulation,f.parameter.im-(lastReference.accumulationIm??0)):NaN)).toExponential(3)+'\nWidth = '+f.camera.w.toPrecision(7)+'\nStage: '+f.stage+(f.radialFit?'\nRadial span: '+f.radialFit.alphaScales.toFixed(2)+' α scales':'');if(text!==lastKey){lastKey=text;out.textContent=text;}}
+ if(visible&&info.open&&lastFrame){const f=lastFrame,text='δ '+f.deltaStep+(status.mode!=='corn-valley-perturbation'?'/'+(f.deltaCount??CornValley.DELTA_COUNT):'')+' · α '+f.alphaStep+(status.mode!=='corn-valley-perturbation'?'/'+(f.alphaCount??CornValley.alphaCount(lastReference)):'')+'\nc = '+f.parameter.re.toPrecision(17)+'\n|c − c∞| = '+(f.parameterGap??(lastReference?Math.hypot(f.parameter.re-lastReference.accumulation,f.parameter.im-(lastReference.accumulationIm??0)):NaN)).toExponential(3)+'\nWidth = '+f.camera.w.toPrecision(7)+'\nStage: '+f.stage+(f.radialFit?'\nRadial span: '+f.radialFit.alphaScales.toFixed(2)+' α scales':'');if(text!==lastKey){lastKey=text;out.textContent=text;}}
  requestAnimationFrame(tick);
 }tick();
 

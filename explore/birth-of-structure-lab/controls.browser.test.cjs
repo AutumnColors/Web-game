@@ -12,7 +12,7 @@ test('mobile toolbar shell and panel lifecycle',async()=>{
  assert.equal(await buttons.count(),7);
  assert.equal(await page.evaluate(()=>window.birthCameraOrientation()),'portrait');
  assert.deepEqual(await buttons.evaluateAll(bs=>bs.map(b=>b.getAttribute('aria-label'))),['Picture','Expedition','Layers','Fractal controls','Current layer','Navigation','Tools']);
- assert.deepEqual(await page.locator('#entryChoices [data-expedition]').evaluateAll(bs=>bs.map(b=>b.dataset.expedition)),["corn-valley","corn-valley-quartic","corn-valley-sextic","corn-valley-period-3","corn-valley-perturbation","complete","lifetime","accumulation","delta","coherence","renormalization-error","birth"]);
+ assert.deepEqual(await page.locator('#entryChoices [data-expedition]').evaluateAll(bs=>bs.map(b=>b.dataset.expedition)),["corn-valley-reconstruction","corn-valley","corn-valley-quartic","corn-valley-sextic","corn-valley-period-3","corn-valley-perturbation","complete","lifetime","accumulation","delta","coherence","renormalization-error","birth"]);
  assert.deepEqual(await page.evaluate(()=>({fractal:draft.fractal,degree:draft.juliaPower,seed:draft.seed})),{fractal:'julia',degree:2,seed:{re:-1.4011551890920506,im:0}});
  assert.equal(await page.locator('[data-expedition=birth]').getAttribute('aria-pressed'),'true');
  await page.locator('#seedCycle').click();
@@ -548,3 +548,39 @@ test('Corn Leaf stem study is manual, reversible and leaves the expedition check
  }finally{await browser.close();}});
 
 test('Alpha Grid follows physical radius, survives clean view and does not move the camera',async()=>{const browser=await chromium.launch({headless:true});try{const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('http://127.0.0.1:8765/explore/birth-of-structure-lab/',{waitUntil:'load'});await page.evaluate(async()=>{await window.birthLoadUniversality();document.querySelector('#cfg').classList.remove('on');const F=window.FractalLab;F.apply({...F.clone(F.cfg),fractal:'julia',juliaPower:2,seed:{re:-1.4011551890920506,im:0},mode:'sens',iter:64,polar:true,logPolar:true,bottcher:false,logDomain:'fundamental',logAngleSpan:Math.PI/2,logOuter:Math.log(1.8),logSpan:Math.log(100)},{cx:0,cy:0,w:3.6,a:Math.PI/4});});const snap=()=>page.evaluate(()=>({c:cfg.seed,w:view.w,a:view.a,outer:cfg.logOuter,span:cfg.logSpan}));const initial=await snap();await page.getByRole('button',{name:'Navigation',exact:true}).click();const on=page.getByRole('checkbox',{name:'Alpha Grid',exact:true});await on.check();const mag=page.getByRole('spinbutton',{name:'Grid alpha magnitude'});await mag.fill('3');await mag.press('Tab');assert.equal(await page.evaluate(()=>window.birthAlphaGridState().magnitude),3);await page.getByRole('button',{name:'Use dictionary α'}).click();assert.ok(Math.abs((await page.evaluate(()=>window.birthAlphaGridState().magnitude))-2.5029)<.001);assert.deepEqual(await snap(),initial);const gridMode=page.getByRole('combobox',{name:'Alpha grid mode'});await gridMode.selectOption('orbit');assert.ok((await page.evaluate(()=>window.birthAlphaGridState().orbit.returns.length))>5);await gridMode.selectOption('normalized');const anchor=await page.evaluate(()=>window.birthAlphaGridState().orbit.anchor);assert.ok(anchor>1.399&&anchor<1.400);await mag.fill('3');await mag.press('Tab');assert.equal(await page.evaluate(()=>window.birthAlphaGridState().orbit.anchor),anchor);assert.deepEqual(await snap(),initial);await page.getByRole('button',{name:'Clean view · double tap to exit'}).click();assert.ok(await page.evaluate(()=>window.birthAlphaGridState().enabled));await page.touchscreen.tap(190,300);await page.touchscreen.tap(190,300);await page.waitForFunction(()=>!window.birthFullCleanView());assert.deepEqual(await snap(),initial);await page.evaluate(()=>shiftLog(Math.log(window.birthAlphaGridState().magnitude)));assert.ok(await page.evaluate(()=>window.birthAlphaGridState().enabled));assert.deepEqual(errors,[]);}finally{await browser.close();}});
+
+for(const mobile of [true,false])test('Corn Valley Reconstruction · '+(mobile?'phone':'desktop')+' · reversible Preview and unobstructed controls',async()=>{
+ const browser=await chromium.launch({headless:true});try{
+ const page=await browser.newPage({viewport:mobile?{width:390,height:844}:{width:1280,height:800},isMobile:mobile,hasTouch:mobile,deviceScaleFactor:1});const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto('http://127.0.0.1:8765/explore/birth-of-structure-lab/',{waitUntil:'load'});await page.evaluate(()=>{draft.iter=64;});
+ await page.locator('[data-expedition=corn-valley-reconstruction]').click();await page.locator('#useCfg').click();
+ await page.waitForFunction(()=>window.birthHasInitialCheckpoint()&&!document.querySelector('#cfg').classList.contains('on'),null,{timeout:60000});
+ assert.ok(await page.evaluate(()=>window.birthLaunchCheckpoint(false)));
+ const ready=n=>page.waitForFunction(n=>{const s=window.birthExpeditionStatus();return s.manualStep&&!s.stepPending&&s.step===n;},n,{timeout:60000});
+ const bar=page.locator('#birth-step-preview'),next=bar.getByRole('button',{name:'Next step →'}),back=bar.getByRole('button',{name:'Previous step'});
+ await ready(0);const snap=()=>page.evaluate(()=>({c:window.FractalLab.cfg.seed,w:window.FractalLab.view.w,mode:window.FractalLab.cfg.mode,polar:window.FractalLab.cfg.polar,logPolar:window.FractalLab.cfg.logPolar,palette:window.FractalLab.cfg.palette}));
+ for(let i=1;i<=13;i++){await next.click();await ready(i)}
+ const fitted=await snap();assert.equal(await page.evaluate(()=>window.birthExpeditionStatus().actionStage),'radial-fit');
+ const observer=page.locator('#corn-reconstruction-view');assert.equal(await observer.isVisible(),false);
+ for(let i=14;i<=18;i++){await next.click();await ready(i);await observer.waitFor({state:'visible'});assert.deepEqual(await snap(),fitted);}
+ assert.equal(await page.evaluate(()=>window.birthExpeditionStatus().actionStage),'emergence');
+ assert.equal(await next.isDisabled(),true);
+ const residual=await page.evaluate(()=>{const s=window.birthExpeditionStatus();return CornReconstruction.build(s.cornFrame.parameter.re,s.cornFrame.camera.w).relativeError});assert.ok(residual<1e-7);
+ for(const viewport of mobile?[{width:320,height:568},{width:390,height:844},{width:844,height:390}]:[{width:1024,height:768},{width:1280,height:800}]){
+  await page.setViewportSize(viewport);
+  await page.waitForFunction(()=>{const dock=document.querySelector('#birth-step-preview'),c=document.querySelector('#corn-reconstruction-view'),r=c.getBoundingClientRect(),d=dock.getBoundingClientRect();return c.dataset.resolved==='true'&&Math.abs(r.bottom-d.top)<2&&Math.abs(d.bottom-innerHeight)<2;},null,{timeout:60000});
+  const layout=await page.evaluate(()=>{const dock=document.querySelector('#birth-step-preview'),r=dock.getBoundingClientRect(),out=dock.querySelector('output'),p=JSON.parse(document.querySelector('#corn-reconstruction-view').dataset.plotBounds),toolbar=document.querySelector('#tools').getBoundingClientRect(),buttons=[...dock.querySelectorAll('button')].filter(e=>getComputedStyle(e).display!=='none'&&!e.hidden).map(e=>{const b=e.getBoundingClientRect();return {x:b.left,y:b.top,right:b.right,bottom:b.bottom,w:b.width,h:b.height,hit:e.disabled||e.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2))}});return {width:innerWidth,height:innerHeight,dock:{top:r.top,bottom:r.bottom,height:r.height},output:{bottom:out.getBoundingClientRect().bottom,text:out.textContent},p,toolbar:{right:toolbar.right},buttons}});
+  assert.match(layout.output.text,/18 \/ 18.*Emergence/);
+  assert.equal(layout.buttons.length,4);
+  assert.ok(layout.dock.height<110,JSON.stringify(layout));
+  for(const b of layout.buttons){assert.ok(b.x>=0&&b.right<=layout.width&&b.bottom<=layout.height&&b.y>=layout.output.bottom-1&&b.h>=43&&b.hit,JSON.stringify(layout));}
+  for(let i=1;i<layout.buttons.length;i++)assert.ok(layout.buttons[i].x>=layout.buttons[i-1].right-1,JSON.stringify(layout));
+  assert.ok(layout.p.left>=layout.toolbar.right&&layout.p.right<=layout.width&&layout.p.bottom<=layout.dock.top&&layout.p.bottom-layout.p.top>=95,JSON.stringify(layout));
+  require('node:fs').mkdirSync('test-artifacts/corn-reconstruction',{recursive:true});await page.screenshot({path:'test-artifacts/corn-reconstruction/'+(mobile?'phone':'desktop')+'-'+viewport.width+'x'+viewport.height+'.png'});
+ }
+ await page.setViewportSize(mobile?{width:390,height:844}:{width:1280,height:800});
+ await page.evaluate(()=>window.birthSetFullCleanView(true));await page.waitForFunction(()=>getComputedStyle(document.querySelector('#corn-reconstruction-view')).zIndex==='2301');assert.equal(await bar.isVisible(),false);await page.evaluate(()=>window.birthSetFullCleanView(false));await bar.waitFor({state:'visible'});
+ for(let i=17;i>=13;i--){await back.click();await ready(i)}
+ await observer.waitFor({state:'hidden'});assert.deepEqual(await snap(),fitted);assert.deepEqual(errors,[]);
+ }finally{await browser.close()}
+});
