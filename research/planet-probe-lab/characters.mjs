@@ -31,3 +31,6 @@ export function charControl(planet,seed){let a=seed>>>0;const r=()=>{a=(a+0x6D2B
 
 export function product(a,b){const c=Array(a.length+b.length-1).fill(0);for(let i=0;i<a.length;i++)for(let j=0;j<b.length;j++)c[i+j]+=a[i]*b[j];return c}
 export function expandedAnalyticPlanets(){const planets=analyticPlanets(),basis=planets.filter(p=>/^phi[1-4]$/.test(p.id));for(let i=0;i<4;i++)for(let j=i;j<4;j++){const a=basis[i],b=basis[j],coefficients=product(a.coefficients,b.coefficients);planets.push({id:a.id+"-"+b.id,label:a.label.split(" (")[0]+" × "+b.label.split(" (")[0],kind:"character",coefficients});for(let k=j;k<4;k++){const c=basis[k];planets.push({id:a.id+"-"+b.id+"-"+c.id,label:"Φ"+(i+1)+" × Φ"+(j+1)+" × Φ"+(k+1),kind:"character",coefficients:product(coefficients,c.coefficients)})}}return planets}
+
+// Exact integer coefficients must not encode the sign of a floating-point zero.
+export function integerRound(x){const n=Math.round(x);return n===0?0:n}
