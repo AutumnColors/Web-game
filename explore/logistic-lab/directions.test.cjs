@@ -16,3 +16,14 @@ test('shared signed parameter coordinate and independently iterated critical sli
  assert.ok(Math.abs(D.distanceCoordinate(D.limit-gap,min,max)+D.distanceCoordinate(D.limit+gap,min,max))<1e-10);
  const q=D.criticalSlice(2048);assert.equal(q.length,2048);assert.equal(q[0],.5);for(let j=1;j<q.length;j++)assert.equal(q[j],D.f(q[j-1],D.limit));
 });
+
+test('joined layout reanchors endpoints with the same logarithmic slope',()=>{
+ for(const N of R.periods)for(const mode of ['generation','distance']){
+  const c=D.compare(R,N,mode),X=r=>D.joinedCoordinate(r,c.gapLeft,c.gapRight);
+  assert.ok(Math.abs(X(c.left.star))<1e-12);
+  assert.ok(Math.abs(X(c.r))<1e-12);
+  assert.ok(Math.abs(X(D.limit-D.delta*c.gapLeft)+X(D.limit+D.delta*c.gapRight))<1e-9);
+  if(mode==='distance')assert.ok(Math.abs(X(D.limit-2*c.gapLeft)+X(D.limit+2*c.gapLeft))<1e-9);
+  assert.ok(Number.isNaN(X(D.limit)));
+ }
+});

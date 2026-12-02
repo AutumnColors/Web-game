@@ -9,7 +9,18 @@ for(const mobile of [true,false])test('Two-sided accumulation · '+(mobile?'phon
   if(n!==4){await page.locator('#next').click();await ready(n)}
   assert.equal(+(await plot.getAttribute('data-right-count')),n);assert.ok(+(await plot.getAttribute('data-lambda'))>0);assert.ok(+(await plot.getAttribute('data-band-residual'))<1e-10);assert.ok(+(await plot.getAttribute('data-column-count'))>100);
  }
- await page.locator('#more').click();await page.selectOption('#match','distance');await ready(128,'distance');
+ await page.locator('#more').click();
+ assert.equal(await plot.getAttribute('data-seam'),'joined');
+ assert.ok(await page.locator('#critical').isDisabled());
+ await page.selectOption('#seam','physical');
+ await page.waitForFunction(()=>document.querySelector('#plot').dataset.seam==='physical');
+ assert.ok(!(await page.locator('#critical').isDisabled()));
+ await page.selectOption('#seam','joined');
+ await page.waitForFunction(()=>document.querySelector('#plot').dataset.seam==='joined');
+ await page.selectOption('#field','edges');
+ await page.waitForFunction(()=>document.querySelector('#plot').dataset.field==='edges');
+ await page.selectOption('#field','both');
+ await page.selectOption('#match','distance');await ready(128,'distance');
  const d=await plot.evaluate(e=>e.dataset);assert.ok(Math.abs(+d.gapLeft-+d.gapRight)<1e-13);assert.notEqual(d.rightCount,'128');
  await page.selectOption('#view','phase');await ready(128,'distance','phase');await page.selectOption('#match','generation');await ready(128,'generation','phase');await page.selectOption('#view','cascade');await ready(128);await page.locator('#more').click();
  for(const viewport of mobile?[{width:320,height:568},{width:844,height:390}]:[{width:1280,height:800}]){

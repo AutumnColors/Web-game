@@ -2,6 +2,13 @@
   "generatedAt": "2026-11-24T16:46:00.488297+00:00",
   "apps": [
     {
+      "path": "explore/chaos-viewer/",
+      "title": "Chaos Viewer",
+      "category": "Explore",
+      "date": "2026-12-02T22:11:58+07:00",
+      "update": "Add interactive Lorenz Chaos Viewer with six perspectives"
+    },
+    {
       "path": "research/induction-lab/",
       "title": "Induction Lab",
       "category": "Research",
