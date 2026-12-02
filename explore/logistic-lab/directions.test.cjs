@@ -27,3 +27,24 @@ test('joined layout reanchors endpoints with the same logarithmic slope',()=>{
   assert.ok(Number.isNaN(X(D.limit)));
  }
 });
+
+const Flow=require('./directions-flow.js');
+test('particle routes preserve binary ancestry and audited purple band membership',()=>{
+ for(const mode of ['generation','distance'])for(const N of [4,16,128]){
+  const c=D.compare(R,N,mode),columns=[];
+  for(let i=1;i<=18;i++){const r=D.limit+c.gapRight*Math.pow((D.M[0]-D.limit)/c.gapRight,i/18),n=D.count(r);if(!n)continue;const bs=D.bands(r,n);if(D.audit(bs,r).valid)columns.push({r,n,bs,values:D.sample(r,n,8).values})}
+  const m=Flow.build(c,columns,D);
+  assert.equal(m.N,N);assert.equal(m.bandCount,c.N);assert.ok(m.right.length>1);
+  assert.ok(m.stages.every(s=>s.weights.every(w=>Number.isFinite(w)&&w>0)));
+  let seed=12345;const rng=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/2**32);
+  for(let j=0;j<32;j++){
+   const p=Flow.launch(m,rng,j%2?'equal':'geometry');
+   assert.equal(p.bandPhase,p.greenPhase%c.N);
+   for(let i=1;i<p.choices.length;i++){const a=p.choices[i-1].phase,b=p.choices[i].phase;assert.equal(b%(2**i),a)}
+   const purple=p.points.filter(q=>q.purple);assert.equal(purple.length,m.right.length);
+   purple.forEach((q,i)=>{const b=m.right[i].bs[q.phase];assert.equal(q.phase,p.greenPhase%q.n);assert.ok(q.x>=b.lo-1e-12&&q.x<=b.hi+1e-12)});
+   assert.equal(p.exit,purple.at(-1).x);
+   assert.ok(Number.isFinite(Flow.at(p.points,.5).x));
+  }
+ }
+});
