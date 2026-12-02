@@ -64,7 +64,7 @@ test('alpha recurrence selects its radial spacing without specifying an angle',(
 
 test('logistic reference tracks actual periodic orbits and terminal fold',()=>{
  const d=M.logisticReference();assert.equal(d.stages.length,7);assert.equal(d.terminal.length,128);
- for(const row of d.stages.flat())for(let j=0;j<row.v.length-1;j++)close(d.f(row.v[j],row.r),row.v[j+1]);
+ for(const row of d.stages.flat()){for(let j=0;j<row.v.length-1;j++)close(d.f(row.v[j],row.r),row.v[j+1]);close(d.f(row.v.at(-1),row.r),row.v[0]);}
  for(const [a,b] of d.pairs)close(a,b);
 });
 test('alpha registration uses discrete shifts and preserves transverse widths',()=>{

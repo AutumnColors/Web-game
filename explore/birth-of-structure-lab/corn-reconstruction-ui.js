@@ -30,7 +30,7 @@ canvas.addEventListener('pointerdown',e=>{if(activeStage!=='anchor'||!rawRect||!
 axisInput.oninput=()=>{offset=Number(axisInput.value)/100;rebuild()};
 filterInput.oninput=()=>{strength=Number(filterInput.value)/100;rebuild()};
 function capture(alphaMagnitude){
- if(!F.settled()||typeof base==='undefined'||!base||base.job!==cur.id||!base.T||!base.imgs?.[0])throw Error('Waiting for the settled native Julia field');
+ if(!F.settled()||typeof base==='undefined'||!base||base.job!==cur.id||!base.T||!base.S||!base.imgs?.[0])throw Error('Waiting for the settled native Julia field');
  const L=base,cfg=F.cfg;
  if(!L.logPolar||!L.ring||L.bottcher||cfg.logDomain==='circular'||cfg.juliaPower!==2||cfg.seed.im!==0||Math.hypot(L.cx,L.cy)>1e-12)throw Error('Use rectangular log-polar coordinates around zero');
  const copy=document.createElement('canvas');copy.width=L.W;copy.height=L.H;const g=copy.getContext('2d');const sensitivity=paint(L,'sens'),potential=paint(L,'potential');if(!sensitivity||!potential)throw Error('Sensitivity and potential fields required');g.drawImage(sensitivity,0,0,L.W,L.H);const pc=potential.getContext('2d');
@@ -100,7 +100,7 @@ function unfolded(d,stage,w,h){
 function joinedView(d,stage,w,h){
  const overlay=stage==='residual'||(stage==='connect'&&comparisonOverlay),o=options(stage,overlay),rect=[8,49,w-16,h-91],[x,y,W,H]=rect;
  const n=d.registration,sp=d.logSpan,isReflect=o.reflect&&!overlay;
- const corners=[];for(let side=0;side<2;side++)for(const y of [0,1])for(const t of [0,side===0?-d.angleSpan:d.angleSpan])corners.push(M.aligned(d,{s:y*sp,t},side,o));
+ const corners=[];for(let side=0;side<2;side++)for(const y of [0,1])for(const t of [0,side===0?-Math.max(...d.axis)*d.angleSpan:(1-Math.min(...d.axis))*d.angleSpan])corners.push(M.aligned(d,{s:y*sp,t},side,o));
  const s0=Math.min(...corners.map(p=>p.s)),s1=Math.max(...corners.map(p=>p.s)),t0=Math.min(...corners.map(p=>p.t)),t1=Math.max(...corners.map(p=>p.t));
  const p2=(p,s)=>{const q=M.aligned(d,p,s,o);return [x+W*(q.s-s0)/(s1-s0),y+H*(t1-q.t)/(t1-t0)]};
  if(view!=='stems'||stage==='residual')raster(d,rect,(u,v)=>{
