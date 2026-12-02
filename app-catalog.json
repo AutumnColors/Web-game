@@ -2,6 +2,13 @@
   "generatedAt": "2026-11-24T16:46:00.488297+00:00",
   "apps": [
     {
+      "path": "explore/periodic-universality/",
+      "title": "Periodic Table of Universality",
+      "category": "Explore",
+      "date": "2026-12-02T13:30:00+07:00",
+      "update": "First interactive real-dynamics atlas"
+    },
+    {
       "path": "explore/renormalization-atlas/decoder.html",
       "title": "Universality Decoder",
       "category": "Explore",
