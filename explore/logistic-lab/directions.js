@@ -31,5 +31,13 @@
  // central interval, rather than artificially bringing endpoints together.
  function criticalSlice(N=2048){let x=.5;return Array.from({length:N},()=>{const v=x;x=f(x,limit);return v})}
  function distanceCoordinate(r,min,max){const gap=Math.abs(r-limit);return Math.sign(r-limit)*Math.log(gap/min)/Math.log(max/min)}
- return {M,limit,delta,f,anchor,count,bands,image,audit,sample,compare,criticalSlice,distanceCoordinate};
+ // Display-only reanchoring: each sampled endpoint is placed at zero.
+ // The logarithmic slope is shared; unequal endpoints are NOT the same r.
+ function joinedCoordinate(r,gapLeft,gapRight,maxLeft=limit-3,maxRight=M[0]-limit){
+  const sign=Math.sign(r-limit),gap=Math.abs(r-limit),anchor=sign<0?gapLeft:gapRight;
+  const span=Math.max(Math.log(maxLeft/gapLeft),Math.log(maxRight/gapRight));
+  if(!sign||!(gap>0&&anchor>0&&span>0))return NaN;
+  return sign*Math.log(gap/anchor)/span;
+ }
+ return {M,limit,delta,f,anchor,count,bands,image,audit,sample,compare,criticalSlice,distanceCoordinate,joinedCoordinate};
 });
