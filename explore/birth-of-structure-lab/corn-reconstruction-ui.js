@@ -70,7 +70,7 @@ function raster(d,rect,sample,overlay=false,residual=false){
    const k=a>=0?a:b;im.data.set(d.rgba.subarray(4*k,4*k+4),p);
   }
  }
- g.putImageData(im,0,0);ctx.save();ctx.globalAlpha=view==='both'&&!residual?.53:1;ctx.imageSmoothingEnabled=true;ctx.drawImage(tmp,x,y,w,h);ctx.restore();
+ g.putImageData(im,0,0);ctx.save();ctx.globalAlpha=(view==='both'&&!residual)?(overlay?.68:.82):1;ctx.imageSmoothingEnabled=true;ctx.drawImage(tmp,x,y,w,h);ctx.restore();
 }
 function original(d,w,h){
  const x=5,y=40,W=w-10,H=h-75;
@@ -132,7 +132,7 @@ function tick(){
  const status=window.birthExpeditionStatus?.(),stage=status?.actionStage,active=status?.mode==='corn-valley-reconstruction',on=active&&M.stages.includes(stage)&&!status.stepPending&&!document.getElementById('cfg')?.classList.contains('on');
  if(!active){if(source||key)reset();activeStage=''}
  document.body.classList.toggle('corn-reconstruction-observer',!!on);
- canvas.style.display=on?'block':'none';controls.style.display='none';
+ canvas.style.display=on?'block':'none';if(!on)controls.style.display='none';
  if(!on){paintKey='';requestAnimationFrame(tick);return}
  if(activeStage!==stage){activeStage=stage;transformOverride=null;dirty()}
  const f=status.cornFrame,b=viewer.getBoundingClientRect(),w=Math.max(1,Math.round(b.width)),h=Math.max(1,Math.round(b.height)),dpr=Math.min(2,window.devicePixelRatio||1),cfg=F.cfg;
@@ -144,14 +144,15 @@ function tick(){
  const left=clean?8:Math.max(8,visible(toolbar)?Math.ceil(tr.right-b.left)+8:0,visible(end)?Math.ceil(er.right-b.left)+8:0);
  let top=clean?8:Math.max(8,visible(desktop)?Math.ceil(dr.bottom-b.top)+8:0);
  const pw=Math.max(1,w-left-8);
+ if(clean)controls.style.display='none';
  if(!clean){
-  viewBtn.hidden=!['families','reflect','conjugate','normalize','connect','residual'].includes(stage);sideBtn.hidden=!['families','reflect','conjugate','normalize','connect'].includes(stage);trBtn.hidden=!['reflect','conjugate','normalize','connect'].includes(stage);linksBtn.hidden=stage!=='connect';axisLabel.hidden=stage!=='anchor';filterLabel.hidden=stage!=='families';
+  viewBtn.hidden=!['families','reflect','conjugate','normalize','connect'].includes(stage);sideBtn.hidden=!['families','reflect','conjugate','normalize','connect'].includes(stage);trBtn.hidden=!['reflect','conjugate','normalize','connect'].includes(stage);linksBtn.hidden=stage!=='connect';axisLabel.hidden=stage!=='anchor';filterLabel.hidden=stage!=='families';
   viewBtn.textContent={both:'Field + stems',field:'Full field',stems:'Stems only'}[view];sideBtn.textContent={both:'Both sides',left:'Left only',right:'Right only'}[side];linksBtn.textContent=showLinks?'Return matches':'Links off';
   const o=options(stage);trBtn.textContent=o.reflect?(o.conjugate?'Reflect + conjugate':'Reflect only'):(o.conjugate?'Conjugate only':'No transform');
   for(const el of controls.children)el.style.display=el.hidden?'none':el.tagName==='LABEL'?'flex':'';
   if([...controls.children].some(el=>!el.hidden)){
    controls.style.display='flex';controls.style.left=b.left+left+'px';controls.style.top=b.top+top+'px';controls.style.width=pw+'px';top+=Math.ceil(controls.getBoundingClientRect().height)+5;
-  }
+  }else controls.style.display='none';
  }
  const ph=Math.max(1,h-top-8),p=[key,stage,w,h,dpr,left,top,revision].join(':');
  canvas.style.left=b.left+'px';canvas.style.top=b.top+'px';canvas.style.width=w+'px';canvas.style.height=h+'px';

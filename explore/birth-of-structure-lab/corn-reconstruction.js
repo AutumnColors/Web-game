@@ -170,7 +170,7 @@
     if(!d.normalization.valid)return {rows,coverage:0,rms:null,maskError:null};
     const L=Math.max(...d.normalization.stats.map(a=>a.length)),T=d.normalization.stats[1].width;
     for(let j=0;j<N;j++){let e=0,n=0,den=0;for(let i=0;i<N;i++){
-      const p={s:-L*(j+.5)/N,t:T*(i+.5)/N},a=fromST(d,...Object.values(inverseJoined(d,p,0,{overlay:true}))),b=fromST(d,...Object.values(inverseJoined(d,p,1,{overlay:true})));
+      const p={s:-L*(j+.5)/N,t:T*(i+.5)/N},lq=inverseJoined(d,p,0,{overlay:true}),rq=inverseJoined(d,p,1,{overlay:true}),a=fromST(d,lq.s,lq.t),b=fromST(d,rq.s,rq.t);
       total++;const l=at(d,...a),r=at(d,...b);if(l<0||r<0)continue;covered++;
       if((d.T[l]===65535)!==(d.T[r]===65535))maskMismatch++;
       const u=scalar(d,l),v=scalar(d,r);if(!Number.isFinite(u+v))continue;e+=(u-v)**2;den+=u*u+v*v;sum+=(u-v)**2;energy+=u*u+v*v;n++;
