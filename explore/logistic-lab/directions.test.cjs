@@ -48,3 +48,14 @@ test('particle routes preserve binary ancestry and audited purple band membershi
   }
  }
 });
+
+test('full camera bounds include all orbit samples, green paths and band edges',()=>{
+ for(const N of R.periods)for(const mode of ['generation','distance']){
+  const c=D.compare(R,N,mode),r=D.M[0]-1e-12,n=D.count(r),bs=D.bands(r,n),values=D.sample(r,n,8).values;
+  const e=Flow.extent(c,[{bs,values}]);
+  assert.ok(e.lo<e.dataLo&&e.hi>e.dataHi);
+  for(const b of bs)assert.ok(b.lo>e.lo&&b.hi<e.hi);
+  for(const x of values)assert.ok(x>e.lo&&x<e.hi);
+  for(const s of c.left.stages)for(const q of s.rows)for(const x of q.v)assert.ok(x>e.lo&&x<e.hi);
+ }
+});
