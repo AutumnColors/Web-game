@@ -9,8 +9,8 @@
   const map=(z,c)=>[z[0]*z[0]-z[1]*z[1]+c,2*z[0]*z[1]];
   const norm=z=>Math.hypot(...z);
   const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
-  function ray(c,address,k){
-    const n=Math.max(0,Math.ceil(k+3));
+  function ray(c,address,k,extra=3){
+    const n=Math.max(0,Math.ceil(k+extra));
     if(n+53>address.length||!Number.isFinite(k))throw Error('External address / potential precision limit');
     let theta=0;for(let j=0;j<53;j++)theta+=Number(address[n+j])*2**(-j-1);
     const R=Math.exp(2**(n-k)),a=2*Math.PI*theta;
@@ -35,7 +35,7 @@
     const span=4,rows=[],groups=[a=>a,a=>opposite(a),a=>conjugate(a),a=>opposite(conjugate(a))];
     for(let g=0;g<4;g++)for(let j=0;j<addresses.length;j++){
       const a=groups[g](addresses[j]),b=a.slice(1),source=[],dest=[],folded=[];
-      for(let i=0;i<=N;i++){const t=i/N,zi=ray(c,a,k+span*(1-t)),w=ray(c,b,k-1-span*t);source.push(zi);folded.push(map(zi,c));dest.push(w)}
+      for(let i=0;i<=N;i++){const t=i/N,zi=ray(c,a,k+span*(1-t)),w=ray(c,b,k-1-span*t,4);source.push(zi);folded.push(map(zi,c));dest.push(w)}
       rows.push({g,j,a,b,source,folded,dest,error:dist(folded[N],dest[0])});
     }
     const error=Math.max(...rows.map(r=>r.error)),anchorOut=map(anchor,c);

@@ -46,7 +46,8 @@ function find(grid,template,theta,u){
 function observe(grid,theta,u){return {theta,u,r:Math.exp(u),patch:patch(grid,theta,u),profile:profile(grid,theta,u)};}
 const DELTA_COUNT=12,ALPHA_COUNT=5,FIT_ALPHA_SCALES=3,TOTAL=DELTA_COUNT+ALPHA_COUNT+1;
 function alphaCount(reference){return reference?.alphaCount??ALPHA_COUNT;}
-function totalSteps(reference){return DELTA_COUNT+alphaCount(reference)+1;}
+function deltaCount(reference){return reference?.deltaCount??DELTA_COUNT;}
+function totalSteps(reference){return deltaCount(reference)+alphaCount(reference)+1;}
 // Reserve 64 machine epsilons of critical-orbit displacement at the deepest visible radius.
 function precisionPlan(reference,camera){
  const logA=Math.log(Math.abs(reference.alpha)),outer=Math.log(camera.w/2),floor=Math.max(-32,Math.log(64*Number.EPSILON*Math.max(Math.abs(reference.start),Math.abs(reference.accumulation)))/reference.degree),margin=.01;
@@ -64,8 +65,8 @@ function radialFit(config,reference){
 function sequenceFrame(actions,seed,reference,camera,index){
  const count=alphaCount(reference),total=totalSteps(reference);
  if(!Number.isInteger(index)||index<0||index>total)throw Error('Invalid Corn Valley checkpoint');
- const d=Math.min(index,DELTA_COUNT),a=Math.min(count,Math.max(0,index-DELTA_COUNT));
- return {index,deltaStep:d,alphaStep:a,deltaCount:DELTA_COUNT,alphaCount:count,stage:index===total?'radial-fit':index===0?'base':a?'alpha':'delta',
+ const dc=deltaCount(reference),d=Math.min(index,dc),a=Math.min(count,Math.max(0,index-dc));
+ return {index,deltaStep:d,alphaStep:a,deltaCount:dc,alphaCount:count,stage:index===total?'radial-fit':index===0?'base':a?'alpha':'delta',
   parameter:actions.deltaFrame(seed,reference,d),camera:actions.alphaCamera(camera,reference.alpha,a),parameterGap:Math.hypot(seed.re-reference.accumulation,seed.im-(reference.accumulationIm??0))/Math.hypot(...[].concat(reference.delta))**d};
 }
 function perturbationStart(actions,seed,ref,camera){
@@ -133,5 +134,5 @@ function axisCompare(g,a,b,n=160){
 function axisLog(y,L){return Math.sign(y)*L*Math.log1p(Math.abs(y)/L);}
 function axisUnlog(y,L){return Math.sign(y)*L*Math.expm1(Math.abs(y)/L);}
 
-return {alphaCount,totalSteps,precisionPlan,axisFrame,axisFromAlignment,axisTo,axisFrom,axisBounds,axisSample,axisPair,axisCompare,axisLog,axisUnlog,perturbationStart,perturbationFrame,fold,frame,point,patch,profile,compare,find,observe,DELTA_COUNT,ALPHA_COUNT,FIT_ALPHA_SCALES,TOTAL,sequenceFrame,radialFit};
+return {alphaCount,deltaCount,totalSteps,precisionPlan,axisFrame,axisFromAlignment,axisTo,axisFrom,axisBounds,axisSample,axisPair,axisCompare,axisLog,axisUnlog,perturbationStart,perturbationFrame,fold,frame,point,patch,profile,compare,find,observe,DELTA_COUNT,ALPHA_COUNT,FIT_ALPHA_SCALES,TOTAL,sequenceFrame,radialFit};
 });
