@@ -4,7 +4,7 @@ const M=window.LogisticReconstruction,$=id=>document.getElementById(id),canvas=$
 const green='#35d3b1',amber='#efb75f',purple='#ae9af5',white='#dcebea',muted='#9db6bb';
 let data=M.build(128),step=0,timer=null,raf=0,lastTap=0;
 const fromUniversal=new URLSearchParams(location.search).get('from')==='universal';if(fromUniversal)$('back').href='../birth-of-structure-lab/';
-function text(t,x,y,size=12,align='center',color=muted,maxWidth){ctx.font=size+'px system-ui';ctx.textAlign=align;ctx.fillStyle=color;ctx.fillText(t,x,y,Math.max(1,maxWidth??(align==='center'?2*Math.min(x,canvas.clientWidth-x):canvas.clientWidth-x-5)))}
+function text(t,x,y,size=12,align='center',color=muted,maxWidth){ctx.font=size+'px system-ui';ctx.textAlign=align;ctx.fillStyle=color;ctx.fillText(t,x,y,Math.max(1,maxWidth??(align==='center'?2*Math.min(x,canvas.clientWidth-x):align==='right'?x-3:canvas.clientWidth-x-5)))}
 function line(points,color,width=1,alpha=1,dash=[]){if(points.length<2)return;ctx.save();ctx.strokeStyle=color;ctx.lineWidth=width;ctx.globalAlpha=alpha;ctx.setLineDash(dash);ctx.beginPath();for(let i=0;i<points.length;i++){if(i)ctx.lineTo(...points[i]);else ctx.moveTo(...points[i]);}ctx.stroke();ctx.restore()}
 function dot(x,y,color,r=2){ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,r,0,2*Math.PI);ctx.fill()}
 function stop(){if(timer!==null){clearInterval(timer);timer=null;}$('play').textContent='Play'}
