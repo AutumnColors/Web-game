@@ -1,6 +1,12 @@
 // Explicit public entry points. Add new labs deliberately; internal HTML is not a public app.
 window.PUBLIC_APPS = [
   {
+    "path": "explore/chaos-viewer/",
+    "title": "Chaos Viewer",
+    "badge": "∞",
+    "status": "core"
+  },
+  {
     "path": "research/induction-lab/",
     "title": "Induction Lab",
     "badge": "H→G",
