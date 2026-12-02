@@ -12,6 +12,13 @@ class CatalogTests(unittest.TestCase):
             self.assertTrue((root/(p+'index.html' if p.endswith('/') else p)).is_file(),p)
             self.assertNotRegex(p,r'/(dynamics|dynamics-map)/|^legacy/')
         self.assertEqual(set(paths),{a['path'] for a in json.loads((root/'app-catalog.json').read_text())['apps']})
+    def test_planet_probe_discoverable(self):
+        path = 'research/planet-probe-lab/'
+        apps = json.loads((root/'public-apps.js').read_text().split('window.PUBLIC_APPS = ',1)[1].strip().removesuffix(';'))
+        app = next(a for a in apps if a['path'] == path)
+        self.assertEqual(app['status'], 'core')
+        metadata = next(a for a in json.loads((root/'app-catalog.json').read_text())['apps'] if a['path'] == path)
+        self.assertTrue(metadata['date'])
     def test_redirects(self):
         for d in ['stopping-lab','feigenbaum-constant-lab','orbit-stability-lab']:
             for p in ['dynamics','dynamics-map']:

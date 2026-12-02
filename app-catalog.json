@@ -2,6 +2,13 @@
   "generatedAt": "2026-11-24T16:46:00.488297+00:00",
   "apps": [
     {
+      "path": "research/planet-probe-lab/",
+      "title": "Planet–Probe Lab",
+      "category": "Research",
+      "date": "2026-12-02T11:40:04Z",
+      "update": "Add exact replay of exported expedition"
+    },
+    {
       "path": "explore/periodic-universality/",
       "title": "Periodic Table of Universality",
       "category": "Explore",
