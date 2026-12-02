@@ -135,3 +135,8 @@ Reported sampled maximum function difference: 0.00025831 before cleaning and 0.0
 - H4: Prime vs composite odd base periods may show distinct patterns. This remains speculative.
 
 No new theorem or physics analogy is claimed. Established renormalization theory predicts linearized eigenmodes near a hyperbolic fixed point; our stronger question concerns early radiation, efficient reconstruction, and cross-window discrimination.
+
+
+## Journal continuation
+
+- [2026-12-02 — Seeing the gamma deformation in logistic geometry](2026-12-02-gamma-geometry.md): two-clock unfolding, alpha cleanup, independently reproduced orbit and return-map measurements, and the relation to disappearing dust modes.
