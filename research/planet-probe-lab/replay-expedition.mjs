@@ -1,10 +1,2 @@
-import {readFileSync} from 'node:fs';
-import {run} from './engine.mjs';
-const path=process.argv[2];if(!path)throw Error('Usage: node replay-expedition.mjs expedition.json');
-const saved=JSON.parse(readFileSync(path,'utf8'));
-if(saved.version!==1||saved.recipe.action!=='squarefree-permutation-v1'||saved.recipe.measurement!=='exact-support-overlap-v1')throw Error('Unsupported recipe version or action');
-const actual=run(saved.planet,saved.probe);
-const control=saved.control?run(saved.control.planet,saved.probe):null;
-const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
-if(!equal(actual,saved.result)||!equal(control,saved.control?.result??null))throw Error('Replay result differs from archive');
-console.log(JSON.stringify({verified:true,result:actual,control},null,2));
+import {readFileSync} from 'node:fs';import {run} from './engine.mjs';import {measure} from './expedition.mjs';
+const path=process.argv[2];if(!path)throw Error('Usage: node replay-expedition.mjs expedition.json');const saved=JSON.parse(readFileSync(path,'utf8'));if(![1,2].includes(saved.version))throw Error('Unsupported version');const f=saved.version===1?run:measure;const actual=f(saved.planet,saved.probe),control=saved.control?f(saved.control.planet,saved.probe):null;const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);if(!equal(actual,saved.result)||!equal(control,saved.control?.result??null))throw Error('Replay differs');console.log(JSON.stringify({verified:true,result:actual,control},null,2));
