@@ -4,7 +4,7 @@ for(const mobile of [true,false])test('Two-sided accumulation · '+(mobile?'phon
  const page=await browser.newPage({viewport:mobile?{width:390,height:844}:{width:1280,height:800},isMobile:mobile,hasTouch:mobile,deviceScaleFactor:1});const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://127.0.0.1:8765/explore/logistic-lab/directions.html?from=universal');
  const plot=page.locator('#plot'),ready=(n,mode='generation',view='cascade')=>page.waitForFunction(([n,mode,view])=>{const d=document.querySelector('#plot').dataset;return d.renderedPeriod===String(n)&&d.match===mode&&d.renderedView===view},[n,mode,view]);
- await ready(4);assert.match(await page.locator('#back').getAttribute('href'),/birth-of-structure-lab/);
+ await ready(4);assert.equal(await page.locator('#back').getAttribute('href'),'./');
  for(const n of [4,8,16,32,64,128]){
   if(n!==4){await page.locator('#next').click();await ready(n)}
   assert.equal(+(await plot.getAttribute('data-right-count')),n);assert.ok(+(await plot.getAttribute('data-lambda'))>0);assert.ok(+(await plot.getAttribute('data-band-residual'))<1e-10);assert.ok(+(await plot.getAttribute('data-column-count'))>100);
@@ -29,11 +29,11 @@ for(const mobile of [true,false])test('Two-sided accumulation · '+(mobile?'phon
   fs.mkdirSync('test-artifacts/logistic',{recursive:true});await page.screenshot({path:'test-artifacts/logistic/directions-'+viewport.width+'x'+viewport.height+'.png'});
  }
  await page.locator('#reset').click();await ready(4);
- await page.locator('#more').click();await page.selectOption('#view','flow');await ready(4,'generation','flow');await page.locator('#more').click();
+ await page.locator('#flow-toggle').click();await ready(4,'generation','flow');assert.equal(await plot.getAttribute('data-flow-arrived'),'0');
  await page.locator('#flow-send').click();await page.waitForFunction(()=>+document.querySelector('#plot').dataset.flowArrived>0,{},{timeout:18000});
  await page.locator('#flow-send').click();assert.equal(await page.locator('#flow-send').textContent(),'Send particles');
  await page.locator('#flow-clear').click();await page.waitForFunction(()=>document.querySelector('#plot').dataset.flowArrived==='0');
- await page.locator('#more').click();await page.selectOption('#view','cascade');await ready(4);await page.locator('#more').click();
+ await page.locator('#flow-toggle').click();await ready(4);
  await page.locator('#play').click();await ready(8);await page.locator('#play').click();assert.equal(await page.locator('#play').textContent(),'Play inward');assert.deepEqual(errors,[]);
  }finally{await browser.close()}
 });
