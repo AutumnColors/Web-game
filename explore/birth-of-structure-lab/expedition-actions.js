@@ -75,7 +75,7 @@ function validate(mode,cfg,{dictionary,initialization,evidence}={}){
   const scenarios=['corn-valley-perturbation','corn-valley-reconstruction'].includes(mode)?['original']:['original','quartic','sextic','period-3'];
   const ref=scenarios.map(q=>cornReference(dictionary,q)).find(q=>q&&cfg.juliaPower===q.degree&&near([cfg.seed.re,cfg.seed.im],[q.start,0],1e-12));
   if(!ref)return fail('Corn Valley requires its preset starting cycle and universality reference');
-  if(mode==='corn-valley-reconstruction')return {...ready('Seven predicted δ contractions, five α steps, radial fit, then nine full-field reconstruction stages in manual Preview.'),reference:{...ref,deltaCount:7}};
+  if(mode==='corn-valley-reconstruction')return {...ready('Seven predicted δ contractions, five α steps, radial fit, then a logistic reference and eight Green-potential reconstruction stages in manual Preview.'),reference:{...ref,deltaCount:7}};
   return {...ready(mode==='corn-valley-perturbation'?'Start at the fitted Corn Valley endpoint; apply α, δ or radial fit independently.':'Twelve predicted δ contractions, then '+ref.alphaCount+' signed α steps at fixed parameter.'),reference:ref};
  }
  if(!['accumulation','delta','lifetime','complete','coherence','renormalization-error'].includes(mode))return fail('Unknown expedition.');

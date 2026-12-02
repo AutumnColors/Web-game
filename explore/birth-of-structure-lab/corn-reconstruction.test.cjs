@@ -61,3 +61,20 @@ test('alpha recurrence selects its radial spacing without specifying an angle',(
  assert.ok(Math.abs(b.alphaColumn-.34)<.07);
  const flat=M.build({...source(undefined,true),logSpan:span,alphaMagnitude:a});assert.equal(flat.alphaGuided,false);
 });
+
+test('logistic reference tracks actual periodic orbits and terminal fold',()=>{
+ const d=M.logisticReference();assert.equal(d.stages.length,7);assert.equal(d.terminal.length,128);
+ for(const row of d.stages.flat())for(let j=0;j<row.v.length-1;j++)close(d.f(row.v[j],row.r),row.v[j+1]);
+ for(const [a,b] of d.pairs)close(a,b);
+});
+test('alpha registration uses discrete shifts and preserves transverse widths',()=>{
+ const a=2.502907875,v=M.build({...g,alphaMagnitude:a,logSpan:3*Math.log(a)});
+ close(v.registration.shift,v.registration.k*Math.log(a));
+ const p=M.toST(v,.3,.5);for(const side of [0,1])for(const overlay of [false,true]){
+  const o={overlay},q=M.aligned(v,p,side,o),r=M.inverseAligned(v,q,side,o);close(p.s,r.s);close(p.t,r.t);close(Math.abs(q.t),Math.abs(p.t));
+ }
+});
+test('Green potential uses the native finite-escape formula and unresolved samples are excluded',()=>{
+ const q={T:[20,65535,900],F:[.25,0,.25]};
+ close(M.greenLog2(q,0),Math.log2(Math.LN2)+1-.25-20);assert.ok(Number.isNaN(M.greenLog2(q,1)));assert.ok(Number.isFinite(M.greenLog2(q,2)));
+});
