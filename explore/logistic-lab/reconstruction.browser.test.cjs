@@ -26,11 +26,11 @@ for(const mobile of [true,false])test('Logistic reconstruction · '+(mobile?'pho
  }finally{await browser.close()}
 });
 
-test('Universal Lab main menu launches both real logistic expeditions',async()=>{
+test('Universal Lab links to dedicated Logistic Map Lab; reconstruction remains accessible',async()=>{
  const browser=await chromium.launch({headless:true});try{
  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});
  const root='http://127.0.0.1:8765/explore/birth-of-structure-lab/';
- for(const [id,destination] of [['logistic-reconstruction-entry','reconstruction.html'],['logistic-directions-entry','directions.html']]){
+ for(const [id,destination] of [['logistic-reconstruction-entry','reconstruction.html']]){
   await page.goto(root,{waitUntil:'load'});
   const entry=page.locator('#'+id);await entry.waitFor({state:'visible'});
   assert.ok(await entry.isVisible());await entry.click();
@@ -39,5 +39,9 @@ test('Universal Lab main menu launches both real logistic expeditions',async()=>
   assert.match(await page.locator('#back').getAttribute('href'),/birth-of-structure-lab/);
   await page.locator('#back').click();await page.waitForURL(root);
  }
+ await page.locator('#logistic-directions-entry').click();await page.waitForURL('**/explore/logistic-lab/');
+ const entry=page.locator('#two-sided-expedition');assert.ok(await entry.isVisible());await entry.click();await page.waitForURL('**/explore/logistic-lab/directions.html');
+ await page.waitForFunction(()=>!!document.querySelector('#plot')?.dataset.renderedPeriod);assert.ok(await page.locator('#flow-toggle').isVisible());
+ await page.locator('#back').click();await page.waitForURL('**/explore/logistic-lab/');
  }finally{await browser.close()}
 });
