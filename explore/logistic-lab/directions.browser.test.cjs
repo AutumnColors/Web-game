@@ -28,6 +28,12 @@ for(const mobile of [true,false])test('Two-sided accumulation · '+(mobile?'phon
   const ok=await page.evaluate(()=>[...document.querySelectorAll('#actions button')].every(e=>{const b=e.getBoundingClientRect();return b.left>=0&&b.right<=innerWidth+1&&b.height>=43&&(e.disabled||e.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2)))}));assert.ok(ok);
   fs.mkdirSync('test-artifacts/logistic',{recursive:true});await page.screenshot({path:'test-artifacts/logistic/directions-'+viewport.width+'x'+viewport.height+'.png'});
  }
- await page.locator('#reset').click();await ready(4);await page.locator('#play').click();await ready(8);await page.locator('#play').click();assert.equal(await page.locator('#play').textContent(),'Play inward');assert.deepEqual(errors,[]);
+ await page.locator('#reset').click();await ready(4);
+ await page.locator('#more').click();await page.selectOption('#view','flow');await ready(4,'generation','flow');await page.locator('#more').click();
+ await page.locator('#flow-send').click();await page.waitForFunction(()=>+document.querySelector('#plot').dataset.flowArrived>0,{},{timeout:18000});
+ await page.locator('#flow-send').click();assert.equal(await page.locator('#flow-send').textContent(),'Send particles');
+ await page.locator('#flow-clear').click();await page.waitForFunction(()=>document.querySelector('#plot').dataset.flowArrived==='0');
+ await page.locator('#more').click();await page.selectOption('#view','cascade');await ready(4);await page.locator('#more').click();
+ await page.locator('#play').click();await ready(8);await page.locator('#play').click();assert.equal(await page.locator('#play').textContent(),'Play inward');assert.deepEqual(errors,[]);
  }finally{await browser.close()}
 });
