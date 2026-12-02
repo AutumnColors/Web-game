@@ -7,11 +7,11 @@ const canvas=document.createElement('canvas');canvas.id='corn-reconstruction-vie
 canvas.style.cssText='position:fixed;z-index:3;pointer-events:none;display:none';document.body.append(canvas);
 const controls=document.createElement('div');controls.id='corn-reconstruction-controls';
 controls.style.cssText='position:fixed;z-index:10;display:none;gap:4px;align-items:center;justify-content:center;flex-wrap:wrap;color:white;font:11px system-ui;box-sizing:border-box';
-controls.innerHTML='<button class="pill small" type="button" data-recon-view>Field + stems</button><button class="pill small" type="button" data-recon-side>Both sides</button><button class="pill small" type="button" data-recon-transform>Reflect + conjugate</button><button class="pill small" type="button" data-recon-links>Return matches</button><label data-recon-axis style="display:flex;align-items:center;gap:4px">Axis <input aria-label="Valley axis offset" type="range" min="-35" max="35" step="1" value="0" style="width:86px"></label><label data-recon-filter style="display:flex;align-items:center;gap:4px">Filter <input aria-label="Stem filter strength" type="range" min="55" max="92" step="1" value="74" style="width:86px"></label>';
+controls.innerHTML='<button class="pill small" type="button" data-recon-view>Field + stems</button><button class="pill small" type="button" data-recon-side>Both sides</button><button class="pill small" type="button" data-recon-transform>Reflect + conjugate</button><button class="pill small" type="button" data-recon-links>Return matches</button><button class="pill small" type="button" data-recon-layout>Joined</button><button class="pill small" type="button" data-recon-clear>Clear anchors</button><label data-recon-axis style="display:flex;align-items:center;gap:4px">Axis <input aria-label="Valley axis offset" type="range" min="-35" max="35" step="1" value="0" style="width:86px"></label><label data-recon-filter style="display:flex;align-items:center;gap:4px">Filter <input aria-label="Stem filter strength" type="range" min="55" max="92" step="1" value="74" style="width:86px"></label>';
 document.body.append(controls);
-const viewBtn=controls.querySelector('[data-recon-view]'),sideBtn=controls.querySelector('[data-recon-side]'),trBtn=controls.querySelector('[data-recon-transform]'),linksBtn=controls.querySelector('[data-recon-links]'),axisLabel=controls.querySelector('[data-recon-axis]'),filterLabel=controls.querySelector('[data-recon-filter]'),axisInput=axisLabel.querySelector('input'),filterInput=filterLabel.querySelector('input');
+const viewBtn=controls.querySelector('[data-recon-view]'),sideBtn=controls.querySelector('[data-recon-side]'),trBtn=controls.querySelector('[data-recon-transform]'),linksBtn=controls.querySelector('[data-recon-links]'),layoutBtn=controls.querySelector('[data-recon-layout]'),clearBtn=controls.querySelector('[data-recon-clear]'),axisLabel=controls.querySelector('[data-recon-axis]'),filterLabel=controls.querySelector('[data-recon-filter]'),axisInput=axisLabel.querySelector('input'),filterInput=filterLabel.querySelector('input');
 for(const b of controls.querySelectorAll('button'))b.style.cssText='font-size:11px;padding:5px 8px;min-height:33px;white-space:nowrap';
-const ctx=canvas.getContext('2d');let source=null,data=null,matches=null,delta=null,gamma=null,key='',paintKey='',error='',revision=0,layoutWidth=1,activeStage='',view='both',side='both',transformOverride=null,showLinks=true,offset=0,strength=.74;
+const ctx=canvas.getContext('2d');let source=null,data=null,matches=null,delta=null,gamma=null,key='',paintKey='',error='',revision=0,layoutWidth=1,activeStage='',view='both',side='both',transformOverride=null,showLinks=true,offset=0,strength=.74,pins=[],comparisonOverlay=false,rawRect=null;
 const color=['#45e2ae','#c0a5ff'],labels=M.labels;
 const modes=['both','field','stems'],sides=['both','left','right'],transforms=['none','reflect','conjugate','both'];
 function dirty(){revision++;paintKey=''}
@@ -19,6 +19,9 @@ viewBtn.onclick=()=>{view=modes[(modes.indexOf(view)+1)%modes.length];dirty()};
 sideBtn.onclick=()=>{side=sides[(sides.indexOf(side)+1)%sides.length];dirty()};
 trBtn.onclick=()=>{const v=transformOverride??(activeStage==='reflect'?'reflect':activeStage==='conjugate'||['normalize','connect','residual','gamma'].includes(activeStage)?'both':'none');transformOverride=transforms[(transforms.indexOf(v)+1)%transforms.length];dirty()};
 linksBtn.onclick=()=>{showLinks=!showLinks;dirty()};
+layoutBtn.onclick=()=>{comparisonOverlay=!comparisonOverlay;dirty()};
+clearBtn.onclick=()=>{pins=[];rebuild()};
+canvas.addEventListener('pointerdown',e=>{if(activeStage!=='anchor'||!rawRect||!data||document.body.classList.contains('clean-view'))return;const b=canvas.getBoundingClientRect(),p=rawRect,x=(e.clientX-b.left-p.x)/p.w,y=(e.clientY-b.top-p.y)/p.h;if(x<0||x>1||y<0||y>1)return;e.preventDefault();pins=pins.filter(q=>Math.abs(q.y-y)>.035);pins.push({x,y});pins.sort((a,b)=>a.y-b.y);rebuild()});
 axisInput.oninput=()=>{offset=Number(axisInput.value)/100;rebuild()};
 filterInput.oninput=()=>{strength=Number(filterInput.value)/100;rebuild()};
 function capture(){
@@ -29,9 +32,9 @@ function capture(){
  return {W:L.W,H:L.H,T:L.T.slice(),F:L.F?.slice(),S:L.S?.slice(),rgba:g.getImageData(0,0,L.W,L.H).data,image:copy,a:L.a,angleSpan:L.logAngleSpan,logOuter:L.logOuter,logSpan:L.logSpan,c:cfg.seed.re,maxIt:L.maxIt,mode:cfg.mode,sourceName:L.S?'Orbit sensitivity':'Smooth escape index',contours:!!cfg.contours};
 }
 function rebuild(){
- if(!source)return;error='';try{data=M.build(source,{offset,strength});matches=null;delta=null;gamma=null}catch(e){error=e.message;data=null}dirty();
+ if(!source)return;error='';try{data=M.build(source,{offset,strength,pins});matches=null;delta=null;gamma=null}catch(e){error=e.message;data=null}dirty();
 }
-function reset(){source=data=matches=delta=gamma=null;key=paintKey=error='';offset=0;strength=.74;view='both';side='both';transformOverride=null;showLinks=true;axisInput.value='0';filterInput.value='74';}
+function reset(){source=data=matches=delta=gamma=null;key=paintKey=error='';offset=0;strength=.74;pins=[];comparisonOverlay=false;rawRect=null;view='both';side='both';transformOverride=null;showLinks=true;axisInput.value='0';filterInput.value='74';}
 function label(t,x,y,size=12,align='center',ink='#dcebe8',maxWidth){
  ctx.font=size+'px system-ui';ctx.textAlign=align;ctx.fillStyle=ink;ctx.fillText(t,x,y,Math.max(1,maxWidth??(align==='center'?2*Math.min(x,layoutWidth-x):align==='right'?x-3:layoutWidth-x-3)));
 }
@@ -60,7 +63,7 @@ function raster(d,rect,sample,overlay=false,residual=false){
  const tmp=document.createElement('canvas');tmp.width=W;tmp.height=H;const g=tmp.getContext('2d'),im=g.createImageData(W,H);
  for(let j=0;j<H;j++)for(let i=0;i<W;i++){
   const vals=sample((i+.5)/W,(j+.5)/H),p=4*(j*W+i);let a=-1,b=-1;
-  for(const v of vals){if(!allow(v.side))continue;const k=M.at(d,...v.xy);if(k<0)continue;if(v.side===0)a=k;else b=k}
+  for(const v of vals){if(!residual&&!allow(v.side))continue;const k=M.at(d,...v.xy);if(k<0)continue;if(v.side===0)a=k;else b=k}
   if(residual){if(a<0||b<0)continue;const u=M.scalar(d,a),v=M.scalar(d,b),m=(d.T[a]===65535)!==(d.T[b]===65535),e=m?1:Math.abs(u-v)/Math.max(Math.hypot(u,v),1e-12);im.data.set([Math.round(30+220*e),Math.round(165-110*e),Math.round(135-65*e),255],p);continue}
   if(a<0&&b<0)continue;
   if(overlay){
@@ -77,7 +80,8 @@ function original(d,w,h){
  ctx.drawImage(d.image,x,y,W,H);box(x,y,W,H);
  const pts=Array.from(d.axis,(a,j)=>[x+a*W,y+(j+.5)/d.axis.length*H]);
  path(pts,'#f8d56c',2,1,[5,3]);for(let j=0;j<pts.length;j+=32)dot(pts[j],'#f8d56c',2.2);
- label('Measured valley · adjust axis if needed',w/2,h-18,11);
+ for(const p of pins)dot([x+p.x*W,y+p.y*H],'#ffb44d',4);
+ label('Tap the valley to guide the axis · '+pins.length+' anchors',w/2,h-18,11);
 }
 function unfolded(d,stage,w,h){
  const rect=[5,40,w-10,h-75],[x,y,W,H]=rect,T=d.angleSpan*Math.max(...Array.from(d.axis,a=>Math.max(a,1-a))),S=d.logSpan,gap=stage==='families'?.045:0;
@@ -88,7 +92,7 @@ function unfolded(d,stage,w,h){
  label(stage==='families'?'Left family   |   Right family':'Straightened valley · original scalar field',w/2,h-18,11);
 }
 function joinedView(d,stage,w,h){
- const overlay=stage==='residual',o=options(stage,overlay),rect=[8,49,w-16,h-91],[x,y,W,H]=rect;
+ const overlay=stage==='residual'||(stage==='connect'&&comparisonOverlay),o=options(stage,overlay),rect=[8,49,w-16,h-91],[x,y,W,H]=rect;
  const n=d.normalization,sp=d.logSpan,scale=o.normalize&&n.valid?n.ratio:{s:1,t:1};
  const extS=Math.max(sp,sp*scale.s),extT=d.angleSpan*Math.max(1,scale.t),isReflect=o.reflect&&!overlay;
  const s0=isReflect?-extS:-extS,s1=isReflect?extS:Math.max(.06*extS,sp-n.seam),t0=overlay||o.conjugate?0:-extT,t1=extT;
@@ -126,7 +130,7 @@ function render(stage,w,h){
  ctx.save();ctx.beginPath();ctx.rect(0,35,w,Math.max(1,h-35));ctx.clip();
  if(stage==='anchor')original(d,w,h);else if(stage==='unwrap'||stage==='families')unfolded(d,stage,w,h);else if(stage==='gamma')gammaView(d,w,h);else joinedView(d,stage,w,h);
  ctx.restore();
- if(!d.resolved&&stage!=='gamma')label('Weak axis contrast — adjust at Find axis',w/2,48,10,'center','#f8d56c');
+ if(!d.resolved&&stage!=='gamma')label('Weak axis contrast — guide at Find axis',w/2,48,10,'center','#f8d56c');
 }
 function tick(){
  const status=window.birthExpeditionStatus?.(),stage=status?.actionStage,active=status?.mode==='corn-valley-reconstruction',on=active&&M.stages.includes(stage)&&!status.stepPending&&!document.getElementById('cfg')?.classList.contains('on');
@@ -135,6 +139,7 @@ function tick(){
  canvas.style.display=on?'block':'none';if(!on)controls.style.display='none';
  if(!on){paintKey='';requestAnimationFrame(tick);return}
  if(activeStage!==stage){activeStage=stage;transformOverride=null;dirty()}
+ canvas.style.pointerEvents=stage==='anchor'&&!document.body.classList.contains('clean-view')?'auto':'none';canvas.style.touchAction=stage==='anchor'?'none':'auto';
  const f=status.cornFrame,b=viewer.getBoundingClientRect(),w=Math.max(1,Math.round(b.width)),h=Math.max(1,Math.round(b.height)),dpr=Math.min(2,window.devicePixelRatio||1),cfg=F.cfg;
  const nextKey=[f.parameter.re,f.camera.w,cfg.mode,cfg.palette,cfg.logDomain,cfg.polar,cfg.logPolar,cfg.bottcher,cfg.iter,cfg.radius,cfg.contours].join(':');
  if(nextKey!==key){try{source=capture();key=nextKey;rebuild()}catch(e){error=e.message;data=null;paintKey='';if(!F.settled()){requestAnimationFrame(tick);return}key=nextKey}}
@@ -146,8 +151,8 @@ function tick(){
  const pw=Math.max(1,w-left-8);
  if(clean)controls.style.display='none';
  if(!clean){
-  viewBtn.hidden=!['families','reflect','conjugate','normalize','connect'].includes(stage);sideBtn.hidden=!['families','reflect','conjugate','normalize','connect'].includes(stage);trBtn.hidden=!['reflect','conjugate','normalize','connect'].includes(stage);linksBtn.hidden=stage!=='connect';axisLabel.hidden=stage!=='anchor';filterLabel.hidden=stage!=='families';
-  viewBtn.textContent={both:'Field + stems',field:'Full field',stems:'Stems only'}[view];sideBtn.textContent={both:'Both sides',left:'Left only',right:'Right only'}[side];linksBtn.textContent=showLinks?'Return matches':'Links off';
+  viewBtn.hidden=!['families','reflect','conjugate','normalize','connect'].includes(stage);sideBtn.hidden=!['families','reflect','conjugate','normalize','connect'].includes(stage);trBtn.hidden=!['reflect','conjugate','normalize','connect'].includes(stage);linksBtn.hidden=stage!=='connect';layoutBtn.hidden=stage!=='connect';clearBtn.hidden=stage!=='anchor';axisLabel.hidden=stage!=='anchor';filterLabel.hidden=stage!=='families';
+  viewBtn.textContent={both:'Field + stems',field:'Full field',stems:'Stems only'}[view];sideBtn.textContent={both:'Both sides',left:'Left only',right:'Right only'}[side];linksBtn.textContent=showLinks?'Return matches':'Links off';layoutBtn.textContent=comparisonOverlay?'Overlay':'Joined';clearBtn.disabled=pins.length===0;
   const o=options(stage);trBtn.textContent=o.reflect?(o.conjugate?'Reflect + conjugate':'Reflect only'):(o.conjugate?'Conjugate only':'No transform');
   for(const el of controls.children)el.style.display=el.hidden?'none':el.tagName==='LABEL'?'flex':'';
   if([...controls.children].some(el=>!el.hidden)){
@@ -157,6 +162,7 @@ function tick(){
  const ph=Math.max(1,h-top-8),p=[key,stage,w,h,dpr,left,top,revision].join(':');
  canvas.style.left=b.left+'px';canvas.style.top=b.top+'px';canvas.style.width=w+'px';canvas.style.height=h+'px';
  canvas.dataset.plotBounds=JSON.stringify({left:b.left+left,top:b.top+top,right:b.left+left+pw,bottom:b.top+top+ph});
+ rawRect=stage==='anchor'?{x:left+5,y:top+40,w:pw-10,h:ph-75}:null;canvas.dataset.pins=String(pins.length);
  canvas.dataset.stage=stage;canvas.dataset.resolved=String(!!data&&!error);canvas.dataset.axisResolved=String(!!data?.resolved);canvas.dataset.sourceWidth=String(source?.W??0);canvas.dataset.sourceHeight=String(source?.H??0);
  if(p!==paintKey){paintKey=p;canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#071319';ctx.fillRect(0,0,w,h);ctx.save();ctx.translate(left,top);ctx.beginPath();ctx.rect(0,0,pw,ph);ctx.clip();if(ph>=120&&pw>=120)render(stage,pw,ph);else{layoutWidth=pw;label('Rotate for more room',pw/2,ph/2,11)}ctx.restore()}
  requestAnimationFrame(tick);

@@ -569,9 +569,9 @@ for(const mobile of [true,false])test('Corn Valley Reconstruction · '+(mobile?'
   const stage=await page.evaluate(()=>window.birthExpeditionStatus().actionStage);
   assert.equal(stage,await page.evaluate(i=>CornReconstruction.stages[i-14],i));
   const field=await observer.evaluate(e=>({w:+e.dataset.sourceWidth,h:+e.dataset.sourceHeight}));assert.ok(field.w>0&&field.h>0);
-  if(i===14){const axis=page.getByRole('slider',{name:'Valley axis offset'});await axis.fill('3');await axis.fill('0');}
+  if(i===14){const axis=page.getByRole('slider',{name:'Valley axis offset'});await axis.fill('3');await axis.fill('0');const b=await observer.boundingBox();await page.mouse.click(b.x+b.width*.62,b.y+b.height*.45);await page.waitForFunction(()=>+document.querySelector('#corn-reconstruction-view').dataset.pins>0);await page.locator('[data-recon-clear]').click();}
   if(i===16){const v=page.locator('[data-recon-view]');await v.click();assert.equal(await v.textContent(),'Full field');await v.click();assert.equal(await v.textContent(),'Stems only');await v.click();}
-  if(i===20){const tr=page.locator('[data-recon-transform]');await tr.click();assert.equal(await tr.textContent(),'No transform');await tr.click();await tr.click();await tr.click();}
+  if(i===20){const tr=page.locator('[data-recon-transform]');await tr.click();assert.equal(await tr.textContent(),'No transform');await tr.click();await tr.click();await tr.click();const layout=page.locator('[data-recon-layout]');await layout.click();assert.equal(await layout.textContent(),'Overlay');await layout.click();}
   if([14,16,19,20,21,22].includes(i)){require('node:fs').mkdirSync('test-artifacts/corn-reconstruction',{recursive:true});await page.screenshot({path:'test-artifacts/corn-reconstruction/'+(mobile?'phone':'desktop')+'-stage-'+i+'.png'});}
  }
  assert.equal(await page.evaluate(()=>window.birthExpeditionStatus().actionStage),'gamma');

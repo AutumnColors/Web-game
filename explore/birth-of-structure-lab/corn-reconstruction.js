@@ -43,26 +43,26 @@
     for(let y=0;y<H;y++)for(let x=0;x<W;x++){let s=0,n=0;for(let j=Math.max(0,y-r);j<=Math.min(H-1,y+r);j++){s+=a[j*W+x];n++}b[y*W+x]=s/n}
     return b;
   }
-  function findAxis(g,offset=0){
+  function findAxis(g,offset=0,pins=[]){
     const {W,H,V}=g,B=blur(V,W,H,3),r=Math.max(6,Math.round(W*.085)),scores=new Float64Array(W*H),prev=new Float64Array(W),back=new Int16Array(W*H);
-    prev.fill(-Infinity);let bestScore=0;const xmin=r+2,xmax=W-r-3;
+    prev.fill(-Infinity);let bestScore=0;const xmin=r+2,xmax=W-r-3,guide=new Map(pins.filter(p=>Number.isFinite(p.x+p.y)).map(p=>[clamp(Math.floor(p.y*H),0,H-1),clamp(p.x,(xmin+.5)/W,(xmax+.5)/W)]));
     for(let y=0;y<H;y++){
       const next=new Float64Array(W);next.fill(-Infinity);
       for(let x=xmin;x<=xmax;x++){
-        const k=y*W+x,contrast=Math.max(0,Math.min(B[k-r],B[k+r])-B[k]);scores[k]=contrast;bestScore=Math.max(bestScore,contrast);
+        const k=y*W+x,contrast=Math.max(0,Math.min(B[k-r],B[k+r])-B[k]);scores[k]=contrast;bestScore=Math.max(bestScore,contrast);const pin=guide.get(y),penalty=pin===undefined?0:24*Math.abs((x+.5)/W-pin);
         // Prefer a continuous valley with material on both sides; no angle target.
-        if(!y){next[x]=contrast;continue}
+        if(!y){next[x]=contrast-penalty;continue}
         let best=-Infinity,p=x;
         for(let j=Math.max(xmin,x-4);j<=Math.min(xmax,x+4);j++){const value=prev[j]-.035*Math.abs(j-x);if(value>best){best=value;p=j}}
-        next[x]=contrast+best;back[k]=p;
+        next[x]=contrast+best-penalty;back[k]=p;
       }
       prev.set(next);
     }
     let x=xmin;for(let j=xmin+1;j<=xmax;j++)if(prev[j]>prev[x])x=j;
     const raw=new Float64Array(H);for(let y=H-1;y>=0;y--){raw[y]=(x+.5)/W;if(y)x=back[y*W+x]}
     const axis=new Float64Array(H);let strength=0;
-    for(let y=0;y<H;y++){let s=0,n=0;for(let j=Math.max(0,y-3);j<=Math.min(H-1,y+3);j++){s+=raw[j];n++}axis[y]=clamp(s/n+offset,.04,.96);strength+=scores[y*W+clamp(Math.floor(axis[y]*W),0,W-1)]}
-    return {axis,confidence:strength/H,peak:bestScore,resolved:bestScore>.025&&strength/H>.006};
+    for(let y=0;y<H;y++){let s=0,n=0;for(let j=Math.max(0,y-3);j<=Math.min(H-1,y+3);j++){s+=raw[j];n++}axis[y]=clamp((guide.has(y)?raw[y]:s/n)+offset,.04,.96);strength+=scores[y*W+clamp(Math.floor(axis[y]*W),0,W-1)]}
+    return {axis,confidence:strength/H,peak:bestScore,resolved:bestScore>.025&&strength/H>.006,manualPins:guide.size};
   }
   function axisAt(d,y){const p=clamp(y*d.axis.length-.5,0,d.axis.length-1),i=Math.floor(p);return mix(d.axis[i],d.axis[Math.min(i+1,d.axis.length-1)],p-i)}
   function toST(d,x,y){return {s:y*d.logSpan,t:(x-axisAt(d,y))*d.angleSpan}}
@@ -127,7 +127,7 @@
     return {stats,valid,seam,ratio};
   }
   function build(g,opts={}){
-    const q=grid(g),a=findAxis(q,opts.offset||0),r=ridge(q,opts.strength??.74);
+    const q=grid(g),a=findAxis(q,opts.offset||0,opts.pins||[]),r=ridge(q,opts.strength??.74);
     const d={...g,...a,ridge:r,scalar:q};d.normalization=normalize(d);return d;
   }
   function joined(d,p,side,{reflect=true,conjugate=true,normalize=true,overlay=false}={}){

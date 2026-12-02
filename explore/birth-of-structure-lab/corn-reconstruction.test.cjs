@@ -21,6 +21,7 @@ test('valley axis follows an isolated curved trough, tracks its translation, and
  assert.ok(error/a.axis.length<.05,'isolated trough average error '+error/a.axis.length);
  const shifted=M.build(source(y=>.33+.04*Math.sin(y*4),false,.35));assert.ok(a.axis[80]-shifted.axis[80]>.15);
  assert.equal(M.build(source(undefined,true)).resolved,false);
+ const guided=M.build(g,{pins:[{x:.64,y:.35},{x:.61,y:.6}]});assert.equal(guided.manualPins,2);assert.ok(Math.abs(M.axisAt(guided,.35)-.64)<.025);assert.ok(Math.abs(M.axisAt(guided,.6)-.61)<.025);
 });
 test('axis shear, cascade reflection, conjugation and normalization are reversible',()=>{
  const p=M.toST(d,.35,.45),q=M.fromST(d,p.s,p.t);close(q[0],.35);close(q[1],.45);
