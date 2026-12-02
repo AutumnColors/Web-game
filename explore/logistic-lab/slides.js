@@ -5,6 +5,25 @@
  const f=(x,r)=>r*x*(1-x);
  function critical(r,m){let x=.5;for(let j=0;j<m;j++)x=f(x,r);return x}
  function phaseToSlide(j,N){return j===0?N:j}
+ // h is a fixed parameter coordinate: one unit = one factor delta in gap.
+ // Both distances are measured only on the purple curve, not the seam.
+ function measure(ts,xs,heightScale){
+  const a=new Float64Array(xs.length),l=new Float64Array(xs.length);
+  for(let i=1;i<xs.length;i++){
+   const dx=xs[i]-xs[i-1],dh=(ts[i]-ts[i-1])*heightScale;
+   a[i]=a[i-1]+Math.abs(dx);l[i]=l[i-1]+Math.hypot(dx,dh);
+  }
+  let coarseA=0,coarseL=0,j=0;
+  for(let i=2;j<xs.length-1;i+=2){const k=Math.min(i,xs.length-1),dx=xs[k]-xs[j],dh=(ts[k]-ts[j])*heightScale;coarseA+=Math.abs(dx);coarseL+=Math.hypot(dx,dh);j=k}
+  const A=a.at(-1),L=l.at(-1);
+  return {A,L,a,l,coarseA,coarseL,relativeA:(A-coarseA)/Math.max(A,1e-15),relativeL:(L-coarseL)/Math.max(L,1e-15)};
+ }
+ function accumulation(m,slide,t){
+  const q=m.metrics[slide-1],ts=m.ts;
+  if(t<=ts[0])return {A:0,L:0};if(t>=ts.at(-1))return {A:q.A,L:q.L};
+  let a=0,b=ts.length-1;while(b-a>1){const i=(a+b)>>1;if(ts[i]<=t)a=i;else b=i}
+  const f=(t-ts[a])/(ts[b]-ts[a]);return {A:q.a[a]+f*(q.a[b]-q.a[a]),L:q.l[a]+f*(q.l[b]-q.l[a])};
+ }
  function build(R,D,N,end=4,samples=4096){
   if(!R.periods.includes(N)||!Number.isInteger(samples)||samples<128||!Number.isFinite(end)||end>4||end<=D.anchor(N).mid)throw Error('Invalid slide configuration');
   const left=R.build(N),start=D.anchor(N).mid,gl=D.limit-left.star,gr=start-D.limit;
@@ -25,13 +44,15 @@
   const ticks=[...grid].sort((a,b)=>a-b);
   for(let i=0;i<ticks.length;i++){const u=ticks[i],r=i===0?start:i===ticks.length-1?end:rAt(u);ts[i]=u;rs[i]=r;let x=.5;for(let j=0;j<N;j++){x=f(x,r);curves[j][i]=x}}
   const seam=terminal.map((x,j)=>({phase:j,slide:phaseToSlide(j,N),green:x,purple:curves[phaseToSlide(j,N)-1][0],gap:Math.abs(x-curves[phaseToSlide(j,N)-1][0])}));
-  return {N,left,start,end,span,stages,terminal,seam,ts:ts.subarray(0,ticks.length),rs:rs.subarray(0,ticks.length),curves:curves.map(c=>c.subarray(0,ticks.length)),leftStart,rightEnd,rAt};
+  const sampledT=ts.subarray(0,ticks.length),sampledCurves=curves.map(c=>c.subarray(0,ticks.length));
+  const heightScale=span/Math.log(D.delta),metrics=sampledCurves.map(c=>measure(sampledT,c,heightScale));
+  return {N,left,start,end,span,stages,terminal,seam,ts:sampledT,rs:rs.subarray(0,ticks.length),curves:sampledCurves,leftStart,rightEnd,rAt,heightScale,metrics};
  }
  function launch(m,rng=Math.random,rule='geometry'){
   let j=0;const green=[];
   for(const s of m.stages){const a=j,b=j+s.n/2,p=rule==='equal'?.5:s.weights[a]/(s.weights[a]+s.weights[b]);j=rng()<p?a:b;green.push(...s.paths[j])}
   const slide=phaseToSlide(j,m.N);
-  return {phase:j,slide,green,exit:critical(m.end,slide)};
+  return {phase:j,slide,green,exit:critical(m.end,slide),A:m.metrics[slide-1].A,L:m.metrics[slide-1].L};
  }
  function position(m,p,u){
   u=Math.max(0,Math.min(1,u));
@@ -40,5 +61,5 @@
   const t=m.rightEnd*(u-.5)*2,r=u===1?m.end:m.rAt(t);
   return {t,x:critical(r,p.slide)};
  }
- return {f,critical,phaseToSlide,build,launch,position};
+ return {f,critical,phaseToSlide,build,launch,position,measure,accumulation};
 });
