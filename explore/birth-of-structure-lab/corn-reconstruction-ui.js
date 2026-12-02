@@ -14,7 +14,9 @@ for(const b of controls.querySelectorAll('button'))b.style.cssText='font-size:11
 const ctx=canvas.getContext('2d');let source=null,data=null,matches=null,delta=null,gamma=null,key='',paintKey='',error='',revision=0,layoutWidth=1,activeStage='',view='both',side='both',transformOverride=null,showLinks=true,offset=0,strength=.74,pins=[],comparisonOverlay=false,rawRect=null;
 const color=['#45e2ae','#c0a5ff'],labels=M.labels;
 const modes=['both','field','stems'],sides=['both','left','right'],transforms=['none','reflect','conjugate','both'];
-function dirty(){revision++;paintKey=''}
+function syncControls(stage=activeStage){viewBtn.textContent={both:'Field + stems',field:'Full field',stems:'Stems only'}[view];sideBtn.textContent={both:'Both sides',left:'Left only',right:'Right only'}[side];linksBtn.textContent=showLinks?'Return matches':'Links off';layoutBtn.textContent=comparisonOverlay?'Overlay':'Joined';clearBtn.disabled=pins.length===0;
+  const o=options(stage);trBtn.textContent=o.reflect?(o.conjugate?'Reflect + conjugate':'Reflect only'):(o.conjugate?'Conjugate only':'No transform');}
+function dirty(){revision++;paintKey='';syncControls();canvas.dataset.pendingRevision=String(revision)}
 viewBtn.onclick=()=>{view=modes[(modes.indexOf(view)+1)%modes.length];dirty()};
 sideBtn.onclick=()=>{side=sides[(sides.indexOf(side)+1)%sides.length];dirty()};
 trBtn.onclick=()=>{const v=transformOverride??(activeStage==='reflect'?'reflect':activeStage==='conjugate'||['normalize','connect','residual','gamma'].includes(activeStage)?'both':'none');transformOverride=transforms[(transforms.indexOf(v)+1)%transforms.length];dirty()};
@@ -152,8 +154,7 @@ function tick(){
  if(clean)controls.style.display='none';
  if(!clean){
   viewBtn.hidden=!['families','reflect','conjugate','normalize','connect'].includes(stage);sideBtn.hidden=!['families','reflect','conjugate','normalize','connect'].includes(stage);trBtn.hidden=!['reflect','conjugate','normalize','connect'].includes(stage);linksBtn.hidden=stage!=='connect';layoutBtn.hidden=stage!=='connect';clearBtn.hidden=stage!=='anchor';axisLabel.hidden=stage!=='anchor';filterLabel.hidden=stage!=='families';
-  viewBtn.textContent={both:'Field + stems',field:'Full field',stems:'Stems only'}[view];sideBtn.textContent={both:'Both sides',left:'Left only',right:'Right only'}[side];linksBtn.textContent=showLinks?'Return matches':'Links off';layoutBtn.textContent=comparisonOverlay?'Overlay':'Joined';clearBtn.disabled=pins.length===0;
-  const o=options(stage);trBtn.textContent=o.reflect?(o.conjugate?'Reflect + conjugate':'Reflect only'):(o.conjugate?'Conjugate only':'No transform');
+  syncControls(stage);
   for(const el of controls.children)el.style.display=el.hidden?'none':el.tagName==='LABEL'?'flex':'';
   if([...controls.children].some(el=>!el.hidden)){
    controls.style.display='flex';controls.style.left=b.left+left+'px';controls.style.top=b.top+top+'px';controls.style.width=pw+'px';top+=Math.ceil(controls.getBoundingClientRect().height)+5;
@@ -164,7 +165,7 @@ function tick(){
  canvas.dataset.plotBounds=JSON.stringify({left:b.left+left,top:b.top+top,right:b.left+left+pw,bottom:b.top+top+ph});
  rawRect=stage==='anchor'?{x:left+5,y:top+40,w:pw-10,h:ph-75}:null;canvas.dataset.pins=String(pins.length);
  canvas.dataset.stage=stage;canvas.dataset.resolved=String(!!data&&!error);canvas.dataset.axisResolved=String(!!data?.resolved);canvas.dataset.sourceWidth=String(source?.W??0);canvas.dataset.sourceHeight=String(source?.H??0);canvas.dataset.ridgeNodes=String(data?.ridge.nodes.length??0);canvas.dataset.axisConfidence=String(data?.confidence??0);
- if(p!==paintKey){paintKey=p;canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#071319';ctx.fillRect(0,0,w,h);ctx.save();ctx.translate(left,top);ctx.beginPath();ctx.rect(0,0,pw,ph);ctx.clip();if(ph>=120&&pw>=120)render(stage,pw,ph);else{layoutWidth=pw;label('Rotate for more room',pw/2,ph/2,11)}ctx.restore()}
+ if(p!==paintKey){paintKey=p;canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#071319';ctx.fillRect(0,0,w,h);ctx.save();ctx.translate(left,top);ctx.beginPath();ctx.rect(0,0,pw,ph);ctx.clip();if(ph>=120&&pw>=120)render(stage,pw,ph);else{layoutWidth=pw;label('Rotate for more room',pw/2,ph/2,11)}ctx.restore();canvas.dataset.renderedRevision=String(revision);canvas.dataset.renderedStage=stage;canvas.dataset.renderedView=view;canvas.dataset.renderedSide=side;canvas.dataset.renderedLayout=comparisonOverlay?'overlay':'joined';const o=options(stage);canvas.dataset.renderedTransform=o.reflect?(o.conjugate?'both':'reflect'):(o.conjugate?'conjugate':'none');}
  requestAnimationFrame(tick);
 }requestAnimationFrame(tick);
 })();

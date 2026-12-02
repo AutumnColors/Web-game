@@ -564,14 +564,14 @@ for(const mobile of [true,false])test('Corn Valley Reconstruction · '+(mobile?'
  const observer=page.locator('#corn-reconstruction-view');assert.equal(await observer.isVisible(),false);
  for(let i=14;i<=22;i++){
   await next.click();await ready(i);await observer.waitFor({state:'visible'});
-  await page.waitForFunction(()=>document.querySelector('#corn-reconstruction-view').dataset.resolved==='true',null,{timeout:60000});
+  await page.waitForFunction(i=>{const d=document.querySelector('#corn-reconstruction-view').dataset;return d.resolved==='true'&&d.renderedStage===CornReconstruction.stages[i-14]&&d.renderedRevision===d.pendingRevision;},i,{timeout:60000});
   assert.deepEqual(await snap(),fitted);
   const stage=await page.evaluate(()=>window.birthExpeditionStatus().actionStage);
   assert.equal(stage,await page.evaluate(i=>CornReconstruction.stages[i-14],i));
   const field=await observer.evaluate(e=>({w:+e.dataset.sourceWidth,h:+e.dataset.sourceHeight}));assert.ok(field.w>0&&field.h>0);assert.ok(await observer.evaluate(e=>Number.isFinite(+e.dataset.axisConfidence)&&+e.dataset.ridgeNodes>=0));
   if(i===14){const axis=page.getByRole('slider',{name:'Valley axis offset'});await axis.fill('3');await axis.fill('0');const b=await observer.boundingBox();await page.mouse.click(b.x+b.width*.62,b.y+b.height*.45);await page.waitForFunction(()=>+document.querySelector('#corn-reconstruction-view').dataset.pins>0);await page.locator('[data-recon-clear]').click();}
-  if(i===16){const v=page.locator('[data-recon-view]');await v.click();assert.equal(await v.textContent(),'Full field');await v.click();assert.equal(await v.textContent(),'Stems only');await v.click();}
-  if(i===20){const tr=page.locator('[data-recon-transform]');await tr.click();assert.equal(await tr.textContent(),'No transform');await tr.click();await tr.click();await tr.click();const layout=page.locator('[data-recon-layout]');await layout.click();assert.equal(await layout.textContent(),'Overlay');await layout.click();}
+  if(i===16){const v=page.locator('[data-recon-view]');for(const [name,mode] of [['Full field','field'],['Stems only','stems'],['Field + stems','both']]){await v.click();assert.equal(await v.textContent(),name);await page.waitForFunction(mode=>{const d=document.querySelector('#corn-reconstruction-view').dataset;return d.renderedView===mode&&d.renderedRevision===d.pendingRevision;},mode);}}
+  if(i===20){const tr=page.locator('[data-recon-transform]');for(const [name,mode] of [['No transform','none'],['Reflect only','reflect'],['Conjugate only','conjugate'],['Reflect + conjugate','both']]){await tr.click();assert.equal(await tr.textContent(),name);await page.waitForFunction(mode=>{const d=document.querySelector('#corn-reconstruction-view').dataset;return d.renderedTransform===mode&&d.renderedRevision===d.pendingRevision;},mode);}const layout=page.locator('[data-recon-layout]');for(const [name,mode] of [['Overlay','overlay'],['Joined','joined']]){await layout.click();assert.equal(await layout.textContent(),name);await page.waitForFunction(mode=>{const d=document.querySelector('#corn-reconstruction-view').dataset;return d.renderedLayout===mode&&d.renderedRevision===d.pendingRevision;},mode);}}
   if([14,16,19,20,21,22].includes(i)){require('node:fs').mkdirSync('test-artifacts/corn-reconstruction',{recursive:true});await page.screenshot({path:'test-artifacts/corn-reconstruction/'+(mobile?'phone':'desktop')+'-stage-'+i+'.png'});}
  }
  assert.equal(await page.evaluate(()=>window.birthExpeditionStatus().actionStage),'gamma');
