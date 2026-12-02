@@ -1,5 +1,6 @@
 /* Two-sided logistic accumulation: independent periodic and band cascades. */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.LogisticDirections=api;})(typeof globalThis!=='undefined'?globalThis:this,function directions(){
+ // Band-merging landmarks (Baishya, Period Doubling Route in the Periodic and the Chaotic Region of the Logistic Map, Table 2).
  const M=[3.678573510428322,3.592572184106978,3.574804938759208,3.570985940341614,3.570168472496375,3.569993388559133,3.569955891325219,3.569947860564655];
  const limit=3.569945671870944,delta=4.66920160910299, f=(x,r)=>r*x*(1-x);
  const anchor=N=>{const k=Math.log2(N);if(!Number.isInteger(k)||k<1||k>7)throw Error('Unsupported depth');return {lower:M[k],upper:M[k-1],mid:(M[k]+M[k-1])/2}};
@@ -28,6 +29,7 @@
  }
  // Logarithmic distance is the SAME map on both sides, with a finite missing
  // central interval, rather than artificially bringing endpoints together.
+ function criticalSlice(N=2048){let x=.5;return Array.from({length:N},()=>{const v=x;x=f(x,limit);return v})}
  function distanceCoordinate(r,min,max){const gap=Math.abs(r-limit);return Math.sign(r-limit)*Math.log(gap/min)/Math.log(max/min)}
- return {M,limit,delta,f,anchor,count,bands,image,audit,sample,compare,distanceCoordinate};
+ return {M,limit,delta,f,anchor,count,bands,image,audit,sample,compare,criticalSlice,distanceCoordinate};
 });

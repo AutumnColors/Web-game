@@ -1,7 +1,7 @@
 (()=>{
 'use strict';
 const R=window.LogisticReconstruction,D=window.LogisticDirections,$=id=>document.getElementById(id),canvas=$('plot'),ctx=canvas.getContext('2d'),space=$('space'),green='#35d3b1',violet='#ae9af5',gold='#efb75f',muted='#a4bcbf';
-let k=0,data=null,columns=[],timer=null,raf=0,lastTap=0;
+let k=0,data=null,columns=[],timer=null,raf=0,lastTap=0;const critical=D.criticalSlice();
 if(new URLSearchParams(location.search).get('from')==='universal')$('back').href='../birth-of-structure-lab/';
 function text(t,x,y,size=11,align='center',color=muted,max){ctx.font=size+'px system-ui';ctx.textAlign=align;ctx.fillStyle=color;ctx.fillText(t,x,y,Math.max(1,max??(align==='center'?2*Math.min(x,canvas.clientWidth-x):align==='right'?x-3:canvas.clientWidth-x-3)))}
 function line(points,color,width=1,alpha=1,dash=[]){if(points.length<2)return;ctx.save();ctx.strokeStyle=color;ctx.lineWidth=width;ctx.globalAlpha=alpha;ctx.setLineDash(dash);ctx.beginPath();for(let i=0;i<points.length;i++)i?ctx.lineTo(...points[i]):ctx.moveTo(...points[i]);ctx.stroke();ctx.restore()}
@@ -34,6 +34,7 @@ function cascade(w,h){
  for(let j=0;j<=6;j++){const y=Y(.30+j*.10);line([[x0,y],[x1,y]],muted,.6,.15)}
  const grid=[];for(let j=0,g=max;g>=min;j++,g/=D.delta){for(const sign of [-1,1]){const x=X(D.limit+sign*g);line([[x,y0],[x,y1]],gold,.7,.28,[2,4]);}grid.push(g)}
  line([[mid,y0],[mid,y1]],gold,1.2,.8,[4,4]);
+ if($('critical').value==='show'&&$('side').value==='both'){ctx.fillStyle=gold;for(const v of critical)ctx.fillRect(mid-1,Y(v),2,1);}
  if($('side').value!=='right'){
   for(const s of data.left.stages)for(let j=0;j<s.n;j++)line(s.rows.map(q=>[X(q.r),Y(q.v[j])]),green,data.left.N<=16?1.5:1,.9);
   const x=X(data.left.star);line([[x,y0],[x,y1]],green,1,.7);for(const z of data.left.A.concat(data.left.B))dot(x,Y(z),green,1.7);
@@ -44,7 +45,7 @@ function cascade(w,h){
   // colored and never used to manufacture samples in an empty interval.
   const dx=Math.max(.8,(x1-mid)/180);
   if(field!=='samples')for(const c of columns){const x=X(c.r);ctx.fillStyle='rgba(174,154,245,.14)';for(const b of c.bs)ctx.fillRect(x-dx/2,Y(b.hi),dx,Math.max(.7,Y(b.lo)-Y(b.hi)))}
-  if(field!=='bands'){ctx.fillStyle='rgba(174,154,245,.20)';for(const c of columns){const x=X(c.r);for(let i=0;i<c.values.length;i+=4)ctx.fillRect(x,Y(c.values[i]),1,1)}}
+  if(field!=='bands'){ctx.fillStyle='rgba(174,154,245,.20)';for(const c of columns){const x=X(c.r);for(let i=0;i<Math.min(2048,c.values.length);i++)ctx.fillRect(x,Y(c.values[i]),1,1)}}
   const x=X(data.r);line([[x,y0],[x,y1]],violet,1,.75);
   for(const b of data.bands)line([[x,Y(b.lo)],[x,Y(b.hi)]],violet,2,1);
  }
@@ -52,7 +53,7 @@ function cascade(w,h){
  for(let j=0;j<=6;j++){const v=.30+j*.10;text(v.toFixed(1),x0-4,Y(v)+3,9,'right')}
  text('Left r = '+data.left.star.toFixed(10),x0+half/2,y1+18,10,'center',green);text('Right r = '+data.r.toFixed(10),mid+half/2,y1+18,10,'center',violet);
  text('Shared log distance · each grid step is δ ≈ 4.6692',mid,y1+35,10);
- text('Unresolved center is not filled or forced to join.',mid,y1+49,10);
+ text($('critical').value==='show'&&$('side').value==='both'?'Gold center: 2,048 critical iterates · gaps left unsampled':'Unresolved center is not filled or forced to join.',mid,y1+49,10);
 }
 function phase(w,h){
  const x0=Math.min(36,w*.09),x1=w-x0,y0=48,y1=Math.max(y0+20,h-66),Y=v=>y1-(v-.29)/(.93-.29)*(y1-y0),left=data.left.A.flatMap((v,i)=>[v,data.left.B[i]]),same=data.left.N===data.N;
@@ -79,7 +80,7 @@ function draw(){
 }
 $('depth').onchange=()=>{stop();change(R.periods.indexOf(+$('depth').value))};$('reset').onclick=()=>{stop();change(0)};$('previous').onclick=()=>{stop();change(k-1)};$('next').onclick=()=>{stop();change(k+1)};
 $('play').onclick=()=>{if(timer!==null){stop();return}if(k===R.periods.length-1)change(0);$('play').textContent='Pause';timer=setInterval(()=>change(k+1),1400)};
-$('match').onchange=()=>{stop();compute()};for(const id of ['view','field','side'])$(id).onchange=requestDraw;
+$('match').onchange=()=>{stop();compute()};for(const id of ['view','field','side','critical'])$(id).onchange=requestDraw;
 $('more').onclick=()=>{const h=$('settings').hidden;$('settings').hidden=!h;$('more').setAttribute('aria-expanded',String(h))};$('clean').onclick=()=>{$('settings').hidden=true;$('more').setAttribute('aria-expanded','false');document.body.classList.add('clean');requestDraw()};
 canvas.addEventListener('pointerup',()=>{const now=performance.now();if(now-lastTap<350&&document.body.classList.contains('clean')){document.body.classList.remove('clean');requestDraw()}lastTap=now});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){document.body.classList.remove('clean');$('settings').hidden=true;$('more').setAttribute('aria-expanded','false');requestDraw()}});
