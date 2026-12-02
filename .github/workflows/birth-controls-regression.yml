@@ -34,6 +34,8 @@ jobs:
         run: node --test explore/birth-of-structure-lab/expedition-actions.test.cjs
       - name: Corn Valley numerical regression
         run: node --test explore/birth-of-structure-lab/corn-valley.test.cjs
+      - name: Complex Corn Valley reconstruction regression
+        run: node --test explore/birth-of-structure-lab/corn-reconstruction.test.cjs
       - name: Cycle evolution regression
         run: node --test explore/birth-of-structure-lab/cycle-evolution.test.cjs
       - name: Renormalization error numerical regression
