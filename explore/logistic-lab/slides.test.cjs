@@ -22,3 +22,21 @@ test('exact r=4 critical slides collapse, rather than faking a continuous densit
  const m=S.build(R,D,8,4,2048);
  assert.equal(m.curves[0].at(-1),1);for(const c of m.curves.slice(1))assert.equal(c.at(-1),0);
 });
+test('path metrics distinguish journeys with identical endpoints and use a fixed height coordinate',()=>{
+ const straight=S.measure([0,.5,1],[.5,.5,.5],2),wiggle=S.measure([0,.5,1],[.5,1,.5],2);
+ assert.equal(straight.A,0);assert.equal(straight.L,2);
+ assert.equal(wiggle.A,1);assert.ok(wiggle.L>straight.L);assert.ok(wiggle.A>wiggle.coarseA);
+ assert.ok(wiggle.L>wiggle.coarseL);
+ const stretch=S.measure([0,1,2],[.5,1,.5],1);
+ assert.equal(stretch.A,wiggle.A);assert.equal(stretch.L,wiggle.L);
+});
+test('all slide metrics accumulate monotonically and are independent of animation',()=>{
+ const m=S.build(R,D,128,3.99,2048);
+ for(let j=1;j<=m.N;j++){
+  const q=m.metrics[j-1];assert.ok(q.A>=0&&q.L>=q.A);assert.ok(q.L>=m.rightEnd*m.heightScale-1e-9);
+  assert.ok(q.A>=q.coarseA-1e-9&&q.L>=q.coarseL-1e-9);
+  assert.deepEqual(S.accumulation(m,j,0),{A:0,L:0});assert.deepEqual(S.accumulation(m,j,m.rightEnd),{A:q.A,L:q.L});
+  const mid=S.accumulation(m,j,m.rightEnd/2);assert.ok(mid.A>=0&&mid.A<=q.A&&mid.L>=0&&mid.L<=q.L);
+ }
+ const p=S.launch(m,()=>.1);assert.equal(p.A,m.metrics[p.slide-1].A);assert.equal(p.L,m.metrics[p.slide-1].L);
+});

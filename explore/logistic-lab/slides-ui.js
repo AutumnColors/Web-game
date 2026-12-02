@@ -1,12 +1,18 @@
 (()=>{'use strict';
 const $=id=>document.getElementById(id),R=window.LogisticReconstruction,D=window.LogisticDirections,S=window.LogisticSlides,canvas=$('plot'),ctx=canvas.getContext('2d');
 const green='#35d3b1',purple='#ae9af5',gold='#efb75f',muted='#a4bcbf';
-let m,built=0,particles=[],queued=0,arrived=0,launched=0,playing=false,credit=0,last=0,raf=0,cache=null,hist=new Uint32Array(80),trace=null,reference=null,tap=0;
+let m,built=0,particles=[],queued=0,arrived=0,launched=0,playing=false,credit=0,last=0,raf=0,cache=null,counts=new Uint32Array(128),trace=null,traceU=0,totalA=0,totalL=0,reference=null,tap=0;
 function request(){if(!raf)raf=requestAnimationFrame(now=>{raf=0;draw(now)})}
-function clear(){particles=[];queued=arrived=launched=0;playing=false;credit=last=0;hist.fill(0);trace=null;update();request()}
+function clear(){particles=[];queued=arrived=launched=0;playing=false;credit=last=0;counts.fill(0);trace=null;traceU=totalA=totalL=0;update();request()}
+function fmt(v){return v>=100?v.toFixed(1):v>=1?v.toFixed(3):v.toPrecision(3)}
 function update(){
  $('status').textContent=m.N+' green pipes · '+built+' / '+m.N+' purple slides · r → '+m.end;
  $('stats').textContent=arrived+' arrived · '+particles.length+' in flight · '+queued+' queued'+(built===m.N?' · seam max Δx '+Math.max(...m.seam.map(s=>s.gap)).toExponential(2):'');
+ const current=trace?S.accumulation(m,trace.slide,m.rightEnd*Math.max(0,2*traceU-1)):null;
+ const worst=built?Math.max(...m.metrics.slice(0,built).map(q=>Math.max(q.relativeA,q.relativeL))):0;
+ $('metrics').textContent=(arrived?'Mean A '+fmt(totalA/arrived)+' · L '+fmt(totalL/arrived):'No completed journeys')+
+ (current?' · C'+trace.slide+' A '+fmt(current.A)+' / L '+fmt(current.L):'')+
+ (built?' · grid change '+(worst*100).toFixed(1)+'% max':'');
  $('previous').disabled=built===0;$('next').disabled=$('all').disabled=built===m.N;
  for(const id of ['send-one','send-batch','play'])$(id).disabled=built!==m.N;
  $('play').textContent=playing?'Pause':'Play';$('play').setAttribute('aria-pressed',String(playing));
@@ -21,7 +27,7 @@ function makeReference(){
 }
 function label(s,x,y,color=muted,size=11,align='center'){ctx.fillStyle=color;ctx.font=size+'px system-ui';ctx.textAlign=align;ctx.fillText(s,x,y)}
 function geometry(w,h){
- const x0=24,x1=w-24,top=25,bottom=Math.max(top+20,h-55),pad=.035;
+ const x0=24,x1=w-24,top=25,bottom=Math.max(top+20,h-67),pad=.035;
  const scale=(bottom-top)/(m.rightEnd-m.leftStart+2*pad);
  return {x0,x1,top,bottom,X:x=>x0+(x+.025)/1.05*(x1-x0),Y:t=>top+(t-m.leftStart+pad)*scale};
 }
@@ -54,19 +60,31 @@ function draw(now){
  const dt=last?Math.min(.08,(now-last)/1000):0;last=now;
  if(playing||queued||particles.length){
   credit+=dt*250;
-  while((playing||queued>0)&&credit>=1&&particles.length<1100){credit--;if(queued)queued--;const route=S.launch(m,Math.random,$('rule').value);particles.push({route,u:0});launched++;if(launched===1)trace=route}
+  while((playing||queued>0)&&credit>=1&&particles.length<1100){credit--;if(queued)queued--;const route=S.launch(m,Math.random,$('rule').value);particles.push({route,u:0});launched++;if(launched===1){trace=route;traceU=0}}
   if(!queued&&!playing)credit=0;
-  const alive=[];for(const p of particles){p.u+=dt/4.5;if(p.u>=1){arrived++;hist[Math.max(0,Math.min(hist.length-1,Math.floor(p.route.exit*hist.length)))]++}else alive.push(p)}particles=alive;
+  const alive=[];for(const p of particles){p.u+=dt/4.5;if(p.route===trace)traceU=Math.min(1,p.u);if(p.u>=1){arrived++;counts[p.route.slide-1]++;totalA+=p.route.A;totalL+=p.route.L}else alive.push(p)}particles=alive;
  }
  ctx.fillStyle='#f6df9f';for(const p of particles){const q=S.position(m,p.route,p.u);ctx.beginPath();ctx.arc(X(q.x),Y(q.t),1.9,0,Math.PI*2);ctx.fill()}
- const peak=Math.max(1,...hist),hy=bottom+34;ctx.fillStyle=purple;for(let i=0;i<hist.length;i++){const bh=hist[i]/peak*20;ctx.fillRect(X(i/hist.length),hy-bh,Math.max(.5,(X(1)-X(0))/hist.length-1),bh)}
- label('Exit counts · '+arrived+' arrivals',w/2,Math.min(h-3,hy+12),muted,10);
- label('r = '+m.end,x1,bottom+10,purple,10,'right');
- Object.assign(canvas.dataset,{period:String(m.N),built:String(built),arrived:String(arrived),launched:String(launched),queued:String(queued),inFlight:String(particles.length),histogramTotal:String(hist.reduce((a,b)=>a+b,0)),playing:String(playing),end:String(m.end),sampleCount:String(m.ts.length)});
+ const log=$('metric-axis').value==='log',transform=v=>log?Math.log1p(v):v;
+ const bins=36;
+ const distributions=['A','L'].map(key=>{
+  const max=Math.max(...m.metrics.map(q=>q[key]),1e-12),den=transform(max),hist=new Uint32Array(bins);
+  for(let j=0;j<m.N;j++)hist[Math.min(bins-1,Math.floor(transform(m.metrics[j][key])/den*bins))]+=counts[j];
+  return {key,max,hist};
+ });
+ const peak=Math.max(1,...distributions.flatMap(d=>Array.from(d.hist))),hy=bottom+44,gap=16,hw=(x1-x0-gap)/2;
+ distributions.forEach((d,j)=>{
+  const x=x0+j*(hw+gap),bw=hw/bins;
+  label(d.key==='A'?'A · sideways movement':'L · path length',x+hw/2,bottom+12,j===0?gold:purple,10);
+  ctx.fillStyle=j===0?gold:purple;for(let i=0;i<bins;i++){const bh=d.hist[i]/peak*25;ctx.fillRect(x+i*bw,hy-bh,Math.max(.5,bw-1),bh)}
+  label('0',x,hy+11,muted,9,'left');label(fmt(d.max),x+hw,hy+11,muted,9,'right');
+ });
+ label((log?'Log distance axis':'Linear distance axis')+' · shared count peak '+(arrived?peak:0),w/2,Math.min(h-3,bottom+66),muted,9);
+ Object.assign(canvas.dataset,{period:String(m.N),built:String(built),arrived:String(arrived),launched:String(launched),queued:String(queued),inFlight:String(particles.length),histogramTotal:String(counts.reduce((a,b)=>a+b,0)),totalA:String(totalA),totalL:String(totalL),histogramA:String(distributions[0].hist.reduce((a,b)=>a+b,0)),histogramL:String(distributions[1].hist.reduce((a,b)=>a+b,0)),playing:String(playing),end:String(m.end),sampleCount:String(m.ts.length)});
  update();if(playing||queued||particles.length)request();else last=0;
 }
 $('depth').onchange=$('end').onchange=$('resolution').onchange=compute;
-$('reference').onchange=()=>{cache=null;request()};$('rule').onchange=clear;
+$('metric-axis').onchange=request;$('reference').onchange=()=>{cache=null;request()};$('rule').onchange=clear;
 $('next').onclick=()=>setBuild(built===0?1:built*2);$('previous').onclick=()=>setBuild(built<=1?0:built/2);$('all').onclick=()=>setBuild(m.N);$('reset').onclick=()=>setBuild(0);
 $('send-one').onclick=()=>send(1);$('send-batch').onclick=()=>send(1000);$('play').onclick=()=>{playing=!playing;last=0;update();request()};$('clear').onclick=clear;
 $('more').onclick=()=>{const h=$('settings').hidden;$('settings').hidden=!h;$('more').setAttribute('aria-expanded',String(h))};
