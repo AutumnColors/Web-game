@@ -53,3 +53,11 @@ test('independently evaluated quadratic sensitivity at the seven-delta anchor co
  const d=M.build({W,H,T,S,rgba:new Uint8ClampedArray(W*H*4),a,angleSpan,logOuter,logSpan,c});
  assert.ok(d.ridge.nodes.length>500);assert.ok(d.normalization.valid);assert.ok(M.correspondence(d).hits.length>0);assert.ok(M.residual(d).coverage>.5);
 });
+
+test('alpha recurrence selects its radial spacing without specifying an angle',()=>{
+ const a=2.502907875,span=3*Math.log(a),g=source(y=>.64,false,.35),d=M.build({...g,logSpan:span,alphaMagnitude:a});
+ assert.equal(d.alphaGuided,true);close(d.alphaShift,1/3);assert.ok(Math.abs(d.alphaColumn-.64)<.07);assert.ok(d.alphaSupport>0);
+ const b=M.build({...source(y=>.34,false,.35),logSpan:span,alphaMagnitude:a});
+ assert.ok(Math.abs(b.alphaColumn-.34)<.07);
+ const flat=M.build({...source(undefined,true),logSpan:span,alphaMagnitude:a});assert.equal(flat.alphaGuided,false);
+});
