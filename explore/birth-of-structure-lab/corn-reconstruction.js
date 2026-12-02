@@ -2,8 +2,8 @@
  * The extracted ridge network and the proposed axis are finite-resolution observations,
  * not certified Julia branches. Exact conjugation is distinct from chart reflection. */
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.CornReconstruction=api;})(typeof globalThis!=='undefined'?globalThis:this,function reconstruction(){
-  const stages=['anchor','unwrap','families','reflect','conjugate','normalize','connect','residual','gamma'];
-  const labels={anchor:'Find axis',unwrap:'Unwrap axis',families:'Separate families',reflect:'Reflect cascade',conjugate:'Apply conjugation',normalize:'Normalize stems',connect:'Connect branches',residual:'Residual mismatch',gamma:'Gamma check'};
+  const stages=['reference','anchor','potential','unwrap','families','conjugate','reflect','normalize','connect'];
+  const labels={reference:'Logistic reference',anchor:'Find axis · sensitivity',potential:'Transfer axis · Green potential',unwrap:'Unwrap axis',families:'Separate families',conjugate:'Conjugate regions',reflect:'Reflect cascade',normalize:'Alpha registration',connect:'Aligned picture',residual:'Residual mismatch',gamma:'Gamma diagnostic'};
   const clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),mix=(a,b,t)=>a+(b-a)*t;
   const quantile=(v,q)=>{if(!v.length)return NaN;const a=Array.from(v).sort((a,b)=>a-b);return a[Math.floor(q*(a.length-1))]};
   function validate(g){
@@ -142,7 +142,7 @@
   }
   function build(g,opts={}){
     const q=grid(g),a=findAxis(q,opts.offset||0,opts.pins||[],g.alphaMagnitude,g.logSpan),r=ridge(q,opts.strength??.74);
-    const d={...g,...a,ridge:r,scalar:q};d.normalization=normalize(d);return d;
+    const d={...g,...a,ridge:r,scalar:q};d.normalization=normalize(d);d.registration=alphaRegistration(d);return d;
   }
   function joined(d,p,side,{reflect=true,conjugate=true,normalize=true,overlay=false}={}){
     const n=d.normalization,ss=p.s-n.seam,scale=normalize&&n.valid&&side===0?n.ratio:{s:1,t:1};
@@ -204,5 +204,77 @@
       const ratio=aa>1e-22?ab/aa:null;out.push({n:levels[j],ratio,coverage:count/sample.length,shapeError:bb>1e-22&&ratio!==null?Math.sqrt(Math.max(0,bb-2*ratio*ab+ratio*ratio*aa)/bb):null})}
     return out;
   }
-  return {version:3,stages,labels,chartToZ,zToChart,at,scalar,grid,findAxis,axisAt,toST,fromST,transform,conjugateZ,ridge,build,normalize,joined,inverseJoined,returnOrbit,correspondence,residual,gamma};
+
+  // Native engine convention: F=1-log2(log2|z_T|). Return log2 G_T,
+  // not G_T itself (which would underflow at deep iteration counts).
+  function greenLog2(g,i){
+    return i>=0&&g.T[i]!==65535&&Number.isFinite(g.F?.[i])?Math.log2(Math.LN2)+1-g.F[i]-g.T[i]:NaN;
+  }
+  // A scale registration, not a shape fit: compare measured attachment
+  // profiles and choose an integer shift of ln|alpha| or leave unshifted.
+  // No width scaling, interpolation across gaps, or gamma.
+  function alphaRegistration(d){
+    const N=160,L=Math.log(d.alphaMagnitude),profiles=[new Float64Array(N),new Float64Array(N)];
+    for(const n of d.ridge.nodes){
+      const p=toST(d,n.x,n.y),j=clamp(Math.floor(p.s/d.logSpan*N),0,N-1);
+      // Give near-axis branches greater weight, without prescribing their position.
+      profiles[p.t<0?0:1][j]+=n.strength*Math.exp(-Math.abs(p.t)/(d.angleSpan*.12));
+    }
+    const A=profiles.map(p=>blur(p,1,N,2));
+    const candidates=[];
+    for(const k of Number.isFinite(L)&&L>0?[-2,-1,0,1,2]:[0]){
+      const shift=k===0?0:k*L,step=shift/d.logSpan*N;
+      let ab=0,aa=0,bb=0,count=0;
+      for(let i=0;i<N;i++){
+        const j=i-step;if(j<0||j>N-1)continue;
+        const l=Math.floor(j),a=mix(A[0][l],A[0][Math.min(N-1,l+1)],j-l),b=A[1][i];
+        ab+=a*b;aa+=a*a;bb+=b*b;count++;
+      }
+      const coverage=count/N,similarity=aa>0&&bb>0?ab/Math.sqrt(aa*bb):0;
+      candidates.push({k,shift,coverage,similarity,score:similarity*coverage});
+    }
+    const zero=candidates.find(q=>q.k===0),best=candidates.filter(q=>q.coverage>=.55).sort((a,b)=>b.score-a.score||Math.abs(a.k)-Math.abs(b.k))[0]||zero;
+    const chosen=best.score>zero.score+.015?best:zero;
+    return {...chosen,candidates,spacing:Number.isFinite(L)?L:null,seam:d.logSpan+Math.max(0,chosen.shift)};
+  }
+  function aligned(d,p,side,{reflect=true,conjugate=true,normalize=true,overlay=false}={}){
+    const shift=normalize&&side===0?d.registration.shift:0,seam=normalize?d.registration.seam:d.logSpan;
+    const u=p.s+shift-seam;
+    return {s:side===0&&reflect&&!overlay?-u:u,t:side===0&&conjugate?-p.t:p.t};
+  }
+  function inverseAligned(d,p,side,{reflect=true,conjugate=true,normalize=true,overlay=false}={}){
+    const shift=normalize&&side===0?d.registration.shift:0,seam=normalize?d.registration.seam:d.logSpan;
+    return {s:(side===0&&reflect&&!overlay?-p.s:p.s)+seam-shift,t:side===0&&conjugate?-p.t:p.t};
+  }
+  function greenResidual(d,N=80){
+    let sum=0,count=0,paired=0,total=0,maskMismatch=0;
+    const o={overlay:true},T=d.angleSpan;
+    for(let j=0;j<N;j++)for(let i=0;i<N;i++){
+      const p={s:-d.logSpan*(j+.5)/N,t:T*(i+.5)/N},a=inverseAligned(d,p,0,o),b=inverseAligned(d,p,1,o);
+      const l=at(d,...fromST(d,a.s,a.t)),r=at(d,...fromST(d,b.s,b.t));total++;
+      if(l<0||r<0)continue;paired++;
+      if((d.T[l]===65535)!==(d.T[r]===65535))maskMismatch++;
+      const x=greenLog2(d,l),y=greenLog2(d,r);if(Number.isFinite(x)&&Number.isFinite(y)){sum+=(x-y)**2;count++}
+    }
+    return {rms:count?Math.sqrt(sum/count):null,coverage:paired/total,exteriorPairs:count,maskError:paired?maskMismatch/paired:null};
+  }
+  // Real reference: track the stable cycle from its superstable parameter
+  // in both directions. The two families are time parity, not screen rank.
+  function logisticReference(){
+    const R=[3.23606797749979,3.49856169932770,3.55464086276882,3.56666737985627,3.56924353163711,3.56979529374994,3.56991346542235],
+      births=[3,3.44948974278318,3.54409035955,3.5644072661,3.56875941954,3.5696916098,3.569891259],star=R[6],limit=3.56994567187094,
+      f=(x,r)=>r*x*(1-x),stages=[];
+    const solve=(r,n,x)=>{for(let k=0;k<25;k++){let z=x,m=1;for(let j=0;j<n;j++){m*=r*(1-2*z);z=f(z,r)}const e=z-x;if(Math.abs(e)<1e-14)break;if(Math.abs(m-1)<1e-12)break;const dx=e/(m-1);if(Math.abs(dx)>.1)break;x-=dx;}return x;};
+    for(let k=0;k<7;k++){
+      const n=2**(k+1),a=births[k],b=k===6?star:births[k+1],samples=48,rows=[],orbit=(r,x)=>{const v=[];for(let j=0;j<n;j++){v.push(x);x=f(x,r)}return {r,v}};
+      let x=.5;
+      for(let j=samples;j>=0;j--){const r=R[k]-(R[k]-a)*j/samples;rows.push(r)}
+      const out=[];x=.5;for(let j=samples;j>=0;j--){const r=rows[j];x=solve(r,n,x);out.push(orbit(r,x))}out.reverse();
+      x=.5;for(let j=1;j<=samples;j++){const r=R[k]+(b-R[k])*j/samples;if(r>R[k]){x=solve(r,n,x);out.push(orbit(r,x))}}
+      stages.push(out);
+    }
+    const terminal=stages[6].at(-1).v;return {stages,star,limit,f,terminal,pairs:terminal.filter((_,i)=>i%2===0).map((x,i)=>[f(x,star),terminal[2*i+1]])};
+  }
+
+  return {version:4,greenLog2,alphaRegistration,aligned,inverseAligned,greenResidual,logisticReference,stages,labels,chartToZ,zToChart,at,scalar,grid,findAxis,axisAt,toST,fromST,transform,conjugateZ,ridge,build,normalize,joined,inverseJoined,returnOrbit,correspondence,residual,gamma};
 });
