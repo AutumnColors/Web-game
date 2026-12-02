@@ -562,15 +562,25 @@ for(const mobile of [true,false])test('Corn Valley Reconstruction · '+(mobile?'
  for(let i=1;i<=13;i++){await next.click();await ready(i)}
  const fitted=await snap();assert.equal(await page.evaluate(()=>window.birthExpeditionStatus().actionStage),'radial-fit');
  const observer=page.locator('#corn-reconstruction-view');assert.equal(await observer.isVisible(),false);
- for(let i=14;i<=18;i++){await next.click();await ready(i);await observer.waitFor({state:'visible'});assert.deepEqual(await snap(),fitted);}
- assert.equal(await page.evaluate(()=>window.birthExpeditionStatus().actionStage),'emergence');
+ for(let i=14;i<=22;i++){
+  await next.click();await ready(i);await observer.waitFor({state:'visible'});
+  await page.waitForFunction(i=>{const d=document.querySelector('#corn-reconstruction-view').dataset;return d.resolved==='true'&&d.renderedStage===CornReconstruction.stages[i-14]&&d.renderedRevision===d.pendingRevision;},i,{timeout:60000});
+  assert.deepEqual(await snap(),fitted);
+  const stage=await page.evaluate(()=>window.birthExpeditionStatus().actionStage);
+  assert.equal(stage,await page.evaluate(i=>CornReconstruction.stages[i-14],i));
+  const field=await observer.evaluate(e=>({w:+e.dataset.sourceWidth,h:+e.dataset.sourceHeight}));assert.ok(field.w>0&&field.h>0);assert.ok(await observer.evaluate(e=>Number.isFinite(+e.dataset.axisConfidence)&&+e.dataset.ridgeNodes>=0));
+  if(i===14){const axis=page.getByRole('slider',{name:'Valley axis offset'});await axis.fill('3');await axis.fill('0');const b=await observer.boundingBox();await page.mouse.click(b.x+b.width*.62,b.y+b.height*.45);await page.waitForFunction(()=>+document.querySelector('#corn-reconstruction-view').dataset.pins>0);await page.locator('[data-recon-clear]').click();}
+  if(i===16){const v=page.locator('[data-recon-view]');for(const [name,mode] of [['Full field','field'],['Stems only','stems'],['Field + stems','both']]){await v.click();assert.equal(await v.textContent(),name);await page.waitForFunction(mode=>{const d=document.querySelector('#corn-reconstruction-view').dataset;return d.renderedView===mode&&d.renderedRevision===d.pendingRevision;},mode);}}
+  if(i===20){const tr=page.locator('[data-recon-transform]');for(const [name,mode] of [['No transform','none'],['Reflect only','reflect'],['Conjugate only','conjugate'],['Reflect + conjugate','both']]){await tr.click();assert.equal(await tr.textContent(),name);await page.waitForFunction(mode=>{const d=document.querySelector('#corn-reconstruction-view').dataset;return d.renderedTransform===mode&&d.renderedRevision===d.pendingRevision;},mode);}const layout=page.locator('[data-recon-layout]');for(const [name,mode] of [['Overlay','overlay'],['Joined','joined']]){await layout.click();assert.equal(await layout.textContent(),name);await page.waitForFunction(mode=>{const d=document.querySelector('#corn-reconstruction-view').dataset;return d.renderedLayout===mode&&d.renderedRevision===d.pendingRevision;},mode);}}
+  if([14,16,19,20,21,22].includes(i)){require('node:fs').mkdirSync('test-artifacts/corn-reconstruction',{recursive:true});await page.screenshot({path:'test-artifacts/corn-reconstruction/'+(mobile?'phone':'desktop')+'-stage-'+i+'.png'});}
+ }
+ assert.equal(await page.evaluate(()=>window.birthExpeditionStatus().actionStage),'gamma');
  assert.equal(await next.isDisabled(),true);
- const residual=await page.evaluate(()=>{const s=window.birthExpeditionStatus();return CornReconstruction.build(s.cornFrame.parameter.re,s.cornFrame.camera.w).relativeError});assert.ok(residual<1e-7);
  for(const viewport of mobile?[{width:320,height:568},{width:390,height:844},{width:844,height:390}]:[{width:1024,height:768},{width:1280,height:800}]){
   await page.setViewportSize(viewport);
   await page.waitForFunction(()=>{const dock=document.querySelector('#birth-step-preview'),c=document.querySelector('#corn-reconstruction-view'),r=c.getBoundingClientRect(),d=dock.getBoundingClientRect();return c.dataset.resolved==='true'&&Math.abs(r.bottom-d.top)<2&&Math.abs(d.bottom-innerHeight)<2;},null,{timeout:60000});
   const layout=await page.evaluate(()=>{const dock=document.querySelector('#birth-step-preview'),r=dock.getBoundingClientRect(),out=dock.querySelector('output'),p=JSON.parse(document.querySelector('#corn-reconstruction-view').dataset.plotBounds),toolbar=document.querySelector('#tools').getBoundingClientRect(),buttons=[...dock.querySelectorAll('button')].filter(e=>getComputedStyle(e).display!=='none'&&!e.hidden).map(e=>{const b=e.getBoundingClientRect();return {x:b.left,y:b.top,right:b.right,bottom:b.bottom,w:b.width,h:b.height,hit:e.disabled||e.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2))}});return {width:innerWidth,height:innerHeight,dock:{top:r.top,bottom:r.bottom,height:r.height},output:{bottom:out.getBoundingClientRect().bottom,text:out.textContent},p,toolbar:{right:toolbar.right},buttons}});
-  assert.match(layout.output.text,/18 \/ 18.*Emergence/);
+  assert.match(layout.output.text,/22 \/ 22.*Gamma check/);
   assert.equal(layout.buttons.length,4);
   assert.ok(layout.dock.height<110,JSON.stringify(layout));
   for(const b of layout.buttons){assert.ok(b.x>=0&&b.right<=layout.width&&b.bottom<=layout.height&&b.y>=layout.output.bottom-1&&b.h>=43&&b.hit,JSON.stringify(layout));}
@@ -580,7 +590,7 @@ for(const mobile of [true,false])test('Corn Valley Reconstruction · '+(mobile?'
  }
  await page.setViewportSize(mobile?{width:390,height:844}:{width:1280,height:800});
  await page.evaluate(()=>window.birthSetFullCleanView(true));await page.waitForFunction(()=>getComputedStyle(document.querySelector('#corn-reconstruction-view')).zIndex==='2301');assert.equal(await bar.isVisible(),false);await page.evaluate(()=>window.birthSetFullCleanView(false));await bar.waitFor({state:'visible'});
- for(let i=17;i>=13;i--){await back.click();await ready(i)}
+ for(let i=21;i>=13;i--){await back.click();await ready(i)}
  await observer.waitFor({state:'hidden'});assert.deepEqual(await snap(),fitted);assert.deepEqual(errors,[]);
  }finally{await browser.close()}
 });
