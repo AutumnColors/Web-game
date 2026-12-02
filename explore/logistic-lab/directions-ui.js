@@ -2,6 +2,7 @@
 'use strict';
 const R=window.LogisticReconstruction,D=window.LogisticDirections,$=id=>document.getElementById(id),canvas=$('plot'),ctx=canvas.getContext('2d'),space=$('space'),green='#35d3b1',violet='#ae9af5',gold='#efb75f',muted='#a4bcbf';
 let k=0,data=null,columns=[],timer=null,raf=0,lastTap=0;const critical=D.criticalSlice();
+const F=window.LogisticPipeFlow;let flowModel=null,flowError='',flowRunning=false,particles=[],arrivals=new Uint32Array(80),arrived=0,launched=0,flowTick=0,credit=0,flowCache=null;
 if(new URLSearchParams(location.search).get('from')==='universal')$('back').href='../birth-of-structure-lab/';
 function text(t,x,y,size=11,align='center',color=muted,max){ctx.font=size+'px system-ui';ctx.textAlign=align;ctx.fillStyle=color;ctx.fillText(t,x,y,Math.max(1,max??(align==='center'?2*Math.min(x,canvas.clientWidth-x):align==='right'?x-3:canvas.clientWidth-x-3)))}
 function line(points,color,width=1,alpha=1,dash=[]){if(points.length<2)return;ctx.save();ctx.strokeStyle=color;ctx.lineWidth=width;ctx.globalAlpha=alpha;ctx.setLineDash(dash);ctx.beginPath();for(let i=0;i<points.length;i++)i?ctx.lineTo(...points[i]):ctx.moveTo(...points[i]);ctx.stroke();ctx.restore()}
@@ -22,7 +23,7 @@ function compute(){
  $('depth').value=String(data.left.N);$('stage').textContent=data.left.N+' periodic points ↔ '+(data.N??'?')+' trapping bands';$('count').textContent=(k+1)+' / '+R.periods.length;
  const lambda=data.orbit.lambda;
  $('description').textContent='Right λ ≈ '+lambda.toFixed(6)+' · '+(lambda>0?'sampled chaos':lambda<0?'sampled periodic regime':'near critical')+' · '+($('match').value==='generation'?'same generation; unequal parameter gaps':'same parameter gap; band counts can differ')+' · left/right gap ratio '+(data.gapLeft/data.gapRight).toFixed(3);
- $('previous').disabled=k===0;$('next').disabled=k===R.periods.length-1;requestDraw();
+ resetFlow();$('previous').disabled=k===0;$('next').disabled=k===R.periods.length-1;requestDraw();
 }
 function change(n){k=Math.max(0,Math.min(R.periods.length-1,n));if(k===R.periods.length-1)stop();compute()}
 function cascade(w,h){
@@ -87,15 +88,77 @@ function phase(w,h){
  const width=data.audit?.totalWidth??NaN;text('Total right interval width '+width.toFixed(8)+' · sampled λ '+data.orbit.lambda.toFixed(6),w/2,y1+36,10);
  text(data.audit?.valid?'Interval images close cyclically under the actual map':'No certified finite band-envelope match at this parameter',w/2,y1+50,10);
 }
+function resetFlow(){
+ flowRunning=false;particles=[];arrivals.fill(0);arrived=launched=0;credit=flowTick=0;flowCache=null;flowModel=null;flowError='';
+ $('flow-send').textContent='Send particles';$('flow-stat').textContent='0 arrived';
+}
+function getFlow(){
+ if(!flowModel&&!flowError){try{flowModel=F.build(data,columns,D)}catch(e){flowError=e.message}}
+ return flowModel;
+}
+function flowFrame(w,h){
+ const m=getFlow();if(!m){text(flowError||'No audited bands',w/2,h/2);$('flow-send').disabled=true;return}
+ $('flow-send').disabled=false;
+ const x0=Math.min(30,w*.07),x1=w-x0,top=30,bottom=Math.max(top+20,h-63),mid=(top+bottom)/2,half=(bottom-top)/2;
+ const X=x=>x0+(x-.29)/.64*(x1-x0),Y=t=>mid+t*half;
+ if(!flowCache||flowCache.w!==w||flowCache.h!==h){
+  const bg=document.createElement('canvas');bg.width=Math.ceil(w);bg.height=Math.ceil(h);const g=bg.getContext('2d');
+  g.fillStyle='#07171e';g.fillRect(0,0,w,h);
+  g.save();g.beginPath();g.rect(x0,top,x1-x0,bottom-top);g.clip();
+  // Each row is a parameter slice; preserve nested band boundaries and
+  // alternate phase ancestry subtly to expose layers, not fabricated depth.
+  for(let i=0;i<m.right.length;i++){
+   const c=m.right[i],a=m.right[Math.max(0,i-1)],b=m.right[Math.min(m.right.length-1,i+1)],y=Y(c.t);
+   const dy=Math.max(1,(Y(b.t)-Y(a.t))/2);
+   for(const band of c.bs){
+    g.fillStyle=band.phase%2?'rgba(174,154,245,.20)':'rgba(174,154,245,.12)';
+    g.fillRect(X(band.lo),y-dy/2,Math.max(.5,X(band.hi)-X(band.lo)),dy);
+   }
+   g.fillStyle='rgba(174,154,245,.25)';
+   for(const list of c.lists)for(let j=0;j<list.length;j+=Math.max(1,Math.ceil(list.length/32)))g.fillRect(X(list[j]),y,1,1);
+  }
+  g.strokeStyle=green;g.lineWidth=1.15;
+  for(const stage of m.stages)for(const path of stage.paths){g.beginPath();path.forEach((p,i)=>i?g.lineTo(X(p.x),Y(p.t)):g.moveTo(X(p.x),Y(p.t)));g.stroke()}
+  g.strokeStyle='rgba(239,183,95,.65)';g.setLineDash([3,4]);g.beginPath();g.moveTo(x0,mid);g.lineTo(x1,mid);g.stroke();g.setLineDash([]);
+  // Gold connectors mark unmatched state values at the display seam.
+  g.strokeStyle=gold;g.globalAlpha=.65;
+  for(let j=0;j<m.N;j++){const b=m.right[0].bs[j%m.bandCount],x=m.terminal[j],z=Math.max(b.lo,Math.min(b.hi,x));if(Math.abs(x-z)>1e-12){g.beginPath();g.moveTo(X(x),mid);g.lineTo(X(z),mid);g.stroke()}}
+  g.restore();flowCache={w,h,bg};
+ }
+ ctx.drawImage(flowCache.bg,0,0,w,h);
+ text('Green pipes · geometry-weighted branching',w/2,12,10,'center',green);
+ text('Display seam · phase handoff',w/2,mid-5,9,'center',gold);
+ text('Purple layers · conditional orbit samples',w/2,bottom+11,10,'center',violet);
+ const now=performance.now(),dt=flowTick?Math.min(.08,(now-flowTick)/1000):0;flowTick=now;
+ if(flowRunning){
+  credit+=dt*28;
+  while(credit>=1&&particles.length<220){credit--;particles.push({route:F.launch(m,Math.random,$('flow-rule').value),u:0});launched++}
+  for(const p of particles)p.u+=dt/4.5;
+  const alive=[];for(const p of particles){if(p.u>=1){const j=Math.max(0,Math.min(arrivals.length-1,Math.floor((p.route.exit-.29)/.64*arrivals.length)));arrivals[j]++;arrived++}else alive.push(p)}particles=alive;
+ }
+ for(const p of particles){
+  const q=F.at(p.route.points,p.u);dot(X(q.x),Y(q.t),'#f6df9f',1.8);
+ }
+ const max=Math.max(1,...arrivals),bw=(x1-x0)/arrivals.length,hy=bottom+45;
+ ctx.fillStyle=violet;for(let i=0;i<arrivals.length;i++){const bh=arrivals[i]/max*24;ctx.fillRect(x0+i*bw,hy-bh,Math.max(.5,bw-1),bh)}
+ text('Exit histogram · '+arrived+' arrivals',w/2,Math.min(h-3,hy+12),10,'center');
+ $('flow-stat').textContent=arrived+' arrived · '+particles.length+' in flight';
+ Object.assign(canvas.dataset,{flowLaunched:String(launched),flowArrived:String(arrived),flowActive:String(flowRunning),flowLayers:String(m.bandCount),flowMismatch:String(m.offsets.filter(x=>x>1e-10).length)});
+ if(flowRunning)requestDraw();
+}
 function draw(){
  const w=canvas.clientWidth,h=canvas.clientHeight;if(w<2||h<2||!data)return;const dpr=Math.min(2,devicePixelRatio||1);canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#07171e';ctx.fillRect(0,0,w,h);
  $('critical').disabled=$('seam').value==='joined'||$('view').value!=='cascade';
- if(h>=120){if($('view').value==='cascade')cascade(w,h);else phase(w,h)}else text('Rotate for more room',w/2,h/2);
+ if(h>=120){if($('view').value==='cascade')cascade(w,h);else if($('view').value==='flow')flowFrame(w,h);else phase(w,h)}else text('Rotate for more room',w/2,h/2);
  Object.assign(canvas.dataset,{renderedPeriod:String(data.left.N),rightCount:String(data.N),renderedView:$('view').value,match:$('match').value,gapLeft:String(data.gapLeft),gapRight:String(data.gapRight),lambda:String(data.orbit.lambda),bandWidth:String(data.audit?.totalWidth??NaN),bandResidual:String(data.audit?.residual??NaN),columnCount:String(columns.length),seam:$('seam').value,field:$('field').value});
 }
 $('depth').onchange=()=>{stop();change(R.periods.indexOf(+$('depth').value))};$('reset').onclick=()=>{stop();change(0)};$('previous').onclick=()=>{stop();change(k-1)};$('next').onclick=()=>{stop();change(k+1)};
 $('play').onclick=()=>{if(timer!==null){stop();return}if(k===R.periods.length-1)change(0);$('play').textContent='Pause';timer=setInterval(()=>change(k+1),1400)};
-$('match').onchange=()=>{stop();compute()};for(const id of ['view','field','side','critical','seam'])$(id).onchange=requestDraw;
+$('match').onchange=()=>{stop();compute()};for(const id of ['field','side','critical','seam'])$(id).onchange=requestDraw;
+$('view').onchange=()=>{stop();const active=$('view').value==='flow';$('flowbar').hidden=!active;$('flow-rule-label').hidden=!active;if(!active){flowRunning=false;$('flow-send').textContent='Send particles'}flowTick=0;requestDraw()};
+$('flow-send').onclick=()=>{if(!getFlow())return;flowRunning=!flowRunning;flowTick=0;$('flow-send').textContent=flowRunning?'Pause particles':'Send particles';requestDraw()};
+$('flow-clear').onclick=()=>{resetFlow();requestDraw()};
+$('flow-rule').onchange=()=>{resetFlow();requestDraw()};
 $('more').onclick=()=>{const h=$('settings').hidden;$('settings').hidden=!h;$('more').setAttribute('aria-expanded',String(h))};$('clean').onclick=()=>{$('settings').hidden=true;$('more').setAttribute('aria-expanded','false');document.body.classList.add('clean');requestDraw()};
 canvas.addEventListener('pointerup',()=>{const now=performance.now();if(now-lastTap<350&&document.body.classList.contains('clean')){document.body.classList.remove('clean');requestDraw()}lastTap=now});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){document.body.classList.remove('clean');$('settings').hidden=true;$('more').setAttribute('aria-expanded','false');requestDraw()}});
