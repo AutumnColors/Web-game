@@ -43,13 +43,27 @@
     for(let y=0;y<H;y++)for(let x=0;x<W;x++){let s=0,n=0;for(let j=Math.max(0,y-r);j<=Math.min(H-1,y+r);j++){s+=a[j*W+x];n++}b[y*W+x]=s/n}
     return b;
   }
-  function findAxis(g,offset=0,pins=[]){
+  function findAxis(g,offset=0,pins=[],alphaMagnitude=null,logSpan=null){
     const {W,H,V}=g,B=blur(V,W,H,3),r=Math.max(6,Math.round(W*.085)),scores=new Float64Array(W*H),prev=new Float64Array(W),back=new Int16Array(W*H);
     prev.fill(-Infinity);let bestScore=0;const xmin=r+2,xmax=W-r-3,guide=new Map(pins.filter(p=>Number.isFinite(p.x+p.y)).map(p=>[clamp(Math.floor(p.y*H),0,H-1),clamp(p.x,(xmin+.5)/W,(xmax+.5)/W)]));
+    // For real quadratic scaling, the sign of alpha is equivalent to z -> -z
+    // for sensitivity magnitude and escape time. Compare at equal angle and
+    // radial offsets ln|alpha|, not at an assumed angular direction.
+    for(let y=0;y<H;y++)for(let x=xmin;x<=xmax;x++){const k=y*W+x;scores[k]=Math.max(0,Math.min(B[k-r],B[k+r])-B[k]);bestScore=Math.max(bestScore,scores[k]);}
+    const shift=alphaMagnitude>1&&logSpan>0?Math.log(alphaMagnitude)/logSpan*H:0;
+    const repeated=new Float64Array(W*H),column=new Float64Array(W),counts=new Uint32Array(W);
+    const validShift=shift>=2&&shift<=H-2;
+    if(validShift)for(let y=0;y<H;y++)for(let x=xmin;x<=xmax;x++){
+      const k=y*W+x;let support=0,n=0;
+      for(const j of [y-shift,y+shift])if(j>=0&&j<=H-1){const l=Math.floor(j),v=mix(scores[l*W+x],scores[Math.min(H-1,l+1)*W+x],j-l);support+=Math.min(scores[k],v);n++}
+      if(n){repeated[k]=support/n;column[x]+=repeated[k];counts[x]++;}
+    }
+    let bestX=xmin,bestRepeat=0;for(let x=xmin;x<=xmax;x++){const v=counts[x]?column[x]/counts[x]:0;if(v>bestRepeat){bestRepeat=v;bestX=x;}}
+    const alphaGuided=validShift&&bestRepeat>.003;
     for(let y=0;y<H;y++){
       const next=new Float64Array(W);next.fill(-Infinity);
       for(let x=xmin;x<=xmax;x++){
-        const k=y*W+x,contrast=Math.max(0,Math.min(B[k-r],B[k+r])-B[k]);scores[k]=contrast;bestScore=Math.max(bestScore,contrast);const pin=guide.get(y),penalty=pin===undefined?0:24*Math.abs((x+.5)/W-pin);
+        const k=y*W+x,contrast=scores[k]+(alphaGuided?1.5*repeated[k]+.35*(counts[x]?column[x]/counts[x]:0):0);const pin=guide.get(y),penalty=pin===undefined?0:24*Math.abs((x+.5)/W-pin);
         // Prefer a continuous valley with material on both sides; no angle target.
         if(!y){next[x]=contrast-penalty;continue}
         let best=-Infinity,p=x;
@@ -62,7 +76,7 @@
     const raw=new Float64Array(H);for(let y=H-1;y>=0;y--){raw[y]=(x+.5)/W;if(y)x=back[y*W+x]}
     const axis=new Float64Array(H);let strength=0;
     for(let y=0;y<H;y++){let s=0,n=0;for(let j=Math.max(0,y-3);j<=Math.min(H-1,y+3);j++){s+=raw[j];n++}axis[y]=clamp((guide.has(y)?raw[y]:s/n)+offset,.04,.96);strength+=scores[y*W+clamp(Math.floor(axis[y]*W),0,W-1)]}
-    return {axis,confidence:strength/H,peak:bestScore,resolved:bestScore>.025&&strength/H>.006,manualPins:guide.size};
+    return {axis,confidence:strength/H,peak:bestScore,resolved:bestScore>.025&&strength/H>.006,manualPins:guide.size,alphaGuided,alphaShift:validShift?shift/H:null,alphaSupport:bestRepeat,alphaColumn:alphaGuided?(bestX+.5)/W:null};
   }
   function axisAt(d,y){const p=clamp(y*d.axis.length-.5,0,d.axis.length-1),i=Math.floor(p);return mix(d.axis[i],d.axis[Math.min(i+1,d.axis.length-1)],p-i)}
   function toST(d,x,y){return {s:y*d.logSpan,t:(x-axisAt(d,y))*d.angleSpan}}
@@ -127,7 +141,7 @@
     return {stats,valid,seam,ratio};
   }
   function build(g,opts={}){
-    const q=grid(g),a=findAxis(q,opts.offset||0,opts.pins||[]),r=ridge(q,opts.strength??.74);
+    const q=grid(g),a=findAxis(q,opts.offset||0,opts.pins||[],g.alphaMagnitude,g.logSpan),r=ridge(q,opts.strength??.74);
     const d={...g,...a,ridge:r,scalar:q};d.normalization=normalize(d);return d;
   }
   function joined(d,p,side,{reflect=true,conjugate=true,normalize=true,overlay=false}={}){
@@ -190,5 +204,5 @@
       const ratio=aa>1e-22?ab/aa:null;out.push({n:levels[j],ratio,coverage:count/sample.length,shapeError:bb>1e-22&&ratio!==null?Math.sqrt(Math.max(0,bb-2*ratio*ab+ratio*ratio*aa)/bb):null})}
     return out;
   }
-  return {stages,labels,chartToZ,zToChart,at,scalar,grid,findAxis,axisAt,toST,fromST,transform,conjugateZ,ridge,build,normalize,joined,inverseJoined,returnOrbit,correspondence,residual,gamma};
+  return {version:3,stages,labels,chartToZ,zToChart,at,scalar,grid,findAxis,axisAt,toST,fromST,transform,conjugateZ,ridge,build,normalize,joined,inverseJoined,returnOrbit,correspondence,residual,gamma};
 });
