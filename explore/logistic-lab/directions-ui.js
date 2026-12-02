@@ -2,7 +2,7 @@
 'use strict';
 const R=window.LogisticReconstruction,D=window.LogisticDirections,$=id=>document.getElementById(id),canvas=$('plot'),ctx=canvas.getContext('2d'),space=$('space'),green='#35d3b1',violet='#ae9af5',gold='#efb75f',muted='#a4bcbf';
 let k=0,data=null,columns=[],timer=null,raf=0,lastTap=0;const critical=D.criticalSlice();
-const F=window.LogisticPipeFlow;let flowModel=null,flowError='',flowRunning=false,particles=[],arrivals=new Uint32Array(80),arrived=0,launched=0,flowTick=0,credit=0,flowCache=null;
+const F=window.LogisticPipeFlow;let flowModel=null,flowError='',flowRunning=false,particles=[],arrivals=new Uint32Array(80),arrived=0,launched=0,flowTick=0,credit=0,flowCache=null,extent=null,queued=0;
 // The Logistic Map Lab owns this expedition, including legacy deep links.
 function text(t,x,y,size=11,align='center',color=muted,max){ctx.font=size+'px system-ui';ctx.textAlign=align;ctx.fillStyle=color;ctx.fillText(t,x,y,Math.max(1,max??(align==='center'?2*Math.min(x,canvas.clientWidth-x):align==='right'?x-3:canvas.clientWidth-x-3)))}
 function line(points,color,width=1,alpha=1,dash=[]){if(points.length<2)return;ctx.save();ctx.strokeStyle=color;ctx.lineWidth=width;ctx.globalAlpha=alpha;ctx.setLineDash(dash);ctx.beginPath();for(let i=0;i<points.length;i++)i?ctx.lineTo(...points[i]):ctx.moveTo(...points[i]);ctx.stroke();ctx.restore()}
@@ -23,17 +23,17 @@ function compute(){
  $('depth').value=String(data.left.N);$('stage').textContent=data.left.N+' periodic points ↔ '+(data.N??'?')+' trapping bands';$('count').textContent=(k+1)+' / '+R.periods.length;
  const lambda=data.orbit.lambda;
  $('description').textContent='Right λ ≈ '+lambda.toFixed(6)+' · '+(lambda>0?'sampled chaos':lambda<0?'sampled periodic regime':'near critical')+' · '+($('match').value==='generation'?'same generation; unequal parameter gaps':'same parameter gap; band counts can differ')+' · left/right gap ratio '+(data.gapLeft/data.gapRight).toFixed(3);
- resetFlow();$('previous').disabled=k===0;$('next').disabled=k===R.periods.length-1;requestDraw();
+ extent=F.extent(data,columns);resetFlow();$('previous').disabled=k===0;$('next').disabled=k===R.periods.length-1;requestDraw();
 }
 function change(n){k=Math.max(0,Math.min(R.periods.length-1,n));if(k===R.periods.length-1)stop();compute()}
 function cascade(w,h){
  const x0=Math.min(36,w*.09),x1=w-x0,mid=w/2,y0=56,y1=Math.max(y0+15,h-65),half=(x1-x0)/2,min=Math.min(data.gapLeft,data.gapRight)/D.delta,max=D.limit-3;
  const joined=$('seam').value==='joined';
- const X=r=>mid+half*(joined?D.joinedCoordinate(r,data.gapLeft,data.gapRight,max):D.distanceCoordinate(r,min,max)),Y=v=>y1-(v-.29)/(.93-.29)*(y1-y0);
+ const X=r=>mid+half*(joined?D.joinedCoordinate(r,data.gapLeft,data.gapRight,max):D.distanceCoordinate(r,min,max)),Y=v=>y1-(v-extent.lo)/(extent.hi-extent.lo)*(y1-y0);
  text('Periodic cascade',x0+half/2,16,12,'center',green);text('Chaotic-band cascade',mid+half/2,16,12,'center',violet);
  text(joined?'Sampled endpoints joined · r∞ = '+D.limit.toFixed(12):'r∞ = '+D.limit.toFixed(12),mid,34,11,'center',gold);
  ctx.save();ctx.beginPath();ctx.rect(x0,y0,x1-x0,y1-y0);ctx.clip();
- for(let j=0;j<=6;j++){const y=Y(.30+j*.10);line([[x0,y],[x1,y]],muted,.6,.15)}
+ for(let j=0;j<=6;j++){const y=Y(extent.lo+(extent.hi-extent.lo)*j/6);line([[x0,y],[x1,y]],muted,.6,.15)}
  for(const sign of [-1,1]){
   const start=joined?(sign<0?data.gapLeft:data.gapRight):min;
   const end=joined?(sign<0?max:D.M[0]-D.limit):max;
@@ -65,7 +65,7 @@ function cascade(w,h){
   for(const b of data.bands)line([[x,Y(b.lo)],[x,Y(b.hi)]],violet,field==='edges'?1:2,1);
  }
  ctx.restore();
- for(let j=0;j<=6;j++){const v=.30+j*.10;text(v.toFixed(1),x0-4,Y(v)+3,9,'right')}
+ for(let j=0;j<=6;j++){const v=extent.lo+(extent.hi-extent.lo)*j/6;text(v.toFixed(2),x0-4,Y(v)+3,9,'right')}
  text('Left r = '+data.left.star.toFixed(10),x0+half/2,y1+18,10,'center',green);text('Right r = '+data.r.toFixed(10),mid+half/2,y1+18,10,'center',violet);
  text((joined?'Endpoint-relative':'Shared')+' log distance · grid step δ ≈ 4.6692',mid,y1+35,10);
  text(joined?'Display seam only · omitted parameter gap is real':$('critical').value==='show'&&$('side').value==='both'?'Gold center: 2,048 critical iterates · gaps left unsampled':'Unresolved center is not filled or forced to join.',mid,y1+49,10);
@@ -89,18 +89,21 @@ function phase(w,h){
  text(data.audit?.valid?'Interval images close cyclically under the actual map':'No certified finite band-envelope match at this parameter',w/2,y1+50,10);
 }
 function resetFlow(){
- flowRunning=false;particles=[];arrivals.fill(0);arrived=launched=0;credit=flowTick=0;flowCache=null;flowModel=null;flowError='';
- $('flow-send').textContent='Send particles';$('flow-stat').textContent='0 arrived';
+ flowRunning=false;particles=[];arrivals.fill(0);arrived=launched=queued=0;credit=flowTick=0;flowCache=null;flowModel=null;flowError='';
+ $('flow-stat').textContent='0 arrived';
 }
 function getFlow(){
  if(!flowModel&&!flowError){try{flowModel=F.build(data,columns,D)}catch(e){flowError=e.message}}
  return flowModel;
 }
 function flowFrame(w,h){
- const m=getFlow();if(!m){text(flowError||'No audited bands',w/2,h/2);$('flow-send').disabled=true;return}
- $('flow-send').disabled=false;
- const x0=Math.min(30,w*.07),x1=w-x0,top=30,bottom=Math.max(top+20,h-63),mid=(top+bottom)/2,half=(bottom-top)/2;
- const X=x=>x0+(x-.29)/.64*(x1-x0),Y=t=>mid+t*half;
+ const m=getFlow();if(!m){text(flowError||'No audited bands',w/2,h/2);$('flow-send').disabled=$('flow-one').disabled=true;return}
+ $('flow-send').disabled=$('flow-one').disabled=false;
+ const x0=Math.min(30,w*.07),x1=w-x0,top=26,bottom=Math.max(top+20,h-58);
+ const tLo=m.stages[0].paths[0][0].t,tHi=Math.max(...columns.map(c=>D.joinedCoordinate(c.r,data.gapLeft,data.gapRight)),m.right.at(-1).t);
+ const tPad=Math.max(.005,(tHi-tLo)*.018),half=(bottom-top)/(tHi-tLo+2*tPad);
+ const Y=t=>top+(t-tLo+tPad)*half,mid=Y(0);
+ const X=x=>x0+(x-extent.lo)/(extent.hi-extent.lo)*(x1-x0);
  if(!flowCache||flowCache.w!==w||flowCache.h!==h){
   const bg=document.createElement('canvas');bg.width=Math.ceil(w);bg.height=Math.ceil(h);const g=bg.getContext('2d');
   g.fillStyle='#07171e';g.fillRect(0,0,w,h);
@@ -142,19 +145,21 @@ function flowFrame(w,h){
  text('Purple layers · conditional orbit samples',w/2,bottom+11,10,'center',violet);
  const now=performance.now(),dt=flowTick?Math.min(.08,(now-flowTick)/1000):0;flowTick=now;
  if(flowRunning){
-  credit+=dt*28;
-  while(credit>=1&&particles.length<220){credit--;particles.push({route:F.launch(m,Math.random,$('flow-rule').value),u:0});launched++}
+  credit+=dt*250;
+  while(queued>0&&credit>=1&&particles.length<1100){credit--;queued--;particles.push({route:F.launch(m,Math.random,$('flow-rule').value),u:0});launched++}
+  if(!queued)credit=0;
   for(const p of particles)p.u+=dt/4.5;
-  const alive=[];for(const p of particles){if(p.u>=1){const j=Math.max(0,Math.min(arrivals.length-1,Math.floor((p.route.exit-.29)/.64*arrivals.length)));arrivals[j]++;arrived++}else alive.push(p)}particles=alive;
+  const alive=[];for(const p of particles){if(p.u>=1){const j=Math.max(0,Math.min(arrivals.length-1,Math.floor((p.route.exit-extent.lo)/(extent.hi-extent.lo)*arrivals.length)));arrivals[j]++;arrived++}else alive.push(p)}particles=alive;
+  if(!queued&&!particles.length)flowRunning=false;
  }
  for(const p of particles){
   const q=F.at(p.route.points,p.u);dot(X(q.x),Y(q.t),'#f6df9f',1.8);
  }
  const max=Math.max(1,...arrivals),bw=(x1-x0)/arrivals.length,hy=bottom+45;
  ctx.fillStyle=violet;for(let i=0;i<arrivals.length;i++){const bh=arrivals[i]/max*24;ctx.fillRect(x0+i*bw,hy-bh,Math.max(.5,bw-1),bh)}
- text('Exit histogram · '+arrived+' arrivals',w/2,Math.min(h-3,hy+12),10,'center');
- $('flow-stat').textContent=arrived+' arrived · '+particles.length+' in flight';
- Object.assign(canvas.dataset,{flowLaunched:String(launched),flowArrived:String(arrived),flowActive:String(flowRunning),flowLayers:String(m.bandCount),flowMismatch:String(m.offsets.filter(x=>x>1e-10).length)});
+ text('Exit counts · relative peak · '+arrived+' arrivals',w/2,Math.min(h-3,hy+12),10,'center');
+ $('flow-stat').textContent=arrived+' arrived · '+particles.length+' in flight · '+queued+' queued';
+ Object.assign(canvas.dataset,{flowLaunched:String(launched),flowQueued:String(queued),flowHistogramTotal:String(arrivals.reduce((a,b)=>a+b,0)),flowArrived:String(arrived),flowStateLo:String(extent.lo),flowStateHi:String(extent.hi),flowDataLo:String(extent.dataLo),flowDataHi:String(extent.dataHi),flowTopMargin:String(Y(tLo)-top),flowBottomMargin:String(bottom-Y(tHi)),flowActive:String(flowRunning),flowLayers:String(m.bandCount),flowMismatch:String(m.offsets.filter(x=>x>1e-10).length)});
  if(flowRunning)requestDraw();
 }
 function draw(){
@@ -171,15 +176,18 @@ let previousView='cascade',previousSeam='joined',previousSide='both',lastView='c
 $('view').onchange=()=>{
  stop();const active=$('view').value==='flow';
  if(active&&lastView!=='flow'){previousView=lastView;previousSeam=$('seam').value;previousSide=$('side').value;$('seam').value='joined';$('side').value='both';}
- if(!active&&lastView==='flow'){$('seam').value=previousSeam;$('side').value=previousSide;flowRunning=false;$('flow-send').textContent='Send particles'}
+ if(!active&&lastView==='flow'){$('seam').value=previousSeam;$('side').value=previousSide;flowRunning=false}
+ if(active&&(queued||particles.length))flowRunning=true;
  lastView=$('view').value;
  $('flow-toggle').textContent=active?'Return to '+(previousView==='phase'?'phase':'cascade'):'Pipes · 90°';
  $('flow-toggle').setAttribute('aria-pressed',String(active));
- for(const id of ['flow-send','flow-clear','flow-stat','flow-rule-label','flow-layer-label'])$(id).hidden=!active;
+ for(const id of ['flow-one','flow-send','flow-clear','flow-stat','flow-rule-label','flow-layer-label'])$(id).hidden=!active;
  $('seam').disabled=active;$('side').disabled=active;flowTick=0;requestDraw();
 };
 $('flow-toggle').onclick=()=>{$('view').value=$('view').value==='flow'?previousView:'flow';$('view').onchange()};
-$('flow-send').onclick=()=>{if(!getFlow())return;flowRunning=!flowRunning;flowTick=0;$('flow-send').textContent=flowRunning?'Pause particles':'Send particles';requestDraw()};
+function send(n){if(!getFlow())return;queued+=n;if(!flowRunning){flowRunning=true;flowTick=0;credit=1}requestDraw()}
+$('flow-one').onclick=()=>send(1);
+$('flow-send').onclick=()=>send(1000);
 $('flow-clear').onclick=()=>{resetFlow();requestDraw()};
 $('flow-rule').onchange=()=>{resetFlow();requestDraw()};
 $('flow-layer').onchange=()=>{flowCache=null;requestDraw()};
