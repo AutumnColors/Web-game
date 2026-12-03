@@ -645,6 +645,7 @@ function resize(){
 let lastMin=0, boost=1;
 const CAP=40000;
 function itFor(w){
+  const locked=window.CornPhysicalAnchors?.lockedIterations();if(locked>0)return locked;
   if(eng.geometry)return geometryDepth(cfg,w,Wd);
   if(cfg.iter) return cfg.iter;
   if(engMsg(eng).coherence)return Math.round(Math.min(CAP,Math.max(400,150+260*Math.max(0,Math.log10(HOME.w/w)))));
