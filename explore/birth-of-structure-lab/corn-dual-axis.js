@@ -3,7 +3,7 @@
 (function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.CornDualAxis=api;})(globalThis,function(){
 'use strict';
 function trace(points){return points.filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>=0&&p.x<=1&&p.y>=0&&p.y<=1).map(p=>({x:p.x,y:p.y})).sort((a,b)=>a.y-b.y).filter((p,i,a)=>i===a.length-1||p.y!==a[i+1].y);}
-function axisAt(p,y){if(!p.length||y<p[0].y-1e-12||y>p.at(-1).y+1e-12)return null;if(y<=p[0].y)return p[0].x;for(let i=1;i<p.length;i++)if(y<=p[i].y){const a=p[i-1],b=p[i];return a.x+(b.x-a.x)*(y-a.y)/(b.y-a.y)}return p.at(-1).x;}
+function axisAt(p,y){if(!p.length||y<p[0].y-1e-12||y>p.at(-1).y+1e-12)return null;if(y<=p[0].y||p.length===1)return p[0].x;if(y>=p.at(-1).y)return p.at(-1).x;let lo=1,hi=p.length-1;while(lo<hi){const m=(lo+hi)>>1;if(y<=p[m].y)hi=m;else lo=m+1;}const a=p[lo-1],b=p[lo];return a.x+(b.x-a.x)*(y-a.y)/(b.y-a.y);}
 function frame(g,points,width){const p=trace(points);if(p.length<2||!(width>0)||!(g.logSpan>0&&g.angleSpan>0))return null;const start=p[0],end=p.at(-1);return {p,start,end,length:(end.y-start.y)*g.logSpan,width,logSpan:g.logSpan,angleSpan:g.angleSpan};}
 // d = logarithmic distance outward from each independently chosen inward endpoint; t = angular offset.
 function inverse(f,d,t,parity=false){if(!f||d<0||d>f.length+1e-12||Math.abs(t)>f.width+1e-12)return null;const y=f.end.y-d/f.logSpan,x=axisAt(f.p,y);if(x===null)return null;const q=[x+(parity?-t:t)/f.angleSpan,y];return q.every(v=>v>=0&&v<=1)?q:null;}
