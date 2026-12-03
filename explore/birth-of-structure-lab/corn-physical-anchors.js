@@ -8,15 +8,15 @@ const tools=document.createElement('div');tools.id='corn-physical-controls';tool
 tools.innerHTML='<button data-k="T">T</button><button data-k="L">L</button><button data-k="R">R</button><button data-k="U">U</button><button data-act="trace">Trace</button><button data-act="alpha">α guides</button><button data-act="reset">Reset</button><select aria-label="Trace detail"><option value="1">Native detail</option><option value="1.5">Fine detail</option></select><span data-note style="flex-basis:100%;text-align:center;font-size:11px"></span>';document.body.append(tools);
 for(const b of tools.querySelectorAll('button,select'))b.style.cssText='background:#172c25;color:#e6f0e7;border:1px solid #527567;border-radius:11px;padding:5px 8px;font:12px system-ui';
 const q=s=>tools.querySelector(s),g=overlay.getContext('2d'),col={T:'#ffd36f',L:'#69b5ff',R:'#efa0ce',U:'#80dda3'};
-let fit=null,Z=null,model=null,report=null,worker=null,armed=null,visible=false,quality=1,alphaOn=false,msg='',revision=0,dirty=true,last='',stage='',tracePending=false;
-function reset(){if(worker)worker.terminate();worker=null;fit=Z=model=report=null;armed=null;visible=false;alphaOn=false;msg='';tracePending=false;revision++;hide();}
+let fit=null,Z=null,model=null,report=null,worker=null,armed=null,visible=false,quality=1,alphaOn=false,msg='',revision=0,dirty=true,last='',stage='',tracePending=false,attempted=false;
+function reset(){if(worker)worker.terminate();worker=null;fit=Z=model=report=null;armed=null;visible=false;alphaOn=false;msg='';tracePending=false;attempted=false;revision++;hide();}
 function hide(){visible=false;overlay.style.display=tools.style.display='none';armed=null;}
 function capture(status){if(fit)return;const c=F.cfg,v=F.view;if(!c.logPolar||c.bottcher||c.logDomain==='circular'||c.juliaPower!==2||Math.hypot(v.cx,v.cy)>1e-12)return;
  const f=status.cornFrame;fit={c:c.seed.re,a:v.a,angleSpan:c.logAngleSpan,logOuter:c.logOuter,logSpan:c.logSpan,maxIt:typeof base!=='undefined'&&base?.maxIt||724,radius:c.radius||2,W:typeof base!=='undefined'&&base?.W||main.width,H:typeof base!=='undefined'&&base?.H||main.height,alphaMagnitude:f?.alphaMagnitude||2.502907875};
  Z=C.physicalAnchors(fit,C.defaults(fit));if(Math.abs(fit.c-(-1.401146897940076))<1e-12)Z={T:[.0016410950918101367,.002593919276201131],U:[.005751439054466932,.009291390399202121],L:[.0008605745387794257,.000662021547301948],R:[.0005147470150097166,.0008957942248898967]};dirty=true;
 }
-function invalidate(){if(worker)worker.terminate();worker=null;model=report=null;tracePending=false;revision++;dirty=true;msg='Points set. Trace when ready.';}
-function trace(){if(!fit||!Z)return;invalidate();let d;try{d=C.tracingChart(fit,Z,quality);}catch(e){msg=e.message;return;}tracePending=true;msg='Calculating numerical valleys · '+d.W+' × '+d.H;worker=new Worker('corn-outer-worker.js?v=1');const id=revision;
+function invalidate(){if(worker)worker.terminate();worker=null;model=report=null;tracePending=false;attempted=false;revision++;dirty=true;msg='Points set. Trace when ready.';}
+function trace(){if(!fit||!Z)return;invalidate();attempted=true;let d;try{d=C.tracingChart(fit,Z,quality);}catch(e){msg=e.message;return;}tracePending=true;msg='Calculating numerical valleys · '+d.W+' × '+d.H;worker=new Worker('corn-outer-worker.js?v=1');const id=revision;
  worker.onmessage=e=>{if(e.data.id!==revision)return;tracePending=false;if(e.data.error){msg=e.data.error;}else{model=C.fromRecipe(e.data.recipe);report=e.data.report;msg='Three calculated paths · verify the curves before splitting.';}worker.terminate();worker=null;dirty=true;};
  worker.onerror=()=>{tracePending=false;msg='Trace worker failed. Try Native detail.';worker?.terminate();worker=null;dirty=true;};worker.postMessage({id,kind:'trace',d,Z,width:.13});}
 function screen(z){if(F.cfg.bottcher)return null;const p=toScreen(...z);return p.every(Number.isFinite)?[p[0]*overlay.width/Wd,p[1]*overlay.height/Hd]:null;}
@@ -35,7 +35,7 @@ function draw(){const b=main.getBoundingClientRect(),dpr=Math.min(2,devicePixelR
  q('[data-act="trace"]').disabled=tracePending; q('[data-act="alpha"]').style.color=alphaOn?'#ffd36f':'#e6f0e7';
 }
 function show(status,rect,clean){capture(status);if(!fit)return;visible=true;stage=status.actionStage;overlay.style.display='block';tools.style.display=clean?'none':'flex';Object.assign(tools.style,{left:rect.x+'px',top:rect.y+'px',width:Math.max(100,rect.w-10)+'px'});if(clean)armed=null;
- if(stage==='unwrap'&&!model&&!worker&&!msg.startsWith('No green')&&!msg.includes('failed')&&!msg.includes('outside')&&!msg.includes('cross'))trace();
+ if(stage==='unwrap'&&!model&&!worker&&!attempted)trace();
  const k=JSON.stringify([F.view,F.cfg.polar,F.cfg.logPolar,F.cfg.logDomain,F.cfg.logOuter,F.cfg.logSpan,F.cfg.logAngleSpan,F.cfg.bottcher,rect,main.width,main.height,revision,armed,msg,alphaOn]);if(dirty||last!==k){last=k;dirty=false;draw();}}
 for(const b of tools.querySelectorAll('[data-k]'))b.onclick=()=>{armed=armed===b.dataset.k?null:b.dataset.k;dirty=true;};
 q('[data-act="trace"]').onclick=trace;q('[data-act="alpha"]').onclick=()=>{alphaOn=!alphaOn;dirty=true;};q('[data-act="reset"]').onclick=()=>{Z=C.physicalAnchors(fit,C.defaults(fit));invalidate();};q('select').onchange=e=>{quality=+e.target.value;invalidate();};
