@@ -207,12 +207,17 @@ function startRun(record,plan){window.birthMarkZoomLimit?.('');if(!orientationOv
    const requested=p.stepRequested,backwards=requested===-1;
    p.stepRequested=false;
    const cp=p.stepCheckpoint,liveBefore=alphaLab?{config:F.clone(F.cfg),camera:{...F.view}}:null;
-   if(!alphaLab)F.apply(withLiveLayer(cp.config),{...cp.camera});
+   // Post-fit outer reconstruction changes only the mathematical assembly.
+   // Restoring the previous scripted checkpoint here would undo live camera
+   // and coordinate changes before render() has a chance to preserve them.
+   const fitStep=cornReconstruct&&window.cornOuterMode?CornValley.totalSteps(p.cornReference):Infinity;
+   const keepLiveOuter=rendered>=fitStep&&(backwards?rendered-1:rendered+1)>=fitStep;
+   if(!alphaLab&&!keepLiveOuter)F.apply(withLiveLayer(cp.config),{...cp.camera});
    if(requested===-2&&alphaLab){
     p.limitReached=false;window.birthMarkZoomLimit?.('');if(render(0)){rendered=0;actions=0;p.alphaFactors=[];p.alphaFits=[];p.alphaSpans=[p.alphaSpans[0]];p.alphaFitChanges=[];}else{F.apply(liveBefore.config,liveBefore.camera);p.limitReached=true;}
    }else if(backwards){
     p.limitReached=false;window.birthMarkZoomLimit?.('');
-    if(render(Math.max(0,rendered-1))){rendered=Math.max(0,rendered-1);actions=Math.max(0,actions-1);}else{if(alphaLab){p.currentStep=rendered;F.apply(liveBefore.config,liveBefore.camera);}else F.apply(withLiveLayer(cp.config),{...cp.camera});p.limitReached=true;}
+    if(render(Math.max(0,rendered-1))){rendered=Math.max(0,rendered-1);actions=Math.max(0,actions-1);}else{if(alphaLab){p.currentStep=rendered;F.apply(liveBefore.config,liveBefore.camera);}else if(!keepLiveOuter)F.apply(withLiveLayer(cp.config),{...cp.camera});p.limitReached=true;}
    }else if(cornPerturb){
      try{const next=CornValley.perturbationFrame(ExpeditionActions,p.cornHistory[rendered],p.cornReference,requested);if(next.camera.w<Math.max(1e-13,precisionWidth(next.camera)))throw Error('α camera precision limit reached');const oldHistory=p.cornHistory;p.cornHistory=[...oldHistory.slice(0,rendered+1),next];if(render(rendered+1)){rendered++;actions++;}else{p.cornHistory=oldHistory;F.apply(withLiveLayer(cp.config),{...cp.camera});throw Error('Observer precision limit reached');}}catch(e){p.limitReached=false;window.birthMarkZoomLimit?.('');F.toast(e.message);}
    }else{
