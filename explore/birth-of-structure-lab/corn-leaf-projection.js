@@ -42,7 +42,7 @@ function inside(p,poly){let v=false;for(let i=0,j=poly.length-1;i<poly.length;j=
 function manual(root,outline){const points=[];if(outline.length>=3){const xs=outline.map(p=>p[0]),ys=outline.map(p=>p[1]),x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);for(let i=0;i<20;i++)for(let j=0;j<20;j++){const p=[x0+(x1-x0)*(i+.5)/20,y0+(y1-y0)*(j+.5)/20];if(inside(p,outline))points.push(p);}}
  return {root,points,boundary:outline.slice(),kind:'manual'};}
 function observe(leaf,toZ,c,scale=1){if(!leaf?.root)return null;const evalPoint=p=>{const z=toZ(...p).map(v=>v/scale),v=anglePotential(...z,c);return {p,z,v};};const root=evalPoint(leaf.root),boundary=leaf.boundary.map(evalPoint),points=leaf.points.map(evalPoint);
- const all=[root,...boundary,...points],valid=all.filter(q=>q.v?.potentialReliable&&q.v.bits.length>0);
- return {root,boundary,points,valid,coverage:valid.length/all.length,kind:leaf.kind,scale};}
+ const all=[root,...boundary,...points],valid=all.filter(q=>q.v?.bits.length>0),reliable=valid.filter(q=>q.v.potentialReliable).length;
+ return {root,boundary,points,valid,coverage:valid.length/all.length,reliableCoverage:reliable/all.length,kind:leaf.kind,scale};}
 return {stages,labels,anglePotential,prefix,angleInterval,reflectBits,candidateRegions,manual,observe,inside};
 });

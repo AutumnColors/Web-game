@@ -177,15 +177,15 @@ function leafStrip(d,l,rect,stage){
  if(!items.length){label('Select a leaf on the earlier checkpoint',x+w/2,y+h/2,12);return;}
  const bits=(v,item)=>item.reflect?Leaf.reflectBits(v.bits):v.bits;
  const samples=items.flatMap(item=>item.q.valid.map(q=>({q,item,b:bits(q.v,item)})));
- if(!samples.length){label('No reliable exterior coordinates resolved',x+w/2,y+h/2,12);return;}
+ if(!samples.length){label('No exterior coordinates resolved',x+w/2,y+h/2,12);return;}
  const p=Leaf.prefix(samples.map(s=>s.b)),anchor=p.length? p.slice(0,-1):'',plot=samples.map(s=>({...s,a:Leaf.angleInterval(s.b,anchor)})).filter(s=>s.a);
  if(!plot.length){label('External angle intervals unresolved at this scale',x+w/2,y+h/2,11);return;}
  let min=Math.min(...plot.map(s=>s.q.v.u)),max=Math.max(...plot.map(s=>s.q.v.u));if(max-min<1){min-=.5;max+=.5;}const left=x+33,right=x+w-9,top=y+25,bottom=y+h-26,px=a=>left+(right-left)*a,py=u=>top+(bottom-top)*(max-u)/(max-min);
  const step=Math.max(1,Math.ceil((max-min)/6));
  for(let k=Math.ceil(min/step)*step;k<=max;k+=step){line([left,py(k)],[right,py(k)],'#70da88',.8,.55);label(String(k),left-4,py(k)+3,9,'right','#89d49a');}
  for(let i=0;i<=8;i++){const a=i/8;line([px(a),top],[px(a),bottom],'#e7c773',.8,.44);if(i%2===0)label(a.toFixed(2),px(a),bottom+13,9);}
- for(const s of plot){const {q,item,a}=s,col=item.alpha?'#bda4ff':leafColors[item.k],yy=py(q.v.u),xx=px(a.mid);if(a.width>.0625){line([px(a.lo),yy],[px(a.hi),yy],col,1,.25);continue;}const isRoot=q===item.q.root,isBoundary=item.q.boundary.includes(q);line([px(a.lo),yy],[px(a.hi),yy],col,isRoot?2:1,isBoundary?.8:.35);dot([xx,yy],isRoot?'#ffe99a':col,isRoot?3.5:isBoundary?1.6:.8);}
- box(left,top,right-left,bottom-top);label('log₂ G ↑ · external-angle suffix →',x+w/2,y+10,10);label('Common binary prefix: '+(anchor?anchor.length+' bits':'none')+' · bars = angular uncertainty',x+w/2,y+h-2,9);
+ for(const s of plot){const {q,item,a}=s,col=item.alpha?'#bda4ff':leafColors[item.k],yy=py(q.v.u),xx=px(a.mid);if(a.width>.0625){line([px(a.lo),yy],[px(a.hi),yy],col,1,.25);continue;}const isRoot=q===item.q.root,isBoundary=item.q.boundary.includes(q),reliable=q.v.potentialReliable;line([px(a.lo),yy],[px(a.hi),yy],col,isRoot?2:1,reliable?(isBoundary?.8:.35):.25);if(isRoot){line([left,yy],[right,yy],col,1,.45,[4,4]);line([xx,top],[xx,bottom],col,1,.45,[4,4]);}if(reliable)dot([xx,yy],isRoot?'#ffe99a':col,isRoot?3.5:isBoundary?1.6:.8);else if(isRoot||isBoundary){ctx.strokeStyle=col;ctx.globalAlpha=.5;ctx.beginPath();ctx.arc(xx,yy,isRoot?3.5:1.5,0,2*Math.PI);ctx.stroke();ctx.globalAlpha=1;}}
+ box(left,top,right-left,bottom-top);label('log₂ G ↑ · external-angle suffix →',x+w/2,y+10,10);label('Prefix: '+(anchor?anchor.length+' bits':'none')+' · hollow = uncertain G',x+w/2,y+h-2,9);
 }
 function leafRender(d,w,h,stage){
  const l=leafSession(d),projected=['leaf-project','leaf-holders','leaf-reflect','leaf-alpha'].includes(stage),native=['leaf-discover','leaf-seed','leaf-outline','leaf-holders'].includes(stage);
@@ -196,7 +196,7 @@ function leafRender(d,w,h,stage){
  const selected=l.leaves[l.slot],obs=projected?leafObservation(d,l,l.slot):null;
  const note=stage==='leaf-discover'?'Keep the whole field; select a candidate or trace manually.':stage==='leaf-seed'||stage==='leaf-outline'?(l.manual?(selected?'Tap boundary points around the leaf':'Tap a root / holder first'):'Tap a candidate or use Next candidate') :stage==='leaf-reflect'?'B reflected by θ → 1−θ · no shape fitting':stage==='leaf-alpha'?'Purple = sampled z / |α|, not verified leaf identity':'Grid: fixed potential levels and local ray angles';
  label(note,w/2,h-25,10);
- label(obs?'Exterior coverage '+Math.round(100*obs.coverage)+'% · root '+(obs.root.v?.potentialReliable?'sampled':'unresolved'):'A / B are independently selected; roots are candidates',w/2,h-10,10,'center','#a6c6be');
+ label(obs?'Exterior '+Math.round(100*obs.coverage)+'% · reliable G '+Math.round(100*obs.reliableCoverage)+'% · root '+(obs.root.v?.potentialReliable?'sampled':obs.root.v?'estimate':'unresolved'):'A / B are independently selected; roots are candidates',w/2,h-10,10,'center','#a6c6be');
  canvas.dataset.leafCandidates=String(l.candidates.length);canvas.dataset.leafSelected=String(l.leaves.filter(Boolean).length);canvas.dataset.leafManual=String(l.manual);canvas.dataset.leafCoverage=String(obs?.coverage??0);canvas.dataset.leafProjection=String(projected);
 }
 function render(stage,w,h){
