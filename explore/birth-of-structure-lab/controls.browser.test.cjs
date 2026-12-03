@@ -594,6 +594,12 @@ for(const mobile of [true,false])test('Corn Valley Reconstruction · '+(mobile?'
  await field.click();await page.waitForFunction(()=>document.querySelector('#corn-reconstruction-view').dataset.traceField==='sensitivity');assert.equal(await observer.getAttribute('data-cut-joint'),joint);
 
  await page.locator('#corn-cut-settings').click();await page.locator('#corn-cut-dialog [data-cut=launchOffset]').fill('0.2');await page.locator('#corn-cut-dialog [data-close]').click();assert.equal(await observer.getAttribute('data-cut-joint'),joint);
+ await next.click();await ready(15);await page.locator('#corn-inspect-result').click();const inspect=page.locator('#corn-result-inspector');await inspect.waitFor({state:'visible'});await page.waitForFunction(()=>document.querySelector('#corn-result-inspector').dataset.zoom==='1');
+ await inspect.locator('[data-act=plus]').click();await page.waitForFunction(()=>+document.querySelector('#corn-result-inspector').dataset.zoom>1);
+ await inspect.locator('[data-act=detail]').click();await inspect.locator('[data-act=layers]').click();await inspect.locator('[data-field]').selectOption('potential');
+ await inspect.locator('[data-act=mark]').click();const cv=await inspect.locator('canvas').boundingBox();await page.mouse.click(cv.x+cv.width*.25,cv.y+cv.height*.5);await page.waitForFunction(()=>document.querySelector('#corn-result-inspector').dataset.mark==='1');await page.mouse.click(cv.x+cv.width*.75,cv.y+cv.height*.5);await page.waitForFunction(()=>document.querySelector('#corn-result-inspector').dataset.pair==='2');await inspect.locator('[data-act=align]').click();await page.waitForFunction(()=>document.querySelector('#corn-result-inspector').dataset.aligned==='true');
+ await inspect.locator('[data-act=close]').click();await page.locator('#corn-inspect-result').click();await page.waitForFunction(()=>document.querySelector('#corn-result-inspector').dataset.aligned==='true');await inspect.locator('[data-act=reset]').click();await page.waitForFunction(()=>document.querySelector('#corn-result-inspector').dataset.pair==='0');await inspect.locator('[data-act=close]').click();
+ await back.click();await ready(14);
  await page.locator('#corn-cut-through').click();await page.waitForFunction(()=>document.querySelector('#corn-reconstruction-view').dataset.cutMode==='false');
  await dual.click();await page.waitForFunction(()=>document.querySelector('#corn-reconstruction-view').dataset.dualMode==='false');
  }
