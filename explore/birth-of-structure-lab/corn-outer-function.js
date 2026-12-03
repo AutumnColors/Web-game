@@ -70,8 +70,8 @@ function valleyField(d){
     const sep=Math.hypot(xx-yy,2*xy),hi=(xx+yy+sep)/2,lo=(xx+yy-sep)/2;if(!(hi>1e-9&&sep>1e-9))continue;
     const a=.5*Math.atan2(2*xy,xx-yy),normal=[Math.cos(a),Math.sin(a)],tangent=[-normal[1],normal[0]],confidence=sep/Math.max(1e-9,Math.abs(hi)+Math.abs(lo)),offset=(gx*normal[0]+gy*normal[1])/hi;
     // Normal Newton correction is measured in actual chart units.
-    const merit=confidence/(1+Math.abs(offset)/(h*(2+s*2)));
-    if(!result||merit>result.merit)result={normal,tangent,confidence,offset,merit,scale:s};
+    const merit=(1+.3*s)*confidence/(1+Math.abs(offset)/(h*(2+s*2)));
+    if(!result||merit>result.merit)result={normal,tangent,confidence,offset,merit,scale:s,value:c};
    }
   }
   cache.set(i,result);return result;
@@ -89,7 +89,7 @@ function followValley(d,F,start,guide,kind){
  const unit=v=>{const n=norm(v);return n?mul(v,1/n):[0,dir];},initial=unit([(guide[0]-start[0])*dx,(guide[1]-start[1])*dy]);
  const side=kind==='L'?-1:kind==='R'?1:0,heading=kind==='U'?[0,dir]:initial;
  let beam=[{x:start[0],y:start[1],v:heading,cost:0,prev:null,support:0,steps:0}],best=beam[0],completed=false;
- const maxJump=Math.min(36,Math.max(3,Math.ceil(4*dy/dx)+2)),beamWidth=12;
+ const maxJump=Math.min(36,Math.max(3,Math.ceil(4*dy/dx)+2)),beamWidth=64;
  for(let j=1;j<=rows;j++){
   const y=start[1]+dir*j,byX=new Map();
   for(const p of beam){
@@ -101,24 +101,24 @@ function followValley(d,F,start,guide,kind){
     if(!mask[y*W+x]||!clearSegment(p.x,p.y,x,y))continue;
     if(side&&j<=Math.min(rows,Math.max(4,Math.round(.03*H)))&&side*(x-start[0])<0)continue;
     const v=unit([(x-p.x)*dx,dir*dy]),turn=dot(v,p.v);if(turn<.10)continue;
-    const q=jet(x,y);if(!q||q.confidence<.12)continue;
+    let q=jet(x,y),terminal=false;if(!q||q.confidence<.12){if(rows-j>2||!old||turn<.8)continue;terminal=true;q={...old,confidence:0,offset:0,value:d.S[y*W+x]};}
     const align=Math.abs(dot(v,q.tangent)),normalResidual=Math.min(4,Math.abs(q.offset)/(h*(2+2*q.scale)));
     if(align<.28)continue;
-    const stepCost=3.5*(1-align)**2+1.25*(1-turn)**2+.65*normalResidual+.40*(1-q.confidence)+.08*Math.min(9,((x-predict-correction)/Math.max(1,maxJump/2))**2);
-    const node={x,y,v,cost:p.cost+stepCost,prev:p,support:p.support+q.merit,steps:j};
+    const stepCost=3.5*(1-align)**2+1.25*(1-turn)**2+.65*normalResidual+.40*(1-q.confidence)+.08*q.value+.08*Math.min(9,((x-predict-correction)/Math.max(1,maxJump/2))**2);
+    const node={x,y,v,cost:p.cost+stepCost+(terminal?3:0),prev:p,support:p.support+(terminal?0:Math.min(1,q.confidence/(1+normalResidual))),steps:j,terminal:(p.terminal||0)+(terminal?1:0)};
     const key=x+':'+Math.round(v[0]*4);if(!byX.has(key)||byX.get(key).cost>node.cost)byX.set(key,node);
    }
   }
   if(!byX.size)break;
   const candidates=[...byX.values()].sort((a,b)=>a.cost-b.cost),next=[],occupancy=new Map();
-  for(const q of candidates){const k=Math.floor(q.x/Math.max(2,Math.round(h/dx)*2)),n=occupancy.get(k)||0;if(n>=2)continue;next.push(q);occupancy.set(k,n+1);if(next.length>=beamWidth)break;}
+  for(const q of candidates){const k=Math.floor(q.x/Math.max(2,Math.round(h/dx)*2)),n=occupancy.get(k)||0;if(n>=1)continue;next.push(q);occupancy.set(k,n+1);if(next.length>=beamWidth)break;}
   beam=next;best=beam[0];if(j===rows)completed=true;
  }
  const tolerance=Math.max(5,Math.ceil(.04*W));
  if(completed&&kind!=='U'){const near=beam.filter(p=>Math.abs(p.x-guide[0])<=tolerance);if(near.length)best=near[0];}
  const accepted=completed&&(kind==='U'||Math.abs(best.x-guide[0])<=tolerance);
  const curve=[];for(let p=best;p;p=p.prev)curve.push([(p.x+.5)/W,(p.y+.5)/H]);curve.reverse();
- return {curve:curve.length>1?curve:null,accepted,reason:accepted?'':completed?'valley reaches the radial level away from selected '+kind:'lost resolved valley direction before '+kind,coverage:best.steps/rows,confidence:best.steps?best.support/best.steps:0,endpointError:Math.abs(best.x-guide[0])/W};
+ return {curve:curve.length>1?curve:null,accepted,reason:accepted?'':completed?'valley reaches the radial level away from selected '+kind:'lost resolved valley direction before '+kind,coverage:best.steps/rows,confidence:best.steps?best.support/best.steps:0,endpointError:Math.abs(best.x-guide[0])/W,terminalSteps:best.terminal||0};
 }
 function cascadePaths(d,A,width=.13,onProgress=()=>{}){
  const F=valleyField(d),radius=Math.max(9,Math.ceil(Math.max(d.W,d.H)*.04)),p={},anchors={},curves={},errors={},diagnostics={};
@@ -128,7 +128,7 @@ function cascadePaths(d,A,width=.13,onProgress=()=>{}){
   // may still define a valid stopping level if the cascade reaches it.
   const guide=k==='U'?[Math.round(A.U[0]*(d.W-1)),Math.round(A.U[1]*(d.H-1))]:p[k];
   if(!p.T||!guide){errors[k]=errors[k]||'T is not resolved';onProgress(k);continue;}
-  const t=followValley(d,F,p.T,guide,k);diagnostics[k]={accepted:t.accepted,coverage:t.coverage,confidence:t.confidence,endpointError:t.endpointError};
+  const t=followValley(d,F,p.T,guide,k);diagnostics[k]={accepted:t.accepted,coverage:t.coverage,confidence:t.confidence,endpointError:t.endpointError,terminalSteps:t.terminalSteps};
   if(t.curve){curves[k]=t.curve;anchors[k]=t.curve.at(-1);}
   if(!t.accepted)errors[k]=t.reason;else delete errors[k];onProgress(k);
  }
