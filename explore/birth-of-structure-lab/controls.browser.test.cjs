@@ -692,3 +692,15 @@ test('log-polar Julia scalar derivatives and valley overlays preserve the camera
 });
 
 test('actual Corn Valley log-polar derivative pixels and direction glyphs are visible',async()=>{const browser=await chromium.launch({headless:true});try{const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});await page.goto('http://127.0.0.1:8765/explore/birth-of-structure-lab/',{waitUntil:'load'});await page.evaluate(()=>{document.querySelector('#cfg').classList.remove('on');const F=FractalLab;F.apply({...F.clone(F.cfg),fractal:'julia',juliaPower:2,seed:{re:-1.40114689794,im:0},mode:'sens',scalarSource:'sensitivity',iter:724,polar:true,logPolar:true,bottcher:false,clean:false,logDomain:'fundamental',logOuter:Math.log(.02),logSpan:3,logAngleSpan:Math.PI/2},{cx:0,cy:0,w:.04,a:Math.PI/4});});await page.waitForFunction(()=>FractalLab.settled(),null,{timeout:60000});for(const m of ['sgrad','shess']){await page.evaluate(m=>setMode(m),m);await page.waitForFunction(()=>FractalLab.settled(),null,{timeout:60000});const pixels=await page.evaluate(m=>{const img=base.imgs[0],p=img.getContext('2d').getImageData(0,0,img.width,img.height).data;let lit=0;for(let i=0;i<p.length;i+=4)if(Math.max(p[i],p[i+1],p[i+2])>20)lit++;return {lit,total:img.width*img.height,valid:base.g['derivativeDisplay:'+m]?.valid};},m);assert.ok(pixels.valid>0&&pixels.lit>pixels.total*.05,JSON.stringify(pixels));}await page.evaluate(()=>{setMode('sens');vectorOverlay.enabled=true;vectorOverlay.source='valley';draw();});assert.ok(await page.evaluate(()=>vectorOverlay.lastLogCount>0));}finally{await browser.close();}});
+
+test('live Corn worker returns direction-guided reconstruction and trace diagnostics',async()=>{
+ const browser=await chromium.launch({headless:true});try{
+ const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});
+ await page.goto('http://127.0.0.1:8765/explore/birth-of-structure-lab/',{waitUntil:'load'});
+ const out=await page.evaluate(async()=>{
+  const C=window.CornOuterFunction,Z={T:[.0016410950918101367,.002593919276201131],U:[.005751439054466932,.009291390399202121],L:[.0008605745387794257,.000662021547301948],R:[.0005147470150097166,.0008957942248898967]},d=C.tracingChart({c:-1.401146897940076,a:Math.PI/4,angleSpan:Math.PI/2,logOuter:-4.465048644126383,logSpan:2.7523597661103794,maxIt:724,radius:2,W:768,H:1098},Z);
+  return new Promise((resolve,reject)=>{const w=new Worker('corn-outer-worker.js?v=3');const timer=setTimeout(()=>{w.terminate();reject(new Error('direction trace worker timeout'));},60000);w.onerror=e=>{clearTimeout(timer);w.terminate();reject(new Error(e.message));};w.onmessage=e=>{if(e.data.progress)return;clearTimeout(timer);w.terminate();resolve(e.data);};w.postMessage({id:1,kind:'trace',d,Z,width:.13});});
+ });
+ assert.ok(!out.error,JSON.stringify(out.error));assert.equal(out.recipe.traceMethod,'hessian-continuation');assert.ok(out.partial.complete);assert.ok(Object.values(out.recipe.traceDiagnostics).every(v=>v.complete&&v.confidence>=.65));
+ }finally{await browser.close();}
+});
