@@ -646,6 +646,10 @@ test('Corn function reconstruction keeps main-map anchors across view changes',a
  assert.deepEqual(await page.evaluate(()=>CornPhysicalAnchors.anchors()),before);
  await next.click();await ready(14);assert.deepEqual(await page.evaluate(()=>CornPhysicalAnchors.anchors()),before);
  assert.equal(await page.evaluate(()=>window.FractalLab.cfg.polar),false);
+ const live=await page.evaluate(()=>({camera:{...window.FractalLab.view},polar:window.FractalLab.cfg.polar,logPolar:window.FractalLab.cfg.logPolar}));
+ await page.locator('#birth-step-preview').getByRole('button',{name:'Previous step'}).click();await ready(13);
+ assert.deepEqual(await page.evaluate(()=>({camera:{...window.FractalLab.view},polar:window.FractalLab.cfg.polar,logPolar:window.FractalLab.cfg.logPolar})),live);
+ assert.deepEqual(await page.evaluate(()=>CornPhysicalAnchors.anchors()),before);
  assert.deepEqual(errors,[]);
  }finally{await browser.close();}
 });
