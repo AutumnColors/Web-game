@@ -66,7 +66,7 @@ function sampleContext(native){
 // Green potential in the same physical chart; log2(G) avoids underflow near the set.
 function potentialImage(d){
  const key=source;let found=potentialCache.get(key);if(found)return found;
- const W=Math.min(300,d.W),H=Math.min(420,d.H),img=document.createElement('canvas');img.width=W;img.height=H;
+ const W=Math.min(260,d.W),H=Math.min(360,d.H),img=document.createElement('canvas');img.width=W;img.height=H;
  const g=img.getContext('2d'),im=g.createImageData(W,H),values=new Float64Array(W*H);let lo=Infinity,hi=-Infinity;
  for(let j=0;j<H;j++)for(let i=0;i<W;i++){const z=M.chartToZ(d,(i+.5)/W,(j+.5)/H),v=calibration.log2G(...z,d.c,Math.max(1024,d.maxIt));values[j*W+i]=v;if(Number.isFinite(v)){lo=Math.min(lo,v);hi=Math.max(hi,v)}}
  for(let k=0;k<values.length;k++){const v=values[k];if(!Number.isFinite(v)){im.data.set([20,25,31,255],k*4);continue}const t=(v-lo)/Math.max(1,hi-lo),band=.5+.5*Math.cos(2*Math.PI*v),a=.16+.64*Math.sqrt(t)+.2*band;im.data.set([Math.round(55*a),Math.round(245*a),Math.round(140*a),255],4*k)}
@@ -203,6 +203,7 @@ function tick(){
  const nextKey=[f.parameter.re,f.camera.w,window.cornPotentialMode?base?.a:0,window.cornPotentialMode?base?.logOuter:0,window.cornPotentialMode?base?.logSpan:0,cfg.mode,cfg.palette,cfg.logDomain,cfg.polar,cfg.logPolar,cfg.bottcher,cfg.iter,cfg.radius,cfg.contours,cfg.contourLevels,cfg.contourOpacity,cfg.contourColor].join(':');
  if(nextKey!==key){try{const next=capture(f.alphaMagnitude),old=source;
  const geometryChanged=!nativeSource||[next.c,next.a,next.angleSpan,next.logOuter,next.logSpan,next.maxIt].some((v,i)=>v!==[nativeSource.c,nativeSource.a,nativeSource.angleSpan,nativeSource.logOuter,nativeSource.logSpan,nativeSource.maxIt][i]);
+ if(!nativeSource&&window.cornPotentialMode){wide=true;traceField='potential';}
  nativeSource=next;if(geometryChanged)wideSource=null;
  source=wide?(wideSource??=sampleContext(next)):next;
  if(old&&geometryChanged){pins=pins.map(p=>M.zToChart(source,M.chartToZ(old,p.x,p.y))).filter(p=>p&&p.every(v=>v>=0&&v<=1)).map(([x,y])=>({x,y}));pinHistory=[];}
