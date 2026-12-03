@@ -61,3 +61,14 @@ test('alpha recurrence selects its radial spacing without specifying an angle',(
  assert.ok(Math.abs(b.alphaColumn-.34)<.07);
  const flat=M.build({...source(undefined,true),logSpan:span,alphaMagnitude:a});assert.equal(flat.alphaGuided,false);
 });
+
+ test('manual trace is exact even against stronger alpha attractor and offset',()=>{
+ const pins=[{x:.16,y:.13},{x:.81,y:.31},{x:.24,y:.32},{x:.45,y:.85}];
+ const d=M.build({...source(y=>.64,false,.35),alphaMagnitude:2.502907875},{pins,offset:.2});
+ assert.equal(d.manual,true);assert.equal(d.resolved,false);
+ for(const p of pins)close(M.axisAt(d,p.y),p.x);
+ close(M.axisAt(d,.315),.525);
+ close(M.axisAt(d,0),.16);close(M.axisAt(d,1),.45);
+ const q=M.toST(d,.23,.315),v=M.fromST(d,q.s,q.t);close(v[0],.23);close(v[1],.315);
+ assert.equal(M.build(source(),{pins,manual:false}).manual,undefined);
+ });
