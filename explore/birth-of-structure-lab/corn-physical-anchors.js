@@ -17,7 +17,7 @@ function capture(status){if(fit)return;const c=F.cfg,v=F.view;if(!c.logPolar||c.
 }
 function invalidate(){if(worker)worker.terminate();worker=null;model=report=null;tracePending=false;attempted=false;revision++;dirty=true;msg='Points set. Trace when ready.';}
 function trace(){if(!fit||!Z)return;invalidate();attempted=true;let d;try{d=C.tracingChart(fit,Z,quality);}catch(e){msg=e.message;return;}tracePending=true;msg='Calculating numerical valleys · '+d.W+' × '+d.H;worker=new Worker('corn-outer-worker.js?v=1');const id=revision;
- worker.onmessage=e=>{if(e.data.id!==revision)return;tracePending=false;if(e.data.error){msg=e.data.error;}else{model=C.fromRecipe(e.data.recipe);report=e.data.report;msg='Three calculated paths · verify the curves before splitting.';}worker.terminate();worker=null;dirty=true;};
+ worker.onmessage=e=>{if(e.data.id!==revision)return;tracePending=false;if(e.data.error){msg=e.data.error;}else{model=C.fromRecipe(e.data.recipe);model.recipe.physicalAnchors=JSON.parse(JSON.stringify(Z));model.recipe.traceResolution=[d.W,d.H];model.recipe.alphaReference=C.alphaAxis(Z,fit.alphaMagnitude);report=e.data.report;msg='Three calculated paths · verify the curves before splitting.';}worker.terminate();worker=null;dirty=true;};
  worker.onerror=()=>{tracePending=false;msg='Trace worker failed. Try Native detail.';worker?.terminate();worker=null;dirty=true;};worker.postMessage({id,kind:'trace',d,Z,width:.13});}
 function screen(z){if(F.cfg.bottcher)return null;const p=toScreen(...z);return p.every(Number.isFinite)?[p[0]*overlay.width/Wd,p[1]*overlay.height/Hd]:null;}
 function path(ps,color,dash=[]){g.strokeStyle=color;g.lineWidth=2*(devicePixelRatio||1);g.setLineDash(dash);g.beginPath();let prev=null;for(const z of ps){const p=screen(z);if(!p){prev=null;continue;}if(!prev||Math.abs(p[0]-prev[0])>overlay.width*.55)g.moveTo(...p);else g.lineTo(...p);prev=p;}g.stroke();g.setLineDash([]);}
@@ -27,8 +27,9 @@ function draw(){const b=main.getBoundingClientRect(),dpr=Math.min(2,devicePixelR
  if(model)for(const k of ['L','R','U'])path(model.C[k].map(p=>C.chartToZ(chart,p)),col[k]);
  // LR is straight in the fixed log-polar chart, not necessarily in Cartesian view.
  function chord(a,b){const x=C.toChart(fit,a),y=C.toChart(fit,b);return Array.from({length:81},(_,i)=>C.chartToZ(fit,[x[0]+(y[0]-x[0])*i/80,x[1]+(y[1]-x[1])*i/80]));}
- path(chord(Z.L,Z.R),'#ffd36f',[5,3]);
- if(alphaOn){const a=C.alphaAxis(Z,fit.alphaMagnitude);if(a)for(const p of a.points.slice(1))path(chord(p.L,p.R),'#eacb76',[4,5]);}
+ const actual=model?C.physicalAnchors(chart,model.A):Z;path(chord(actual.L,actual.R),'#ffd36f',[5,3]);
+ if(alphaOn){const a=C.alphaAxis(actual,fit.alphaMagnitude);if(a)for(const p of a.points.slice(1))path(chord(p.L,p.R),'#eacb76',[4,5]);}
+ if(model)for(const [k,z] of Object.entries(actual)){const p=screen(z);if(!p)continue;g.strokeStyle=col[k];g.lineWidth=dpr;g.beginPath();g.arc(...p,8*dpr,0,Math.PI*2);g.stroke();}
  for(const [k,z] of Object.entries(Z)){const p=screen(z);if(!p||p[0]<0||p[0]>w||p[1]<0||p[1]>h)continue;g.fillStyle=col[k];g.beginPath();g.arc(...p,5*dpr,0,Math.PI*2);g.fill();g.font='bold '+12*dpr+'px system-ui';g.fillText(k,p[0]+8*dpr,p[1]-7*dpr);}
  for(const b of tools.querySelectorAll('[data-k]'))b.style.borderColor=b.dataset.k===armed?'#ffd36f':'#527567';
  q('[data-note]').textContent=F.cfg.bottcher?'Anchors retained; Böttcher forward projection not available.':armed?'Tap map to set '+armed+' · then navigation resumes':msg||'Select a point, then tap the map. Pan or zoom normally.';
