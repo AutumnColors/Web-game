@@ -81,8 +81,9 @@ canvas.addEventListener('pointerdown',e=>{if(activeStage!=='anchor'||!rawRect||!
   if(cutPoints.length===2){traceField='sensitivity';F.toast('Green joint fixed. Drag upward along sensitivity.');}else traceField='potential';
   dirty();return;
  }
- if(y>=cutPoints[1].y){F.toast('Sensitivity starts at the fixed Green joint. Trace above it.');return;}
- saveCut();cutDrag={id:e.pointerId,last:null};canvas.setPointerCapture?.(e.pointerId);editTail(x,y);return;
+ const joint=cutPoints[1],nearJoint=Math.hypot((x-joint.x)*p.w,(y-joint.y)*p.h)<=18;
+ if(!nearJoint&&y>=joint.y){F.toast('Sensitivity starts at the fixed Green joint. Trace above it.');return;}
+ saveCut();cutDrag={id:e.pointerId,last:nearJoint?joint:null};canvas.setPointerCapture?.(e.pointerId);if(!nearJoint)editTail(x,y);return;
  }if(dual){if(splitCrack)dualSide=0;dualHistory.push({pins:dualPins.map(p=>p.slice()),side:dualSide});dualPins[dualSide]=dualPins[dualSide].filter(q=>Math.abs(q.y-y)>Math.max(.0015,2/p.h));dualPins[dualSide].push({x,y});dirty();return;}pinHistory.push(pins.slice());pins=pins.filter(q=>Math.abs(q.y-y)>Math.max(.0015,2/p.h));pins.push({x,y});pins.sort((a,b)=>a.y-b.y);rebuild()});
 function saveCut(){cutHistory.push({green:cutPoints.slice(),tail:sensitivityTail.slice(),field:traceField});}
 function editTail(x,y){
@@ -199,7 +200,7 @@ function original(d,w,h){
   const result=cutResult(d),project=p=>[x+p.x*W,y+p.y*H];
   if(cutPoints.length===2)path(cutPoints.map(project),'#72f09a',2.5);
   if(result){path(result.points.slice(1).map(project),'#60a5fa',2.2);const ref=(y)=>({y,x:cutPoints[1].x+(y-cutPoints[1].y)*(cutPoints[1].x-cutPoints[0].x)/(cutPoints[1].y-cutPoints[0].y)});path([cutPoints[1],ref(result.points.at(-1).y)].map(project),'#72f09a',1,.65,[3,4]);const last=result.points.at(-1);dot(project(last),'#60a5fa',3);
-   const turns=result.angles,peak=turns.reduce((m,a)=>Math.max(m,Math.abs(a)),0),measured=result.increases.filter(v=>v!==null),up=measured.filter(v=>v>0).length;
+   
    label('Angular distortion RMS '+(result.rms===null?'—':(result.rms*180/Math.PI).toFixed(3)+'°')+' · '+(result.manual?'manual':'automatic'),w/2,h-30,10);
    label(traceField==='potential'?'Green launch · second point is shared':'Drag blue sensitivity above fixed green joint',w/2,h-15,10);
   }else label(cutPoints.length===0?'Tap midpoint between the two big dummies':cutPoints.length===1?'Tap UPWARD at the end of the straightest dummy':'Launch too horizontal · adjust second point',w/2,h-15,11);
@@ -338,7 +339,7 @@ function tick(){
  const ph=Math.max(1,h-top-8),p=[key,stage,w,h,dpr,left,top,revision].join(':');
  canvas.style.left=b.left+'px';canvas.style.top=b.top+'px';canvas.style.width=w+'px';canvas.style.height=h+'px';
  canvas.dataset.plotBounds=JSON.stringify({left:b.left+left,top:b.top+top,right:b.left+left+pw,bottom:b.top+top+ph});
- rawRect=stage==='anchor'?{x:left+5,y:top+40,w:pw-10,h:ph-75}:null;canvas.dataset.cutMode=String(cutMode);canvas.dataset.cutPoints=String(cutPoints.length);canvas.dataset.cutJoint=JSON.stringify(cutPoints[1]??null);canvas.dataset.sensitivityTail=String(sensitivityTail.length);canvas.dataset.splitCrack=String(splitCrack);canvas.dataset.magnet=magnet;canvas.dataset.dualMode=String(dual);canvas.dataset.dualPins=dualPins.map(p=>p.length).join(',');canvas.dataset.pins=String(dual?dualPins[0].length+dualPins[1].length:pins.length);canvas.dataset.traceField=traceField;canvas.dataset.manualTrace=String(!!data?.manual);canvas.dataset.wideContext=String(wide);
+ rawRect=stage==='anchor'?{x:left+5,y:top+40,w:pw-10,h:ph-75}:null;canvas.dataset.cutMode=String(cutMode);canvas.dataset.cutPoints=String(cutPoints.length);canvas.dataset.cutJoint=JSON.stringify(cutPoints[1]??null);canvas.dataset.sensitivityTail=String(sensitivityTail.length);canvas.dataset.cutDistortion=String(cutMode&&data?cutResult(data)?.rms??'':'');canvas.dataset.splitCrack=String(splitCrack);canvas.dataset.magnet=magnet;canvas.dataset.dualMode=String(dual);canvas.dataset.dualPins=dualPins.map(p=>p.length).join(',');canvas.dataset.pins=String(dual?dualPins[0].length+dualPins[1].length:pins.length);canvas.dataset.traceField=traceField;canvas.dataset.manualTrace=String(!!data?.manual);canvas.dataset.wideContext=String(wide);
  canvas.dataset.stage=stage;canvas.dataset.resolved=String(!!data&&!error);canvas.dataset.axisResolved=String(!!data?.resolved);canvas.dataset.sourceWidth=String(source?.W??0);canvas.dataset.sourceHeight=String(source?.H??0);canvas.dataset.ridgeNodes=String(data?.ridge.nodes.length??0);canvas.dataset.axisConfidence=String(data?.confidence??0);canvas.dataset.alphaGuided=String(!!data?.alphaGuided);canvas.dataset.alphaMagnitude=String(source?.alphaMagnitude??0);
  if(p!==paintKey){paintKey=p;canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);if(data&&!error){ctx.fillStyle='#071319';ctx.fillRect(0,0,w,h)}else{ctx.fillStyle='#071319e8';ctx.fillRect(left,top,pw,Math.min(ph,78));}ctx.save();ctx.translate(left,top);ctx.beginPath();ctx.rect(0,0,pw,ph);ctx.clip();if(ph>=120&&pw>=120)render(stage,pw,ph);else{layoutWidth=pw;label('Rotate for more room',pw/2,ph/2,11)}ctx.restore();canvas.dataset.renderedRevision=String(revision);canvas.dataset.renderedStage=stage;canvas.dataset.renderedView=view;canvas.dataset.renderedSide=side;canvas.dataset.renderedLayout=comparisonOverlay?'overlay':'joined';const o=options(stage);canvas.dataset.renderedTransform=o.reflect?(o.conjugate?'both':'reflect'):(o.conjugate?'conjugate':'none');}
  requestAnimationFrame(tick);
