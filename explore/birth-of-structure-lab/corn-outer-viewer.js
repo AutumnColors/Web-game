@@ -50,7 +50,7 @@ function show(next,k,rect,isClean){const st=C.keys.indexOf(k),m=window.CornPhysi
  if(model!==m||!d){model=m;const r=m.recipe.source;d={...r,a:r.angleCenter,W:next?.W||960,H:next?.H||960,S:[1],T:[0]};A=m.A;maxS=1;const samples=next?.S;if(samples)for(let i=0;i<samples.length;i+=Math.max(1,Math.floor(samples.length/10000)))if(Number.isFinite(samples[i]))maxS=Math.max(maxS,samples[i]);if(maxS===1)maxS=100;renderKey='';resetView();dirty=true;}
  if(st!==stage){stage=st;resetView();dirty=true;}if(clean!==isClean){clean=isClean;dirty=true;}applyLayout();schedule();}
 function hide(){visible=false;panel.style.display='none';if(renderWorker){renderWorker.terminate();renderWorker=null;renderKey='';}}
-function clear(){hide();d=null;A=null;model=null;error='';geometry=key='';dirty=true;stage=0;full=false;renderKey='';renderResult=null;resetView();}
+function clear(){hide();d=null;A=null;model=null;error='';geometry=key='';dirty=true;stage=0;full=false;q('[data-act="full"]').textContent='Full view';renderKey='';renderResult=null;resetView();}
 function change(){dirty=true;schedule()}
 function zoomAt(f){zoom=clamp(zoom*f,.3,30);change()}
 for(const b of panel.querySelectorAll('[data-anchor]'))b.onclick=()=>{active=b.dataset.anchor;change()};
