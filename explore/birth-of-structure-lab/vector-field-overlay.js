@@ -39,25 +39,33 @@ const vectorOverlay = {
   const {W,H}=L,span=L.logAngleSpan||TAU,depth=L.logSpan;
   const S=this.source==='sens'||this.source==='valley'?L.S:this.source==='escape'?scalarField(L,'escape'):L.g?.vectorPotential||(()=>{const a=Float64Array.from(L.T,(t,i)=>t===NO?NaN:greenLogAt(L,i));(L.g||(L.g={})).vectorPotential=a;return a;})();
   if(!S)return;
-  const width=Wd/DPR,height=Hd/DPR,spacing=width/this.density;
+  const width=Wd/DPR,height=Hd/DPR,spacing=width/this.density;let count=0;
   ctx.save();ctx.scale(DPR,DPR);ctx.strokeStyle=this.source==='valley'?'#f5d36d':'#ffffff';ctx.lineWidth=1.5;ctx.shadowColor='black';ctx.shadowBlur=3;
   for(let y=spacing/2;y<height;y+=spacing)for(let x=spacing/2;x<width;x+=spacing){
-   const z=toWorld(x*DPR,y*DPR),dx=z[0]-L.cx,dy=z[1]-L.cy,r=Math.hypot(dx,dy);
-   if(!(r>0))continue;
-   const theta=Math.atan2(dy,dx),ix=Math.round((wrap(theta-L.a)/span+.5)*W-.5),iy=Math.round((L.logOuter-Math.log(r))/depth*H-.5);
-   if(ix<0||ix>=W||iy<1||iy>=H-1)continue;
-   const j=scalarJet(L,S,ix,iy);if(!j)continue;
-   let a=j.gx*this.sign,b=j.gy*this.sign;
-   if(this.source==='valley'){const v=valleyDirection(j);if(!v||v.confidence<.2)continue;[a,b]=v.tangent;}
+   // A fixed screen lattice can miss every thin branch. Search within
+   // each local tile and draw only at the actual resolved sample.
+   let best=null;
+   for(const [ox,oy] of [[0,0],[-.25,0],[.25,0],[0,-.25],[0,.25],[-.25,-.25],[.25,-.25],[-.25,.25],[.25,.25],[-.4,0],[.4,0],[0,-.4],[0,.4]]){
+    const px=x+ox*spacing,py=y+oy*spacing,z=toWorld(px*DPR,py*DPR),dx=z[0]-L.cx,dy=z[1]-L.cy,r=Math.hypot(dx,dy);if(!(r>0))continue;
+    const theta=Math.atan2(dy,dx),ix=Math.round((wrap(theta-L.a)/span+.5)*W-.5),iy=Math.round((L.logOuter-Math.log(r))/depth*H-.5);
+    if(ix<0||ix>=W||iy<1||iy>=H-1)continue;
+    const j=scalarJet(L,S,ix,iy);if(!j)continue;
+    let a=j.gx*this.sign,b=j.gy*this.sign;
+    if(this.source==='valley'){const v=valleyDirection(j);if(!v||v.confidence<.2)continue;[a,b]=v.tangent;}
+    if(Math.hypot(a,b)<=1e-12)continue;
+    best={px,py,z,r,theta,a,b};break;
+   }
+   if(!best)continue;
+   const {px,py,z,r,theta}=best;let {a,b}=best;
    const n=Math.hypot(a,b);if(!(n>1e-12))continue;a/=n;b/=n;
    // Push the chart tangent to the current presentation, including circular view.
    const eps=1e-5,rr=r*Math.exp(-eps*b),tt=theta+eps*a,p=toScreen(L.cx+rr*Math.cos(tt),L.cy+rr*Math.sin(tt)),q=toScreen(...z);
    let vx=p[0]-q[0],vy=p[1]-q[1];if(Math.abs(vx)>Wd*.5)continue;
    const m=Math.hypot(vx,vy);if(!(m>0&&Number.isFinite(m)))continue;vx/=m;vy/=m;
-   const len=Math.min(20,spacing*.45),ex=x+vx*len/2,ey=y+vy*len/2;
-   ctx.beginPath();ctx.moveTo(x-vx*len/2,y-vy*len/2);ctx.lineTo(ex,ey);
-   if(this.source!=='valley'){ctx.moveTo(ex-5*vx-3*vy,ey-5*vy+3*vx);ctx.lineTo(ex,ey);ctx.lineTo(ex-5*vx+3*vy,ey-5*vy-3*vx);}ctx.stroke();
+   const len=Math.min(20,spacing*.45),ex=px+vx*len/2,ey=py+vy*len/2;
+   ctx.beginPath();ctx.moveTo(px-vx*len/2,py-vy*len/2);ctx.lineTo(ex,ey);
+   if(this.source!=='valley'){ctx.moveTo(ex-5*vx-3*vy,ey-5*vy+3*vx);ctx.lineTo(ex,ey);ctx.lineTo(ex-5*vx+3*vy,ey-5*vy-3*vx);}ctx.stroke();count++;
   }
-  ctx.restore();
+  ctx.restore();this.lastLogCount=count;
  }
 };
