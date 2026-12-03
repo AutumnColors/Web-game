@@ -50,6 +50,81 @@ function tracePartial(d,A,width=.13,onProgress=()=>{}){
  return {anchors,curves,errors,complete:['L','R','U'].every(k=>!!curves[k]),snapRadius:radius};
 }
 function paths(d,A,width){const tr=tracePartial(d,A,width);if(!tr.complete)throw Error(Object.values(tr.errors).join('; '));return tr;}
+
+// Direction-guided continuation in (theta, -ln r). The old endpoint solver
+// remains available for comparison, but is not used by the live expedition.
+function valleyField(d){
+ const {W,H}=d,dx=(d.angleSpan||1)/W,dy=(d.logSpan||1)/H,h=3*Math.max(dx,dy);
+ // Separable local averaging, stopping at the first masked sample.
+ // Never import black (unresolved) values into the sensitivity landscape.
+ function smooth(src,rx,ry){const tmp=new Float64Array(W*H),out=new Float64Array(W*H);tmp.fill(NaN);out.fill(NaN);
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;if(!valid(d,i))continue;let sum=src[i],n=1;for(const s of [-1,1])for(let k=1;k<=rx;k++){const xx=x+s*k;if(xx<0||xx>=W||!valid(d,y*W+xx))break;const w=1-k/(rx+1);sum+=w*src[y*W+xx];n+=w;}tmp[i]=sum/n;}
+  for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;if(!valid(d,i))continue;let sum=tmp[i],n=1;for(const s of [-1,1])for(let k=1;k<=ry;k++){const yy=y+s*k;if(yy<0||yy>=H||!valid(d,yy*W+x))break;const w=1-k/(ry+1);sum+=w*tmp[yy*W+x];n+=w;}out[i]=sum/n;}return out;}
+ const rx=clamp(Math.round(h/dx),2,12),ry=clamp(Math.round(h/dy),2,12);
+ const levels=[smooth(d.S,rx,ry),smooth(d.S,Math.min(24,rx*2),Math.min(24,ry*2))];
+ function jet(x,y){if(x<1||x>=W-1||y<1||y>=H-1)return null;const i=y*W+x;if(!valid(d,i))return null;
+  const ids=[i,i-1,i+1,i-W,i+W,i-W-1,i-W+1,i+W-1,i+W+1];if(!ids.every(k=>valid(d,k)))return null;
+  let best=null;
+  for(let k=0;k<levels.length;k++){const a=levels[k],[c,l,r,u,v,ul,ur,dl,dr]=ids.map(j=>a[j]);const gx=(r-l)/(2*dx),gy=(v-u)/(2*dy),xx=(r+l-2*c)/dx**2,yy=(u+v-2*c)/dy**2,xy=(dr-dl-ur+ul)/(4*dx*dy),sep=Math.hypot(xx-yy,2*xy),hi=(xx+yy+sep)/2,lo=(xx+yy-sep)/2;
+   if(!(hi>1e-10&&sep>1e-10))continue;const ang=.5*Math.atan2(2*xy,xx-yy),nx=Math.cos(ang),ny=Math.sin(ang),conf=sep/(Math.abs(hi)+Math.abs(lo)+1e-20),offset=(gx*nx+gy*ny)/hi;
+   const score=conf/(1+Math.abs(offset)/(h*(k+1)));
+   if(!best||score>best.score)best={nx,ny,tx:-ny,ty:nx,offset,score,hi,conf,value:c};
+  }return best;
+ }
+ return {dx,dy,h,jet,levels};
+}
+function continueValley(d,field,start,guide,kind,initialSlope){
+ const {W,H}=d,{dx,dy,h}=field,dir=kind==='U'?-1:1,side=kind==='L'?-1:kind==='R'?1:0;
+ let [x,y]=start,slope=initialSlope,weak=0,quality=0,steps=0,reason='stopping radius',path=[[x,y]];
+ const maxJump=clamp(Math.ceil(4*dy/dx),3,20),reach=Math.max(3,Math.ceil(W*.025));
+ function safe(x,y,X,Y){for(let q=Math.min(x,X);q<=Math.max(x,X);q++)if(!valid(d,y*W+q)||!valid(d,Y*W+q))return false;return true;}
+ while(y!==guide[1]){
+  const Y=y+dir;if(Y<1||Y>=H-1){reason='window edge';break;}
+  const j=field.jet(x,y);let pred=slope;
+  if(j&&j.score>.15&&Math.abs(j.ty)>.12){const t=clamp(j.tx/j.ty*dir*dy/dx,-maxJump,maxJump);if(Math.abs(Math.atan(t*dx/dy)-Math.atan(slope*dx/dy))<1.05)pred=.55*slope+.45*t;}
+  let best=null;
+  for(let X=Math.max(1,x-maxJump);X<=Math.min(W-2,x+maxJump);X++){
+   if(side&&(X-start[0])*side< -2)continue;if(!safe(x,y,X,Y))continue;
+   const v=field.jet(X,Y);if(!v||v.score<.12)continue;
+   const move=(X-x)*dx,advance=dir*dy,length=Math.hypot(move,advance),alignment=Math.abs((move*v.tx+advance*v.ty)/length);
+   if(alignment<.35)continue;
+   const bend=Math.abs(Math.atan((X-x)*dx/dy)-Math.atan(pred*dx/dy));
+   // Newton correction toward a transverse minimum; tangent alignment
+   // and continuity reject competing directions instead of attracting to L/R/U.
+   const normal=Math.min(4,Math.abs(v.offset)/h);
+   const cost=1.8*bend+1.8*(1-alignment)+.75*normal+.35*(1-v.score);
+   if(!best||cost<best.cost)best={X,cost,quality:v.score*alignment};
+  }
+  if(!best){reason='lost resolved valley direction';break;}
+  if(best.quality<.23)weak++;else weak=0;
+  if(weak>Math.max(4,Math.ceil(h/dy)*2)){reason='low valley confidence';break;}
+  slope=.7*slope+.3*(best.X-x);x=best.X;y=Y;path.push([x,y]);quality+=best.quality;steps++;
+ }
+ const reached=y===guide[1],near=kind==='U'||Math.abs(x-guide[0])<=reach;
+ return {path:path.map(([x,y])=>[(x+.5)/W,(y+.5)/H]),end:[x,y],complete:reached&&near,reason:reached&&!near?'different branch at guide radius':reason,confidence:steps?quality/steps:0,progress:steps/Math.max(1,Math.abs(guide[1]-start[1]))};
+}
+function traceValleys(d,A,onProgress=()=>{}){
+ const {W,H}=d,field=valleyField(d),radius=Math.max(9,Math.ceil(Math.max(W,H)*.04)),p={},anchors={},curves={},errors={},diagnostics={};
+ const normp=p=>[(p[0]+.5)/W,(p[1]+.5)/H];
+ for(const k of ['T','L','R','U']){p[k]=snap(d,A[k],radius);if(p[k])anchors[k]=normp(p[k]);else errors[k]='no resolved green sample near '+k;}
+ // U supplies a stopping radial level, not an angular endpoint.
+ if(A.U&&A.U.every(Number.isFinite)){const row=clamp(Math.round(A.U[1]*H-.5),1,H-2);p.U=[clamp(Math.round(A.U[0]*W-.5),1,W-2),row];delete errors.U;}
+ for(const k of ['L','R','U']){
+  if(!p.T||!p[k]){errors[k]=errors[k]||'T is not resolved';onProgress(k);continue;}
+  const dir=k==='U'?-1:1,dy0=p[k][1]-p.T[1];if(dir*dy0<=0){errors[k]='guide is on wrong radial side of T';onProgress(k);continue;}
+  const slope=clamp((p[k][0]-p.T[0])/Math.abs(dy0),-4,4);
+  // Probe initial orientations only. No endpoint force during continuation.
+  const starts=k==='U'?[slope,0,-.65,.65]:[slope,slope*.5,slope*1.5,k==='L'?-.65:.65];
+  const trials=starts.map(v=>continueValley(d,field,p.T,p[k],k,v));
+  trials.sort((a,b)=>Number(b.complete)-Number(a.complete)||b.progress-a.progress||b.confidence-a.confidence);
+  const q=trials[0];diagnostics[k]={complete:q.complete,reason:q.reason,confidence:q.confidence,progress:q.progress};
+  if(q.path.length>1){curves[k]=q.path;anchors[k]=q.path.at(-1);}
+  if(!q.complete)errors[k]='T–'+k+': '+q.reason;
+  onProgress(k);
+ }
+ return {anchors,curves,errors,diagnostics,complete:['L','R','U'].every(k=>diagnostics[k]?.complete),method:'hessian-continuation',snapRadius:radius};
+}
+
 function xAt(ps,y){const rev=ps[0][1]>ps.at(-1)[1],n=ps.length,at=i=>ps[rev?n-1-i:i];if(y<=at(0)[1])return at(0)[0];if(y>=at(n-1)[1])return at(n-1)[0];let l=0,r=n-1;while(r-l>1){const m=(l+r)>>1;if(at(m)[1]<=y)l=m;else r=m;}const a=at(l),b=at(r);return a[0]+(b[0]-a[0])*(y-a[1])/(b[1]-a[1]);}
 function inside(p,poly){let hit=false;const [x,y]=p;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])hit=!hit;}return hit;}
 function build(d,tr){
@@ -95,5 +170,5 @@ function tracingChart(fit,Z,quality=1){
 }
 function alphaAxis(Z,alpha){const a=Math.abs(alpha);if(!(a>1))return null;const L=Z.L,R=Z.R;return {factor:a,points:[0,1,2,3,4].map(k=>({generation:k,L:mul(L,a**(-k)),R:mul(R,a**(-k))})),radialLogStep:Math.log(a)};}
 function iterate(model,q){const s=model.recipe.source,d={...s,a:s.angleCenter};return model.lookup(q,8).map(p=>{const [x,y]=p.z,z=[x*x-y*y+s.c,2*x*y],r=Math.hypot(...z);if(!r)return {...p,nextZ:z,next:null};const a=Math.atan2(Math.sin(Math.atan2(z[1],z[0])-d.a),Math.cos(Math.atan2(z[1],z[0])-d.a)),v=[a/d.angleSpan+.5,(d.logOuter-Math.log(r))/d.logSpan],i=model.region(v);return {...p,nextZ:z,next:i<0?null:model.map(i,v,8)};});}
-return {labels,keys,defaults,snap,trace,paths,tracePartial,inside,build,chartToZ,orbit,evaluate,fromRecipe,iterate,seamReport,toChart,physicalAnchors,chartAnchors,tracingChart,alphaAxis};
+return {labels,keys,defaults,snap,trace,paths,tracePartial,traceValleys,valleyField,inside,build,chartToZ,orbit,evaluate,fromRecipe,iterate,seamReport,toChart,physicalAnchors,chartAnchors,tracingChart,alphaAxis};
 });
