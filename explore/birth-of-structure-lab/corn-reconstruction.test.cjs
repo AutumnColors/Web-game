@@ -116,3 +116,13 @@ test('cut-through preserves straight launch and bounds every local turn without 
 test('chart fit preserves equal scale on horizontal and vertical chart axes',()=>{
  const f=Dual.chartFit(-3,4,-.5,1,300,600);close(f.width/7,f.height/1.5);assert.ok(f.width<=300&&f.height<=600);assert.equal(Dual.chartFit(0,0,0,1,100,100),null);
 });
+
+test('Green joint remains fixed under continuation steering and manual sensitivity edits',()=>{
+ const W=80,H=100,g={W,H,T:new Uint16Array(W*H),S:new Float64Array(W*H).fill(5),angleSpan:2,logSpan:3};
+ const green=[{x:.45,y:.85},{x:.5,y:.55}],tail=[{x:.54,y:.4},{x:.6,y:.25},{x:.9,y:.55},{x:.1,y:.7}];
+ const a=Dual.joinedCut(g,green,[],{launchOffset:2}),b=Dual.joinedCut(g,green,tail,{launchOffset:-2});
+ assert.deepEqual(a.launch,green);assert.deepEqual(b.launch,green);assert.deepEqual(b.points,[...green,...tail.slice(0,2)]);
+ close(b.distortion[1].angle,0);assert.ok(b.rms>0);assert.ok(b.manual);
+ const f=Dual.frame(g,b.points,.2);for(const p of b.points){const q=Dual.forward(f,p.x,p.y);assert.ok(q);close(q.t,0);}
+ assert.deepEqual(green,[{x:.45,y:.85},{x:.5,y:.55}]);
+});
