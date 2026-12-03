@@ -19,3 +19,5 @@ const v=valleyDirection(j);assert.ok(v.hi>0&&v.confidence>.9);assert.ok(Math.abs
 assert.ok(Math.abs(scalarDifferential(M,'sdiv',V)[9*M.W+10]-7.52)<1e-10);
 M.T[9*M.W+9]=65535;assert.equal(scalarJet(M,V,10,9),null);assert.ok(Number.isNaN(scalarDifferential(M,'sgrad',V)[9*M.W+10]));
 console.log('Log-polar spacing, rotated valley tangent and black-mask checks passed');
+
+const {derivativeDisplay}=require('./scalar-fields.js');const dd=derivativeDisplay(Float64Array.from([NaN,0,.001,.01,.1,1,10,100,1000,1e8]));assert.equal(dd.valid,9);assert.equal(dd.nonzero,8);assert.equal(dd.normalize(0),0);assert.ok(Number.isNaN(dd.normalize(NaN)));assert.ok(dd.normalize(.1)>.05);assert.equal(dd.normalize(-1),-dd.normalize(1));console.log('Derivative display preserves masks and zeros and reveals low values');
