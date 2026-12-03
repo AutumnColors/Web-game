@@ -232,13 +232,14 @@ function dualView(d,stage,w,h){
  }
  line([seam,top],[seam,bottom],'#fbbf24',1,.8,[3,4]);if(joinGap===0&&placements[0].shift===placements[1].shift)dot([seam,sy(ps[0].shift)],'#fbbf24',3);
  const A=D.endpoint(d,a,M.chartToZ,green),B=D.endpoint(d,b,M.chartToZ,green),gap=Math.hypot(A.z[0]-B.z[0],A.z[1]-B.z[1]),fmt=v=>v==null?'—':v.toPrecision(4);
- const eS=D.compare(d,a,b,'sensitivity',green,splitCrack?true:dualParity,48,dualRatio),eG=D.compare(d,a,b,'potential',green,splitCrack?true:dualParity,48,dualRatio);
- label('Endpoint gap |zL−zR| '+fmt(gap)+' · test ratio '+dualRatio.toFixed(3),w/2,bottom+15,10);
+ const testRatio=dualRatio*ps[0].scale/ps[1].scale,probeOpts={split:splitCrack,shift:ps[0].shift-ps[1].shift};
+ const eS=D.compare(d,a,b,'sensitivity',green,dualParity,48,testRatio,probeOpts),eG=D.compare(d,a,b,'potential',green,dualParity,48,testRatio,probeOpts);
+ label('Endpoint gap |zL−zR| '+fmt(gap)+' · test ratio '+testRatio.toFixed(3),w/2,bottom+15,10);
  label('S endpoints '+fmt(A.sensitivity)+' / '+fmt(B.sensitivity)+' · log₂G '+fmt(A.potential)+' / '+fmt(B.potential),w/2,bottom+30,10);
  label('S RMS '+fmt(eS?.rms)+' · paired '+Math.round(100*(eS?.coverage??0))+'%',w/2,bottom+45,10);
  label('log₂G RMS '+fmt(eG?.rms)+' · paired '+Math.round(100*(eG?.coverage??0))+'%',w/2,bottom+59,10);
  if(stage==='residual'){const e=field==='potential'?eG:eS;if(e){const t=document.createElement('canvas');t.width=t.height=e.N;const g=t.getContext('2d'),im=g.createImageData(e.N,e.N);let max=0;for(const v of e.values)if(Number.isFinite(v))max=Math.max(max,Math.abs(v));for(let i=0;i<e.values.length;i++){const v=e.values[i];if(!Number.isFinite(v))continue;const k=max?Math.sqrt(Math.abs(v)/max):0;im.data.set([Math.round(40+215*k),Math.round(180-120*k),Math.round(135-80*k),255],i*4)}g.putImageData(im,0,0);const size=Math.min(w*.24,48);ctx.drawImage(t,2,bottom+63,size,Math.min(size,h-bottom-64));}}
- label('RMS tests separate from display adjustment · no forced match',w/2,h-8,10,'center','#fbbf24');
+ label('Paired RMS at chosen scale/shift · no forced match',w/2,h-8,10,'center','#fbbf24');
 }
 function render(stage,w,h){
  layoutWidth=w;label(dual?(stage==='anchor'?'Trace two independent axes':stage==='residual'?'Dual field comparison':stage==='gamma'?'Gamma · original return map':'Independent inward cascades'):labels[stage],w/2,17,14,'center','#f1f4ed');
