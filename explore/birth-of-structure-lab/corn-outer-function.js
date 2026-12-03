@@ -32,7 +32,24 @@ function trace(d,a,b,width=.13){
  }prev=next;}
  if(!Number.isFinite(prev[r]))return null;const pts=[];let i=r;for(let j=rows;j>=0;j--){pts.push([(center(j)+i-r+.5)/W,(a[1]+dir*j+.5)/H]);if(j)i=back[j*N+i];}return pts.reverse();
 }
-function paths(d,A,width){const p={};for(const k of ['U','T','L','R'])p[k]=snap(d,A[k]);if(Object.values(p).some(x=>!x))throw Error('Move each anchor onto dark green, not black');const curves={U:trace(d,p.T,p.U,width),L:trace(d,p.T,p.L,width),R:trace(d,p.T,p.R,width)};if(Object.values(curves).some(x=>!x))throw Error('No green-only continuous route; adjust anchors or search width');const anchors={T:curves.U[0],U:curves.U.at(-1),L:curves.L.at(-1),R:curves.R.at(-1)};return {anchors,curves};}
+// Snap in a bounded chart-relative neighborhood, not a fixed pixel count.
+function tracePartial(d,A,width=.13,onProgress=()=>{}){
+ const p={},curves={},errors={},anchors={},widths=[...new Set([width,Math.max(width,.22),Math.max(width,.32)])];
+ const radius=Math.max(9,Math.ceil(Math.max(d.W,d.H)*.04));
+ for(const k of ['T','L','R','U']){
+  p[k]=snap(d,A[k],radius);
+  if(p[k])anchors[k]=[(p[k][0]+.5)/d.W,(p[k][1]+.5)/d.H];
+  else errors[k]='no resolved green sample near '+k;
+ }
+ for(const k of ['L','R','U']){
+  if(!p.T||!p[k]){errors[k]=errors[k]||'T is not resolved';onProgress(k);continue;}
+  for(const w of widths){const q=trace(d,p.T,p[k],w);if(q){curves[k]=q;break;}}
+  if(!curves[k])errors[k]='no green-only route T–'+k;
+  onProgress(k);
+ }
+ return {anchors,curves,errors,complete:['L','R','U'].every(k=>!!curves[k]),snapRadius:radius};
+}
+function paths(d,A,width){const tr=tracePartial(d,A,width);if(!tr.complete)throw Error(Object.values(tr.errors).join('; '));return tr;}
 function xAt(ps,y){const rev=ps[0][1]>ps.at(-1)[1],n=ps.length,at=i=>ps[rev?n-1-i:i];if(y<=at(0)[1])return at(0)[0];if(y>=at(n-1)[1])return at(n-1)[0];let l=0,r=n-1;while(r-l>1){const m=(l+r)>>1;if(at(m)[1]<=y)l=m;else r=m;}const a=at(l),b=at(r);return a[0]+(b[0]-a[0])*(y-a[1])/(b[1]-a[1]);}
 function inside(p,poly){let hit=false;const [x,y]=p;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])hit=!hit;}return hit;}
 function build(d,tr){
@@ -78,5 +95,5 @@ function tracingChart(fit,Z,quality=1){
 }
 function alphaAxis(Z,alpha){const a=Math.abs(alpha);if(!(a>1))return null;const L=Z.L,R=Z.R;return {factor:a,points:[0,1,2,3,4].map(k=>({generation:k,L:mul(L,a**(-k)),R:mul(R,a**(-k))})),radialLogStep:Math.log(a)};}
 function iterate(model,q){const s=model.recipe.source,d={...s,a:s.angleCenter};return model.lookup(q,8).map(p=>{const [x,y]=p.z,z=[x*x-y*y+s.c,2*x*y],r=Math.hypot(...z);if(!r)return {...p,nextZ:z,next:null};const a=Math.atan2(Math.sin(Math.atan2(z[1],z[0])-d.a),Math.cos(Math.atan2(z[1],z[0])-d.a)),v=[a/d.angleSpan+.5,(d.logOuter-Math.log(r))/d.logSpan],i=model.region(v);return {...p,nextZ:z,next:i<0?null:model.map(i,v,8)};});}
-return {labels,keys,defaults,snap,trace,paths,inside,build,chartToZ,orbit,evaluate,fromRecipe,iterate,seamReport,toChart,physicalAnchors,chartAnchors,tracingChart,alphaAxis};
+return {labels,keys,defaults,snap,trace,paths,tracePartial,inside,build,chartToZ,orbit,evaluate,fromRecipe,iterate,seamReport,toChart,physicalAnchors,chartAnchors,tracingChart,alphaAxis};
 });
