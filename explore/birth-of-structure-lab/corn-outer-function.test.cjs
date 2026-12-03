@@ -19,3 +19,24 @@ test('tracing domain extends outward to U without changing physical anchors',()=
 
 test('phone-size trace recovers saved anchors that exceed old nine-pixel tolerance',()=>{const Z={T:[.0016410950918101367,.002593919276201131],U:[.005751439054466932,.009291390399202121],L:[.0008605745387794257,.000662021547301948],R:[.0005147470150097166,.0008957942248898967]},g=C.tracingChart({...d,c:-1.401146897940076,W:768,H:1098,logOuter:-4.465048644126383,logSpan:2.7523597661103794,maxIt:724},Z);g.S=new Float64Array(g.W*g.H);g.T=new Uint16Array(g.W*g.H);for(let j=0;j<g.H;j++)for(let i=0;i<g.W;i++){const v=C.orbit(C.chartToZ(g,[(i+.5)/g.W,(j+.5)/g.H]),g.c,g.maxIt,2,false);g.S[j*g.W+i]=v.sensitivity??0;g.T[j*g.W+i]=v.escaped?v.iterations:65535;}const a=C.chartAnchors(g,Z);assert.equal(C.snap(g,a.L),null);const tr=C.tracePartial(g,a);assert.ok(tr.complete,JSON.stringify(tr.errors));for(const ps of Object.values(tr.curves))for(const [x,y] of ps){const k=Math.floor(y*g.H)*g.W+Math.floor(x*g.W);assert.ok(g.S[k]>0&&g.T[k]!==65535);}assert.ok(C.build(g,tr).scale>0);});
 test('a failed side trace does not discard independent successful paths',()=>{const W=80,H=90,S=new Float64Array(W*H).fill(1),T=new Uint16Array(W*H);for(let j=0;j<H;j++){S[j*W+48]=0;T[j*W+48]=65535;}const tr=C.tracePartial({W,H,S,T},{T:[.4,.45],L:[.25,.8],R:[.85,.8],U:[.4,.1]});assert.equal(tr.complete,false);assert.ok(tr.curves.L&&tr.curves.U);assert.ok(!tr.curves.R&&tr.errors.R);});
+
+test('Hessian cascade follows curved Y branches, not the U endpoint chord',()=>{
+ const W=260,H=300,g={W,H,angleSpan:1.6,logSpan:2.4,S:new Float64Array(W*H),T:new Uint16Array(W*H)};
+ const center=y=>.52+.12*Math.sin((.5-y)*6),left=y=>.52-.85*(y-.5)+.025*Math.sin((y-.5)*12),right=y=>.52+.67*(y-.5)+.02*Math.sin((y-.5)*10);
+ for(let j=0;j<H;j++)for(let i=0;i<W;i++){const x=(i+.5)/W,y=(j+.5)/H;g.S[j*W+i]=1+500*(y<.5?(x-center(y))**2:Math.min((x-left(y))**2,(x-right(y))**2));}
+ const A={T:[.52,.5],L:[left(.9),.9],R:[right(.9),.9],U:[.85,.1]},tr=C.cascadePaths(g,A);
+ assert.ok(tr.complete,JSON.stringify(tr.errors));for(const [k,f] of Object.entries({U:center,L:left,R:right})){const p=tr.curves[k],rms=Math.sqrt(p.reduce((s,[x,y])=>s+(x-f(y))**2,0)/p.length);assert.ok(rms<.015,k+' RMS '+rms);}
+ const moved=C.cascadePaths(g,{...A,U:[.15,.1]});assert.deepEqual(moved.curves.U,tr.curves.U);
+});
+test('Hessian cascade never bridges black and reports incomplete continuation',()=>{
+ const W=100,H=120,g={W,H,angleSpan:1,logSpan:1,S:new Float64Array(W*H),T:new Uint16Array(W*H)};
+ for(let j=0;j<H;j++)for(let i=0;i<W;i++){const k=j*W+i;g.S[k]=1+(i-50)**2;if(j>=35&&j<=40){g.S[k]=0;g.T[k]=65535;}}
+ const F=C.valleyField(g),tr=C.followValley(g,F,[50,70],[50,10],'U');assert.equal(tr.accepted,false);assert.ok(tr.curve.length>1);assert.ok(tr.curve.at(-1)[1]>40/H);
+});
+test('Hessian cascade on saved phone-size Corn Valley anchors keeps valid segments and reports tip uncertainty',()=>{
+ const Z={T:[.0016410950918101367,.002593919276201131],U:[.005751439054466932,.009291390399202121],L:[.0008605745387794257,.000662021547301948],R:[.0005147470150097166,.0008957942248898967]};
+ const g=C.tracingChart({...d,c:-1.401146897940076,W:768,H:1098,logOuter:-4.465048644126383,logSpan:2.7523597661103794,maxIt:724},Z);
+ g.S=new Float64Array(g.W*g.H);g.T=new Uint16Array(g.W*g.H);for(let j=0;j<g.H;j++)for(let i=0;i<g.W;i++){const v=C.orbit(C.chartToZ(g,[(i+.5)/g.W,(j+.5)/g.H]),g.c,724,2,false);g.S[j*g.W+i]=v.sensitivity??0;g.T[j*g.W+i]=v.escaped?v.iterations:65535;}
+ const tr=C.cascadePaths(g,C.chartAnchors(g,Z));assert.ok(tr.complete,JSON.stringify(tr.diagnostics));for(const [k,ps] of Object.entries(tr.curves)){assert.ok(tr.diagnostics[k].coverage>.99);for(let j=1;j<ps.length;j++){const [x,y]=ps[j-1].map((v,i)=>Math.floor(v*(i?g.H:g.W))),[X,Y]=ps[j].map((v,i)=>Math.floor(v*(i?g.H:g.W)));for(let i=Math.min(x,X);i<=Math.max(x,X);i++){assert.ok(g.T[y*g.W+i]!==65535&&g.S[y*g.W+i]>0);assert.ok(g.T[Y*g.W+i]!==65535&&g.S[Y*g.W+i]>0);}}}
+ assert.ok(C.build(g,tr).scale>0);assert.ok(tr.diagnostics.U.endpointError<.05);
+});
