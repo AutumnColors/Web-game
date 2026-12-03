@@ -314,27 +314,29 @@ function render(stage,w,h){
 }
 function tick(){
  const status=window.birthExpeditionStatus?.(),stage=status?.actionStage,active=status?.mode==='corn-valley-reconstruction',on=active&&M.stages.includes(stage)&&!status.stepPending&&!document.getElementById('cfg')?.classList.contains('on');
- if(!active){if(source||key)reset();activeStage=''}
+ if(!active){if(source||key)reset();activeStage='';window.CornOuterViewer?.clear();}
  document.body.classList.toggle('corn-reconstruction-observer',!!on);
  canvas.style.display=on?'block':'none';if(!on)controls.style.display='none';
- if(!on){paintKey='';requestAnimationFrame(tick);return}
+ if(!on){window.CornOuterViewer?.hide();paintKey='';requestAnimationFrame(tick);return}
  if(activeStage!==stage){activeStage=stage;transformOverride=null;if(window.cornPotentialMode&&!calOverride)calMode=stage==='anchor'?'off':'both';dirty()}
  canvas.style.pointerEvents=stage==='anchor'&&!document.body.classList.contains('clean-view')?'auto':'none';canvas.style.touchAction=stage==='anchor'?'none':'auto';
  const f=status.cornFrame,b=viewer.getBoundingClientRect(),w=Math.max(1,Math.round(b.width)),h=Math.max(1,Math.round(b.height)),dpr=Math.min(2,window.devicePixelRatio||1),cfg=F.cfg;
  const nextKey=[f.parameter.re,f.camera.w,window.cornPotentialMode?base?.a:0,window.cornPotentialMode?base?.logOuter:0,window.cornPotentialMode?base?.logSpan:0,cfg.mode,cfg.palette,cfg.logDomain,cfg.polar,cfg.logPolar,cfg.bottcher,cfg.iter,cfg.radius,cfg.contours,cfg.contourLevels,cfg.contourOpacity,cfg.contourColor].join(':');
  if(nextKey!==key){try{const next=capture(f.alphaMagnitude),old=source;
  const geometryChanged=!nativeSource||[next.c,next.a,next.angleSpan,next.logOuter,next.logSpan,next.maxIt].some((v,i)=>v!==[nativeSource.c,nativeSource.a,nativeSource.angleSpan,nativeSource.logOuter,nativeSource.logSpan,nativeSource.maxIt][i]);
- if(!nativeSource&&window.cornPotentialMode){wide=true;traceField='potential';dual=!!D;cutMode=!!D;splitCrack=!!D;}
+ if(!nativeSource&&window.cornPotentialMode&&!window.cornOuterMode){wide=true;traceField='potential';dual=!!D;cutMode=!!D;splitCrack=!!D;}
  nativeSource=next;if(geometryChanged)wideSource=null;
  source=wide?(wideSource??=sampleContext(next)):next;
  if(old&&geometryChanged){sensitivityTail=sensitivityTail.map(p=>M.zToChart(source,M.chartToZ(old,p.x,p.y))).filter(p=>p&&p.every(v=>v>=0&&v<=1)).map(([x,y])=>({x,y}));cutPoints=cutPoints.map(p=>M.zToChart(source,M.chartToZ(old,p.x,p.y))).filter(p=>p&&p.every(v=>v>=0&&v<=1)).map(([x,y])=>({x,y}));cutHistory=[];dualPins=dualPins.map(ps=>ps.map(p=>M.zToChart(source,M.chartToZ(old,p.x,p.y))).filter(p=>p&&p.every(v=>v>=0&&v<=1)).map(([x,y])=>({x,y})));dualHistory=[];pins=pins.map(p=>M.zToChart(source,M.chartToZ(old,p.x,p.y))).filter(p=>p&&p.every(v=>v>=0&&v<=1)).map(([x,y])=>({x,y}));pinHistory=[];}
- key=nextKey;rebuild()}catch(e){error=e.message;data=null;paintKey='';if(!F.settled()||e.message.startsWith('Waiting for')){requestAnimationFrame(tick);return}key=nextKey}}
+ key=nextKey;if(!window.cornOuterMode)rebuild()}catch(e){error=e.message;data=null;paintKey='';if(!F.settled()||e.message.startsWith('Waiting for')){requestAnimationFrame(tick);return}key=nextKey}}
  const clean=document.body.classList.contains('clean-view');canvas.style.zIndex=clean?'2301':'3';
  const toolbar=document.getElementById('tools'),tr=toolbar?.getBoundingClientRect(),end=document.getElementById('birth-end-expedition'),er=end?.getBoundingClientRect(),desktop=document.getElementById('desktop-expedition-actions'),dr=desktop?.getBoundingClientRect();
  const visible=el=>el&&getComputedStyle(el).display!=='none'&&el.getBoundingClientRect().width>0;
  const left=clean?8:Math.max(8,visible(toolbar)?Math.ceil(tr.right-b.left)+8:0,visible(end)?Math.ceil(er.right-b.left)+8:0);
  let top=clean?8:Math.max(8,visible(desktop)?Math.ceil(dr.bottom-b.top)+8:0);
  const pw=Math.max(1,w-left-8);
+ if(window.cornOuterMode&&window.CornOuterViewer&&nativeSource){canvas.style.display='none';controls.style.display='none';nativeSource.radius=cfg.radius||2;window.CornOuterViewer.show(nativeSource,stage,{x:b.left+left,y:b.top+top,w:pw,h:Math.max(1,h-top-8)},clean);requestAnimationFrame(tick);return;}
+ window.CornOuterViewer?.hide();
  if(clean)controls.style.display='none';
  if(!clean){
   viewBtn.hidden=!['families','reflect','conjugate','normalize','connect'].includes(stage);sideBtn.hidden=!['families','reflect','conjugate','normalize','connect'].includes(stage);trBtn.hidden=!['reflect','conjugate','normalize','connect'].includes(stage);linksBtn.hidden=stage!=='connect';layoutBtn.hidden=stage!=='connect';clearBtn.hidden=stage!=='anchor';axisLabel.hidden=stage!=='anchor';filterLabel.hidden=stage!=='families';
