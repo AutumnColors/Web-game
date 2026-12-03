@@ -4,7 +4,7 @@
 'use strict';
 const F=window.FractalLab;
 let preparing=false;
-window.birthCornPrepare=async(mode='corn-valley',scenario='original')=>{
+window.birthCornPrepare=async(mode='corn-valley',scenario='original',potential=false)=>{
  if(preparing||window.birthExpeditionActive?.()||window.birthRecordingActive?.())return false;
  preparing=true;
  try{
@@ -14,8 +14,8 @@ window.birthCornPrepare=async(mode='corn-valley',scenario='original')=>{
   const source=F.draft||F.cfg,seed={re:ref.start,im:0},camera={cx:0,cy:0,w:2.26,a:Math.PI/(2*ref.degree)};
   const {outer,span}=CornValley.precisionPlan(ref,camera);
   const config={...F.clone(source),fractal:'julia',juliaPower:ref.degree,seed,mode:'sens',polar:true,logPolar:true,bottcher:false,logDomain:'fundamental',logAngleSpan:Math.PI/ref.degree,logOuter:outer,logSpan:span,depth:0,clean:false,contours:false};
-  const title=mode==='corn-valley-reconstruction'?'Corn Valley Reconstruction':ref.scenario==='sextic'?'Sextic Corn Valley':ref.scenario==='quartic'?'Chaotic Corn Valley (quartic)':ref.scenario==='period-3'?'Cycle Comparison (period 3)':'Corn Valley';
-  if(!window.birthSelectExpedition(mode))throw Error('Stop the current expedition first');
+  const title=potential?'Corn Valley · Potential Calibration':mode==='corn-valley-reconstruction'?'Corn Valley Reconstruction':ref.scenario==='sextic'?'Sextic Corn Valley':ref.scenario==='quartic'?'Chaotic Corn Valley (quartic)':ref.scenario==='period-3'?'Cycle Comparison (period 3)':'Corn Valley';
+  if(!window.birthSelectExpedition(mode))throw Error('Stop the current expedition first');window.cornPotentialMode=mode==='corn-valley-reconstruction'&&potential;
   F.apply(config,camera);
   if(!window.birthSaveInitialCheckpoint({interval:1}))throw Error('Corn Valley preparation failed');
   document.getElementById('cfg').classList.remove('on');

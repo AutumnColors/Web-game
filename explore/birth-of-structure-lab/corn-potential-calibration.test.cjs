@@ -1,0 +1,3 @@
+const {test}=require('node:test');const assert=require('node:assert/strict');const M=require('./corn-potential-calibration.js');
+test('Green potential for z squared and scaling identity',()=>{assert.ok(Math.abs(M.log2G(2,0,0)-Math.log2(Math.log(2)))<1e-12);const x=1.8,y=.2,c=-1;assert.ok(Math.abs(M.log2G(x*x-y*y+c,2*x*y,c)-M.log2G(x,y,c)-1)<1e-12);assert.ok(Number.isNaN(M.log2G(0,0,-1,32)));});
+test('dyadic levels and simple marching squares',()=>{assert.deepEqual(M.levels([-3.2,0.1,NaN]),[-3,-2,-1,0]);assert.deepEqual(M.segments([0,2,0,2],2,2,1),[[[.5,0],[.5,1]]]);assert.equal(M.segments([0,2,NaN,2],2,2,1).length,0);});
