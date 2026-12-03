@@ -29,7 +29,7 @@ function draw(){
  let overlap=0,unresolved=0,hits=0;
  if(!source){
  const k=JSON.stringify([stage,field,W,H,view,pan,maxS,window.CornPhysicalAnchors?.revision()]);
- if(k!==renderKey){renderKey=k;renderResult=null;renderError='';renderWorker?.terminate();const id=++renderId;renderWorker=new Worker('corn-outer-worker.js?v=1');
+ if(k!==renderKey){renderKey=k;renderResult=null;renderError='';renderWorker?.terminate();const id=++renderId;renderWorker=new Worker('corn-outer-worker.js?v=2');
  renderWorker.onmessage=e=>{if(e.data.id!==renderId)return;renderResult=e.data.error?null:e.data;renderError=e.data.error||'';renderWorker?.terminate();renderWorker=null;change();};
  renderWorker.onerror=()=>{renderError='Render worker failed';renderWorker?.terminate();renderWorker=null;change();};
  renderWorker.postMessage({id,kind:'render',recipe:model.recipe,stage,field,W,H,view:{...view,pan},maxS});}
