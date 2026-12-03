@@ -36,6 +36,8 @@ jobs:
         run: node --test explore/birth-of-structure-lab/corn-valley.test.cjs
       - name: Complex Corn Valley reconstruction regression
         run: node --test explore/birth-of-structure-lab/corn-reconstruction.test.cjs
+      - name: Corn leaf projection regression
+        run: node --test explore/birth-of-structure-lab/corn-leaf-projection.test.cjs
       - name: Corn potential calibration regression
         run: node --test explore/birth-of-structure-lab/corn-potential-calibration.test.cjs
       - name: Cycle evolution regression
