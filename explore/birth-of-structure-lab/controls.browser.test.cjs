@@ -576,6 +576,11 @@ for(const mobile of [true,false])test('Corn Valley Reconstruction · '+(mobile?'
  const traceTap=async(x,y)=>{const p=await observer.evaluate(el=>{const q=JSON.parse(el.dataset.plotBounds);return {left:q.left+5,top:q.top+40,w:q.right-q.left-10,h:q.bottom-q.top-75}});await page.mouse.click(p.left+p.w*x,p.top+p.h*y);};
  await traceTap(.25,.2);await traceTap(.27,.75);await pick.click();await traceTap(.75,.22);await traceTap(.73,.8);
  await page.waitForFunction(()=>document.querySelector('#corn-reconstruction-view').dataset.dualPins==='2,2');
+ await page.locator('#corn-magnet').click();await page.waitForFunction(()=>document.querySelector('#corn-reconstruction-view').dataset.magnet==='potential');
+ await page.locator('#corn-magnet').click();await page.waitForFunction(()=>document.querySelector('#corn-reconstruction-view').dataset.magnet==='off');
+ await page.locator('#corn-crack-split').click();await page.waitForFunction(()=>document.querySelector('#corn-reconstruction-view').dataset.splitCrack==='true');
+ assert.equal(await observer.getAttribute('data-dual-pins'),'2,2');
+ await page.locator('#corn-crack-split').click();await page.waitForFunction(()=>document.querySelector('#corn-reconstruction-view').dataset.splitCrack==='false');
  await field.click();await page.waitForFunction(()=>document.querySelector('#corn-reconstruction-view').dataset.traceField==='potential');assert.equal(await observer.getAttribute('data-dual-pins'),'2,2');
  await field.click();await dual.click();await page.waitForFunction(()=>document.querySelector('#corn-reconstruction-view').dataset.dualMode==='false');
  }
