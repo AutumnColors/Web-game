@@ -67,7 +67,7 @@ function cutThrough(g,start,knee,opts={}){
  const limit=(v,a,b)=>Math.max(a,Math.min(b,v)),maxTurn=limit(opts.maxTurn??3,.1,15)*Math.PI/180,ascent=limit(opts.ascent??1,0,4),curvature=limit(opts.curvature??.7,0,4);
  const baseAngle=Math.atan2((knee.x-start.x)*g.angleSpan,(start.y-knee.y)*g.logSpan),angle0=baseAngle+limit(opts.launchOffset??0,-5,5)*Math.PI/180;
  if(Math.abs(angle0)>75*Math.PI/180)return null;
- if(opts.launchOffset){knee={x:start.x+Math.tan(angle0)*(start.y-knee.y)*g.logSpan/g.angleSpan,y:knee.y};if(!valid(knee))return null;}
+ if(opts.launchOffset&&!opts.fixedJoint){knee={x:start.x+Math.tan(angle0)*(start.y-knee.y)*g.logSpan/g.angleSpan,y:knee.y};if(!valid(knee))return null;}
  const launch=[{...start},{...knee}],points=launch.slice(),angles=[],increases=[];let x=knee.x,y=knee.y,angle=angle0,reason='top of window';
  // Interpolate only measured sensitivity samples, with at least 75% of
  // interpolation weight resolved. No zero filling at the escape boundary.
@@ -95,10 +95,22 @@ function cutThrough(g,start,knee,opts={}){
 }
 // A common native chart scale on both screen axes avoids additional
 // aspect-ratio stretching. This is not a claim of Euclidean-plane isometry.
+// The Green launch is authoritative. Sensitivity can only add points on
+// its outward side. The joint is stored once and never fitted or replaced.
+function joinedCut(g,green,tail=[],opts={}){
+ if(green.length!==2)return null;
+ const start=green[0],joint=green[1],base=cutThrough(g,start,joint,{...opts,fixedJoint:true});
+ if(!base)return null;
+ const manual=trace(tail).filter(p=>p.y<joint.y-1e-10).reverse();
+ const points=manual.length?[start,joint,...manual]:base.points;
+ const slope=(joint.x-start.x)/(joint.y-start.y),distortion=points.map(p=>({y:p.y,angle:(p.x-(start.x+slope*(p.y-start.y)))*g.angleSpan}));
+ const outward=distortion.slice(2),rms=outward.length?Math.sqrt(outward.reduce((s,p)=>s+p.angle*p.angle,0)/outward.length):null;
+ return {...base,launch:[start,joint],points,manual:manual.length>0,distortion,rms,reason:manual.length?'manual sensitivity trace':base.reason};
+}
 function chartFit(minX,maxX,minY,maxY,w,h){
  const dx=maxX-minX,dy=maxY-minY;if(!(dx>0&&dy>0&&w>0&&h>0))return null;
  const scale=Math.min(w/dx,h/dy);return {scale,left:(w-dx*scale)/2,top:(h-dy*scale)/2,width:dx*scale,height:dy*scale};
 }
 function endpoint(g,f,chartToZ,potential){if(!f)return null;const q=[f.end.x,f.end.y];return {z:chartToZ(g,...q),sensitivity:sample(g,q,'sensitivity'),potential:sample(g,q,'potential',potential)};}
-return {trace,axisAt,frame,inverse,forward,sample,compare,endpoint,magnetic,placement,displayToSource,cutThrough,chartFit};
+return {trace,axisAt,frame,inverse,forward,sample,compare,endpoint,magnetic,placement,displayToSource,cutThrough,joinedCut,chartFit};
 });
