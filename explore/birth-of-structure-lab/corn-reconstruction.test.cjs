@@ -72,3 +72,19 @@ test('alpha recurrence selects its radial spacing without specifying an angle',(
  const q=M.toST(d,.23,.315),v=M.fromST(d,q.s,q.t);close(v[0],.23);close(v[1],.315);
  assert.equal(M.build(source(),{pins,manual:false}).manual,undefined);
  });
+
+const Dual=require('./corn-dual-axis.js');
+test('independent strips preserve endpoints, unequal lengths, and reversible parity transport',()=>{
+ const a=Dual.frame(g,[{x:.2,y:.1},{x:.25,y:.7}],.1),b=Dual.frame(g,[{x:.75,y:.2},{x:.7,y:.9}],.1);
+ assert.notEqual(a.length,b.length);assert.deepEqual(Dual.inverse(a,0,0),[.25,.7]);assert.deepEqual(Dual.inverse(b,0,0),[.7,.9]);
+ for(const f of [a,b])for(const p of [false,true]){const q=Dual.inverse(f,.2,.03,p),v=Dual.forward(f,...q,p);close(v.d,.2);close(v.t,.03);}
+ assert.equal(Dual.inverse(a,a.length+.1,0),null);assert.equal(Dual.frame(g,[{x:.3,y:.2}],.1),null);
+});
+test('transport reads raw values without merging, and reports unavailable samples separately',()=>{
+ const q={W:4,H:4,T:new Uint16Array(16),S:Float64Array.from({length:16},(_,i)=>i%4<2?2:7),logSpan:1,angleSpan:1};
+ const a=Dual.frame(q,[{x:.25,y:0},{x:.25,y:1}],.1),b=Dual.frame(q,[{x:.75,y:0},{x:.75,y:1}],.1);
+ const e=Dual.compare(q,a,b,'sensitivity',null,false,8);close(e.rms,5);close(e.coverage,1);
+ const p={W:4,H:4,values:Float64Array.from({length:16},(_,i)=>i%4<2?-3:-8)};close(Dual.compare(q,a,b,'potential',p,false,8).rms,5);
+ q.T.fill(65535);assert.equal(Dual.compare(q,a,b,'sensitivity',p,false,8).rms,null);assert.equal(Dual.compare(q,a,b,'sensitivity',p,false,8).coverage,0);
+ close(Dual.compare(q,a,b,'potential',p,false,8).coverage,1);
+});

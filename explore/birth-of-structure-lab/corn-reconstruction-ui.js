@@ -11,6 +11,11 @@ const controls=document.createElement('div');controls.id='corn-reconstruction-co
 controls.style.cssText='position:fixed;z-index:10;display:none;gap:4px;align-items:center;justify-content:center;flex-wrap:wrap;color:white;font:11px system-ui;box-sizing:border-box';
 controls.innerHTML='<button class="pill small" type="button" data-recon-view>Field + stems</button><button class="pill small" type="button" data-recon-side>Both sides</button><button class="pill small" type="button" data-recon-transform>Reflect + conjugate</button><button class="pill small" type="button" data-recon-links>Return matches</button><button class="pill small" type="button" data-recon-layout>Joined</button><button class="pill small" type="button" data-recon-clear>Clear anchors</button><label data-recon-axis style="display:flex;align-items:center;gap:4px">Axis <input aria-label="Valley axis offset" type="range" min="-35" max="35" step="1" value="0" style="width:86px"></label><label data-recon-filter style="display:flex;align-items:center;gap:4px">Filter <input aria-label="Stem filter strength" type="range" min="55" max="92" step="1" value="74" style="width:86px"></label>';
 const calBtn=document.createElement('button');calBtn.className='pill small';calBtn.type='button';calBtn.textContent='Calibration: off';calBtn.hidden=true;controls.append(calBtn);calBtn.onclick=()=>{const modes=['off','both','circles','rays'];calMode=modes[(modes.indexOf(calMode)+1)%4];calOverride=true;dirty();};
+const D=window.CornDualAxis,dualBtn=document.createElement('button'),axisPick=document.createElement('button'),parityBtn=document.createElement('button'),ratioBtn=document.createElement('button');
+let dual=false,dualSide=0,dualPins=[[],[]],dualHistory=[],dualParity=false,dualRatio=1;
+for(const el of [dualBtn,axisPick,parityBtn,ratioBtn]){el.type='button';el.className='pill small';el.hidden=true;controls.append(el);}
+dualBtn.id='corn-dual-mode';axisPick.id='corn-dual-axis';parityBtn.id='corn-dual-parity';ratioBtn.id='corn-dual-ratio';
+dualBtn.onclick=()=>{dual=!dual;dirty()};axisPick.onclick=()=>{dualSide=1-dualSide;dirty()};parityBtn.onclick=()=>{dualParity=!dualParity;dirty()};ratioBtn.onclick=()=>{dualRatio=dualRatio===1?Math.abs(source?.alphaMagnitude||2.502907875):dualRatio>1?1/dualRatio:1;dirty()};
 const fieldBtn=document.createElement('button'),wideBtn=document.createElement('button'),undoBtn=document.createElement('button');
 for(const b of [fieldBtn,wideBtn,undoBtn]){b.type='button';b.className='pill small';b.hidden=true;controls.append(b);}
 fieldBtn.id='corn-trace-field';wideBtn.id='corn-trace-wide';undoBtn.id='corn-trace-undo';
@@ -20,10 +25,12 @@ wideBtn.onclick=()=>{if(!nativeSource)return;const next=!wide;try{
  const target=next?(wideSource??=sampleContext(nativeSource)):nativeSource;
  // Preserve physical anchor points when changing the observation window.
  const transformed=pins.map(p=>M.zToChart(target,M.chartToZ(source,p.x,p.y))).filter(p=>p&&p.every(v=>v>=0&&v<=1)).map(([x,y])=>({x,y}));
+ const nextDual=dualPins.map(ps=>ps.map(p=>M.zToChart(target,M.chartToZ(source,p.x,p.y))).filter(p=>p&&p.every(v=>v>=0&&v<=1)).map(([x,y])=>({x,y})));
+ if(nextDual.some((ps,i)=>ps.length!==dualPins[i].length)){F.toast('A dual trace lies outside this window. Clear it before narrowing.');return;}
  if(transformed.length!==pins.length){F.toast('Some anchors lie outside this window. Clear anchors before narrowing.');return;}
- wide=next;source=target;pins=transformed;pinHistory=[];calSource=null;rebuild();
+ wide=next;source=target;pins=transformed;dualPins=nextDual;dualHistory=[];pinHistory=[];calSource=null;rebuild();
  }catch(e){F.toast(e.message,5000)}};
-undoBtn.onclick=()=>{if(pinHistory.length){pins=pinHistory.pop();rebuild()}};
+undoBtn.onclick=()=>{if(dual){if(dualHistory.length){const h=dualHistory.pop();dualPins=h.pins;dualSide=h.side;dirty()}return;}if(pinHistory.length){pins=pinHistory.pop();rebuild()}};
 document.body.append(controls);
 const viewBtn=controls.querySelector('[data-recon-view]'),sideBtn=controls.querySelector('[data-recon-side]'),trBtn=controls.querySelector('[data-recon-transform]'),linksBtn=controls.querySelector('[data-recon-links]'),layoutBtn=controls.querySelector('[data-recon-layout]'),clearBtn=controls.querySelector('[data-recon-clear]'),axisLabel=controls.querySelector('[data-recon-axis]'),filterLabel=controls.querySelector('[data-recon-filter]'),axisInput=axisLabel.querySelector('input'),filterInput=filterLabel.querySelector('input');
 for(const b of controls.querySelectorAll('button'))b.style.cssText='font-size:11px;padding:5px 8px;min-height:33px;white-space:nowrap';
@@ -38,8 +45,8 @@ sideBtn.onclick=()=>{side=sides[(sides.indexOf(side)+1)%sides.length];dirty()};
 trBtn.onclick=()=>{const v=transformOverride??(activeStage==='reflect'?'reflect':activeStage==='conjugate'||['normalize','connect','residual','gamma'].includes(activeStage)?'both':'none');transformOverride=transforms[(transforms.indexOf(v)+1)%transforms.length];dirty()};
 linksBtn.onclick=()=>{showLinks=!showLinks;dirty()};
 layoutBtn.onclick=()=>{comparisonOverlay=!comparisonOverlay;dirty()};
-clearBtn.onclick=()=>{pinHistory.push(pins.slice());pins=[];rebuild()};
-canvas.addEventListener('pointerdown',e=>{if(activeStage!=='anchor'||!rawRect||!data||document.body.classList.contains('clean-view'))return;const b=canvas.getBoundingClientRect(),p=rawRect,x=(e.clientX-b.left-p.x)/p.w,y=(e.clientY-b.top-p.y)/p.h;if(x<0||x>1||y<0||y>1)return;e.preventDefault();pinHistory.push(pins.slice());pins=pins.filter(q=>Math.abs(q.y-y)>Math.max(.0015,2/p.h));pins.push({x,y});pins.sort((a,b)=>a.y-b.y);rebuild()});
+clearBtn.onclick=()=>{if(dual){dualHistory.push({pins:dualPins.map(p=>p.slice()),side:dualSide});dualPins[dualSide]=[];dirty();return;}pinHistory.push(pins.slice());pins=[];rebuild()};
+canvas.addEventListener('pointerdown',e=>{if(activeStage!=='anchor'||!rawRect||!data||document.body.classList.contains('clean-view'))return;const b=canvas.getBoundingClientRect(),p=rawRect,x=(e.clientX-b.left-p.x)/p.w,y=(e.clientY-b.top-p.y)/p.h;if(x<0||x>1||y<0||y>1)return;e.preventDefault();if(dual){dualHistory.push({pins:dualPins.map(p=>p.slice()),side:dualSide});dualPins[dualSide]=dualPins[dualSide].filter(q=>Math.abs(q.y-y)>Math.max(.0015,2/p.h));dualPins[dualSide].push({x,y});dirty();return;}pinHistory.push(pins.slice());pins=pins.filter(q=>Math.abs(q.y-y)>Math.max(.0015,2/p.h));pins.push({x,y});pins.sort((a,b)=>a.y-b.y);rebuild()});
 axisInput.oninput=()=>{offset=Number(axisInput.value)/100;rebuild()};
 filterInput.oninput=()=>{strength=Number(filterInput.value)/100;rebuild()};
 function capture(alphaMagnitude){
@@ -70,12 +77,12 @@ function potentialImage(d){
  const g=img.getContext('2d'),im=g.createImageData(W,H),values=new Float64Array(W*H);let lo=Infinity,hi=-Infinity;
  for(let j=0;j<H;j++)for(let i=0;i<W;i++){const z=M.chartToZ(d,(i+.5)/W,(j+.5)/H),v=calibration.log2G(...z,d.c,Math.max(1024,d.maxIt));values[j*W+i]=v;if(Number.isFinite(v)){lo=Math.min(lo,v);hi=Math.max(hi,v)}}
  for(let k=0;k<values.length;k++){const v=values[k];if(!Number.isFinite(v)){im.data.set([20,25,31,255],k*4);continue}const t=(v-lo)/Math.max(1,hi-lo),band=.5+.5*Math.cos(2*Math.PI*v),a=.16+.64*Math.sqrt(t)+.2*band;im.data.set([Math.round(55*a),Math.round(245*a),Math.round(140*a),255],4*k)}
- g.putImageData(im,0,0);found={image:img,coverage:values.reduce((n,v)=>n+Number.isFinite(v),0)/values.length};potentialCache.set(key,found);return found;
+ g.putImageData(im,0,0);found={image:img,W,H,values,coverage:values.reduce((n,v)=>n+Number.isFinite(v),0)/values.length};potentialCache.set(key,found);return found;
 }
 function rebuild(){
  if(!source)return;error='';try{data=M.build(source,{offset,strength,pins});matches=null;delta=null;gamma=null}catch(e){error=e.message;data=null}dirty();
 }
-function reset(){nativeSource=wideSource=null;wide=false;traceField='sensitivity';potentialCache=new WeakMap();pinHistory=[];calData=calSource=null;calMode='off';calOverride=false;source=data=matches=delta=gamma=null;key=paintKey=error='';offset=0;strength=.74;pins=[];comparisonOverlay=false;rawRect=null;view='both';side='both';transformOverride=null;showLinks=true;axisInput.value='0';filterInput.value='74';}
+function reset(){dual=false;dualSide=0;dualPins=[[],[]];dualHistory=[];dualParity=false;dualRatio=1;nativeSource=wideSource=null;wide=false;traceField='sensitivity';potentialCache=new WeakMap();pinHistory=[];calData=calSource=null;calMode='off';calOverride=false;source=data=matches=delta=gamma=null;key=paintKey=error='';offset=0;strength=.74;pins=[];comparisonOverlay=false;rawRect=null;view='both';side='both';transformOverride=null;showLinks=true;axisInput.value='0';filterInput.value='74';}
 function label(t,x,y,size=12,align='center',ink='#dcebe8',maxWidth){
  ctx.font=size+'px system-ui';ctx.textAlign=align;ctx.fillStyle=ink;ctx.fillText(t,x,y,Math.max(1,maxWidth??(align==='center'?2*Math.min(x,layoutWidth-x):align==='right'?x-3:layoutWidth-x-3)));
 }
@@ -132,13 +139,18 @@ function original(d,w,h){
  const x=5,y=40,W=w-10,H=h-75;
  const green=traceField==='potential'&&calibration?potentialImage(d):null;
  ctx.drawImage(green?.image??d.image,x,y,W,H);box(x,y,W,H);drawCalibration(d,p=>[x+p[0]*W,y+p[1]*H],[x,y,W,H]);
+ if(dual){
+  for(let i=0;i<2;i++){const pp=D.trace(dualPins[i]),c=i?'#c084fc':'#60a5fa';path(pp.map(p=>[x+p.x*W,y+p.y*H]),c,2.4);for(const p of pp)dot([x+p.x*W,y+p.y*H],c,4);if(pp.length){const p=pp.at(-1);dot([x+p.x*W,y+p.y*H],'#fbbf24',3)}}
+  label('Trace '+(dualSide?'RIGHT':'LEFT')+' · '+dualPins[0].length+' / '+dualPins[1].length+' anchors',w/2,h-15,11);
+  if(green)label('Green potential · '+Math.round(100*green.coverage)+'% resolved exterior',w/2,h-31,10);return;
+ }
  const pts=Array.from(d.axis,(a,j)=>[x+a*W,y+(j+.5)/d.axis.length*H]);
  if(d.manual){
   const p=d.trace.map(p=>[x+p.x*W,y+p.y*H]);path(p,'#f8d56c',2.5);
   line([p[0][0],y],p[0],'#f8d56c',1,.45,[3,5]);line(p.at(-1),[p.at(-1)[0],y+H],'#f8d56c',1,.45,[3,5]);
  }else{path(pts,'#f8d56c',2,1,[5,3]);for(let j=0;j<pts.length;j+=32)dot(pts[j],'#f8d56c',2.2);}
  for(const p of pins)dot([x+p.x*W,y+p.y*H],'#ffb44d',4);
- if(d.alphaGuided&&!d.manual){const xx=x+d.alphaColumn*W;line([xx,y],[xx,y+H],'#5ee8d7',1,.65,[3,5]);label('α recurrence · '+((d.a+d.angleSpan*(d.alphaColumn-.5))*180/Math.PI).toFixed(1)+'° candidate',w/2,h-31,10);}
+ if(d.alphaGuided&&!d.manual&&!green){const xx=x+d.alphaColumn*W;line([xx,y],[xx,y+H],'#5ee8d7',1,.65,[3,5]);label('α recurrence · '+((d.a+d.angleSpan*(d.alphaColumn-.5))*180/Math.PI).toFixed(1)+'° candidate',w/2,h-31,10);}
  if(green)label('Green potential · '+Math.round(100*green.coverage)+'% resolved exterior',w/2,h-30,10);
  label(d.manual?'Manual trace · '+pins.length+' anchors · dashed = extension':'Tap to trace freely · automatic candidate only',w/2,h-15,11);
 }
@@ -181,15 +193,39 @@ function gammaView(d,w,h){
  label('Exploratory ratios; no gamma fitted to the stems.',w/2,h-36,11);
  label('Not an eigenvalue identification or geometric proof.',w/2,h-20,10,'center','#a6b8b6');
 }
+function dualView(d,stage,w,h){
+ const green=calibration?potentialImage(d):null,field=traceField==='potential'?'potential':'sensitivity',cols=['#60a5fa','#c084fc'];
+ const width=d.angleSpan*.20,frames=dualPins.map(p=>D.frame(d,p,width));if(frames.some(f=>!f)){label('Mark at least two points on EACH axis',w/2,58,11);label('Back → Find axis · select Left / Right',w/2,75,11);return;}
+ const [a,b]=frames,half=(w-28)/2,span=Math.max(a.length,b.length),seam=w/2,top=60,H=Math.max(20,h-154),bottom=top+H;
+ // The same longitudinal and transverse units are used on both sides.
+ // Independent raster strips end at a seam, without overlapping any pixels.
+ const pal=field==='potential'?green?.image:d.image,pg=pal?.getContext('2d'),pixels=pg?.getImageData(0,0,pal.width,pal.height).data;
+ function color(q){if(!q||!pixels)return null;const [x,y]=q,k=4*(Math.min(pal.height-1,Math.floor(y*pal.height))*pal.width+Math.min(pal.width-1,Math.floor(x*pal.width)));return pixels.subarray(k,k+4)}
+ for(let side=0;side<2;side++){
+  const f=frames[side],W=Math.max(1,half*f.length/span),x=side?seam+3:seam-3-W,tmp=document.createElement('canvas');tmp.width=Math.max(1,Math.round(W));tmp.height=Math.max(1,Math.round(H));const g=tmp.getContext('2d'),im=g.createImageData(tmp.width,tmp.height);
+  for(let j=0;j<tmp.height;j++)for(let i=0;i<tmp.width;i++){const u=(i+.5)/tmp.width,dist=(side?u:1-u)*f.length,t=(.5-(j+.5)/tmp.height)*2*f.width,q=D.inverse(f,dist,t,side===1&&dualParity),c=color(q);if(c)im.data.set(c,4*(j*tmp.width+i))}
+  g.putImageData(im,0,0);ctx.drawImage(tmp,x,top,W,H);box(x,top,W,H);const yy=top+H/2,outer=side?x+W:x,inner=side?x:x+W;line([outer,yy],[inner,yy],cols[side],2);const dir=side?-1:1;line([inner-dir*7,yy-5],[inner,yy],cols[side],2);line([inner-dir*7,yy+5],[inner,yy],cols[side],2);
+  label(side?'Right → inward':'Left → inward',x+W/2,top-8,10,'center',cols[side],W);
+ }
+ line([seam,top],[seam,bottom],'#fbbf24',1,.8,[3,4]);dot([seam,top+H/2],'#fbbf24',3);
+ const A=D.endpoint(d,a,M.chartToZ,green),B=D.endpoint(d,b,M.chartToZ,green),gap=Math.hypot(A.z[0]-B.z[0],A.z[1]-B.z[1]),fmt=v=>v==null?'—':v.toPrecision(4);
+ const eS=D.compare(d,a,b,'sensitivity',green,dualParity,48,dualRatio),eG=D.compare(d,a,b,'potential',green,dualParity,48,dualRatio);
+ label('Endpoint gap |zL−zR| '+fmt(gap)+' · test ratio '+dualRatio.toFixed(3),w/2,bottom+15,10);
+ label('S endpoints '+fmt(A.sensitivity)+' / '+fmt(B.sensitivity)+' · log₂G '+fmt(A.potential)+' / '+fmt(B.potential),w/2,bottom+30,10);
+ label('S RMS '+fmt(eS?.rms)+' · paired '+Math.round(100*(eS?.coverage??0))+'%',w/2,bottom+45,10);
+ label('log₂G RMS '+fmt(eG?.rms)+' · paired '+Math.round(100*(eG?.coverage??0))+'%',w/2,bottom+59,10);
+ if(stage==='residual'){const e=field==='potential'?eG:eS;if(e){const t=document.createElement('canvas');t.width=t.height=e.N;const g=t.getContext('2d'),im=g.createImageData(e.N,e.N);let max=0;for(const v of e.values)if(Number.isFinite(v))max=Math.max(max,Math.abs(v));for(let i=0;i<e.values.length;i++){const v=e.values[i];if(!Number.isFinite(v))continue;const k=max?Math.sqrt(Math.abs(v)/max):0;im.data.set([Math.round(40+215*k),Math.round(180-120*k),Math.round(135-80*k),255],i*4)}g.putImageData(im,0,0);const size=Math.min(w*.24,48);ctx.drawImage(t,2,bottom+63,size,Math.min(size,h-bottom-64));}}
+ label('Shared display seam only · no closed orbit assumed',w/2,h-8,10,'center','#fbbf24');
+}
 function render(stage,w,h){
- layoutWidth=w;label(labels[stage],w/2,17,14,'center','#f1f4ed');
+ layoutWidth=w;label(dual?(stage==='anchor'?'Trace two independent axes':stage==='residual'?'Dual field comparison':stage==='gamma'?'Gamma · original return map':'Independent inward cascades'):labels[stage],w/2,17,14,'center','#f1f4ed');
  if(!data||error){label(error||'Field not ready',w/2,49,11);label('Original Julia view retained',w/2,65,10);return}
  const d=data;
- label(d.sourceName+' · '+d.W+' × '+d.H+' · '+d.maxIt+' it',w/2,32,10,'center','#a8bfba');
+ label((traceField==='potential'&&(dual||stage==='anchor')?'Green potential':d.sourceName)+' · '+d.W+' × '+d.H+' · '+d.maxIt+' it',w/2,32,10,'center','#a8bfba');
  ctx.save();ctx.beginPath();ctx.rect(0,35,w,Math.max(1,h-35));ctx.clip();
- if(stage==='anchor')original(d,w,h);else if(stage==='unwrap'||stage==='families')unfolded(d,stage,w,h);else if(stage==='gamma')gammaView(d,w,h);else joinedView(d,stage,w,h);
+ if(stage==='anchor')original(d,w,h);else if(dual&&stage!=='gamma')dualView(d,stage,w,h);else if(stage==='unwrap'||stage==='families')unfolded(d,stage,w,h);else if(stage==='gamma')gammaView(d,w,h);else joinedView(d,stage,w,h);
  ctx.restore();
- if(!d.resolved&&!d.manual&&stage!=='gamma')label('Weak axis contrast — guide at Find axis',w/2,48,10,'center','#f8d56c');
+ if(!dual&&!d.resolved&&!d.manual&&stage!=='gamma')label('Weak axis contrast — guide at Find axis',w/2,48,10,'center','#f8d56c');
 }
 function tick(){
  const status=window.birthExpeditionStatus?.(),stage=status?.actionStage,active=status?.mode==='corn-valley-reconstruction',on=active&&M.stages.includes(stage)&&!status.stepPending&&!document.getElementById('cfg')?.classList.contains('on');
@@ -203,10 +239,10 @@ function tick(){
  const nextKey=[f.parameter.re,f.camera.w,window.cornPotentialMode?base?.a:0,window.cornPotentialMode?base?.logOuter:0,window.cornPotentialMode?base?.logSpan:0,cfg.mode,cfg.palette,cfg.logDomain,cfg.polar,cfg.logPolar,cfg.bottcher,cfg.iter,cfg.radius,cfg.contours,cfg.contourLevels,cfg.contourOpacity,cfg.contourColor].join(':');
  if(nextKey!==key){try{const next=capture(f.alphaMagnitude),old=source;
  const geometryChanged=!nativeSource||[next.c,next.a,next.angleSpan,next.logOuter,next.logSpan,next.maxIt].some((v,i)=>v!==[nativeSource.c,nativeSource.a,nativeSource.angleSpan,nativeSource.logOuter,nativeSource.logSpan,nativeSource.maxIt][i]);
- if(!nativeSource&&window.cornPotentialMode){wide=true;traceField='potential';}
+ if(!nativeSource&&window.cornPotentialMode){wide=true;traceField='potential';dual=!!D;}
  nativeSource=next;if(geometryChanged)wideSource=null;
  source=wide?(wideSource??=sampleContext(next)):next;
- if(old&&geometryChanged){pins=pins.map(p=>M.zToChart(source,M.chartToZ(old,p.x,p.y))).filter(p=>p&&p.every(v=>v>=0&&v<=1)).map(([x,y])=>({x,y}));pinHistory=[];}
+ if(old&&geometryChanged){dualPins=dualPins.map(ps=>ps.map(p=>M.zToChart(source,M.chartToZ(old,p.x,p.y))).filter(p=>p&&p.every(v=>v>=0&&v<=1)).map(([x,y])=>({x,y})));dualHistory=[];pins=pins.map(p=>M.zToChart(source,M.chartToZ(old,p.x,p.y))).filter(p=>p&&p.every(v=>v>=0&&v<=1)).map(([x,y])=>({x,y}));pinHistory=[];}
  key=nextKey;rebuild()}catch(e){error=e.message;data=null;paintKey='';if(!F.settled()||e.message.startsWith('Waiting for')){requestAnimationFrame(tick);return}key=nextKey}}
  const clean=document.body.classList.contains('clean-view');canvas.style.zIndex=clean?'2301':'3';
  const toolbar=document.getElementById('tools'),tr=toolbar?.getBoundingClientRect(),end=document.getElementById('birth-end-expedition'),er=end?.getBoundingClientRect(),desktop=document.getElementById('desktop-expedition-actions'),dr=desktop?.getBoundingClientRect();
@@ -218,7 +254,7 @@ function tick(){
  if(!clean){
   viewBtn.hidden=!['families','reflect','conjugate','normalize','connect'].includes(stage);sideBtn.hidden=!['families','reflect','conjugate','normalize','connect'].includes(stage);trBtn.hidden=!['reflect','conjugate','normalize','connect'].includes(stage);linksBtn.hidden=stage!=='connect';layoutBtn.hidden=stage!=='connect';clearBtn.hidden=stage!=='anchor';axisLabel.hidden=stage!=='anchor';filterLabel.hidden=stage!=='families';
   syncControls(stage);
- fieldBtn.hidden=wideBtn.hidden=undoBtn.hidden=stage!=='anchor';fieldBtn.textContent=traceField==='potential'?'Green potential':'Sensitivity';wideBtn.textContent=wide?'Fitted view':'Wider context';undoBtn.textContent='Undo dot';undoBtn.disabled=!pinHistory.length;axisLabel.hidden=stage!=='anchor'||pins.length>0;
+ dualBtn.hidden=!D||stage!=='anchor';dualBtn.textContent=dual?'Dual axes':'Single axis';axisPick.hidden=!dual||stage!=='anchor';axisPick.textContent=dualSide?'Trace right':'Trace left';parityBtn.hidden=!dual||stage==='anchor'||stage==='gamma';parityBtn.textContent=dualParity?'Parity reversed':'Parity direct';ratioBtn.hidden=!dual||stage==='anchor'||stage==='gamma';ratioBtn.textContent='Ratio '+dualRatio.toFixed(3);fieldBtn.hidden=stage!=='anchor'&&(!dual||stage==='gamma');wideBtn.hidden=undoBtn.hidden=stage!=='anchor';fieldBtn.textContent=traceField==='potential'?'Green potential':'Sensitivity';wideBtn.textContent=wide?'Fitted view':'Wider context';undoBtn.textContent='Undo dot';undoBtn.disabled=dual?!dualHistory.length:!pinHistory.length;axisLabel.hidden=dual||stage!=='anchor'||pins.length>0;if(dual){clearBtn.disabled=!dualPins[dualSide].length;viewBtn.hidden=sideBtn.hidden=trBtn.hidden=linksBtn.hidden=layoutBtn.hidden=filterLabel.hidden=true;}
  calBtn.hidden=(!window.cornPotentialMode&&stage!=='anchor')||['gamma','residual'].includes(stage);calBtn.textContent='Calibration: '+calMode;
   for(const el of controls.children)el.style.display=el.hidden?'none':el.tagName==='LABEL'?'flex':'';
   if([...controls.children].some(el=>!el.hidden)){
@@ -228,7 +264,7 @@ function tick(){
  const ph=Math.max(1,h-top-8),p=[key,stage,w,h,dpr,left,top,revision].join(':');
  canvas.style.left=b.left+'px';canvas.style.top=b.top+'px';canvas.style.width=w+'px';canvas.style.height=h+'px';
  canvas.dataset.plotBounds=JSON.stringify({left:b.left+left,top:b.top+top,right:b.left+left+pw,bottom:b.top+top+ph});
- rawRect=stage==='anchor'?{x:left+5,y:top+40,w:pw-10,h:ph-75}:null;canvas.dataset.pins=String(pins.length);canvas.dataset.traceField=traceField;canvas.dataset.manualTrace=String(!!data?.manual);canvas.dataset.wideContext=String(wide);
+ rawRect=stage==='anchor'?{x:left+5,y:top+40,w:pw-10,h:ph-75}:null;canvas.dataset.dualMode=String(dual);canvas.dataset.dualPins=dualPins.map(p=>p.length).join(',');canvas.dataset.pins=String(dual?dualPins[0].length+dualPins[1].length:pins.length);canvas.dataset.traceField=traceField;canvas.dataset.manualTrace=String(!!data?.manual);canvas.dataset.wideContext=String(wide);
  canvas.dataset.stage=stage;canvas.dataset.resolved=String(!!data&&!error);canvas.dataset.axisResolved=String(!!data?.resolved);canvas.dataset.sourceWidth=String(source?.W??0);canvas.dataset.sourceHeight=String(source?.H??0);canvas.dataset.ridgeNodes=String(data?.ridge.nodes.length??0);canvas.dataset.axisConfidence=String(data?.confidence??0);canvas.dataset.alphaGuided=String(!!data?.alphaGuided);canvas.dataset.alphaMagnitude=String(source?.alphaMagnitude??0);
  if(p!==paintKey){paintKey=p;canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);if(data&&!error){ctx.fillStyle='#071319';ctx.fillRect(0,0,w,h)}else{ctx.fillStyle='#071319e8';ctx.fillRect(left,top,pw,Math.min(ph,78));}ctx.save();ctx.translate(left,top);ctx.beginPath();ctx.rect(0,0,pw,ph);ctx.clip();if(ph>=120&&pw>=120)render(stage,pw,ph);else{layoutWidth=pw;label('Rotate for more room',pw/2,ph/2,11)}ctx.restore();canvas.dataset.renderedRevision=String(revision);canvas.dataset.renderedStage=stage;canvas.dataset.renderedView=view;canvas.dataset.renderedSide=side;canvas.dataset.renderedLayout=comparisonOverlay?'overlay':'joined';const o=options(stage);canvas.dataset.renderedTransform=o.reflect?(o.conjugate?'both':'reflect'):(o.conjugate?'conjugate':'none');}
  requestAnimationFrame(tick);
