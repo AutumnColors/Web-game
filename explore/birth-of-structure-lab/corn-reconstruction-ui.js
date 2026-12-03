@@ -115,9 +115,10 @@ function capture(alphaMagnitude){
  return {W:L.W,H:L.H,T:L.T.slice(),F:L.F?.slice(),S:L.S?.slice(),rgba:g.getImageData(0,0,L.W,L.H).data,image:copy,a:L.a,angleSpan:L.logAngleSpan,logOuter:L.logOuter,logSpan:L.logSpan,alphaMagnitude,c:cfg.seed.re,maxIt:L.maxIt,mode:cfg.mode,sourceName:L.S?'Orbit sensitivity':'Smooth escape index',contours:!!cfg.contours};
 }
 // A wider independently evaluated context: no extrapolated pixels, same c and inner radius.
-function sampleContext(native){
- const extra=2*Math.log(native.alphaMagnitude>1?native.alphaMagnitude:2.502907875),W=360,H=480;
- const d={...native,W,H,angleSpan:Math.min(2*Math.PI,native.angleSpan*2),logOuter:native.logOuter+extra,logSpan:native.logSpan+extra,T:new Uint16Array(W*H),S:new Float64Array(W*H),rgba:new Uint8ClampedArray(W*H*4),sourceName:'Resampled orbit sensitivity',wideContext:true};
+function sampleContext(native,lr=false){
+ const extra=2*Math.log(native.alphaMagnitude>1?native.alphaMagnitude:2.502907875),W=lr?540:360,H=lr?810:480;
+ const outer=lr?Math.max(native.logOuter,Math.log(4)):native.logOuter+extra,inner=lr?Math.min(native.logOuter-native.logSpan,Math.log(1.42e-5)):native.logOuter-native.logSpan;
+ const d={...native,W,H,angleSpan:lr?native.angleSpan:Math.min(2*Math.PI,native.angleSpan*2),logOuter:outer,logSpan:outer-inner,lrContext:lr,T:new Uint16Array(W*H),S:new Float64Array(W*H),rgba:new Uint8ClampedArray(W*H*4),sourceName:'Resampled orbit sensitivity',wideContext:true};
  const radius=Math.max(2,Number(F.cfg.radius)||2),r2=radius*radius,limit=Math.min(2048,native.maxIt);d.maxIt=limit;
  let max=0;
  for(let j=0;j<H;j++)for(let i=0;i<W;i++){
@@ -354,5 +355,6 @@ function tick(){
  if(stage==='connect'&&dual&&!inspectorShown&&!clean&&data&&!error&&window.CornResultInspector){inspectorShown=true;inspectResult();}
  requestAnimationFrame(tick);
 }requestAnimationFrame(tick);
-window.birthCornLRSource=()=>source&&data&&!error?source:null;
+let lrNative=null,lrSnapshot=null;
+window.birthCornLRSource=()=>{if(!source||!data||error||!nativeSource)return null;if(lrNative!==nativeSource){lrSnapshot=sampleContext(nativeSource,true);lrNative=nativeSource;}return lrSnapshot;};
 })();
