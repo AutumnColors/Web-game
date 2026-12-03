@@ -101,7 +101,7 @@ function continueValley(d,field,start,guide,kind,initialSlope){
   slope=.7*slope+.3*(best.X-x);x=best.X;y=Y;path.push([x,y]);quality+=best.quality;steps++;
  }
  const reached=y===guide[1],near=kind==='U'||Math.abs(x-guide[0])<=reach;
- return {path:path.map(([x,y])=>[(x+.5)/W,(y+.5)/H]),end:[x,y],complete:reached&&near,reason:reached&&!near?'different branch at guide radius':reason,confidence:steps?quality/steps:0,progress:steps/Math.max(1,Math.abs(guide[1]-start[1]))};
+ return {path:path.map(([x,y])=>[(x+.5)/W,(y+.5)/H]),end:[x,y],complete:reached&&near&&steps>0&&quality/steps>=.65,reason:reached&&!near?'different branch at guide radius':reason,confidence:steps?quality/steps:0,progress:steps/Math.max(1,Math.abs(guide[1]-start[1]))};
 }
 
 // Keep several locally supported continuations at a fork. Prune by
@@ -121,7 +121,7 @@ function branchContinuation(d,field,start,guide,kind){
     if(!jets.has(x))jets.set(x,field.jet(x,y));const v=jets.get(x);
     const move=x-p.x,theta=Math.atan(move*dx/dy),bend=Math.abs(theta-Math.atan(p.s*dx/dy));
     const alignment=v?Math.abs((move*dx*v.tx+dir*dy*v.ty)/Math.hypot(move*dx,dy)):0,quality=v?v.score*alignment:0;
-    const weak=quality<.12?p.weak+1:0;
+    const weak=quality<.18||!v||Math.abs(v.offset)>1.25*h?p.weak+1:0;
     // Permit a short ambiguous junction, never a long unsupported stretch.
     if(weak>Math.max(3,Math.ceil(h/dy*.5)))continue;
     const normal=v?Math.min(4,Math.abs(v.offset)/h):3;
@@ -140,7 +140,7 @@ function branchContinuation(d,field,start,guide,kind){
  // At a leaf tip the last resolved stencil may end just before the guide.
  // Keep the actual endpoint; never draw a fabricated connecting segment.
  const atTip=kind!=='U'&&rows-step<=2;
- const good=(hit||atTip)?last.filter(near):[],q=(good.length?good:last)[0],path=[];
+ const good=(hit||atTip)?last.filter(p=>near(p)&&p.quality/Math.max(1,step)>=.65):[],q=(good.length?good:last)[0],path=[];
  for(let p=q;p;p=p.prev)path.push([(p.x+.5)/W,(p.y+.5)/H]);
  return {path:path.reverse(),end:[q.x,q.y],complete:good.length>0,reason:good.length&&!hit?'resolved tip within two rows':hit&&!good.length?'different branch at guide radius':reason,confidence:step?q.quality/step:0,progress:step/Math.max(1,rows)};
 }
