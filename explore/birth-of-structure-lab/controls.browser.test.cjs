@@ -642,6 +642,24 @@ test('Corn function reconstruction keeps main-map anchors across view changes',a
  await page.locator('#corn-physical-controls').waitFor({state:'visible'});
  assert.equal(await page.locator('#corn-valley-info').isVisible(),false);
  const before=await page.evaluate(()=>CornPhysicalAnchors.anchors());assert.ok(before.T&&before.L&&before.R&&before.U);
+ const controls=page.locator('#corn-physical-controls'), dock=page.locator('#birth-step-preview');
+ const cb=await controls.boundingBox(),db=await dock.boundingBox(),map=await page.evaluate(()=>{const r=FractalLab.canvas.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height};});
+ assert.ok(cb.y>=map.y+map.h*.5,'anchor controls must occupy the bottom of the map');assert.ok(cb.y+cb.height<=db.y+1,'controls must stay above step navigation');
+ const beforePan=await page.evaluate(()=>({outer:FractalLab.cfg.logOuter,iterations:CornPhysicalAnchors.lockedIterations()}));
+ assert.ok(beforePan.iterations>0);
+ await controls.getByRole('button',{name:'L',exact:true}).click();
+ const x=map.x+map.w*.58,y=map.y+map.h*.35;
+ await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x,y+55,{steps:8});await page.mouse.up();
+ await page.waitForFunction(v=>Math.abs(FractalLab.cfg.logOuter-v)>1e-5,beforePan.outer);
+ assert.deepEqual(await page.evaluate(()=>CornPhysicalAnchors.anchors()),before,'an armed anchor must not move during a drag');
+ await controls.getByRole('button',{name:'L',exact:true}).click();
+ await page.mouse.move(x,y);await page.mouse.wheel(0,120);
+ await page.waitForFunction(()=>FractalLab.settled(),null,{timeout:60000});
+ assert.deepEqual(await page.evaluate(()=>CornPhysicalAnchors.anchors()),before);
+ assert.equal(await page.evaluate(()=>base.maxIt),beforePan.iterations,'navigation must not change the escape cutoff');
+ const projectionError=await page.evaluate(()=>Math.max(...Object.values(CornPhysicalAnchors.anchors()).map(z=>{const p=toScreen(...z),q=toWorld(...p);return Math.hypot(q[0]-z[0],q[1]-z[1]);})));
+ assert.ok(projectionError<1e-12,'projected anchors must round-trip into their stored complex coordinates');
+
  await page.evaluate(()=>{const F=window.FractalLab;F.apply({...F.clone(F.cfg),polar:false,logPolar:false,bottcher:false},{...F.view});});
  await page.waitForFunction(()=>window.FractalLab.settled(),null,{timeout:60000});
  assert.deepEqual(await page.evaluate(()=>CornPhysicalAnchors.anchors()),before);
