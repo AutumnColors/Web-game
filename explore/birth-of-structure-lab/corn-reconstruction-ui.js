@@ -27,7 +27,7 @@ alignDialog.querySelector('[data-close]').onclick=alignDialog.querySelector('[da
 alignBtn.onclick=()=>{syncAlign();alignDialog.showModal()};
 for(const el of [dualBtn,axisPick,parityBtn,ratioBtn]){el.type='button';el.className='pill small';el.hidden=true;controls.append(el);}
 dualBtn.id='corn-dual-mode';axisPick.id='corn-dual-axis';parityBtn.id='corn-dual-parity';ratioBtn.id='corn-dual-ratio';
-dualBtn.onclick=()=>{dual=!dual;dirty()};axisPick.onclick=()=>{dualSide=1-dualSide;dirty()};parityBtn.onclick=()=>{dualParity=!dualParity;dirty()};ratioBtn.onclick=()=>{dualRatio=dualRatio===1?Math.abs(source?.alphaMagnitude||2.502907875):dualRatio>1?1/dualRatio:1;dirty()};
+dualBtn.onclick=()=>{dual=!dual;dirty()};axisPick.onclick=()=>{if(!splitCrack)dualSide=1-dualSide;dirty()};parityBtn.onclick=()=>{dualParity=!dualParity;dirty()};ratioBtn.onclick=()=>{dualRatio=dualRatio===1?Math.abs(source?.alphaMagnitude||2.502907875):dualRatio>1?1/dualRatio:1;dirty()};
 const fieldBtn=document.createElement('button'),wideBtn=document.createElement('button'),undoBtn=document.createElement('button');
 for(const b of [fieldBtn,wideBtn,undoBtn]){b.type='button';b.className='pill small';b.hidden=true;controls.append(b);}
 fieldBtn.id='corn-trace-field';wideBtn.id='corn-trace-wide';undoBtn.id='corn-trace-undo';
@@ -42,7 +42,7 @@ wideBtn.onclick=()=>{if(!nativeSource)return;const next=!wide;try{
  if(transformed.length!==pins.length){F.toast('Some anchors lie outside this window. Clear anchors before narrowing.');return;}
  wide=next;source=target;pins=transformed;dualPins=nextDual;dualHistory=[];pinHistory=[];calSource=null;rebuild();
  }catch(e){F.toast(e.message,5000)}};
-undoBtn.onclick=()=>{if(dual){if(dualHistory.length){const h=dualHistory.pop();dualPins=h.pins;dualSide=h.side;dirty()}return;}if(pinHistory.length){pins=pinHistory.pop();rebuild()}};
+undoBtn.onclick=()=>{if(dual){if(dualHistory.length){const h=dualHistory.pop();dualPins=h.pins;dualSide=splitCrack?0:h.side;dirty()}return;}if(pinHistory.length){pins=pinHistory.pop();rebuild()}};
 document.body.append(controls);
 const viewBtn=controls.querySelector('[data-recon-view]'),sideBtn=controls.querySelector('[data-recon-side]'),trBtn=controls.querySelector('[data-recon-transform]'),linksBtn=controls.querySelector('[data-recon-links]'),layoutBtn=controls.querySelector('[data-recon-layout]'),clearBtn=controls.querySelector('[data-recon-clear]'),axisLabel=controls.querySelector('[data-recon-axis]'),filterLabel=controls.querySelector('[data-recon-filter]'),axisInput=axisLabel.querySelector('input'),filterInput=filterLabel.querySelector('input');
 for(const b of controls.querySelectorAll('button'))b.style.cssText='font-size:11px;padding:5px 8px;min-height:33px;white-space:nowrap';
@@ -57,8 +57,8 @@ sideBtn.onclick=()=>{side=sides[(sides.indexOf(side)+1)%sides.length];dirty()};
 trBtn.onclick=()=>{const v=transformOverride??(activeStage==='reflect'?'reflect':activeStage==='conjugate'||['normalize','connect','residual','gamma'].includes(activeStage)?'both':'none');transformOverride=transforms[(transforms.indexOf(v)+1)%transforms.length];dirty()};
 linksBtn.onclick=()=>{showLinks=!showLinks;dirty()};
 layoutBtn.onclick=()=>{comparisonOverlay=!comparisonOverlay;dirty()};
-clearBtn.onclick=()=>{if(dual){dualHistory.push({pins:dualPins.map(p=>p.slice()),side:dualSide});dualPins[dualSide]=[];dirty();return;}pinHistory.push(pins.slice());pins=[];rebuild()};
-canvas.addEventListener('pointerdown',e=>{if(activeStage!=='anchor'||!rawRect||!data||document.body.classList.contains('clean-view'))return;const b=canvas.getBoundingClientRect(),p=rawRect,x=(e.clientX-b.left-p.x)/p.w,y=(e.clientY-b.top-p.y)/p.h;if(x<0||x>1||y<0||y>1)return;e.preventDefault();if(dual){dualHistory.push({pins:dualPins.map(p=>p.slice()),side:dualSide});dualPins[dualSide]=dualPins[dualSide].filter(q=>Math.abs(q.y-y)>Math.max(.0015,2/p.h));dualPins[dualSide].push({x,y});dirty();return;}pinHistory.push(pins.slice());pins=pins.filter(q=>Math.abs(q.y-y)>Math.max(.0015,2/p.h));pins.push({x,y});pins.sort((a,b)=>a.y-b.y);rebuild()});
+clearBtn.onclick=()=>{if(dual){if(splitCrack)dualSide=0;dualHistory.push({pins:dualPins.map(p=>p.slice()),side:dualSide});dualPins[dualSide]=[];dirty();return;}pinHistory.push(pins.slice());pins=[];rebuild()};
+canvas.addEventListener('pointerdown',e=>{if(activeStage!=='anchor'||!rawRect||!data||document.body.classList.contains('clean-view'))return;const b=canvas.getBoundingClientRect(),p=rawRect,x=(e.clientX-b.left-p.x)/p.w,y=(e.clientY-b.top-p.y)/p.h;if(x<0||x>1||y<0||y>1)return;e.preventDefault();if(dual){if(splitCrack)dualSide=0;dualHistory.push({pins:dualPins.map(p=>p.slice()),side:dualSide});dualPins[dualSide]=dualPins[dualSide].filter(q=>Math.abs(q.y-y)>Math.max(.0015,2/p.h));dualPins[dualSide].push({x,y});dirty();return;}pinHistory.push(pins.slice());pins=pins.filter(q=>Math.abs(q.y-y)>Math.max(.0015,2/p.h));pins.push({x,y});pins.sort((a,b)=>a.y-b.y);rebuild()});
 axisInput.oninput=()=>{offset=Number(axisInput.value)/100;rebuild()};
 filterInput.oninput=()=>{strength=Number(filterInput.value)/100;rebuild()};
 function capture(alphaMagnitude){
@@ -226,13 +226,13 @@ function dualView(d,stage,w,h){
  function color(q){if(!q||!pixels)return null;const [x,y]=q,k=4*(Math.min(pal.height-1,Math.floor(y*pal.height))*pal.width+Math.min(pal.width-1,Math.floor(x*pal.width)));return pixels.subarray(k,k+4)}
  for(let side=0;side<2;side++){
   const f=frames[side],p=ps[side],lo=side?p.gap/2:-p.gap/2-p.length,hi=side?p.gap/2+p.length:-p.gap/2,x=sx(lo),W=Math.max(1,sx(hi)-x),tmp=document.createElement('canvas');tmp.width=Math.max(1,Math.round(W));tmp.height=Math.max(1,Math.round(H));const g=tmp.getContext('2d'),im=g.createImageData(tmp.width,tmp.height);
-  for(let j=0;j<tmp.height;j++)for(let i=0;i<tmp.width;i++){const u=lo+(i+.5)/tmp.width*(hi-lo),v=maxY-(j+.5)/tmp.height*(maxY-minY),t=v-p.shift;if(splitCrack&&t<0)continue;const q=D.displayToSource(f,p,u,v,splitCrack?(side===0?!dualParity:false):(side===1&&dualParity),splitCrack?1:0),c=color(q);if(c)im.data.set(c,4*(j*tmp.width+i))}
+  for(let j=0;j<tmp.height;j++)for(let i=0;i<tmp.width;i++){const u=lo+(i+.5)/tmp.width*(hi-lo),v=maxY-(j+.5)/tmp.height*(maxY-minY),t=v-p.shift;if(splitCrack&&t<0)continue;const q=D.displayToSource(f,p,u,v,splitCrack?(side===0?!dualParity:dualParity):(side===1&&dualParity),splitCrack?1:0),c=color(q);if(c)im.data.set(c,4*(j*tmp.width+i))}
   g.putImageData(im,0,0);ctx.drawImage(tmp,x,top,W,H);box(x,sy(p.shift+width),W,sy(p.shift+(splitCrack?0:-width))-sy(p.shift+width));const yy=sy(p.shift),outer=side?x+W:x,inner=side?x:x+W;line([outer,yy],[inner,yy],cols[side],2);const dir=side?-1:1;line([inner-dir*7,yy-5],[inner,yy],cols[side],2);line([inner-dir*7,yy+5],[inner,yy],cols[side],2);
   label(side?'Right ← inward':'Left → inward',x+W/2,top-8,10,'center',cols[side],W);
  }
  line([seam,top],[seam,bottom],'#fbbf24',1,.8,[3,4]);if(joinGap===0&&placements[0].shift===placements[1].shift)dot([seam,sy(ps[0].shift)],'#fbbf24',3);
  const A=D.endpoint(d,a,M.chartToZ,green),B=D.endpoint(d,b,M.chartToZ,green),gap=Math.hypot(A.z[0]-B.z[0],A.z[1]-B.z[1]),fmt=v=>v==null?'—':v.toPrecision(4);
- const eS=D.compare(d,a,b,'sensitivity',green,splitCrack?!dualParity:dualParity,48,dualRatio),eG=D.compare(d,a,b,'potential',green,splitCrack?!dualParity:dualParity,48,dualRatio);
+ const eS=D.compare(d,a,b,'sensitivity',green,splitCrack?true:dualParity,48,dualRatio),eG=D.compare(d,a,b,'potential',green,splitCrack?true:dualParity,48,dualRatio);
  label('Endpoint gap |zL−zR| '+fmt(gap)+' · test ratio '+dualRatio.toFixed(3),w/2,bottom+15,10);
  label('S endpoints '+fmt(A.sensitivity)+' / '+fmt(B.sensitivity)+' · log₂G '+fmt(A.potential)+' / '+fmt(B.potential),w/2,bottom+30,10);
  label('S RMS '+fmt(eS?.rms)+' · paired '+Math.round(100*(eS?.coverage??0))+'%',w/2,bottom+45,10);
