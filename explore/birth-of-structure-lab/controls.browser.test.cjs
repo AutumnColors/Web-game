@@ -585,7 +585,15 @@ for(const mobile of [true,false])test('Corn Valley Reconstruction · '+(mobile?'
  await field.click();
  await page.locator('#corn-cut-through').click();await page.waitForFunction(()=>document.querySelector('#corn-reconstruction-view').dataset.cutMode==='true');
  await traceTap(.46,.82);await traceTap(.49,.48);await page.waitForFunction(()=>document.querySelector('#corn-reconstruction-view').dataset.cutPoints==='2');
- await page.locator('#corn-cut-settings').click();await page.locator('#corn-cut-dialog [data-cut=launchOffset]').fill('0.2');await page.locator('#corn-cut-dialog [data-close]').click();
+ const joint=await observer.getAttribute('data-cut-joint');assert.equal(await observer.getAttribute('data-trace-field'),'sensitivity');
+ const bounds=await observer.evaluate(el=>{const q=JSON.parse(el.dataset.plotBounds);return {left:q.left+5,top:q.top+40,w:q.right-q.left-10,h:q.bottom-q.top-75}});const jp=JSON.parse(joint);
+ await page.mouse.move(bounds.left+jp.x*bounds.w,bounds.top+jp.y*bounds.h);await page.mouse.down();await page.mouse.move(bounds.left+.53*bounds.w,bounds.top+.22*bounds.h,{steps:10});await page.mouse.up();
+ await page.waitForFunction(()=>+document.querySelector('#corn-reconstruction-view').dataset.sensitivityTail>2);
+ assert.equal(await observer.getAttribute('data-cut-joint'),joint);
+ await field.click();await page.waitForFunction(()=>document.querySelector('#corn-reconstruction-view').dataset.traceField==='potential');assert.equal(await observer.getAttribute('data-cut-joint'),joint);
+ await field.click();await page.waitForFunction(()=>document.querySelector('#corn-reconstruction-view').dataset.traceField==='sensitivity');assert.equal(await observer.getAttribute('data-cut-joint'),joint);
+
+ await page.locator('#corn-cut-settings').click();await page.locator('#corn-cut-dialog [data-cut=launchOffset]').fill('0.2');await page.locator('#corn-cut-dialog [data-close]').click();assert.equal(await observer.getAttribute('data-cut-joint'),joint);
  await page.locator('#corn-cut-through').click();await page.waitForFunction(()=>document.querySelector('#corn-reconstruction-view').dataset.cutMode==='false');
  await dual.click();await page.waitForFunction(()=>document.querySelector('#corn-reconstruction-view').dataset.dualMode==='false');
  }
