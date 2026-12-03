@@ -109,7 +109,7 @@ const diffMode=m=>['sgrad','sdiv','scurl','shess'].includes(m);
 const complexMode=m=>['normphase','stablephase','phase','vdiv','vcurl','jointmag','jointphase'].includes(m);
 const activeScalarSource=()=>scalarSourceFor(cfg.fractal,cfg.scalarSource);
 const distanceActive=()=>cfg.mode==='distance'||(scalarMode(cfg.mode)&&activeScalarSource()==='distance');
-const needD=()=>cfg.mode==='ridges'||cfg.mode==='coherence'||complexMode(cfg.mode)||cfg.mode==='maskdiff'||(scalarMode(cfg.mode)&&cfg.mode!=='distance'&&activeScalarSource()==='sensitivity')||cfg.mode==='waves'||cfg.mode==='sens'||cfg.mode==='flat'||cfg.mode==='compare'||(typeof vectorOverlay!=='undefined'&&vectorOverlay.enabled&&vectorOverlay.source==='sens');
+const needD=()=>cfg.mode==='ridges'||cfg.mode==='coherence'||complexMode(cfg.mode)||cfg.mode==='maskdiff'||(scalarMode(cfg.mode)&&cfg.mode!=='distance'&&activeScalarSource()==='sensitivity')||cfg.mode==='waves'||cfg.mode==='sens'||cfg.mode==='flat'||cfg.mode==='compare'||(typeof vectorOverlay!=='undefined'&&vectorOverlay.enabled&&['sens','valley'].includes(vectorOverlay.source));
 const cmp=()=>cfg.mode==='compare';
 
 /* ---------- worker: one strip of rows on a rotated grid. kind 0: the pixel is c and z₀ = 0 (parameter plane);
