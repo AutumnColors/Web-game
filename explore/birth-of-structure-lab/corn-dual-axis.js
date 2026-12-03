@@ -65,8 +65,9 @@ function cutThrough(g,start,knee,opts={}){
  const valid=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>=0&&p.x<=1&&p.y>=0&&p.y<=1;
  if(!valid(start)||!valid(knee)||!(start.y>knee.y)||!(g.W>8&&g.H>8&&g.angleSpan>0&&g.logSpan>0))return null;
  const limit=(v,a,b)=>Math.max(a,Math.min(b,v)),maxTurn=limit(opts.maxTurn??3,.1,15)*Math.PI/180,ascent=limit(opts.ascent??1,0,4),curvature=limit(opts.curvature??.7,0,4);
- const angle0=Math.atan2((knee.x-start.x)*g.angleSpan,(start.y-knee.y)*g.logSpan);
+ const baseAngle=Math.atan2((knee.x-start.x)*g.angleSpan,(start.y-knee.y)*g.logSpan),angle0=baseAngle+limit(opts.launchOffset??0,-5,5)*Math.PI/180;
  if(Math.abs(angle0)>75*Math.PI/180)return null;
+ if(opts.launchOffset){knee={x:start.x+Math.tan(angle0)*(start.y-knee.y)*g.logSpan/g.angleSpan,y:knee.y};if(!valid(knee))return null;}
  const launch=[{...start},{...knee}],points=launch.slice(),angles=[],increases=[];let x=knee.x,y=knee.y,angle=angle0,reason='top of window';
  // Interpolate only measured sensitivity samples, with at least 75% of
  // interpolation weight resolved. No zero filling at the escape boundary.
