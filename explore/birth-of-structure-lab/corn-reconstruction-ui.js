@@ -17,7 +17,7 @@ let cutMode=false,cutPoints=[],cutHistory=[],cutSettings={maxTurn:3,ascent:1,cur
 const cutBtn=document.createElement('button'),cutConfig=document.createElement('button');
 for(const el of [cutBtn,cutConfig]){el.type='button';el.className='pill small';el.hidden=true;controls.append(el);}
 cutBtn.id='corn-cut-through';cutConfig.id='corn-cut-settings';cutBtn.textContent='Cut-through';cutConfig.textContent='Fine steering';
-cutBtn.onclick=()=>{cutMode=!cutMode;if(cutMode){dual=true;splitCrack=true;dualSide=0;traceField='sensitivity';}dirty()};
+cutBtn.onclick=()=>{cutMode=!cutMode;if(cutMode){dual=true;splitCrack=true;dualSide=0;traceField='sensitivity';}else splitCrack=false;dirty()};
 const cutDialog=document.createElement('dialog');cutDialog.id='corn-cut-dialog';cutDialog.style.cssText='box-sizing:border-box;width:min(92vw,500px);max-height:88dvh;overflow:auto;background:#101624;color:#e9f3f5;border:1px solid #637987;border-radius:12px;padding:14px;margin:auto;font:13px system-ui';
 const cutDefs=[['maxTurn','Maximum local turn (degrees)',.5,10,.1],['ascent','Sensitivity ascent strength',0,4,.1],['curvature','Curvature penalty',0,4,.1],['width','Half-width of cut (chart fraction)',.05,.45,.01]];
 cutDialog.innerHTML='<div style="display:flex;justify-content:space-between"><b>Cut-through steering</b><button type="button" class="pill" data-close>Close</button></div><p>Choose the midpoint, then the end of the straight launch. All following turns are measured in the angle/log-radius chart.</p>'+cutDefs.map(([k,n,a,b,step])=>'<label style="display:block;margin:12px 0">'+n+' <output data-value="'+k+'"></output><input type="range" min="'+a+'" max="'+b+'" step="'+step+'" data-cut="'+k+'" style="width:100%"></label>').join('')+'<button type="button" class="pill" data-reset>Reset steering</button>';
@@ -164,7 +164,7 @@ function drawCalibration(d,project,rect){
 }
 function cutResult(d){if(cutPoints.length!==2)return null;if(cutCache?.source===source&&cutCache.points===cutPoints&&cutCache.settings===cutSettings)return cutCache.result;
  const result=D.cutThrough(d,cutPoints[0],cutPoints[1],cutSettings);cutCache={source,points:cutPoints,settings:cutSettings,result};return result;}
-function effectiveTrace(d,i){if(cutMode)return cutResult(d)?.points??cutPoints;
+function effectiveTrace(d,i){if(cutMode)return cutResult(d)?.points??[];
  const ps=dualPins[i],cached=magnetCache[i];
  if(cached&&cached.source===source&&cached.pins===ps&&cached.mode===magnet)return cached.trace;
  const pts=magnet==='off'?D.trace(ps):D.magnetic(d,ps,magnet,magnet==='potential'&&calibration?potentialImage(d):null);
@@ -241,7 +241,7 @@ function gammaView(d,w,h){
 }
 function dualView(d,stage,w,h){
  const green=calibration?potentialImage(d):null,field=traceField==='potential'?'potential':'sensitivity',cols=['#60a5fa','#c084fc'];
- const width=d.angleSpan*(cutMode?cutSettings.width:.20),frames=[D.frame(d,effectiveTrace(d,0),width),D.frame(d,effectiveTrace(d,splitCrack?0:1),width)];if(frames.some(f=>!f)){label(splitCrack?'Mark at least two points on the central crack':'Mark at least two points on EACH axis',w/2,58,11);label('Back → Find axis · trace the valley',w/2,75,11);return;}
+ const width=d.angleSpan*(cutMode?cutSettings.width:.20),frames=[D.frame(d,effectiveTrace(d,0),width),D.frame(d,effectiveTrace(d,splitCrack?0:1),width)];if(frames.some(f=>!f)){label(cutMode?'Define a valid upward launch at Find axis':splitCrack?'Mark at least two points on the central crack':'Mark at least two points on EACH axis',w/2,58,11);label('Back → Find axis · trace the valley',w/2,75,11);return;}
  const [a,b]=frames,top=60,H=Math.max(20,h-154),bottom=top+H;
  const ps=frames.map((f,i)=>D.placement(f,i,{scale:placements[i].scale,shift:placements[i].shift*width,gap:joinGap*Math.max(a.length,b.length)}));
  const minX=-ps[0].length-ps[0].gap/2,maxX=ps[1].length+ps[1].gap/2,extent=maxX-minX;
@@ -292,7 +292,7 @@ function tick(){
  const nextKey=[f.parameter.re,f.camera.w,window.cornPotentialMode?base?.a:0,window.cornPotentialMode?base?.logOuter:0,window.cornPotentialMode?base?.logSpan:0,cfg.mode,cfg.palette,cfg.logDomain,cfg.polar,cfg.logPolar,cfg.bottcher,cfg.iter,cfg.radius,cfg.contours,cfg.contourLevels,cfg.contourOpacity,cfg.contourColor].join(':');
  if(nextKey!==key){try{const next=capture(f.alphaMagnitude),old=source;
  const geometryChanged=!nativeSource||[next.c,next.a,next.angleSpan,next.logOuter,next.logSpan,next.maxIt].some((v,i)=>v!==[nativeSource.c,nativeSource.a,nativeSource.angleSpan,nativeSource.logOuter,nativeSource.logSpan,nativeSource.maxIt][i]);
- if(!nativeSource&&window.cornPotentialMode){wide=true;traceField='potential';dual=!!D;}
+ if(!nativeSource&&window.cornPotentialMode){wide=true;traceField='sensitivity';dual=!!D;cutMode=!!D;splitCrack=!!D;}
  nativeSource=next;if(geometryChanged)wideSource=null;
  source=wide?(wideSource??=sampleContext(next)):next;
  if(old&&geometryChanged){cutPoints=cutPoints.map(p=>M.zToChart(source,M.chartToZ(old,p.x,p.y))).filter(p=>p&&p.every(v=>v>=0&&v<=1)).map(([x,y])=>({x,y}));cutHistory=[];dualPins=dualPins.map(ps=>ps.map(p=>M.zToChart(source,M.chartToZ(old,p.x,p.y))).filter(p=>p&&p.every(v=>v>=0&&v<=1)).map(([x,y])=>({x,y})));dualHistory=[];pins=pins.map(p=>M.zToChart(source,M.chartToZ(old,p.x,p.y))).filter(p=>p&&p.every(v=>v>=0&&v<=1)).map(([x,y])=>({x,y}));pinHistory=[];}
