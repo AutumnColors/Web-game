@@ -54,14 +54,14 @@ function paths(d,A,width){const tr=tracePartial(d,A,width);if(!tr.complete)throw
 // Direction-guided continuation in (theta, -ln r). The old endpoint solver
 // remains available for comparison, but is not used by the live expedition.
 function valleyField(d){
- const {W,H}=d,dx=(d.angleSpan||1)/W,dy=(d.logSpan||1)/H,h=3*Math.max(dx,dy);
+ const {W,H}=d,dx=(d.angleSpan||1)/W,dy=(d.logSpan||1)/H,h=10*Math.max(dx,dy);
  // Separable local averaging, stopping at the first masked sample.
  // Never import black (unresolved) values into the sensitivity landscape.
  function smooth(src,rx,ry){const tmp=new Float64Array(W*H),out=new Float64Array(W*H);tmp.fill(NaN);out.fill(NaN);
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;if(!valid(d,i))continue;let sum=src[i],n=1;for(const s of [-1,1])for(let k=1;k<=rx;k++){const xx=x+s*k;if(xx<0||xx>=W||!valid(d,y*W+xx))break;const w=1-k/(rx+1);sum+=w*src[y*W+xx];n+=w;}tmp[i]=sum/n;}
   for(let y=0;y<H;y++)for(let x=0;x<W;x++){const i=y*W+x;if(!valid(d,i))continue;let sum=tmp[i],n=1;for(const s of [-1,1])for(let k=1;k<=ry;k++){const yy=y+s*k;if(yy<0||yy>=H||!valid(d,yy*W+x))break;const w=1-k/(ry+1);sum+=w*tmp[yy*W+x];n+=w;}out[i]=sum/n;}return out;}
- const rx=clamp(Math.round(h/dx),2,12),ry=clamp(Math.round(h/dy),2,12);
- const levels=[smooth(d.S,rx,ry),smooth(d.S,Math.min(24,rx*2),Math.min(24,ry*2))];
+ const rx=clamp(Math.round(h/dx),2,12),ry=clamp(Math.round(h/dy),2,24);
+ const levels=[smooth(d.S,rx,ry),smooth(d.S,Math.min(48,rx*2),Math.min(48,ry*2))];
  function jet(x,y){if(x<1||x>=W-1||y<1||y>=H-1)return null;const i=y*W+x;if(!valid(d,i))return null;
   const ids=[i,i-1,i+1,i-W,i+W,i-W-1,i-W+1,i+W-1,i+W+1];if(!ids.every(k=>valid(d,k)))return null;
   let best=null;
@@ -103,6 +103,45 @@ function continueValley(d,field,start,guide,kind,initialSlope){
  const reached=y===guide[1],near=kind==='U'||Math.abs(x-guide[0])<=reach;
  return {path:path.map(([x,y])=>[(x+.5)/W,(y+.5)/H]),end:[x,y],complete:reached&&near,reason:reached&&!near?'different branch at guide radius':reason,confidence:steps?quality/steps:0,progress:steps/Math.max(1,Math.abs(guide[1]-start[1]))};
 }
+
+// Keep several locally supported continuations at a fork. Prune by
+// position and direction, never by distance to the destination.
+function branchContinuation(d,field,start,guide,kind){
+ const {W,H}=d,{dx,dy,h}=field,dir=kind==='U'?-1:1,side=kind==='L'?-1:kind==='R'?1:0;
+ const rows=Math.abs(guide[1]-start[1]),reach=Math.max(3,Math.ceil(W*.025)),maxJump=clamp(Math.ceil(3*dy/dx),3,12);
+ const initial=clamp((guide[0]-start[0])/Math.max(1,rows),-maxJump,maxJump);
+ let beam=[{x:start[0],y:start[1],s:initial,cost:0,quality:0,weak:0,prev:null}],last=beam,reason='stopping radius',step=0;
+ for(let n=1;n<=rows;n++){
+  const y=start[1]+dir*n,py=y-dir;if(y<1||y>=H-1){reason='window edge';break;}
+  const jets=new Map(),next=new Map();
+  for(const p of beam){
+   for(let x=Math.max(1,p.x-maxJump);x<=Math.min(W-2,p.x+maxJump);x++){
+    if(side&&(x-start[0])*side< -2)continue;
+    let safe=true;for(let q=Math.min(x,p.x);q<=Math.max(x,p.x);q++)if(!valid(d,y*W+q)||!valid(d,py*W+q)){safe=false;break;}if(!safe)continue;
+    if(!jets.has(x))jets.set(x,field.jet(x,y));const v=jets.get(x);
+    const move=x-p.x,theta=Math.atan(move*dx/dy),bend=Math.abs(theta-Math.atan(p.s*dx/dy));
+    const alignment=v?Math.abs((move*dx*v.tx+dir*dy*v.ty)/Math.hypot(move*dx,dy)):0,quality=v?v.score*alignment:0;
+    const weak=quality<.12?p.weak+1:0;
+    // Permit a short ambiguous junction, never a long unsupported stretch.
+    if(weak>Math.max(3,Math.ceil(h/dy*.5)))continue;
+    const normal=v?Math.min(4,Math.abs(v.offset)/h):3;
+    const cost=p.cost+.9*bend+1.4*(1-alignment)+2.5*normal+.5*(1-(v?.score||0))+weak*.4;
+    const s=.5*p.s+.5*move,key=Math.floor(x/3)+':'+Math.round(s/1.5),old=next.get(key);
+    if(!old||cost<old.cost)next.set(key,{x,y,s,cost,quality:p.quality+quality,weak,prev:p});
+   }
+  }
+  if(!next.size){reason='lost resolved valley direction';break;}
+  // Keep distinct spatial branches alive. The score uses only local field evidence.
+  const candidates=[...next.values()].sort((a,b)=>a.cost-b.cost),bins=new Map();beam=[];
+  for(const p of candidates){const bin=Math.floor(p.x/6),count=bins.get(bin)||0;if(count>=3)continue;bins.set(bin,count+1);beam.push(p);if(beam.length>=180)break;}
+  last=beam;step=n;
+ }
+ const hit=step===rows,near=p=>kind==='U'||Math.abs(p.x-guide[0])<=reach;
+ const good=hit?last.filter(near):[],q=(good.length?good:last)[0],path=[];
+ for(let p=q;p;p=p.prev)path.push([(p.x+.5)/W,(p.y+.5)/H]);
+ return {path:path.reverse(),end:[q.x,q.y],complete:hit&&good.length>0,reason:hit&&!good.length?'different branch at guide radius':reason,confidence:step?q.quality/step:0,progress:step/Math.max(1,rows)};
+}
+
 function traceValleys(d,A,onProgress=()=>{}){
  const {W,H}=d,field=valleyField(d),radius=Math.max(9,Math.ceil(Math.max(W,H)*.04)),p={},anchors={},curves={},errors={},diagnostics={};
  const normp=p=>[(p[0]+.5)/W,(p[1]+.5)/H];
@@ -115,7 +154,7 @@ function traceValleys(d,A,onProgress=()=>{}){
   const slope=clamp((p[k][0]-p.T[0])/Math.abs(dy0),-4,4);
   // Probe initial orientations only. No endpoint force during continuation.
   const starts=k==='U'?[slope,0,-.65,.65]:[slope,slope*.5,slope*1.5,k==='L'?-.65:.65];
-  const trials=starts.map(v=>continueValley(d,field,p.T,p[k],k,v));
+  const trials=[branchContinuation(d,field,p.T,p[k],k),...starts.map(v=>continueValley(d,field,p.T,p[k],k,v))];
   trials.sort((a,b)=>Number(b.complete)-Number(a.complete)||b.progress-a.progress||b.confidence-a.confidence);
   const q=trials[0];diagnostics[k]={complete:q.complete,reason:q.reason,confidence:q.confidence,progress:q.progress};
   if(q.path.length>1){curves[k]=q.path;anchors[k]=q.path.at(-1);}
