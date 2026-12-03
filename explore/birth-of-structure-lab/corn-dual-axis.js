@@ -13,7 +13,7 @@ function sample(g,q,field,potential){if(!q)return null;const [x,y]=q;if(!Number.
  const i=Math.min(g.W-1,Math.floor(x*g.W))+Math.min(g.H-1,Math.floor(y*g.H))*g.W;
  const v=g.S?.[i];return g.T[i]!==65535&&Number.isFinite(v)?v:null;
 }
-function compare(g,a,b,field,potential,parity=false,N=64,ratio=1){if(!a||!b||!(ratio>0))return null;const L=Math.min(a.length,b.length/ratio),T=Math.min(a.width,b.width),values=new Float64Array(N*N);values.fill(NaN);let sum=0,energy=0,count=0;for(let j=0;j<N;j++)for(let i=0;i<N;i++){const d=(i+.5)/N*L,t=(.5-(j+.5)/N)*2*T,v=sample(g,inverse(a,d,t),field,potential),w=sample(g,inverse(b,d*ratio,t,parity),field,potential);if(v===null||w===null)continue;const e=v-w;values[j*N+i]=e;sum+=e*e;energy+=v*v+w*w;count++}
+function compare(g,a,b,field,potential,parity=false,N=64,ratio=1,opts={}){if(!a||!b||!(ratio>0))return null;const L=Math.min(a.length,b.length/ratio),T=Math.min(a.width,b.width),values=new Float64Array(N*N),shift=opts.shift??0;values.fill(NaN);let sum=0,energy=0,count=0;for(let j=0;j<N;j++)for(let i=0;i<N;i++){const d=(i+.5)/N*L,t=opts.split?(1-(j+.5)/N)*T:(.5-(j+.5)/N)*2*T,tb=t+shift,qa=inverse(a,d,t,opts.split?!parity:false),qb=opts.split&&tb<0?null:inverse(b,d*ratio,tb,parity),v=sample(g,qa,field,potential),w=sample(g,qb,field,potential);if(v===null||w===null)continue;const e=v-w;values[j*N+i]=e;sum+=e*e;energy+=v*v+w*w;count++}
  return {values,N,L,T,coverage:count/(N*N),rms:count?Math.sqrt(sum/count):null,relative:count&&energy>0?Math.sqrt(sum/energy):null};}
 // A guided, finite-resolution trough search: each segment has hard endpoints
 // and a narrow corridor about the hand-drawn line. No global axis or alpha prior.
