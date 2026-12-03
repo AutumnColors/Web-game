@@ -78,7 +78,18 @@
     for(let y=0;y<H;y++){let s=0,n=0;for(let j=Math.max(0,y-3);j<=Math.min(H-1,y+3);j++){s+=raw[j];n++}axis[y]=clamp((guide.has(y)?raw[y]:s/n)+offset,.04,.96);strength+=scores[y*W+clamp(Math.floor(axis[y]*W),0,W-1)]}
     return {axis,confidence:strength/H,peak:bestScore,resolved:bestScore>.025&&strength/H>.006,manualPins:guide.size,alphaGuided,alphaShift:validShift?shift/H:null,alphaSupport:bestRepeat,alphaColumn:alphaGuided?(bestX+.5)/W:null};
   }
-  function axisAt(d,y){const p=clamp(y*d.axis.length-.5,0,d.axis.length-1),i=Math.floor(p);return mix(d.axis[i],d.axis[Math.min(i+1,d.axis.length-1)],p-i)}
+  // The manual trace is a coordinate definition, not a penalty in the automatic fit.
+  // Extend the first/last point at constant angle; this is explicitly unmeasured.
+  function manualTrace(pins){
+    const points=pins.filter(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>=0&&p.x<=1&&p.y>=0&&p.y<=1).map(p=>({x:p.x,y:p.y})).sort((a,b)=>a.y-b.y);
+    return points.filter((p,i)=>i===points.length-1||p.y!==points[i+1].y);
+  }
+  function traceAt(pins,y){
+    if(y<=pins[0].y)return pins[0].x;
+    for(let i=1;i<pins.length;i++)if(y<=pins[i].y){const a=pins[i-1],b=pins[i];return mix(a.x,b.x,(y-a.y)/(b.y-a.y));}
+    return pins[pins.length-1].x;
+  }
+  function axisAt(d,y){if(d.trace?.length)return traceAt(d.trace,y);const p=clamp(y*d.axis.length-.5,0,d.axis.length-1),i=Math.floor(p);return mix(d.axis[i],d.axis[Math.min(i+1,d.axis.length-1)],p-i)}
   function toST(d,x,y){return {s:y*d.logSpan,t:(x-axisAt(d,y))*d.angleSpan}}
   function fromST(d,s,t){const y=s/d.logSpan;return [axisAt(d,y)+t/d.angleSpan,y]}
   // Cascade reflection and physical conjugation are distinct involutions.
@@ -142,7 +153,10 @@
   }
   function build(g,opts={}){
     const q=grid(g),a=findAxis(q,opts.offset||0,opts.pins||[],g.alphaMagnitude,g.logSpan),r=ridge(q,opts.strength??.74);
-    const d={...g,...a,ridge:r,scalar:q};d.normalization=normalize(d);return d;
+    const d={...g,...a,ridge:r,scalar:q};
+    const trace=manualTrace(opts.pins||[]);
+    if(trace.length&&opts.manual!==false){d.trace=trace;d.manualPins=trace.length;d.axis=Float64Array.from(a.axis,(_,j)=>traceAt(trace,(j+.5)/a.axis.length));d.manual=true;d.resolved=false;}
+    d.normalization=normalize(d);return d;
   }
   function joined(d,p,side,{reflect=true,conjugate=true,normalize=true,overlay=false}={}){
     const n=d.normalization,ss=p.s-n.seam,scale=normalize&&n.valid&&side===0?n.ratio:{s:1,t:1};
@@ -204,5 +218,5 @@
       const ratio=aa>1e-22?ab/aa:null;out.push({n:levels[j],ratio,coverage:count/sample.length,shapeError:bb>1e-22&&ratio!==null?Math.sqrt(Math.max(0,bb-2*ratio*ab+ratio*ratio*aa)/bb):null})}
     return out;
   }
-  return {version:3,stages,labels,chartToZ,zToChart,at,scalar,grid,findAxis,axisAt,toST,fromST,transform,conjugateZ,ridge,build,normalize,joined,inverseJoined,returnOrbit,correspondence,residual,gamma};
+  return {version:3,stages,labels,manualTrace,traceAt,chartToZ,zToChart,at,scalar,grid,findAxis,axisAt,toST,fromST,transform,conjugateZ,ridge,build,normalize,joined,inverseJoined,returnOrbit,correspondence,residual,gamma};
 });
