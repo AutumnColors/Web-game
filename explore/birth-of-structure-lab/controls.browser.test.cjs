@@ -628,3 +628,24 @@ for(const mobile of [true,false])test('Corn Valley Reconstruction · '+(mobile?'
  await observer.waitFor({state:'hidden'});assert.deepEqual(await snap(),fitted);assert.deepEqual(errors,[]);
  }finally{await browser.close()}
 });
+
+test('Corn function reconstruction keeps main-map anchors across view changes',async()=>{
+ const browser=await chromium.launch({headless:true});try{
+ const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1}),errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto('http://127.0.0.1:8765/explore/birth-of-structure-lab/',{waitUntil:'load'});
+ await selectExpedition(page,'corn-valley-function');await page.locator('#useCfg').click();
+ await page.waitForFunction(()=>window.birthHasInitialCheckpoint()&&!document.querySelector('#cfg').classList.contains('on'),null,{timeout:60000});
+ assert.ok(await page.evaluate(()=>window.birthLaunchCheckpoint(false)));
+ const ready=n=>page.waitForFunction(n=>{const s=window.birthExpeditionStatus();return s.manualStep&&!s.stepPending&&s.step===n;},n,{timeout:60000});
+ const next=page.locator('#birth-step-preview').getByRole('button',{name:'Next step →'});await ready(0);
+ for(let i=1;i<=13;i++){await next.click();await ready(i);}
+ await page.locator('#corn-physical-controls').waitFor({state:'visible'});
+ const before=await page.evaluate(()=>CornPhysicalAnchors.anchors());assert.ok(before.T&&before.L&&before.R&&before.U);
+ await page.evaluate(()=>{const F=window.FractalLab;F.apply({...F.clone(F.cfg),polar:false,logPolar:false,bottcher:false},{...F.view});});
+ await page.waitForFunction(()=>window.FractalLab.settled(),null,{timeout:60000});
+ assert.deepEqual(await page.evaluate(()=>CornPhysicalAnchors.anchors()),before);
+ await next.click();await ready(14);assert.deepEqual(await page.evaluate(()=>CornPhysicalAnchors.anchors()),before);
+ assert.equal(await page.evaluate(()=>window.FractalLab.cfg.polar),false);
+ assert.deepEqual(errors,[]);
+ }finally{await browser.close();}
+});
