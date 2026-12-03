@@ -126,3 +126,18 @@ test('Green joint remains fixed under continuation steering and manual sensitivi
  const f=Dual.frame(g,b.points,.2);for(const p of b.points){const q=Dual.forward(f,p.x,p.y);assert.ok(q);close(q.t,0);}
  assert.deepEqual(green,[{x:.45,y:.85},{x:.5,y:.55}]);
 });
+
+const Inspector=require('./corn-result-inspector.js');
+test('viewer alignment matches selected source points without changing either source frame',()=>{
+ const a=Dual.frame(g,[{x:.4,y:.1},{x:.5,y:.9}],.2),b=Dual.frame(g,[{x:.6,y:.2},{x:.7,y:.8}],.2);
+ const ps=[Dual.placement(a,0,{scale:1,shift:0,gap:.1}),Dual.placement(b,1,{scale:1.3,shift:.05,gap:.1})],sides=Inspector.geometry(Dual,[a,b],ps,true,false);
+ const p=[Dual.inverse(a,.5,.1,true),Dual.inverse(b,.6,.08,false)],before=JSON.stringify([a,b,ps]);
+ assert.ok(p.every(Boolean));assert.ok(Inspector.alignPair(Dual,sides,p));const A=Inspector.forward(Dual,sides[0],p[0]),B=Inspector.forward(Dual,sides[1],p[1]);close(A[0],B[0]);close(A[1],B[1]);
+ for(let i=0;i<2;i++){const xy=Inspector.forward(Dual,sides[i],p[i]),q=Inspector.inverse(Dual,sides[i],...xy);close(q[0],p[i][0]);close(q[1],p[i][1]);}
+ assert.equal(JSON.stringify([a,b,ps]),before);const box=Inspector.bounds(sides);assert.ok(box.x1>box.x0&&box.y1>box.y0);assert.equal(Inspector.alignPair(Dual,sides,[null,p[1]]),false);
+});
+test('viewer trace lookup handles dense bends and exact endpoints',()=>{
+ const p=Dual.trace(Array.from({length:501},(_,i)=>({x:.5+.02*Math.sin(i/10),y:i/500})));
+ for(const i of [0,1,99,250,499,500])close(Dual.axisAt(p,p[i].y),p[i].x);
+ close(Dual.axisAt(p,.501),.5*(p[250].x+p[251].x));
+});
