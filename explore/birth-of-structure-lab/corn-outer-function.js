@@ -114,11 +114,12 @@ function followValley(d,F,start,guide,kind){
   for(const q of candidates){const k=Math.floor(q.x/Math.max(2,Math.round(h/dx)*2)),n=occupancy.get(k)||0;if(n>=1)continue;next.push(q);occupancy.set(k,n+1);if(next.length>=beamWidth)break;}
   beam=next;best=beam[0];if(j===rows)completed=true;
  }
- const tolerance=Math.max(5,Math.ceil(.04*W));
+ const tolerance=Math.max(5,Math.ceil(.02*W));
  if(completed&&kind!=='U'){const near=beam.filter(p=>Math.abs(p.x-guide[0])<=tolerance);if(near.length)best=near[0];}
- const accepted=completed&&(kind==='U'||Math.abs(best.x-guide[0])<=tolerance);
+ const missingRows=rows-best.steps,nearTip=kind!=='U'&&missingRows<=2&&best.steps>0&&Math.abs(best.x-guide[0])<=tolerance;
+ const accepted=kind==='U'?completed:nearTip;
  const curve=[];for(let p=best;p;p=p.prev)curve.push([(p.x+.5)/W,(p.y+.5)/H]);curve.reverse();
- return {curve:curve.length>1?curve:null,accepted,reason:accepted?'':completed?'valley reaches the radial level away from selected '+kind:'lost resolved valley direction before '+kind,coverage:best.steps/rows,confidence:best.steps?best.support/best.steps:0,endpointError:Math.abs(best.x-guide[0])/W,terminalSteps:best.terminal||0};
+ return {curve:curve.length>1?curve:null,accepted,reason:accepted?'':completed?'valley reaches the radial level away from selected '+kind:'lost resolved valley direction before '+kind,coverage:best.steps/rows,confidence:best.steps?best.support/best.steps:0,endpointError:Math.abs(best.x-guide[0])/W,terminalSteps:best.terminal||0,missingRows};
 }
 function cascadePaths(d,A,width=.13,onProgress=()=>{}){
  const F=valleyField(d),radius=Math.max(9,Math.ceil(Math.max(d.W,d.H)*.04)),p={},anchors={},curves={},errors={},diagnostics={};
@@ -128,7 +129,7 @@ function cascadePaths(d,A,width=.13,onProgress=()=>{}){
   // may still define a valid stopping level if the cascade reaches it.
   const guide=k==='U'?[Math.round(A.U[0]*(d.W-1)),Math.round(A.U[1]*(d.H-1))]:p[k];
   if(!p.T||!guide){errors[k]=errors[k]||'T is not resolved';onProgress(k);continue;}
-  const t=followValley(d,F,p.T,guide,k);diagnostics[k]={accepted:t.accepted,coverage:t.coverage,confidence:t.confidence,endpointError:t.endpointError,terminalSteps:t.terminalSteps};
+  const t=followValley(d,F,p.T,guide,k);diagnostics[k]={accepted:t.accepted,coverage:t.coverage,confidence:t.confidence,endpointError:t.endpointError,terminalSteps:t.terminalSteps,missingRows:t.missingRows};
   if(t.curve){curves[k]=t.curve;anchors[k]=t.curve.at(-1);}
   if(!t.accepted)errors[k]=t.reason;else delete errors[k];onProgress(k);
  }
