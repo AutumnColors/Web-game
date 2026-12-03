@@ -354,4 +354,5 @@ function tick(){
  if(stage==='connect'&&dual&&!inspectorShown&&!clean&&data&&!error&&window.CornResultInspector){inspectorShown=true;inspectResult();}
  requestAnimationFrame(tick);
 }requestAnimationFrame(tick);
+window.birthCornLRSource=()=>source&&data&&!error?source:null;
 })();

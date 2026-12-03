@@ -38,6 +38,8 @@ jobs:
         run: node --test explore/birth-of-structure-lab/corn-reconstruction.test.cjs
       - name: Corn potential calibration regression
         run: node --test explore/birth-of-structure-lab/corn-potential-calibration.test.cjs
+      - name: Corn LR interval reconstruction regression
+        run: node --test explore/birth-of-structure-lab/corn-lr-assembly.test.cjs
       - name: Corn leaf assembly geometry regression
         run: node --test explore/birth-of-structure-lab/corn-leaf-assembly.test.cjs
       - name: Corn transformation compass regression

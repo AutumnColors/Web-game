@@ -1,0 +1,10 @@
+const test=require('node:test'),assert=require('node:assert/strict');
+const C=require('./corn-lr-assembly.js');
+const d={angleSpan:1.5,logSpan:3,W:40,H:60},A={U:[.5,.1],T:[.5,.5],L:[.3,.65],R:[.75,.7]},path=[A.U,[.51,.3],A.T],F=C.frame(d,A),pieces=[0,1].map(i=>C.piece(d,A,F,i,path));
+const near=(a,b)=>a.forEach((x,i)=>assert.ok(Math.abs(x-b[i])<1e-9,JSON.stringify([a,b])));
+test('fixed seed uses rigid LR frame',()=>{near(F.local([A.L[0]*d.angleSpan,A.L[1]*d.logSpan]),[-F.a,0]);near(F.local([A.R[0]*d.angleSpan,A.R[1]*d.logSpan]),[F.a,0]);assert.ok(F.local([A.T[0]*d.angleSpan,A.T[1]*d.logSpan])[1]<0);});
+test('two different scales map entire attachment intervals, not only endpoints',()=>{assert.notEqual(pieces[0].lambda,pieces[1].lambda);for(let i=0;i<2;i++){const E=i?A.R:A.L;for(let j=0;j<=20;j++){const t=j/20,q=A.T.map((x,k)=>x+(E[k]-x)*t);near(pieces[i].map(q,6),[(i?-1:1)*F.a*t,0]);}}});
+test('all stages remain reversible; no clipping or ellipse imposed by mapping',()=>{for(const p of pieces)for(let st=3;st<=7;st++)for(const q of [[.1,.3],[.5,.3],[.9,.8],A.T])near(p.inverse(p.map(q,st),st),q);});
+test('inner stem shear aligns monotone paths and skips nonmonotone ones',()=>{for(const p of pieces){assert.equal(p.monotone,true);for(const q of path)assert.ok(Math.abs(p.map(q,6)[0])<1e-9);}const p=C.piece(d,A,F,0,[A.U,[.1,.05],A.T]);assert.equal(p.monotone,false);});
+test('ellipse diagnostic reports outward bulge and does not change maps',()=>{const a=2,b=4,rows=Array.from({length:41},(_,i)=>[b*i/40,a*Math.sqrt(1-(i/40)**2)]);assert.ok(C.analyze(rows,a,b).rms<1e-12);assert.equal(C.analyze([[0,2],[1,3],[4,0]],a,b).bulge,.5);const q=[.2,.3],before=pieces[0].map(q,6);C.analyze(rows,a,b);near(pieces[0].map(q,6),before);});
+test('invalid anchors fail explicitly and unavailable field does not masquerade as a ridge',()=>{assert.throws(()=>C.polygons({...A,L:[.7,.65]},path));assert.equal(C.sensitivityTrace(d,A).resolved,false);});
