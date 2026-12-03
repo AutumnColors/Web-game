@@ -64,4 +64,11 @@ function scalarDifferential(L,mode,S){
  }
  return out;
 }
-if(typeof module!=='undefined')module.exports={distanceTransform,scalarField,scalarDifferential,scalarJet,valleyDirection,paintScalarGrid};
+// Display-only compression: retain measured derivatives and true zeros.
+function derivativeDisplay(V){
+ const positive=[];let valid=0;for(let i=0;i<V.length;i++){const v=V[i];if(Number.isFinite(v)){valid++;if(v!==0)positive.push(Math.abs(v));}}
+ positive.sort((a,b)=>a-b);const n=positive.length,scale=n?positive[Math.floor((n-1)*.25)]:1,max=n?positive[Math.floor((n-1)*.99)]:1;
+ const denom=Math.log1p(max/scale);
+ return {valid,nonzero:n,scale,max,normalize:v=>Number.isFinite(v)?Math.sign(v)*Math.min(1,Math.log1p(Math.abs(v)/scale)/denom):NaN};
+}
+if(typeof module!=='undefined')module.exports={distanceTransform,scalarField,scalarDifferential,scalarJet,valleyDirection,derivativeDisplay,paintScalarGrid};
