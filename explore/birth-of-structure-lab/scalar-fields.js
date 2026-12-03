@@ -36,16 +36,32 @@ function paintScalarGrid(ctx,L,source,color){
  for(let i=0;i<L.W*L.H;i++){const rgb=color(V?.[i]??NaN,L.flags?.[i]||0);img.data.set(rgb,i*4);img.data[i*4+3]=255;}
  ctx.putImageData(img,0,0);
 }
+// In the logarithmic chart use theta (radians) and depth -ln(r), with
+// their actual sample spacing. These are chart derivatives, not physical
+// Cartesian derivatives. No stencil crosses unresolved/black samples.
+function scalarJet(L,S,x,y){
+ const {W,H}=L,chart=L.ring&&L.logPolar&&!L.bottcher,wrap=chart&&L.logAngleSpan>=2*Math.PI-1e-9;
+ const dx=chart?L.logAngleSpan/W:L.sx,dy=chart?L.logSpan/H:L.sx;
+ if(!S||L.ring&&!chart||!(dx>0&&dy>0)||y<1||y>=H-1||(!wrap&&(x<1||x>=W-1)))return null;
+ const val=(a,b)=>{const i=b*W+(a+W)%W;if(chart&&L.T?.[i]===65535)return NaN;return S[i];};
+ const c=val(x,y),a=val(x-1,y),b=val(x+1,y),u=val(x,y-1),v=val(x,y+1),ul=val(x-1,y-1),ur=val(x+1,y-1),dl=val(x-1,y+1),dr=val(x+1,y+1);
+ if(![c,a,b,u,v,ul,ur,dl,dr].every(Number.isFinite))return null;
+ const gx=(b-a)/(2*dx),gy=(chart?v-u:u-v)/(2*dy),xx=(a+b-2*c)/(dx*dx),yy=(u+v-2*c)/(dy*dy),xy=(chart?1:-1)*((dr-dl)-(ur-ul))/(4*dx*dy);
+ return {gx,gy,xx,yy,xy};
+}
+function valleyDirection(j){
+ if(!j)return null;const {xx,yy,xy}=j,sep=Math.hypot(xx-yy,2*xy),hi=(xx+yy+sep)/2,lo=(xx+yy-sep)/2;
+ if(!(hi>0&&sep>1e-12*Math.max(1,Math.abs(hi),Math.abs(lo))))return null;
+ const a=.5*Math.atan2(2*xy,xx-yy),nx=Math.cos(a),ny=Math.sin(a);
+ return {normal:[nx,ny],tangent:[-ny,nx],normalSlope:j.gx*nx+j.gy*ny,hi,lo,confidence:Math.min(1,sep/Math.max(Math.abs(hi)+Math.abs(lo),1e-12))};
+}
 function scalarDifferential(L,mode,S){
- const {W,H,sx}=L,out=new Float64Array(W*H);out.fill(NaN);
- if(!S||L.ring||!(sx>0))return out;
- const d=sx,d2=d*d;
- for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){
-  const i=y*W+x,c=S[i],a=S[i-1],b=S[i+1],u=S[i-W],v=S[i+W],ul=S[i-W-1],ur=S[i-W+1],dl=S[i+W-1],dr=S[i+W+1];
-  if(![c,a,b,u,v,ul,ur,dl,dr].every(Number.isFinite))continue;
-  const gx=(b-a)/(2*d),gy=(u-v)/(2*d),xx=(a+b-2*c)/d2,yy=(u+v-2*c)/d2,xy=((ur-ul)-(dr-dl))/(4*d2),yx=((ur-dr)-(ul-dl))/(4*d2);
-  out[i]=mode==='sgrad'?Math.hypot(gx,gy):mode==='sdiv'?xx+yy:mode==='scurl'?yx-xy:Math.hypot(xx,yy,Math.SQRT2*xy);
+ const {W,H}=L,out=new Float64Array(W*H);out.fill(NaN);
+ const wrap=L.ring&&L.logPolar&&!L.bottcher&&L.logAngleSpan>=2*Math.PI-1e-9;
+ for(let y=1;y<H-1;y++)for(let x=wrap?0:1;x<(wrap?W:W-1);x++){
+  const j=scalarJet(L,S,x,y);if(!j)continue;const {gx,gy,xx,yy,xy}=j;
+  out[y*W+x]=mode==='sgrad'?Math.hypot(gx,gy):mode==='sdiv'?xx+yy:mode==='scurl'?0:Math.hypot(xx,yy,Math.SQRT2*xy);
  }
  return out;
 }
-if(typeof module!=='undefined')module.exports={distanceTransform,scalarField,scalarDifferential,paintScalarGrid};
+if(typeof module!=='undefined')module.exports={distanceTransform,scalarField,scalarDifferential,scalarJet,valleyDirection,paintScalarGrid};

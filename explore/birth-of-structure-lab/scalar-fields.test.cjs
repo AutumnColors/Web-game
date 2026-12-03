@@ -9,3 +9,13 @@ const W=11,H=11,sx=.25,L={W,H,sx,g:{},S:Float64Array.from({length:W*H},(_,i)=>((
 const S=scalarField(L,'sensitivity');assert.equal(S,L.S);
 for(const [m,w] of [['sgrad',0],['sdiv',4],['scurl',0],['shess',Math.sqrt(8)]])assert.ok(Math.abs(scalarDifferential(L,m,S)[60]-w)<1e-12,m);
 console.log('Distance transform and shared scalar derivatives passed');
+
+const {scalarJet,valleyDirection}=require('./scalar-fields.js');
+const M={W:21,H:19,ring:true,logPolar:true,logAngleSpan:2.1,logSpan:3.8,T:new Uint16Array(21*19)};
+const X=i=>(i%M.W-10)*.1,Y=i=>(Math.floor(i/M.W)-9)*.2;
+const V=Float64Array.from({length:M.W*M.H},(_,i)=>3*(X(i)-.5*Y(i))**2+.01*Y(i)**2+2);
+const j=scalarJet(M,V,10,9);assert.ok(Math.abs(j.xx-6)<1e-10);assert.ok(Math.abs(j.xy+3)<1e-10);assert.ok(Math.abs(j.yy-1.52)<1e-10);
+const v=valleyDirection(j);assert.ok(v.hi>0&&v.confidence>.9);assert.ok(Math.abs(v.tangent[0]/v.tangent[1]-.5)<.01);
+assert.ok(Math.abs(scalarDifferential(M,'sdiv',V)[9*M.W+10]-7.52)<1e-10);
+M.T[9*M.W+9]=65535;assert.equal(scalarJet(M,V,10,9),null);assert.ok(Number.isNaN(scalarDifferential(M,'sgrad',V)[9*M.W+10]));
+console.log('Log-polar spacing, rotated valley tangent and black-mask checks passed');
