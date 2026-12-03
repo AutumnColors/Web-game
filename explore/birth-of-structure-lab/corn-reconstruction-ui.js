@@ -13,18 +13,18 @@ controls.innerHTML='<button class="pill small" type="button" data-recon-view>Fie
 const calBtn=document.createElement('button');calBtn.className='pill small';calBtn.type='button';calBtn.textContent='Calibration: off';calBtn.hidden=true;controls.append(calBtn);calBtn.onclick=()=>{const modes=['off','both','circles','rays'];calMode=modes[(modes.indexOf(calMode)+1)%4];calOverride=true;dirty();};
 const D=window.CornDualAxis,dualBtn=document.createElement('button'),axisPick=document.createElement('button'),parityBtn=document.createElement('button'),ratioBtn=document.createElement('button');
 let dual=false,dualSide=0,dualPins=[[],[]],dualHistory=[],dualParity=false,dualRatio=1,splitCrack=false,magnet='sensitivity',magnetCache=[null,null],placements=[{scale:1,shift:0},{scale:1,shift:0}],joinGap=0;
-let cutMode=false,cutPoints=[],cutHistory=[],cutSettings={maxTurn:3,ascent:1,curvature:.7,width:.20},cutCache=null;
+let cutMode=false,cutPoints=[],cutHistory=[],cutSettings={launchOffset:0,maxTurn:3,ascent:1,curvature:.7,width:.20},cutCache=null;
 const cutBtn=document.createElement('button'),cutConfig=document.createElement('button');
 for(const el of [cutBtn,cutConfig]){el.type='button';el.className='pill small';el.hidden=true;controls.append(el);}
 cutBtn.id='corn-cut-through';cutConfig.id='corn-cut-settings';cutBtn.textContent='Cut-through';cutConfig.textContent='Fine steering';
 cutBtn.onclick=()=>{cutMode=!cutMode;if(cutMode){dual=true;splitCrack=true;dualSide=0;traceField='sensitivity';}else splitCrack=false;dirty()};
 const cutDialog=document.createElement('dialog');cutDialog.id='corn-cut-dialog';cutDialog.style.cssText='box-sizing:border-box;width:min(92vw,500px);max-height:88dvh;overflow:auto;background:#101624;color:#e9f3f5;border:1px solid #637987;border-radius:12px;padding:14px;margin:auto;font:13px system-ui';
-const cutDefs=[['maxTurn','Maximum local turn (degrees)',.5,10,.1],['ascent','Sensitivity ascent strength',0,4,.1],['curvature','Curvature penalty',0,4,.1],['width','Half-width of cut (chart fraction)',.05,.45,.01]];
+const cutDefs=[['launchOffset','Fine launch correction (degrees)',-5,5,.1],['maxTurn','Maximum local turn (degrees)',.5,10,.1],['ascent','Sensitivity ascent strength',0,4,.1],['curvature','Curvature penalty',0,4,.1],['width','Half-width of cut (chart fraction)',.05,.45,.01]];
 cutDialog.innerHTML='<div style="display:flex;justify-content:space-between"><b>Cut-through steering</b><button type="button" class="pill" data-close>Close</button></div><p>Choose the midpoint, then the end of the straight launch. All following turns are measured in the angle/log-radius chart.</p>'+cutDefs.map(([k,n,a,b,step])=>'<label style="display:block;margin:12px 0">'+n+' <output data-value="'+k+'"></output><input type="range" min="'+a+'" max="'+b+'" step="'+step+'" data-cut="'+k+'" style="width:100%"></label>').join('')+'<button type="button" class="pill" data-reset>Reset steering</button>';
 document.body.append(cutDialog);
 function syncCut(){for(const el of cutDialog.querySelectorAll('[data-cut]')){el.value=cutSettings[el.dataset.cut];cutDialog.querySelector('[data-value="'+el.dataset.cut+'"]').textContent=Number(el.value).toFixed(2);}}
 for(const el of cutDialog.querySelectorAll('[data-cut]'))el.oninput=()=>{cutSettings={...cutSettings,[el.dataset.cut]:Number(el.value)};syncCut();dirty()};
-cutDialog.querySelector('[data-close]').onclick=()=>cutDialog.close();cutDialog.querySelector('[data-reset]').onclick=()=>{cutSettings={maxTurn:3,ascent:1,curvature:.7,width:.20};syncCut();dirty()};
+cutDialog.querySelector('[data-close]').onclick=()=>cutDialog.close();cutDialog.querySelector('[data-reset]').onclick=()=>{cutSettings={launchOffset:0,maxTurn:3,ascent:1,curvature:.7,width:.20};syncCut();dirty()};
 cutConfig.onclick=()=>{syncCut();cutDialog.showModal()};
 const magnetBtn=document.createElement('button'),splitBtn=document.createElement('button'),alignBtn=document.createElement('button');
 for(const el of [magnetBtn,splitBtn,alignBtn]){el.type='button';el.className='pill small';el.hidden=true;controls.append(el);}
@@ -109,7 +109,7 @@ function potentialImage(d){
 function rebuild(){
  if(!source)return;error='';try{data=M.build(source,{offset,strength,pins});matches=null;delta=null;gamma=null}catch(e){error=e.message;data=null}dirty();
 }
-function reset(){cutMode=false;cutPoints=[];cutHistory=[];cutCache=null;cutSettings={maxTurn:3,ascent:1,curvature:.7,width:.20};splitCrack=false;magnet='sensitivity';magnetCache=[null,null];placements=[{scale:1,shift:0},{scale:1,shift:0}];joinGap=0;dual=false;dualSide=0;dualPins=[[],[]];dualHistory=[];dualParity=false;dualRatio=1;nativeSource=wideSource=null;wide=false;traceField='sensitivity';potentialCache=new WeakMap();pinHistory=[];calData=calSource=null;calMode='off';calOverride=false;source=data=matches=delta=gamma=null;key=paintKey=error='';offset=0;strength=.74;pins=[];comparisonOverlay=false;rawRect=null;view='both';side='both';transformOverride=null;showLinks=true;axisInput.value='0';filterInput.value='74';}
+function reset(){cutMode=false;cutPoints=[];cutHistory=[];cutCache=null;cutSettings={launchOffset:0,maxTurn:3,ascent:1,curvature:.7,width:.20};splitCrack=false;magnet='sensitivity';magnetCache=[null,null];placements=[{scale:1,shift:0},{scale:1,shift:0}];joinGap=0;dual=false;dualSide=0;dualPins=[[],[]];dualHistory=[];dualParity=false;dualRatio=1;nativeSource=wideSource=null;wide=false;traceField='sensitivity';potentialCache=new WeakMap();pinHistory=[];calData=calSource=null;calMode='off';calOverride=false;source=data=matches=delta=gamma=null;key=paintKey=error='';offset=0;strength=.74;pins=[];comparisonOverlay=false;rawRect=null;view='both';side='both';transformOverride=null;showLinks=true;axisInput.value='0';filterInput.value='74';}
 function label(t,x,y,size=12,align='center',ink='#dcebe8',maxWidth){
  ctx.font=size+'px system-ui';ctx.textAlign=align;ctx.fillStyle=ink;ctx.fillText(t,x,y,Math.max(1,maxWidth??(align==='center'?2*Math.min(x,layoutWidth-x):align==='right'?x-3:layoutWidth-x-3)));
 }
@@ -176,13 +176,13 @@ function original(d,w,h){
  ctx.drawImage(green?.image??d.image,x,y,W,H);box(x,y,W,H);drawCalibration(d,p=>[x+p[0]*W,y+p[1]*H],[x,y,W,H]);
  if(cutMode){
   const result=cutResult(d),project=p=>[x+p.x*W,y+p.y*H];
-  if(cutPoints.length===2)path(cutPoints.map(project),'#fbbf24',2.3);
+  if(cutPoints.length===2)path((result?.launch??cutPoints).map(project),'#fbbf24',2.3);
   if(result){path(result.points.slice(1).map(project),'#60a5fa',2.2);const last=result.points.at(-1);dot(project(last),'#60a5fa',3);
    const turns=result.angles,peak=turns.reduce((m,a)=>Math.max(m,Math.abs(a)),0),measured=result.increases.filter(v=>v!==null),up=measured.filter(v=>v>0).length;
    label('Launch '+result.initialAngle.toFixed(2)+'° · local max turn '+peak.toFixed(2)+'° · ascent '+up+'/'+measured.length,w/2,h-30,10);
    label(result.reason==='top of window'?'Blue: guided continuation · gold: straight launch':result.reason+' · move launch or refine',w/2,h-15,10);
   }else label(cutPoints.length===0?'Tap midpoint between the two big dummies':cutPoints.length===1?'Tap UPWARD at the end of the straightest dummy':'Launch too horizontal · adjust second point',w/2,h-15,11);
-  for(const p of cutPoints)dot(project(p),'#fbbf24',4);return;
+  for(const p of result?.launch??cutPoints)dot(project(p),'#fbbf24',4);return;
  }
  if(dual){
   for(let i=0;i<(splitCrack?1:2);i++){const pp=effectiveTrace(d,i),c=i?'#c084fc':'#60a5fa';path(pp.map(p=>[x+p.x*W,y+p.y*H]),c,2.1);for(const p of D.trace(dualPins[i]))dot([x+p.x*W,y+p.y*H],c,4);if(pp.length){const p=pp.at(-1);dot([x+p.x*W,y+p.y*H],'#fbbf24',3)}}
