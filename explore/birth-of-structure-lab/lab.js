@@ -149,6 +149,7 @@ function up(e){
     if(twisting){ twisting=false; if(!cfg.polar)snapNorth(); }
     if(moved<12){
       const rx=(e.clientX-cv.getBoundingClientRect().left)*DPR, ry=(e.clientY-cv.getBoundingClientRect().top)*DPR, [x,y]=mapPt(rx,ry,gOrigin);
+      if(e.type==='pointerup'&&window.CornPhysicalAnchors?.placeTap(x,y)){clearTimeout(pinTimer);tapT=0;return;}
       if(!cfg.clean){
         if(!circularLog()&&hitCompass(rx,ry)){if(cfg.polar){view.a=0;dirty=true;needDraw=true;}else northUp();tapT=0;return;}
         if(hit(labelBox,rx,ry)){ copyPin(); tapT=0; return; }
@@ -578,7 +579,7 @@ function frame(now){
   const roughDone=cur && cur.passes[0].left<=0;
   if(dirty && (!cur || roughDone || (!back && now-lastStart>140))) startJob();
   if(!window.birthPreviewQuality?.spatial)spatialKeyframeWidth=null;
-  if(needDraw && (!window.birthPreviewQuality || window.birthPreviewQuality.spatial || settled())){ draw(); } window.birthRecordFrame?.(now);
+  if(needDraw && (!window.birthPreviewQuality || window.birthPreviewQuality.spatial || window.CornPhysicalAnchors?.lockedIterations() || settled())){ draw(); } window.birthRecordFrame?.(now);
   if(shotWanted && (settled() || (window.birthExpeditionActive?.() && base) || now-shotWanted>3000)){if(base)takeShot();else{shotWanted=0;shotBusy(false);toast('Picture unavailable: wait for the first rendered frame and try again',4000);}}
   requestAnimationFrame(frame);
 }
