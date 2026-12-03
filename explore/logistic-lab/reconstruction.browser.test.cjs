@@ -39,7 +39,16 @@ test('Universal Lab links to dedicated Logistic Map Lab; reconstruction remains 
   assert.match(await page.locator('#back').getAttribute('href'),/birth-of-structure-lab/);
   await page.locator('#back').click();await page.waitForURL(root);
  }
- await page.locator('#logistic-directions-entry').click();await page.waitForURL('**/explore/logistic-lab/');
+ // The priority menu deliberately hides lower-ranked expeditions.
+ const directions=page.locator('#logistic-directions-entry'),more=page.locator('#expedition-more');
+ await page.waitForFunction(()=>document.querySelector('#expedition-more')?.getAttribute('aria-expanded')==='false');
+ assert.equal(await directions.isVisible(),false);
+ await more.click();assert.equal(await more.getAttribute('aria-expanded'),'true');
+ await directions.waitFor({state:'visible'});
+ await more.click();assert.equal(await more.getAttribute('aria-expanded'),'false');
+ assert.equal(await directions.isVisible(),false);
+ await more.click();await directions.waitFor({state:'visible'});
+ await directions.click();await page.waitForURL('**/explore/logistic-lab/');
  const entry=page.locator('#two-sided-expedition');assert.ok(await entry.isVisible());await entry.click();await page.waitForURL('**/explore/logistic-lab/directions.html');
  await page.waitForFunction(()=>!!document.querySelector('#plot')?.dataset.renderedPeriod);assert.ok(await page.locator('#flow-toggle').isVisible());
  await page.locator('#back').click();await page.waitForURL('**/explore/logistic-lab/');

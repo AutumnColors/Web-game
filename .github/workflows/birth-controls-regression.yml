@@ -4,65 +4,30 @@ on:
     branches: [rotation-coherence-control-design, rotation-coherence, expedition-coherence, expedition-checkpoint, accumulation-first, coherence-render-stability, coherence-angular-calibration]
   pull_request:
     branches: [main]
-    paths: ['explore/birth-of-structure-lab/**', 'shared/universality/**', 'explore/renormalization-atlas/**', '.github/workflows/birth-controls-regression.yml']
+    paths: ['explore/birth-of-structure-lab/**', 'shared/universality/**', 'explore/renormalization-atlas/**', 'site-chrome.js', 'scripts/run-component-regression.py', '.github/workflows/birth-controls-regression.yml']
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 jobs:
   regression:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: JavaScript syntax
-        run: |
-          find explore/birth-of-structure-lab shared/universality -name '*.js' -print0 | xargs -0 -n1 node --check
-      - name: Inline JavaScript syntax
-        run: |
-          python3 - <<'PY'
-          import re, pathlib, subprocess
-          html=pathlib.Path('explore/birth-of-structure-lab/index.html').read_text()
-          for script in re.findall(r'<script(?:\s[^>]*)?>(.*?)</script>',html,re.S):
-              if script.strip():
-                  subprocess.run(['node','--check','-'],input=script,text=True,check=True)
-          PY
-      - name: Shared universality regression
-        run: node --test shared/universality/universality.test.cjs
-      - name: Expedition action regression
-        run: node --test explore/birth-of-structure-lab/expedition-actions.test.cjs
-      - name: Corn Valley numerical regression
-        run: node --test explore/birth-of-structure-lab/corn-valley.test.cjs
-      - name: Complex Corn Valley reconstruction regression
-        run: node --test explore/birth-of-structure-lab/corn-reconstruction.test.cjs
-      - name: Corn potential calibration regression
-        run: node --test explore/birth-of-structure-lab/corn-potential-calibration.test.cjs
-      - name: Cycle evolution regression
-        run: node --test explore/birth-of-structure-lab/cycle-evolution.test.cjs
-      - name: Renormalization error numerical regression
-        run: node --test explore/birth-of-structure-lab/renormalization-error.test.cjs
-      - name: Böttcher coordinate numerical regression
-        run: node --test explore/birth-of-structure-lab/bottcher-coordinates.test.cjs
-      - name: Coherence angular calibration
-        run: node --test explore/birth-of-structure-lab/coherence-calibration.test.cjs
-      - name: Install browser test dependency
-        run: |
-          npm install --no-save --package-lock=false playwright
-          npx playwright install --with-deps chromium
-      - name: Mobile toolbar smoke test
-        run: |
-          python3 -m http.server 8765 > /tmp/birth-http.log 2>&1 &
-          server=$!
-          trap 'kill "$server"' EXIT
-          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
-          node --test explore/birth-of-structure-lab/controls.browser.test.cjs
-
-      - name: Upload reconstruction viewport screenshots
-        if: always()
-        uses: actions/upload-artifact@v4
+      - name: Select and run affected components
+        env:
+          REGRESSION_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: python3 scripts/run-component-regression.py birth
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() && hashFiles('test-artifacts/corn-reconstruction/*.png') != '' }}
         with:
           name: corn-reconstruction-viewport-screenshots
           path: test-artifacts/corn-reconstruction/*.png
           if-no-files-found: ignore
-          retention-days: 7

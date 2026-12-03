@@ -5,6 +5,9 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 jobs:
   catalog:
     runs-on: ubuntu-latest
@@ -15,16 +18,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - run: node --test shared/groups/convolution.test.cjs
-      - run: node research/planet-probe-lab/replay.mjs && node research/planet-probe-lab/expanded-test.mjs && node research/planet-probe-lab/atlas-test.mjs && node research/planet-probe-lab/large-witt-test.mjs && node research/planet-probe-lab/representation-test.mjs && node research/planet-probe-lab/channel-kernels-test.mjs && node research/planet-probe-lab/direct-channel-test.mjs && node research/induction-lab/test.mjs
-      - run: python3 scripts/test-public-apps.py
-      - run: python3 scripts/generate-app-catalog.py && python3 scripts/test-public-apps.py
-      - run: |
-          node --check public-apps.js
-          python3 - <<'PY'
-          import re, pathlib, subprocess
-          for file in ['index.html','explore/group-evolution-lab/index.html','explore/group-invariant-matrix/index.html']:
-              s=pathlib.Path(file).read_text()
-              for script in re.findall(r'<script(?:\s[^>]*)?>(.*?)</script>',s,re.S):
-                  if script.strip(): subprocess.run(['node','--check','-'],input=script,text=True,check=True)
-          PY
+      - name: Select and run affected components
+        env:
+          REGRESSION_BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: python3 scripts/run-component-regression.py public
