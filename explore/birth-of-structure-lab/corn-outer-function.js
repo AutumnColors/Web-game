@@ -136,10 +136,13 @@ function branchContinuation(d,field,start,guide,kind){
   for(const p of candidates){const bin=Math.floor(p.x/6),count=bins.get(bin)||0;if(count>=3)continue;bins.set(bin,count+1);beam.push(p);if(beam.length>=180)break;}
   last=beam;step=n;
  }
- const hit=step===rows,near=p=>kind==='U'||Math.abs(p.x-guide[0])<=reach;
- const good=hit?last.filter(near):[],q=(good.length?good:last)[0],path=[];
+ const hit=step===rows,near=p=>kind==='U'?hit:Math.abs(p.x-guide[0])<=reach;
+ // At a leaf tip the last resolved stencil may end just before the guide.
+ // Keep the actual endpoint; never draw a fabricated connecting segment.
+ const atTip=kind!=='U'&&rows-step<=2;
+ const good=(hit||atTip)?last.filter(near):[],q=(good.length?good:last)[0],path=[];
  for(let p=q;p;p=p.prev)path.push([(p.x+.5)/W,(p.y+.5)/H]);
- return {path:path.reverse(),end:[q.x,q.y],complete:hit&&good.length>0,reason:hit&&!good.length?'different branch at guide radius':reason,confidence:step?q.quality/step:0,progress:step/Math.max(1,rows)};
+ return {path:path.reverse(),end:[q.x,q.y],complete:good.length>0,reason:good.length&&!hit?'resolved tip within two rows':hit&&!good.length?'different branch at guide radius':reason,confidence:step?q.quality/step:0,progress:step/Math.max(1,rows)};
 }
 
 function traceValleys(d,A,onProgress=()=>{}){
