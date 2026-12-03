@@ -13,11 +13,24 @@ controls.innerHTML='<button class="pill small" type="button" data-recon-view>Fie
 const calBtn=document.createElement('button');calBtn.className='pill small';calBtn.type='button';calBtn.textContent='Calibration: off';calBtn.hidden=true;controls.append(calBtn);calBtn.onclick=()=>{const modes=['off','both','circles','rays'];calMode=modes[(modes.indexOf(calMode)+1)%4];calOverride=true;dirty();};
 const D=window.CornDualAxis,dualBtn=document.createElement('button'),axisPick=document.createElement('button'),parityBtn=document.createElement('button'),ratioBtn=document.createElement('button');
 let dual=false,dualSide=0,dualPins=[[],[]],dualHistory=[],dualParity=false,dualRatio=1,splitCrack=false,magnet='sensitivity',magnetCache=[null,null],placements=[{scale:1,shift:0},{scale:1,shift:0}],joinGap=0;
+let cutMode=false,cutPoints=[],cutHistory=[],cutSettings={maxTurn:3,ascent:1,curvature:.7,width:.20},cutCache=null;
+const cutBtn=document.createElement('button'),cutConfig=document.createElement('button');
+for(const el of [cutBtn,cutConfig]){el.type='button';el.className='pill small';el.hidden=true;controls.append(el);}
+cutBtn.id='corn-cut-through';cutConfig.id='corn-cut-settings';cutBtn.textContent='Cut-through';cutConfig.textContent='Fine steering';
+cutBtn.onclick=()=>{cutMode=!cutMode;if(cutMode){dual=true;splitCrack=true;dualSide=0;traceField='sensitivity';}dirty()};
+const cutDialog=document.createElement('dialog');cutDialog.id='corn-cut-dialog';cutDialog.style.cssText='box-sizing:border-box;width:min(92vw,500px);max-height:88dvh;overflow:auto;background:#101624;color:#e9f3f5;border:1px solid #637987;border-radius:12px;padding:14px;margin:auto;font:13px system-ui';
+const cutDefs=[['maxTurn','Maximum local turn (degrees)',.5,10,.1],['ascent','Sensitivity ascent strength',0,4,.1],['curvature','Curvature penalty',0,4,.1],['width','Half-width of cut (chart fraction)',.05,.45,.01]];
+cutDialog.innerHTML='<div style="display:flex;justify-content:space-between"><b>Cut-through steering</b><button type="button" class="pill" data-close>Close</button></div><p>Choose the midpoint, then the end of the straight launch. All following turns are measured in the angle/log-radius chart.</p>'+cutDefs.map(([k,n,a,b,step])=>'<label style="display:block;margin:12px 0">'+n+' <output data-value="'+k+'"></output><input type="range" min="'+a+'" max="'+b+'" step="'+step+'" data-cut="'+k+'" style="width:100%"></label>').join('')+'<button type="button" class="pill" data-reset>Reset steering</button>';
+document.body.append(cutDialog);
+function syncCut(){for(const el of cutDialog.querySelectorAll('[data-cut]')){el.value=cutSettings[el.dataset.cut];cutDialog.querySelector('[data-value="'+el.dataset.cut+'"]').textContent=Number(el.value).toFixed(2);}}
+for(const el of cutDialog.querySelectorAll('[data-cut]'))el.oninput=()=>{cutSettings={...cutSettings,[el.dataset.cut]:Number(el.value)};syncCut();dirty()};
+cutDialog.querySelector('[data-close]').onclick=()=>cutDialog.close();cutDialog.querySelector('[data-reset]').onclick=()=>{cutSettings={maxTurn:3,ascent:1,curvature:.7,width:.20};syncCut();dirty()};
+cutConfig.onclick=()=>{syncCut();cutDialog.showModal()};
 const magnetBtn=document.createElement('button'),splitBtn=document.createElement('button'),alignBtn=document.createElement('button');
 for(const el of [magnetBtn,splitBtn,alignBtn]){el.type='button';el.className='pill small';el.hidden=true;controls.append(el);}
 magnetBtn.id='corn-magnet';splitBtn.id='corn-crack-split';alignBtn.id='corn-dual-align';
 magnetBtn.onclick=()=>{magnet=magnet==='sensitivity'?'potential':magnet==='potential'?'off':'sensitivity';magnetCache=[null,null];dirty()};
-splitBtn.onclick=()=>{splitCrack=!splitCrack;if(splitCrack)dualSide=0;dirty()};
+splitBtn.onclick=()=>{cutMode=false;splitCrack=!splitCrack;if(splitCrack)dualSide=0;dirty()};
 const alignDialog=document.createElement('dialog');alignDialog.style.cssText='box-sizing:border-box;width:min(92vw,520px);max-height:90dvh;overflow:auto;background:#101624;color:#e9f3f5;border:1px solid #637987;border-radius:12px;padding:14px;margin:auto;font:13px system-ui';alignDialog.id='corn-align-dialog';
 alignDialog.innerHTML='<div style="display:flex;justify-content:space-between"><b>Horizontal assembly</b><button type="button" class="pill" data-close>Close</button></div><p>Independent geometry; field values stay unchanged.</p>'+['Left','Right'].map((n,i)=>'<fieldset style="margin:8px 0"><legend>'+n+'</legend><label>Length scale <output data-val="scale'+i+'"></output><input type="range" min="-1.5" max="1.5" step=".01" value="0" data-adjust="scale'+i+'" style="width:100%"></label><label>Sideways shift <output data-val="shift'+i+'"></output><input type="range" min="-1" max="1" step=".01" value="0" data-adjust="shift'+i+'" style="width:100%"></label></fieldset>').join('')+'<label>Horizontal gap <output data-val="gap"></output><input type="range" min="0" max="1" step=".01" value="0" data-adjust="gap" style="width:100%"></label><button type="button" class="pill" data-reset>Reset geometry</button><button type="button" class="pill" data-apply>Apply & close</button>';
 document.body.append(alignDialog);
@@ -27,7 +40,7 @@ alignDialog.querySelector('[data-close]').onclick=alignDialog.querySelector('[da
 alignBtn.onclick=()=>{syncAlign();alignDialog.showModal()};
 for(const el of [dualBtn,axisPick,parityBtn,ratioBtn]){el.type='button';el.className='pill small';el.hidden=true;controls.append(el);}
 dualBtn.id='corn-dual-mode';axisPick.id='corn-dual-axis';parityBtn.id='corn-dual-parity';ratioBtn.id='corn-dual-ratio';
-dualBtn.onclick=()=>{dual=!dual;dirty()};axisPick.onclick=()=>{if(!splitCrack)dualSide=1-dualSide;dirty()};parityBtn.onclick=()=>{dualParity=!dualParity;dirty()};ratioBtn.onclick=()=>{dualRatio=dualRatio===1?Math.abs(source?.alphaMagnitude||2.502907875):dualRatio>1?1/dualRatio:1;dirty()};
+dualBtn.onclick=()=>{cutMode=false;dual=!dual;dirty()};axisPick.onclick=()=>{if(!splitCrack)dualSide=1-dualSide;dirty()};parityBtn.onclick=()=>{dualParity=!dualParity;dirty()};ratioBtn.onclick=()=>{dualRatio=dualRatio===1?Math.abs(source?.alphaMagnitude||2.502907875):dualRatio>1?1/dualRatio:1;dirty()};
 const fieldBtn=document.createElement('button'),wideBtn=document.createElement('button'),undoBtn=document.createElement('button');
 for(const b of [fieldBtn,wideBtn,undoBtn]){b.type='button';b.className='pill small';b.hidden=true;controls.append(b);}
 fieldBtn.id='corn-trace-field';wideBtn.id='corn-trace-wide';undoBtn.id='corn-trace-undo';
@@ -37,12 +50,14 @@ wideBtn.onclick=()=>{if(!nativeSource)return;const next=!wide;try{
  const target=next?(wideSource??=sampleContext(nativeSource)):nativeSource;
  // Preserve physical anchor points when changing the observation window.
  const transformed=pins.map(p=>M.zToChart(target,M.chartToZ(source,p.x,p.y))).filter(p=>p&&p.every(v=>v>=0&&v<=1)).map(([x,y])=>({x,y}));
+ const nextCut=cutPoints.map(p=>M.zToChart(target,M.chartToZ(source,p.x,p.y))).filter(p=>p&&p.every(v=>v>=0&&v<=1)).map(([x,y])=>({x,y}));
+ if(nextCut.length!==cutPoints.length){F.toast('Cut launch lies outside this window. Clear it before narrowing.');return;}
  const nextDual=dualPins.map(ps=>ps.map(p=>M.zToChart(target,M.chartToZ(source,p.x,p.y))).filter(p=>p&&p.every(v=>v>=0&&v<=1)).map(([x,y])=>({x,y})));
  if(nextDual.some((ps,i)=>ps.length!==dualPins[i].length)){F.toast('A dual trace lies outside this window. Clear it before narrowing.');return;}
  if(transformed.length!==pins.length){F.toast('Some anchors lie outside this window. Clear anchors before narrowing.');return;}
- wide=next;source=target;pins=transformed;dualPins=nextDual;dualHistory=[];pinHistory=[];calSource=null;rebuild();
+ wide=next;source=target;pins=transformed;dualPins=nextDual;cutPoints=nextCut;cutHistory=[];dualHistory=[];pinHistory=[];calSource=null;rebuild();
  }catch(e){F.toast(e.message,5000)}};
-undoBtn.onclick=()=>{if(dual){if(dualHistory.length){const h=dualHistory.pop();dualPins=h.pins;dualSide=splitCrack?0:h.side;dirty()}return;}if(pinHistory.length){pins=pinHistory.pop();rebuild()}};
+undoBtn.onclick=()=>{if(cutMode){if(cutHistory.length){cutPoints=cutHistory.pop();dirty()}return;}if(dual){if(dualHistory.length){const h=dualHistory.pop();dualPins=h.pins;dualSide=splitCrack?0:h.side;dirty()}return;}if(pinHistory.length){pins=pinHistory.pop();rebuild()}};
 document.body.append(controls);
 const viewBtn=controls.querySelector('[data-recon-view]'),sideBtn=controls.querySelector('[data-recon-side]'),trBtn=controls.querySelector('[data-recon-transform]'),linksBtn=controls.querySelector('[data-recon-links]'),layoutBtn=controls.querySelector('[data-recon-layout]'),clearBtn=controls.querySelector('[data-recon-clear]'),axisLabel=controls.querySelector('[data-recon-axis]'),filterLabel=controls.querySelector('[data-recon-filter]'),axisInput=axisLabel.querySelector('input'),filterInput=filterLabel.querySelector('input');
 for(const b of controls.querySelectorAll('button'))b.style.cssText='font-size:11px;padding:5px 8px;min-height:33px;white-space:nowrap';
@@ -57,8 +72,8 @@ sideBtn.onclick=()=>{side=sides[(sides.indexOf(side)+1)%sides.length];dirty()};
 trBtn.onclick=()=>{const v=transformOverride??(activeStage==='reflect'?'reflect':activeStage==='conjugate'||['normalize','connect','residual','gamma'].includes(activeStage)?'both':'none');transformOverride=transforms[(transforms.indexOf(v)+1)%transforms.length];dirty()};
 linksBtn.onclick=()=>{showLinks=!showLinks;dirty()};
 layoutBtn.onclick=()=>{comparisonOverlay=!comparisonOverlay;dirty()};
-clearBtn.onclick=()=>{if(dual){if(splitCrack)dualSide=0;dualHistory.push({pins:dualPins.map(p=>p.slice()),side:dualSide});dualPins[dualSide]=[];dirty();return;}pinHistory.push(pins.slice());pins=[];rebuild()};
-canvas.addEventListener('pointerdown',e=>{if(activeStage!=='anchor'||!rawRect||!data||document.body.classList.contains('clean-view'))return;const b=canvas.getBoundingClientRect(),p=rawRect,x=(e.clientX-b.left-p.x)/p.w,y=(e.clientY-b.top-p.y)/p.h;if(x<0||x>1||y<0||y>1)return;e.preventDefault();if(dual){if(splitCrack)dualSide=0;dualHistory.push({pins:dualPins.map(p=>p.slice()),side:dualSide});dualPins[dualSide]=dualPins[dualSide].filter(q=>Math.abs(q.y-y)>Math.max(.0015,2/p.h));dualPins[dualSide].push({x,y});dirty();return;}pinHistory.push(pins.slice());pins=pins.filter(q=>Math.abs(q.y-y)>Math.max(.0015,2/p.h));pins.push({x,y});pins.sort((a,b)=>a.y-b.y);rebuild()});
+clearBtn.onclick=()=>{if(cutMode){cutHistory.push(cutPoints.slice());cutPoints=[];dirty();return;}if(dual){if(splitCrack)dualSide=0;dualHistory.push({pins:dualPins.map(p=>p.slice()),side:dualSide});dualPins[dualSide]=[];dirty();return;}pinHistory.push(pins.slice());pins=[];rebuild()};
+canvas.addEventListener('pointerdown',e=>{if(activeStage!=='anchor'||!rawRect||!data||document.body.classList.contains('clean-view'))return;const b=canvas.getBoundingClientRect(),p=rawRect,x=(e.clientX-b.left-p.x)/p.w,y=(e.clientY-b.top-p.y)/p.h;if(x<0||x>1||y<0||y>1)return;e.preventDefault();if(cutMode){if(cutPoints.length&&y>=cutPoints[0].y){F.toast('Choose the end of the straight dummy UPWARD from the midpoint.');return;}cutHistory.push(cutPoints.slice());cutPoints=cutPoints.length?[cutPoints[0],{x,y}]:[{x,y}];dirty();return;}if(dual){if(splitCrack)dualSide=0;dualHistory.push({pins:dualPins.map(p=>p.slice()),side:dualSide});dualPins[dualSide]=dualPins[dualSide].filter(q=>Math.abs(q.y-y)>Math.max(.0015,2/p.h));dualPins[dualSide].push({x,y});dirty();return;}pinHistory.push(pins.slice());pins=pins.filter(q=>Math.abs(q.y-y)>Math.max(.0015,2/p.h));pins.push({x,y});pins.sort((a,b)=>a.y-b.y);rebuild()});
 axisInput.oninput=()=>{offset=Number(axisInput.value)/100;rebuild()};
 filterInput.oninput=()=>{strength=Number(filterInput.value)/100;rebuild()};
 function capture(alphaMagnitude){
@@ -94,7 +109,7 @@ function potentialImage(d){
 function rebuild(){
  if(!source)return;error='';try{data=M.build(source,{offset,strength,pins});matches=null;delta=null;gamma=null}catch(e){error=e.message;data=null}dirty();
 }
-function reset(){splitCrack=false;magnet='sensitivity';magnetCache=[null,null];placements=[{scale:1,shift:0},{scale:1,shift:0}];joinGap=0;dual=false;dualSide=0;dualPins=[[],[]];dualHistory=[];dualParity=false;dualRatio=1;nativeSource=wideSource=null;wide=false;traceField='sensitivity';potentialCache=new WeakMap();pinHistory=[];calData=calSource=null;calMode='off';calOverride=false;source=data=matches=delta=gamma=null;key=paintKey=error='';offset=0;strength=.74;pins=[];comparisonOverlay=false;rawRect=null;view='both';side='both';transformOverride=null;showLinks=true;axisInput.value='0';filterInput.value='74';}
+function reset(){cutMode=false;cutPoints=[];cutHistory=[];cutCache=null;cutSettings={maxTurn:3,ascent:1,curvature:.7,width:.20};splitCrack=false;magnet='sensitivity';magnetCache=[null,null];placements=[{scale:1,shift:0},{scale:1,shift:0}];joinGap=0;dual=false;dualSide=0;dualPins=[[],[]];dualHistory=[];dualParity=false;dualRatio=1;nativeSource=wideSource=null;wide=false;traceField='sensitivity';potentialCache=new WeakMap();pinHistory=[];calData=calSource=null;calMode='off';calOverride=false;source=data=matches=delta=gamma=null;key=paintKey=error='';offset=0;strength=.74;pins=[];comparisonOverlay=false;rawRect=null;view='both';side='both';transformOverride=null;showLinks=true;axisInput.value='0';filterInput.value='74';}
 function label(t,x,y,size=12,align='center',ink='#dcebe8',maxWidth){
  ctx.font=size+'px system-ui';ctx.textAlign=align;ctx.fillStyle=ink;ctx.fillText(t,x,y,Math.max(1,maxWidth??(align==='center'?2*Math.min(x,layoutWidth-x):align==='right'?x-3:layoutWidth-x-3)));
 }
@@ -147,7 +162,9 @@ function drawCalibration(d,project,rect){
  ctx.restore();
  label('G = 2^k · '+calData.contours.length+' levels · '+calData.rays.length+'/'+calData.attempted+' rays visible',x+w/2,y+13,10,'center','#e4f3d8');
 }
-function effectiveTrace(d,i){
+function cutResult(d){if(cutPoints.length!==2)return null;if(cutCache?.source===source&&cutCache.points===cutPoints&&cutCache.settings===cutSettings)return cutCache.result;
+ const result=D.cutThrough(d,cutPoints[0],cutPoints[1],cutSettings);cutCache={source,points:cutPoints,settings:cutSettings,result};return result;}
+function effectiveTrace(d,i){if(cutMode)return cutResult(d)?.points??cutPoints;
  const ps=dualPins[i],cached=magnetCache[i];
  if(cached&&cached.source===source&&cached.pins===ps&&cached.mode===magnet)return cached.trace;
  const pts=magnet==='off'?D.trace(ps):D.magnetic(d,ps,magnet,magnet==='potential'&&calibration?potentialImage(d):null);
@@ -157,6 +174,16 @@ function original(d,w,h){
  const x=5,y=40,W=w-10,H=h-75;
  const green=traceField==='potential'&&calibration?potentialImage(d):null;
  ctx.drawImage(green?.image??d.image,x,y,W,H);box(x,y,W,H);drawCalibration(d,p=>[x+p[0]*W,y+p[1]*H],[x,y,W,H]);
+ if(cutMode){
+  const result=cutResult(d),project=p=>[x+p.x*W,y+p.y*H];
+  if(cutPoints.length===2)path(cutPoints.map(project),'#fbbf24',2.3);
+  if(result){path(result.points.slice(1).map(project),'#60a5fa',2.2);const last=result.points.at(-1);dot(project(last),'#60a5fa',3);
+   const turns=result.angles,peak=turns.reduce((m,a)=>Math.max(m,Math.abs(a)),0),measured=result.increases.filter(v=>v!==null),up=measured.filter(v=>v>0).length;
+   label('Launch '+result.initialAngle.toFixed(2)+'° · local max turn '+peak.toFixed(2)+'° · ascent '+up+'/'+measured.length,w/2,h-30,10);
+   label(result.reason==='top of window'?'Blue: guided continuation · gold: straight launch':result.reason+' · move launch or refine',w/2,h-15,10);
+  }else label(cutPoints.length===0?'Tap midpoint between the two big dummies':cutPoints.length===1?'Tap UPWARD at the end of the straightest dummy':'Launch too horizontal · adjust second point',w/2,h-15,11);
+  for(const p of cutPoints)dot(project(p),'#fbbf24',4);return;
+ }
  if(dual){
   for(let i=0;i<(splitCrack?1:2);i++){const pp=effectiveTrace(d,i),c=i?'#c084fc':'#60a5fa';path(pp.map(p=>[x+p.x*W,y+p.y*H]),c,2.1);for(const p of D.trace(dualPins[i]))dot([x+p.x*W,y+p.y*H],c,4);if(pp.length){const p=pp.at(-1);dot([x+p.x*W,y+p.y*H],'#fbbf24',3)}}
   if(splitCrack&&dualPins[0].length>1){const pp=effectiveTrace(d,0),off=.20;for(const sign of [-1,1])path(pp.map(p=>[x+Math.max(0,Math.min(1,p.x+sign*off))*W,y+p.y*H]),sign<0?'#60a5fa':'#c084fc',1,.6,[4,4]);}
@@ -214,21 +241,23 @@ function gammaView(d,w,h){
 }
 function dualView(d,stage,w,h){
  const green=calibration?potentialImage(d):null,field=traceField==='potential'?'potential':'sensitivity',cols=['#60a5fa','#c084fc'];
- const width=d.angleSpan*.20,frames=[D.frame(d,effectiveTrace(d,0),width),D.frame(d,effectiveTrace(d,splitCrack?0:1),width)];if(frames.some(f=>!f)){label(splitCrack?'Mark at least two points on the central crack':'Mark at least two points on EACH axis',w/2,58,11);label('Back → Find axis · trace the valley',w/2,75,11);return;}
+ const width=d.angleSpan*(cutMode?cutSettings.width:.20),frames=[D.frame(d,effectiveTrace(d,0),width),D.frame(d,effectiveTrace(d,splitCrack?0:1),width)];if(frames.some(f=>!f)){label(splitCrack?'Mark at least two points on the central crack':'Mark at least two points on EACH axis',w/2,58,11);label('Back → Find axis · trace the valley',w/2,75,11);return;}
  const [a,b]=frames,top=60,H=Math.max(20,h-154),bottom=top+H;
  const ps=frames.map((f,i)=>D.placement(f,i,{scale:placements[i].scale,shift:placements[i].shift*width,gap:joinGap*Math.max(a.length,b.length)}));
  const minX=-ps[0].length-ps[0].gap/2,maxX=ps[1].length+ps[1].gap/2,extent=maxX-minX;
  const minY=Math.min(...ps.map(p=>p.shift+(splitCrack?0:-width))),maxY=Math.max(...ps.map(p=>p.shift+width));
- const sx=x=>14+(x-minX)/extent*(w-28),sy=y=>top+(maxY-y)/(maxY-minY)*H,seam=sx(0);
+ const fit=cutMode?D.chartFit(minX,maxX,minY,maxY,w-28,H):null;
+ const sx=x=>fit?14+fit.left+(x-minX)*fit.scale:14+(x-minX)/extent*(w-28),sy=y=>fit?top+fit.top+(maxY-y)*fit.scale:top+(maxY-y)/(maxY-minY)*H,seam=sx(0);
+ const rasterTop=fit?top+fit.top:top,rasterH=fit?fit.height:H;
  // The same longitudinal and transverse units are used on both sides.
  // Independent raster strips end at a seam, without overlapping any pixels.
  const pal=field==='potential'?green?.image:d.image,pg=pal?.getContext('2d'),pixels=pg?.getImageData(0,0,pal.width,pal.height).data;
  function color(q){if(!q||!pixels)return null;const [x,y]=q,k=4*(Math.min(pal.height-1,Math.floor(y*pal.height))*pal.width+Math.min(pal.width-1,Math.floor(x*pal.width)));return pixels.subarray(k,k+4)}
  for(let side=0;side<2;side++){
-  const f=frames[side],p=ps[side],lo=side?p.gap/2:-p.gap/2-p.length,hi=side?p.gap/2+p.length:-p.gap/2,x=sx(lo),W=Math.max(1,sx(hi)-x),tmp=document.createElement('canvas');tmp.width=Math.max(1,Math.round(W));tmp.height=Math.max(1,Math.round(H));const g=tmp.getContext('2d'),im=g.createImageData(tmp.width,tmp.height);
+  const f=frames[side],p=ps[side],lo=side?p.gap/2:-p.gap/2-p.length,hi=side?p.gap/2+p.length:-p.gap/2,x=sx(lo),W=Math.max(1,sx(hi)-x),tmp=document.createElement('canvas');tmp.width=Math.max(1,Math.round(W));tmp.height=Math.max(1,Math.round(rasterH));const g=tmp.getContext('2d'),im=g.createImageData(tmp.width,tmp.height);
   for(let j=0;j<tmp.height;j++)for(let i=0;i<tmp.width;i++){const u=lo+(i+.5)/tmp.width*(hi-lo),v=maxY-(j+.5)/tmp.height*(maxY-minY),t=v-p.shift;if(splitCrack&&t<0)continue;const q=D.displayToSource(f,p,u,v,splitCrack?(side===0?!dualParity:dualParity):(side===1&&dualParity),splitCrack?1:0),c=color(q);if(c)im.data.set(c,4*(j*tmp.width+i))}
-  g.putImageData(im,0,0);ctx.drawImage(tmp,x,top,W,H);box(x,sy(p.shift+width),W,sy(p.shift+(splitCrack?0:-width))-sy(p.shift+width));const yy=sy(p.shift),outer=side?x+W:x,inner=side?x:x+W;line([outer,yy],[inner,yy],cols[side],2);const dir=side?-1:1;line([inner-dir*7,yy-5],[inner,yy],cols[side],2);line([inner-dir*7,yy+5],[inner,yy],cols[side],2);
-  label(side?'Right ← inward':'Left → inward',x+W/2,top-8,10,'center',cols[side],W);
+  g.putImageData(im,0,0);ctx.drawImage(tmp,x,rasterTop,W,rasterH);box(x,sy(p.shift+width),W,sy(p.shift+(splitCrack?0:-width))-sy(p.shift+width));const yy=sy(p.shift),outer=side?x+W:x,inner=side?x:x+W;line([outer,yy],[inner,yy],cols[side],2);const dir=side?-1:1;line([inner-dir*7,yy-5],[inner,yy],cols[side],2);line([inner-dir*7,yy+5],[inner,yy],cols[side],2);
+  label(side?'Right ← inward':'Left → inward',x+W/2,rasterTop-8,10,'center',cols[side],W);
  }
  line([seam,top],[seam,bottom],'#fbbf24',1,.8,[3,4]);if(joinGap===0&&placements[0].shift===placements[1].shift)dot([seam,sy(ps[0].shift)],'#fbbf24',3);
  const A=D.endpoint(d,a,M.chartToZ,green),B=D.endpoint(d,b,M.chartToZ,green),gap=Math.hypot(A.z[0]-B.z[0],A.z[1]-B.z[1]),fmt=v=>v==null?'—':v.toPrecision(4);
@@ -239,10 +268,10 @@ function dualView(d,stage,w,h){
  label('S RMS '+fmt(eS?.rms)+' · paired '+Math.round(100*(eS?.coverage??0))+'%',w/2,bottom+45,10);
  label('log₂G RMS '+fmt(eG?.rms)+' · paired '+Math.round(100*(eG?.coverage??0))+'%',w/2,bottom+59,10);
  if(stage==='residual'){const e=field==='potential'?eG:eS;if(e){const t=document.createElement('canvas');t.width=t.height=e.N;const g=t.getContext('2d'),im=g.createImageData(e.N,e.N);let max=0;for(const v of e.values)if(Number.isFinite(v))max=Math.max(max,Math.abs(v));for(let i=0;i<e.values.length;i++){const v=e.values[i];if(!Number.isFinite(v))continue;const k=max?Math.sqrt(Math.abs(v)/max):0;im.data.set([Math.round(40+215*k),Math.round(180-120*k),Math.round(135-80*k),255],i*4)}g.putImageData(im,0,0);const size=Math.min(w*.24,48);ctx.drawImage(t,2,bottom+63,size,Math.min(size,h-bottom-64));}}
- label('Paired RMS at chosen scale/shift · no forced match',w/2,h-8,10,'center','#fbbf24');
+ label(cutMode?'Equal chart units · no additional aspect stretch':'Paired RMS at chosen scale/shift · no forced match',w/2,h-8,10,'center','#fbbf24');
 }
 function render(stage,w,h){
- layoutWidth=w;label(dual?(stage==='anchor'?'Trace two independent axes':stage==='residual'?'Dual field comparison':stage==='gamma'?'Gamma · original return map':'Independent inward cascades'):labels[stage],w/2,17,14,'center','#f1f4ed');
+ layoutWidth=w;label(dual?(stage==='anchor'?(cutMode?'Cut-through axis':'Trace two independent axes'):stage==='residual'?'Dual field comparison':stage==='gamma'?'Gamma · original return map':'Independent inward cascades'):labels[stage],w/2,17,14,'center','#f1f4ed');
  if(!data||error){label(error||'Field not ready',w/2,49,11);label('Original Julia view retained',w/2,65,10);return}
  const d=data;
  label((traceField==='potential'&&(dual||stage==='anchor')?'Green potential':d.sourceName)+' · '+d.W+' × '+d.H+' · '+d.maxIt+' it',w/2,32,10,'center','#a8bfba');
@@ -266,7 +295,7 @@ function tick(){
  if(!nativeSource&&window.cornPotentialMode){wide=true;traceField='potential';dual=!!D;}
  nativeSource=next;if(geometryChanged)wideSource=null;
  source=wide?(wideSource??=sampleContext(next)):next;
- if(old&&geometryChanged){dualPins=dualPins.map(ps=>ps.map(p=>M.zToChart(source,M.chartToZ(old,p.x,p.y))).filter(p=>p&&p.every(v=>v>=0&&v<=1)).map(([x,y])=>({x,y})));dualHistory=[];pins=pins.map(p=>M.zToChart(source,M.chartToZ(old,p.x,p.y))).filter(p=>p&&p.every(v=>v>=0&&v<=1)).map(([x,y])=>({x,y}));pinHistory=[];}
+ if(old&&geometryChanged){cutPoints=cutPoints.map(p=>M.zToChart(source,M.chartToZ(old,p.x,p.y))).filter(p=>p&&p.every(v=>v>=0&&v<=1)).map(([x,y])=>({x,y}));cutHistory=[];dualPins=dualPins.map(ps=>ps.map(p=>M.zToChart(source,M.chartToZ(old,p.x,p.y))).filter(p=>p&&p.every(v=>v>=0&&v<=1)).map(([x,y])=>({x,y})));dualHistory=[];pins=pins.map(p=>M.zToChart(source,M.chartToZ(old,p.x,p.y))).filter(p=>p&&p.every(v=>v>=0&&v<=1)).map(([x,y])=>({x,y}));pinHistory=[];}
  key=nextKey;rebuild()}catch(e){error=e.message;data=null;paintKey='';if(!F.settled()||e.message.startsWith('Waiting for')){requestAnimationFrame(tick);return}key=nextKey}}
  const clean=document.body.classList.contains('clean-view');canvas.style.zIndex=clean?'2301':'3';
  const toolbar=document.getElementById('tools'),tr=toolbar?.getBoundingClientRect(),end=document.getElementById('birth-end-expedition'),er=end?.getBoundingClientRect(),desktop=document.getElementById('desktop-expedition-actions'),dr=desktop?.getBoundingClientRect();
@@ -278,7 +307,7 @@ function tick(){
  if(!clean){
   viewBtn.hidden=!['families','reflect','conjugate','normalize','connect'].includes(stage);sideBtn.hidden=!['families','reflect','conjugate','normalize','connect'].includes(stage);trBtn.hidden=!['reflect','conjugate','normalize','connect'].includes(stage);linksBtn.hidden=stage!=='connect';layoutBtn.hidden=stage!=='connect';clearBtn.hidden=stage!=='anchor';axisLabel.hidden=stage!=='anchor';filterLabel.hidden=stage!=='families';
   syncControls(stage);
- dualBtn.hidden=!D||stage!=='anchor';dualBtn.textContent=dual?'Dual axes':'Single axis';magnetBtn.hidden=!dual||stage!=='anchor';magnetBtn.textContent=magnet==='off'?'Magnet off':magnet==='potential'?'Magnet G':'Magnet S';splitBtn.hidden=!dual||stage!=='anchor';splitBtn.textContent=splitCrack?'Split crack':'Two traces';alignBtn.hidden=!dual||stage==='anchor'||stage==='gamma';alignBtn.textContent='Align sides';axisPick.hidden=!dual||splitCrack||stage!=='anchor';axisPick.textContent=dualSide?'Trace right':'Trace left';parityBtn.hidden=!dual||stage==='anchor'||stage==='gamma';parityBtn.textContent=dualParity?'Parity reversed':'Parity direct';ratioBtn.hidden=!dual||stage==='anchor'||stage==='gamma';ratioBtn.textContent='Ratio '+dualRatio.toFixed(3);fieldBtn.hidden=stage!=='anchor'&&(!dual||stage==='gamma');wideBtn.hidden=undoBtn.hidden=stage!=='anchor';fieldBtn.textContent=traceField==='potential'?'Green potential':'Sensitivity';wideBtn.textContent=wide?'Fitted view':'Wider context';undoBtn.textContent='Undo dot';undoBtn.disabled=dual?!dualHistory.length:!pinHistory.length;axisLabel.hidden=dual||stage!=='anchor'||pins.length>0;if(dual){clearBtn.disabled=!dualPins[dualSide].length;viewBtn.hidden=sideBtn.hidden=trBtn.hidden=linksBtn.hidden=layoutBtn.hidden=filterLabel.hidden=true;}
+ cutBtn.hidden=!D||stage!=='anchor';cutBtn.textContent=cutMode?'Cut-through: on':'Cut-through';cutConfig.hidden=!cutMode||stage==='gamma';dualBtn.hidden=cutMode||!D||stage!=='anchor';dualBtn.textContent=dual?'Dual axes':'Single axis';magnetBtn.hidden=cutMode||!dual||stage!=='anchor';magnetBtn.textContent=magnet==='off'?'Magnet off':magnet==='potential'?'Magnet G':'Magnet S';splitBtn.hidden=cutMode||!dual||stage!=='anchor';splitBtn.textContent=splitCrack?'Split crack':'Two traces';alignBtn.hidden=!dual||stage==='anchor'||stage==='gamma';alignBtn.textContent='Align sides';axisPick.hidden=!dual||splitCrack||stage!=='anchor';axisPick.textContent=dualSide?'Trace right':'Trace left';parityBtn.hidden=!dual||stage==='anchor'||stage==='gamma';parityBtn.textContent=dualParity?'Parity reversed':'Parity direct';ratioBtn.hidden=!dual||stage==='anchor'||stage==='gamma';ratioBtn.textContent='Ratio '+dualRatio.toFixed(3);fieldBtn.hidden=stage!=='anchor'&&(!dual||stage==='gamma');wideBtn.hidden=undoBtn.hidden=stage!=='anchor';fieldBtn.textContent=traceField==='potential'?'Green potential':'Sensitivity';wideBtn.textContent=wide?'Fitted view':'Wider context';undoBtn.textContent='Undo dot';undoBtn.disabled=cutMode?!cutHistory.length:dual?!dualHistory.length:!pinHistory.length;axisLabel.hidden=dual||stage!=='anchor'||pins.length>0;if(dual){clearBtn.disabled=cutMode?!cutPoints.length:!dualPins[dualSide].length;viewBtn.hidden=sideBtn.hidden=trBtn.hidden=linksBtn.hidden=layoutBtn.hidden=filterLabel.hidden=true;}
  calBtn.hidden=(!window.cornPotentialMode&&stage!=='anchor')||['gamma','residual'].includes(stage);calBtn.textContent='Calibration: '+calMode;
   for(const el of controls.children)el.style.display=el.hidden?'none':el.tagName==='LABEL'?'flex':'';
   if([...controls.children].some(el=>!el.hidden)){
@@ -288,7 +317,7 @@ function tick(){
  const ph=Math.max(1,h-top-8),p=[key,stage,w,h,dpr,left,top,revision].join(':');
  canvas.style.left=b.left+'px';canvas.style.top=b.top+'px';canvas.style.width=w+'px';canvas.style.height=h+'px';
  canvas.dataset.plotBounds=JSON.stringify({left:b.left+left,top:b.top+top,right:b.left+left+pw,bottom:b.top+top+ph});
- rawRect=stage==='anchor'?{x:left+5,y:top+40,w:pw-10,h:ph-75}:null;canvas.dataset.splitCrack=String(splitCrack);canvas.dataset.magnet=magnet;canvas.dataset.dualMode=String(dual);canvas.dataset.dualPins=dualPins.map(p=>p.length).join(',');canvas.dataset.pins=String(dual?dualPins[0].length+dualPins[1].length:pins.length);canvas.dataset.traceField=traceField;canvas.dataset.manualTrace=String(!!data?.manual);canvas.dataset.wideContext=String(wide);
+ rawRect=stage==='anchor'?{x:left+5,y:top+40,w:pw-10,h:ph-75}:null;canvas.dataset.cutMode=String(cutMode);canvas.dataset.cutPoints=String(cutPoints.length);canvas.dataset.splitCrack=String(splitCrack);canvas.dataset.magnet=magnet;canvas.dataset.dualMode=String(dual);canvas.dataset.dualPins=dualPins.map(p=>p.length).join(',');canvas.dataset.pins=String(dual?dualPins[0].length+dualPins[1].length:pins.length);canvas.dataset.traceField=traceField;canvas.dataset.manualTrace=String(!!data?.manual);canvas.dataset.wideContext=String(wide);
  canvas.dataset.stage=stage;canvas.dataset.resolved=String(!!data&&!error);canvas.dataset.axisResolved=String(!!data?.resolved);canvas.dataset.sourceWidth=String(source?.W??0);canvas.dataset.sourceHeight=String(source?.H??0);canvas.dataset.ridgeNodes=String(data?.ridge.nodes.length??0);canvas.dataset.axisConfidence=String(data?.confidence??0);canvas.dataset.alphaGuided=String(!!data?.alphaGuided);canvas.dataset.alphaMagnitude=String(source?.alphaMagnitude??0);
  if(p!==paintKey){paintKey=p;canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);if(data&&!error){ctx.fillStyle='#071319';ctx.fillRect(0,0,w,h)}else{ctx.fillStyle='#071319e8';ctx.fillRect(left,top,pw,Math.min(ph,78));}ctx.save();ctx.translate(left,top);ctx.beginPath();ctx.rect(0,0,pw,ph);ctx.clip();if(ph>=120&&pw>=120)render(stage,pw,ph);else{layoutWidth=pw;label('Rotate for more room',pw/2,ph/2,11)}ctx.restore();canvas.dataset.renderedRevision=String(revision);canvas.dataset.renderedStage=stage;canvas.dataset.renderedView=view;canvas.dataset.renderedSide=side;canvas.dataset.renderedLayout=comparisonOverlay?'overlay':'joined';const o=options(stage);canvas.dataset.renderedTransform=o.reflect?(o.conjugate?'both':'reflect'):(o.conjugate?'conjugate':'none');}
  requestAnimationFrame(tick);
