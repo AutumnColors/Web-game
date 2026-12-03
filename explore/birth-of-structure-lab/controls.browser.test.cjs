@@ -582,7 +582,12 @@ for(const mobile of [true,false])test('Corn Valley Reconstruction · '+(mobile?'
  assert.equal(await observer.getAttribute('data-dual-pins'),'2,2');
  await page.locator('#corn-crack-split').click();await page.waitForFunction(()=>document.querySelector('#corn-reconstruction-view').dataset.splitCrack==='false');
  await field.click();await page.waitForFunction(()=>document.querySelector('#corn-reconstruction-view').dataset.traceField==='potential');assert.equal(await observer.getAttribute('data-dual-pins'),'2,2');
- await field.click();await dual.click();await page.waitForFunction(()=>document.querySelector('#corn-reconstruction-view').dataset.dualMode==='false');
+ await field.click();
+ await page.locator('#corn-cut-through').click();await page.waitForFunction(()=>document.querySelector('#corn-reconstruction-view').dataset.cutMode==='true');
+ await traceTap(.46,.82);await traceTap(.49,.48);await page.waitForFunction(()=>document.querySelector('#corn-reconstruction-view').dataset.cutPoints==='2');
+ await page.locator('#corn-cut-settings').click();await page.locator('#corn-cut-dialog [data-cut=launchOffset]').fill('0.2');await page.locator('#corn-cut-dialog [data-close]').click();
+ await page.locator('#corn-cut-through').click();await page.waitForFunction(()=>document.querySelector('#corn-reconstruction-view').dataset.cutMode==='false');
+ await dual.click();await page.waitForFunction(()=>document.querySelector('#corn-reconstruction-view').dataset.dualMode==='false');
  }
   if(i===16){const v=page.locator('[data-recon-view]');for(const [name,mode] of [['Full field','field'],['Stems only','stems'],['Field + stems','both']]){await v.click();assert.equal(await v.textContent(),name);await page.waitForFunction(mode=>{const d=document.querySelector('#corn-reconstruction-view').dataset;return d.renderedView===mode&&d.renderedRevision===d.pendingRevision;},mode);}}
   if(i===20){const tr=page.locator('[data-recon-transform]');for(const [name,mode] of [['No transform','none'],['Reflect only','reflect'],['Conjugate only','conjugate'],['Reflect + conjugate','both']]){await tr.click();assert.equal(await tr.textContent(),name);await page.waitForFunction(mode=>{const d=document.querySelector('#corn-reconstruction-view').dataset;return d.renderedTransform===mode&&d.renderedRevision===d.pendingRevision;},mode);}const layout=page.locator('[data-recon-layout]');for(const [name,mode] of [['Overlay','overlay'],['Joined','joined']]){await layout.click();assert.equal(await layout.textContent(),name);await page.waitForFunction(mode=>{const d=document.querySelector('#corn-reconstruction-view').dataset;return d.renderedLayout===mode&&d.renderedRevision===d.pendingRevision;},mode);}}

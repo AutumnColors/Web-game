@@ -103,3 +103,16 @@ test('horizontal placement keeps both halves distinct and applies independent sc
  assert.equal(Dual.displayToSource(f,a,0,.13,true,1),null);
  assert.equal(Dual.displayToSource(f,a,-.6,.07,true,1),null);
 });
+
+test('cut-through preserves straight launch and bounds every local turn without fabricating unresolved samples',()=>{
+ const W=120,H=160,q={W,H,T:new Uint16Array(W*H),S:Float64Array.from({length:W*H},(_,i)=>2+4*(1-Math.floor(i/W)/H)),angleSpan:2,logSpan:4};
+ const start={x:.45,y:.85},knee={x:.5,y:.55},r=Dual.cutThrough(q,start,knee,{maxTurn:2});
+ assert.deepEqual(r.launch,[start,knee]);assert.deepEqual(r.points.slice(0,2),[start,knee]);assert.ok(r.points.length>20);
+ assert.ok(r.angles.every(v=>Math.abs(v)<=2+1e-9));assert.ok(r.increases.filter(v=>v!==null).every(v=>v>=-1e-10));assert.equal(r.reason,'top of window');
+ const fine=Dual.cutThrough(q,start,knee,{launchOffset:.1});close(fine.initialAngle-r.initialAngle,.1);assert.notEqual(fine.launch[1].x,knee.x);
+ assert.equal(Dual.cutThrough(q,knee,start),null);
+ q.T.fill(65535);const u=Dual.cutThrough(q,start,knee);assert.equal(u.points.length,2);assert.equal(u.reason,'unresolved or outside window');
+});
+test('chart fit preserves equal scale on horizontal and vertical chart axes',()=>{
+ const f=Dual.chartFit(-3,4,-.5,1,300,600);close(f.width/7,f.height/1.5);assert.ok(f.width<=300&&f.height<=600);assert.equal(Dual.chartFit(0,0,0,1,100,100),null);
+});

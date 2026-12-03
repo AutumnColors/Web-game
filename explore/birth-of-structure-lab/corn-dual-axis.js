@@ -58,6 +58,47 @@ function displayToSource(f,p,x,y,parity=false,halfSign=0){
  if(halfSign&&t*halfSign< -1e-12)return null;
  return inverse(f,d,t,parity);
 }
+// Cut-through launch is straight in the native (angle, log-radius) chart.
+// The continuation moves outward (decreasing y) with bounded local turns.
+// No value is invented for unresolved orbit samples.
+function cutThrough(g,start,knee,opts={}){
+ const valid=p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>=0&&p.x<=1&&p.y>=0&&p.y<=1;
+ if(!valid(start)||!valid(knee)||!(start.y>knee.y)||!(g.W>8&&g.H>8&&g.angleSpan>0&&g.logSpan>0))return null;
+ const limit=(v,a,b)=>Math.max(a,Math.min(b,v)),maxTurn=limit(opts.maxTurn??3,.1,15)*Math.PI/180,ascent=limit(opts.ascent??1,0,4),curvature=limit(opts.curvature??.7,0,4);
+ const baseAngle=Math.atan2((knee.x-start.x)*g.angleSpan,(start.y-knee.y)*g.logSpan),angle0=baseAngle+limit(opts.launchOffset??0,-5,5)*Math.PI/180;
+ if(Math.abs(angle0)>75*Math.PI/180)return null;
+ if(opts.launchOffset){knee={x:start.x+Math.tan(angle0)*(start.y-knee.y)*g.logSpan/g.angleSpan,y:knee.y};if(!valid(knee))return null;}
+ const launch=[{...start},{...knee}],points=launch.slice(),angles=[],increases=[];let x=knee.x,y=knee.y,angle=angle0,reason='top of window';
+ // Interpolate only measured sensitivity samples, with at least 75% of
+ // interpolation weight resolved. No zero filling at the escape boundary.
+ function read(x,y){
+  if(x<0||x>1||y<0||y>1)return null;
+  const u=Math.max(0,Math.min(g.W-1,x*g.W-.5)),v=Math.max(0,Math.min(g.H-1,y*g.H-.5)),i=Math.floor(u),j=Math.floor(v),fx=u-i,fy=v-j;let total=0,weight=0;
+  for(const [dx,dy,w] of [[0,0,(1-fx)*(1-fy)],[1,0,fx*(1-fy)],[0,1,(1-fx)*fy],[1,1,fx*fy]]){if(!w)continue;const k=Math.min(g.W-1,i+dx)+Math.min(g.H-1,j+dy)*g.W,z=g.S?.[k];if(g.T[k]!==65535&&Number.isFinite(z)){total+=w*z;weight+=w;}}
+  return weight>=.75?total/weight:null;
+ }
+ for(let step=0;step<g.H&&y>1e-10;step++){
+  const dy=Math.min(y,2/g.H),ny=y-dy,old=read(x,y);let best=null;
+  for(let j=-4;j<=4;j++){
+   const a=angle+j*maxTurn/4;if(Math.abs(a)>75*Math.PI/180)continue;
+   const nx=x+Math.tan(a)*dy*g.logSpan/g.angleSpan;if(nx<0||nx>1)continue;
+   const v=read(nx,ny);if(v===null)continue;
+   const look=Math.min(y,8/g.H),lx=x+Math.tan(a)*look*g.logSpan/g.angleSpan,lv=read(lx,y-look)??v;
+   const baseline=old??v,change=(lv-baseline)/Math.max(1,Math.abs(lv),Math.abs(baseline));
+   const score=ascent*change-curvature*.025*((a-angle)/maxTurn)**2;
+   if(!best||score>best.score+1e-12||(Math.abs(score-best.score)<=1e-12&&Math.abs(a-angle)<Math.abs(best.a-angle)))best={x:nx,y:ny,a,score,change:old===null?null:v-old};
+  }
+  if(!best){reason='unresolved or outside window';break;}
+  angles.push((best.a-angle)*180/Math.PI);increases.push(best.change);angle=best.a;x=best.x;y=best.y;points.push({x,y});
+ }
+ return {points,launch,angles,increases,initialAngle:angle0*180/Math.PI,reason};
+}
+// A common native chart scale on both screen axes avoids additional
+// aspect-ratio stretching. This is not a claim of Euclidean-plane isometry.
+function chartFit(minX,maxX,minY,maxY,w,h){
+ const dx=maxX-minX,dy=maxY-minY;if(!(dx>0&&dy>0&&w>0&&h>0))return null;
+ const scale=Math.min(w/dx,h/dy);return {scale,left:(w-dx*scale)/2,top:(h-dy*scale)/2,width:dx*scale,height:dy*scale};
+}
 function endpoint(g,f,chartToZ,potential){if(!f)return null;const q=[f.end.x,f.end.y];return {z:chartToZ(g,...q),sensitivity:sample(g,q,'sensitivity'),potential:sample(g,q,'potential',potential)};}
-return {trace,axisAt,frame,inverse,forward,sample,compare,endpoint,magnetic,placement,displayToSource};
+return {trace,axisAt,frame,inverse,forward,sample,compare,endpoint,magnetic,placement,displayToSource,cutThrough,chartFit};
 });
