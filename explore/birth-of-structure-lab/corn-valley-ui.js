@@ -32,7 +32,7 @@ info.innerHTML='<summary style="cursor:pointer">Valley info</summary><output sty
 document.body.append(info);const out=info.querySelector('output');
 let lastKey='',activeBefore=false,lastFrame=null,lastReference=null;
 function tick(){const status=window.birthExpeditionStatus?.(),active=['corn-valley','corn-valley-perturbation','corn-valley-reconstruction'].includes(status?.mode)&&status.stage!=='idle';if(active&&status.cornFrame)lastFrame=status.cornFrame;if(active&&!activeBefore){info.open=false;}activeBefore=active;
- const cfgOpen=document.getElementById('cfg').classList.contains('on'),visible=active&&!cfgOpen&&!document.body.classList.contains('clean');
+ const cfgOpen=document.getElementById('cfg').classList.contains('on'),visible=active&&!window.cornOuterMode&&!cfgOpen&&!document.body.classList.contains('clean');
  info.hidden=!visible;if(!active)info.open=false;
  if(visible&&info.open&&lastFrame){const f=lastFrame,text='δ '+f.deltaStep+(status.mode!=='corn-valley-perturbation'?'/'+(f.deltaCount??CornValley.DELTA_COUNT):'')+' · α '+f.alphaStep+(status.mode!=='corn-valley-perturbation'?'/'+(f.alphaCount??CornValley.alphaCount(lastReference)):'')+'\nc = '+f.parameter.re.toPrecision(17)+'\n|c − c∞| = '+(f.parameterGap??(lastReference?Math.hypot(f.parameter.re-lastReference.accumulation,f.parameter.im-(lastReference.accumulationIm??0)):NaN)).toExponential(3)+'\nWidth = '+f.camera.w.toPrecision(7)+'\nStage: '+f.stage+(f.radialFit?'\nRadial span: '+f.radialFit.alphaScales.toFixed(2)+' α scales':'');if(text!==lastKey){lastKey=text;out.textContent=text;}}
  requestAnimationFrame(tick);
