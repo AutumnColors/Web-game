@@ -38,7 +38,7 @@ function inside(p,poly){let hit=false;const [x,y]=p;for(let i=0,j=poly.length-1;
 function build(d,tr){
  const A=tr.anchors,{U,T,L,R}=A,C=tr.curves;
  if(!(U[1]<T[1]&&T[1]<L[1]&&T[1]<R[1]&&L[0]<T[0]&&T[0]<R[0]))throw Error('U must be above T; L and R must be on opposite sides below T');
- const top=U[1],bottom=Math.min(1,Math.max(L[1],R[1])+1/d.H),m=mul(add(L,R),.5),lr=[L,R],seed=[...C.L.slice().reverse(),...C.R.slice(1)];
+ const top=U[1],bottom=tr.bottom??Math.min(1,Math.max(L[1],R[1])+1/d.H),m=mul(add(L,R),.5),lr=[L,R],seed=[...C.L.slice().reverse(),...C.R.slice(1)];
  // Extend the remaining partition only through the region below the seed.
  // A and B share the U-T cut above; below it they flank the seed, then share M-bottom.
  const left=[[0,top],U,...C.U.slice().reverse().slice(1),...C.L.slice(1),m,[m[0],bottom],[0,bottom]];
@@ -62,6 +62,7 @@ function build(d,tr){
 function chartToZ(d,p){const a=d.a+d.angleSpan*(p[0]-.5),r=Math.exp(d.logOuter-d.logSpan*p[1]);return [r*Math.cos(a),r*Math.sin(a)];}
 function orbit(z,c,maxIt=724,radius=2){let [x,y]=z,n=0,ld=0;const r2=radius*radius;while(n<maxIt&&x*x+y*y<=r2){ld+=Math.log(2*Math.hypot(x,y));const a=x*x-y*y+c;y=2*x*y;x=a;n++;}const escaped=n<maxIt;let potential=null;if(escaped){let k=n;for(let j=0;j<16&&Math.hypot(x,y)<1e9;j++,k++){const a=x*x-y*y+c;y=2*x*y;x=a;}const r=Math.hypot(x,y);if(r>1&&Number.isFinite(r))potential=Math.log2(Math.log(r))-k;}return {escaped,iterations:n,sensitivity:escaped?(ld>40?ld:Math.log1p(Math.exp(ld))):null,log2Potential:potential};}
 function evaluate(model,q,stage=8){const s=model.recipe.source;return model.lookup(q,stage).map(p=>({...p,...orbit(p.z,s.c,s.maxIt,s.radius)}));}
-function fromRecipe(r){if(r?.type!=='corn-outer-edge-field'||r.version!==1)throw Error('Unsupported field recipe');const s=r.source,d={...s,a:s.angleCenter,W:1,H:1};d.H=1/Math.max(1e-12,r.critical.bottom-Math.max(r.anchors.L[1],r.anchors.R[1]));return build(d,{anchors:r.anchors,curves:r.curves});}
-return {labels,keys,defaults,snap,trace,paths,inside,build,chartToZ,orbit,evaluate,fromRecipe};
+function fromRecipe(r){if(r?.type!=='corn-outer-edge-field'||r.version!==1)throw Error('Unsupported field recipe');const s=r.source,d={...s,a:s.angleCenter,W:1,H:1};return build(d,{anchors:r.anchors,curves:r.curves,bottom:r.critical.bottom});}
+function iterate(model,q){const s=model.recipe.source,d={...s,a:s.angleCenter};return model.lookup(q,8).map(p=>{const [x,y]=p.z,z=[x*x-y*y+s.c,2*x*y],r=Math.hypot(...z);if(!r)return {...p,nextZ:z,next:null};const a=Math.atan2(Math.sin(Math.atan2(z[1],z[0])-d.a),Math.cos(Math.atan2(z[1],z[0])-d.a)),v=[a/d.angleSpan+.5,(d.logOuter-Math.log(r))/d.logSpan],i=model.region(v);return {...p,nextZ:z,next:i<0?null:model.map(i,v,8)};});}
+return {labels,keys,defaults,snap,trace,paths,inside,build,chartToZ,orbit,evaluate,fromRecipe,iterate};
 });
