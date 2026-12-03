@@ -640,6 +640,7 @@ test('Corn function reconstruction keeps main-map anchors across view changes',a
  const next=page.locator('#birth-step-preview').getByRole('button',{name:'Next step →'});await ready(0);
  for(let i=1;i<=13;i++){await next.click();await ready(i);}
  await page.locator('#corn-physical-controls').waitFor({state:'visible'});
+ assert.equal(await page.locator('#corn-valley-info').isVisible(),false);
  const before=await page.evaluate(()=>CornPhysicalAnchors.anchors());assert.ok(before.T&&before.L&&before.R&&before.U);
  await page.evaluate(()=>{const F=window.FractalLab;F.apply({...F.clone(F.cfg),polar:false,logPolar:false,bottcher:false},{...F.view});});
  await page.waitForFunction(()=>window.FractalLab.settled(),null,{timeout:60000});
