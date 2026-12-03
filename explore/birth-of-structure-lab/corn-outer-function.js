@@ -20,15 +20,15 @@ function snap(d,p,rad=9){
 // horizontal steps, must be escaped and have positive finite sensitivity.
 function trace(d,a,b,width=.13){
  if(!a||!b)return null;const {W,H}=d,dir=Math.sign(b[1]-a[1]),rows=Math.abs(b[1]-a[1]);if(!rows)return null;
- const r=Math.max(5,Math.min(150,Math.round(W*width))),N=2*r+1,back=new Int16Array((rows+1)*N);back.fill(-1);
+ const r=Math.max(5,Math.min(360,Math.round(W*width))),N=2*r+1,back=new Int16Array((rows+1)*N);back.fill(-1);
  const center=j=>Math.round(a[0]+(b[0]-a[0])*j/rows);
  let prev=new Float64Array(N);prev.fill(Infinity);prev[r]=0;
  let max=1;for(let i=0;i<d.S.length;i+=Math.max(1,Math.floor(d.S.length/4000)))if(valid(d,i))max=Math.max(max,d.S[i]);
  for(let j=1;j<=rows;j++){const y=a[1]+dir*j,c=center(j),pc=center(j-1),next=new Float64Array(N);next.fill(Infinity);
  for(let i=0;i<N;i++){if(j===rows&&i!==r)continue;const x=c+i-r,idx=y*W+x;if(x<0||x>=W||!valid(d,idx))continue;const v=d.S[idx]/max;let sum=0,n=0;for(let k=-3;k<=3;k++)if(k&&x+k>=0&&x+k<W&&valid(d,idx+k)){sum+=d.S[idx+k]/max;n++;}
- const dark=1+4*v-1.2*Math.max(0,(n?sum/n:v)-v)+.04*((i-r)/r)**2;
+ const dark=1+7*v-3*Math.max(0,(n?sum/n:v)-v)+.015*((i-r)/r)**2;
  for(let k=Math.max(0,i+c-pc-5);k<=Math.min(N-1,i+c-pc+5);k++){if(!Number.isFinite(prev[k]))continue;const px=pc+k-r,dx=x-px;if(px<0||px>=W)continue;let ok=true;for(let xx=Math.min(x,px);xx<=Math.max(x,px);xx++)if(!valid(d,y*W+xx)||!valid(d,(y-dir)*W+xx)){ok=false;break;}if(!ok)continue;
- const q=prev[k]+dark*Math.hypot(1,dx)+.025*dx*dx;if(q<next[i]){next[i]=q;back[j*N+i]=k;}}
+ const q=prev[k]+Math.max(.05,dark)*Math.hypot(1,dx*H/W)+.012*dx*dx;if(q<next[i]){next[i]=q;back[j*N+i]=k;}}
  }prev=next;}
  if(!Number.isFinite(prev[r]))return null;const pts=[];let i=r;for(let j=rows;j>=0;j--){pts.push([(center(j)+i-r+.5)/W,(a[1]+dir*j+.5)/H]);if(j)i=back[j*N+i];}return pts.reverse();
 }
@@ -60,10 +60,23 @@ function build(d,tr){
  return {A,C,top,bottom,polys,region,contains,map,inverse,lookup,recipe,scale,base:[[(m[0]-.5)*W,B],[(m[0]+.5)*W,B]],bounds(stage){const ps=polys.flatMap((poly,i)=>poly.map(p=>map(i,p,stage)));return [Math.min(...ps.map(p=>p[0])),Math.min(...ps.map(p=>p[1])),Math.max(...ps.map(p=>p[0])),Math.max(...ps.map(p=>p[1]))];}};
 }
 function chartToZ(d,p){const a=d.a+d.angleSpan*(p[0]-.5),r=Math.exp(d.logOuter-d.logSpan*p[1]);return [r*Math.cos(a),r*Math.sin(a)];}
-function orbit(z,c,maxIt=724,radius=2){let [x,y]=z,n=0,ld=0;const r2=radius*radius;while(n<maxIt&&x*x+y*y<=r2){ld+=Math.log(2*Math.hypot(x,y));const a=x*x-y*y+c;y=2*x*y;x=a;n++;}const escaped=n<maxIt;let potential=null;if(escaped){let k=n;for(let j=0;j<16&&Math.hypot(x,y)<1e9;j++,k++){const a=x*x-y*y+c;y=2*x*y;x=a;}const r=Math.hypot(x,y);if(r>1&&Number.isFinite(r))potential=Math.log2(Math.log(r))-k;}return {escaped,iterations:n,sensitivity:escaped?(ld>40?ld:Math.log1p(Math.exp(ld))):null,log2Potential:potential};}
+function orbit(z,c,maxIt=724,radius=2,withPotential=true){let [x,y]=z,n=0,ld=0;const r2=radius*radius;while(n<maxIt&&x*x+y*y<=r2){ld+=Math.log(2*Math.hypot(x,y));const a=x*x-y*y+c;y=2*x*y;x=a;n++;}const escaped=n<maxIt;let potential=null;if(escaped&&withPotential){let k=n;for(let j=0;j<16&&Math.hypot(x,y)<1e9;j++,k++){const a=x*x-y*y+c;y=2*x*y;x=a;}const r=Math.hypot(x,y);if(r>1&&Number.isFinite(r))potential=Math.log2(Math.log(r))-k;}return {escaped,iterations:n,sensitivity:escaped?(ld>40?ld:Math.log1p(Math.exp(ld))):null,log2Potential:potential};}
 function evaluate(model,q,stage=8){const s=model.recipe.source;return model.lookup(q,stage).map(p=>({...p,...orbit(p.z,s.c,s.maxIt,s.radius)}));}
-function fromRecipe(r){if(r?.type!=='corn-outer-edge-field'||r.version!==1)throw Error('Unsupported field recipe');const s=r.source,d={...s,a:s.angleCenter,W:1,H:1};return build(d,{anchors:r.anchors,curves:r.curves,bottom:r.critical.bottom});}
+function fromRecipe(r){if(r?.type!=='corn-outer-edge-field'||r.version!==1)throw Error('Unsupported field recipe');const s=r.source,d={...s,a:s.angleCenter,W:1,H:1};const m=build(d,{anchors:r.anchors,curves:r.curves,bottom:r.critical.bottom});for(const k of ['physicalAnchors','traceResolution','alphaReference'])if(r[k])m.recipe[k]=r[k];return m;}
 function seamReport(model,count=64){const s=model.recipe.source,d={...s,a:s.angleCenter};let bothBlack=0,mismatch=0,pairs=0,e2=0;for(let j=0;j<count;j++){const y=model.top+(model.bottom-model.top)*(j+.5)/count,a=orbit(chartToZ(d,[0,y]),s.c,s.maxIt,s.radius),b=orbit(chartToZ(d,[1,y]),s.c,s.maxIt,s.radius);if(!a.escaped&&!b.escaped)bothBlack++;else if(a.escaped!==b.escaped)mismatch++;else{pairs++;e2+=(a.sensitivity-b.sensitivity)**2;}}return {count,bothBlack,mismatch,pairs,rms:pairs?Math.sqrt(e2/pairs):null};}
+// Permanent anchors are complex-plane coordinates, independent of any camera.
+function toChart(d,z){const r=Math.hypot(...z),a=Math.atan2(Math.sin(Math.atan2(z[1],z[0])-d.a),Math.cos(Math.atan2(z[1],z[0])-d.a));return [a/d.angleSpan+.5,(d.logOuter-Math.log(r))/d.logSpan];}
+function physicalAnchors(d,A){return Object.fromEntries(Object.entries(A).map(([k,p])=>[k,chartToZ(d,p)]));}
+function chartAnchors(d,Z){return Object.fromEntries(Object.entries(Z).map(([k,p])=>[k,toChart(d,p)]));}
+function tracingChart(fit,Z,quality=1){
+ const radii=Object.values(Z).map(z=>Math.log(Math.hypot(...z)));
+ if(radii.some(x=>!Number.isFinite(x)))throw Error('Anchor must be nonzero');
+ const outer=Math.max(fit.logOuter,Math.max(...radii)+.025),inner=Math.min(fit.logOuter-fit.logSpan,Math.min(...radii)-.025);
+ const logSpan=outer-inner,W=Math.round(Math.min(2400,Math.max(640,fit.W||960)*quality)),H=Math.round(Math.min(2600,Math.max(480,(fit.H||960)*logSpan/fit.logSpan)*quality));
+ const d={...fit,logOuter:outer,logSpan,W,H};for(const p of Object.values(chartAnchors(d,Z)))if(p[0]<0||p[0]>1)throw Error('Anchor outside the fitted angular domain; use the original fundamental sector');
+ return d;
+}
+function alphaAxis(Z,alpha){const a=Math.abs(alpha);if(!(a>1))return null;const L=Z.L,R=Z.R;return {factor:a,points:[0,1,2,3,4].map(k=>({generation:k,L:mul(L,a**(-k)),R:mul(R,a**(-k))})),radialLogStep:Math.log(a)};}
 function iterate(model,q){const s=model.recipe.source,d={...s,a:s.angleCenter};return model.lookup(q,8).map(p=>{const [x,y]=p.z,z=[x*x-y*y+s.c,2*x*y],r=Math.hypot(...z);if(!r)return {...p,nextZ:z,next:null};const a=Math.atan2(Math.sin(Math.atan2(z[1],z[0])-d.a),Math.cos(Math.atan2(z[1],z[0])-d.a)),v=[a/d.angleSpan+.5,(d.logOuter-Math.log(r))/d.logSpan],i=model.region(v);return {...p,nextZ:z,next:i<0?null:model.map(i,v,8)};});}
-return {labels,keys,defaults,snap,trace,paths,inside,build,chartToZ,orbit,evaluate,fromRecipe,iterate,seamReport};
+return {labels,keys,defaults,snap,trace,paths,inside,build,chartToZ,orbit,evaluate,fromRecipe,iterate,seamReport,toChart,physicalAnchors,chartAnchors,tracingChart,alphaAxis};
 });
