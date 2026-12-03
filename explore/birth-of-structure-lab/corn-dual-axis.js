@@ -70,15 +70,21 @@ function cutThrough(g,start,knee,opts={}){
  const launch=[{...start},{...knee}],points=launch.slice(),angles=[],increases=[];let x=knee.x,y=knee.y,angle=angle0,reason='top of window';
  // Local average across 3 native samples reduces single-pixel jitter, but
  // unresolved samples remain unavailable. At least two measured values required.
- function read(x,y){const v=[-1,0,1].map(i=>sample(g,[x+i/g.W,y],'sensitivity')).filter(v=>v!==null);return v.length>=2?v.reduce((a,b)=>a+b,0)/v.length:null;}
+ function read(x,y){
+  if(x<0||x>1||y<0||y>1)return null;
+  const u=Math.max(0,Math.min(g.W-1,x*g.W-.5)),v=Math.max(0,Math.min(g.H-1,y*g.H-.5)),i=Math.floor(u),j=Math.floor(v),fx=u-i,fy=v-j;let total=0,weight=0;
+  for(const [dx,dy,w] of [[0,0,(1-fx)*(1-fy)],[1,0,fx*(1-fy)],[0,1,(1-fx)*fy],[1,1,fx*fy]]){if(!w)continue;const k=Math.min(g.W-1,i+dx)+Math.min(g.H-1,j+dy)*g.W,z=g.S?.[k];if(g.T[k]!==65535&&Number.isFinite(z)){total+=w*z;weight+=w;}}
+  return weight>=.75?total/weight:null;
+ }
  for(let step=0;step<g.H&&y>1e-10;step++){
   const dy=Math.min(y,2/g.H),ny=y-dy,old=read(x,y);let best=null;
   for(let j=-4;j<=4;j++){
    const a=angle+j*maxTurn/4;if(Math.abs(a)>75*Math.PI/180)continue;
    const nx=x+Math.tan(a)*dy*g.logSpan/g.angleSpan;if(nx<0||nx>1)continue;
    const v=read(nx,ny);if(v===null)continue;
-   const baseline=old??v,change=(v-baseline)/Math.max(1,Math.abs(v),Math.abs(baseline));
-   const score=ascent*change-curvature*.15*((a-angle)/maxTurn)**2;
+   const look=Math.min(y,8/g.H),lx=x+Math.tan(a)*look*g.logSpan/g.angleSpan,lv=read(lx,y-look)??v;
+   const baseline=old??v,change=(lv-baseline)/Math.max(1,Math.abs(lv),Math.abs(baseline));
+   const score=ascent*change-curvature*.025*((a-angle)/maxTurn)**2;
    if(!best||score>best.score+1e-12||(Math.abs(score-best.score)<=1e-12&&Math.abs(a-angle)<Math.abs(best.a-angle)))best={x:nx,y:ny,a,score,change:old===null?null:v-old};
   }
   if(!best){reason='unresolved or outside window';break;}
