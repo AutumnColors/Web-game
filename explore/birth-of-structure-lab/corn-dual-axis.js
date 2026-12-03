@@ -68,8 +68,8 @@ function cutThrough(g,start,knee,opts={}){
  const angle0=Math.atan2((knee.x-start.x)*g.angleSpan,(start.y-knee.y)*g.logSpan);
  if(Math.abs(angle0)>75*Math.PI/180)return null;
  const launch=[{...start},{...knee}],points=launch.slice(),angles=[],increases=[];let x=knee.x,y=knee.y,angle=angle0,reason='top of window';
- // Local average across 3 native samples reduces single-pixel jitter, but
- // unresolved samples remain unavailable. At least two measured values required.
+ // Interpolate only measured sensitivity samples, with at least 75% of
+ // interpolation weight resolved. No zero filling at the escape boundary.
  function read(x,y){
   if(x<0||x>1||y<0||y>1)return null;
   const u=Math.max(0,Math.min(g.W-1,x*g.W-.5)),v=Math.max(0,Math.min(g.H-1,y*g.H-.5)),i=Math.floor(u),j=Math.floor(v),fx=u-i,fy=v-j;let total=0,weight=0;
