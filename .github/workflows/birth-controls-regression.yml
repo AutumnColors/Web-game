@@ -38,6 +38,8 @@ jobs:
         run: node --test explore/birth-of-structure-lab/corn-reconstruction.test.cjs
       - name: Corn potential calibration regression
         run: node --test explore/birth-of-structure-lab/corn-potential-calibration.test.cjs
+      - name: Corn transformation compass regression
+        run: node --test explore/birth-of-structure-lab/corn-compass.test.cjs
       - name: Cycle evolution regression
         run: node --test explore/birth-of-structure-lab/cycle-evolution.test.cjs
       - name: Renormalization error numerical regression
