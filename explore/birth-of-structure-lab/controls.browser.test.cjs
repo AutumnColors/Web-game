@@ -672,3 +672,21 @@ test('Corn function reconstruction keeps main-map anchors across view changes',a
  assert.deepEqual(errors,[]);
  }finally{await browser.close();}
 });
+
+test('log-polar Julia scalar derivatives and valley overlays preserve the camera',async()=>{
+ const browser=await chromium.launch({headless:true});try{
+ const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1}),errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto('http://127.0.0.1:8765/explore/birth-of-structure-lab/',{waitUntil:'load'});
+ await page.evaluate(()=>{document.querySelector('#cfg').classList.remove('on');const F=FractalLab;F.apply({...F.clone(F.cfg),fractal:'julia',juliaPower:2,seed:{re:0,im:0},mode:'sens',scalarSource:'sensitivity',iter:64,polar:true,logPolar:true,bottcher:false,logDomain:'fundamental',logOuter:Math.log(1.8),logSpan:.4,logAngleSpan:Math.PI/2},{cx:0,cy:0,w:3.6,a:Math.PI/4});});
+ await page.waitForFunction(()=>FractalLab.settled(),null,{timeout:60000});
+ const before=await page.evaluate(()=>({camera:{...view},span:cfg.logSpan,angular:cfg.logAngleSpan,outer:cfg.logOuter}));
+ for(const m of ['sgrad','shess','sdiv','scurl','sens']){
+ await page.evaluate(m=>setMode(m),m);await page.waitForFunction(()=>FractalLab.settled(),null,{timeout:60000});
+ assert.equal(await page.evaluate(()=>cfg.mode),m);assert.equal(await page.evaluate(()=>cfg.logPolar),true);
+ assert.deepEqual(await page.evaluate(()=>({camera:{...view},span:cfg.logSpan,angular:cfg.logAngleSpan,outer:cfg.logOuter})),before);
+ if(m!=='sens')assert.ok(await page.evaluate(m=>stabilityDifferentials(base,m).some(Number.isFinite),m));
+ }
+ await page.evaluate(()=>{vectorOverlay.source='valley';vectorOverlay.enabled=true;draw();});
+ assert.deepEqual(errors,[]);
+ }finally{await browser.close();}
+});
