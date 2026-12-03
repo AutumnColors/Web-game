@@ -16,6 +16,7 @@ let inspectorShown=false,inspectorState={};
 function inspectResult(){if(!data||!dual||!window.CornResultInspector||document.getElementById('corn-result-inspector'))return false;
  const d=data,width=d.angleSpan*(cutMode?cutSettings.width:.20),frames=[D.frame(d,effectiveTrace(d,0),width),D.frame(d,effectiveTrace(d,splitCrack?0:1),width)];if(frames.some(f=>!f)){F.toast('Complete the trace at Find axis first.');return false;}
  const ps=frames.map((f,i)=>D.placement(f,i,{scale:placements[i].scale,shift:placements[i].shift*width,gap:joinGap*Math.max(...frames.map(f=>f.length))}));
+ const signature=JSON.stringify([d.c,d.a,d.logOuter,d.logSpan,d.angleSpan,frames.map(f=>f.p),ps,splitCrack,dualParity]);if(inspectorState.signature!==signature)inspectorState={signature};
  const green=calibration?potentialImage(d):null;
  window.CornResultInspector.open({D,M,data:d,frames,placements:ps,split:splitCrack,parity:dualParity,potential:green,field:traceField,state:inspectorState,anchors:cutMode?cutPoints:dualPins.flat(),calibration:()=>calibration?.build(d,M.chartToZ,M.zToChart,typeof bottcherInverse==='function'?bottcherInverse:null)});inspectorShown=true;return true;}
 inspectorBtn.onclick=inspectResult;
