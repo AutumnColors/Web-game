@@ -11,6 +11,19 @@ const controls=document.createElement('div');controls.id='corn-reconstruction-co
 controls.style.cssText='position:fixed;z-index:10;display:none;gap:4px;align-items:center;justify-content:center;flex-wrap:wrap;color:white;font:11px system-ui;box-sizing:border-box';
 controls.innerHTML='<button class="pill small" type="button" data-recon-view>Field + stems</button><button class="pill small" type="button" data-recon-side>Both sides</button><button class="pill small" type="button" data-recon-transform>Reflect + conjugate</button><button class="pill small" type="button" data-recon-links>Return matches</button><button class="pill small" type="button" data-recon-layout>Joined</button><button class="pill small" type="button" data-recon-clear>Clear anchors</button><label data-recon-axis style="display:flex;align-items:center;gap:4px">Axis <input aria-label="Valley axis offset" type="range" min="-35" max="35" step="1" value="0" style="width:86px"></label><label data-recon-filter style="display:flex;align-items:center;gap:4px">Filter <input aria-label="Stem filter strength" type="range" min="55" max="92" step="1" value="74" style="width:86px"></label>';
 const calBtn=document.createElement('button');calBtn.className='pill small';calBtn.type='button';calBtn.textContent='Calibration: off';calBtn.hidden=true;controls.append(calBtn);calBtn.onclick=()=>{const modes=['off','both','circles','rays'];calMode=modes[(modes.indexOf(calMode)+1)%4];calOverride=true;dirty();};
+const fieldBtn=document.createElement('button'),wideBtn=document.createElement('button'),undoBtn=document.createElement('button');
+for(const b of [fieldBtn,wideBtn,undoBtn]){b.type='button';b.className='pill small';b.hidden=true;controls.append(b);}
+fieldBtn.id='corn-trace-field';wideBtn.id='corn-trace-wide';undoBtn.id='corn-trace-undo';
+let traceField='sensitivity',wide=false,nativeSource=null,wideSource=null,potentialCache=new WeakMap(),pinHistory=[];
+fieldBtn.onclick=()=>{traceField=traceField==='sensitivity'?'potential':'sensitivity';dirty()};
+wideBtn.onclick=()=>{if(!nativeSource)return;const next=!wide;try{
+ const target=next?(wideSource??=sampleContext(nativeSource)):nativeSource;
+ // Preserve physical anchor points when changing the observation window.
+ const transformed=pins.map(p=>M.zToChart(target,M.chartToZ(source,p.x,p.y))).filter(p=>p&&p.every(v=>v>=0&&v<=1)).map(([x,y])=>({x,y}));
+ if(transformed.length!==pins.length){F.toast('Some anchors lie outside this window. Clear anchors before narrowing.');return;}
+ wide=next;source=target;pins=transformed;pinHistory=[];calSource=null;rebuild();
+ }catch(e){F.toast(e.message,5000)}};
+undoBtn.onclick=()=>{if(pinHistory.length){pins=pinHistory.pop();rebuild()}};
 document.body.append(controls);
 const viewBtn=controls.querySelector('[data-recon-view]'),sideBtn=controls.querySelector('[data-recon-side]'),trBtn=controls.querySelector('[data-recon-transform]'),linksBtn=controls.querySelector('[data-recon-links]'),layoutBtn=controls.querySelector('[data-recon-layout]'),clearBtn=controls.querySelector('[data-recon-clear]'),axisLabel=controls.querySelector('[data-recon-axis]'),filterLabel=controls.querySelector('[data-recon-filter]'),axisInput=axisLabel.querySelector('input'),filterInput=filterLabel.querySelector('input');
 for(const b of controls.querySelectorAll('button'))b.style.cssText='font-size:11px;padding:5px 8px;min-height:33px;white-space:nowrap';
@@ -25,8 +38,8 @@ sideBtn.onclick=()=>{side=sides[(sides.indexOf(side)+1)%sides.length];dirty()};
 trBtn.onclick=()=>{const v=transformOverride??(activeStage==='reflect'?'reflect':activeStage==='conjugate'||['normalize','connect','residual','gamma'].includes(activeStage)?'both':'none');transformOverride=transforms[(transforms.indexOf(v)+1)%transforms.length];dirty()};
 linksBtn.onclick=()=>{showLinks=!showLinks;dirty()};
 layoutBtn.onclick=()=>{comparisonOverlay=!comparisonOverlay;dirty()};
-clearBtn.onclick=()=>{pins=[];rebuild()};
-canvas.addEventListener('pointerdown',e=>{if(activeStage!=='anchor'||!rawRect||!data||document.body.classList.contains('clean-view'))return;const b=canvas.getBoundingClientRect(),p=rawRect,x=(e.clientX-b.left-p.x)/p.w,y=(e.clientY-b.top-p.y)/p.h;if(x<0||x>1||y<0||y>1)return;e.preventDefault();pins=pins.filter(q=>Math.abs(q.y-y)>.035);pins.push({x,y});pins.sort((a,b)=>a.y-b.y);rebuild()});
+clearBtn.onclick=()=>{pinHistory.push(pins.slice());pins=[];rebuild()};
+canvas.addEventListener('pointerdown',e=>{if(activeStage!=='anchor'||!rawRect||!data||document.body.classList.contains('clean-view'))return;const b=canvas.getBoundingClientRect(),p=rawRect,x=(e.clientX-b.left-p.x)/p.w,y=(e.clientY-b.top-p.y)/p.h;if(x<0||x>1||y<0||y>1)return;e.preventDefault();pinHistory.push(pins.slice());pins=pins.filter(q=>Math.abs(q.y-y)>Math.max(.0015,2/p.h));pins.push({x,y});pins.sort((a,b)=>a.y-b.y);rebuild()});
 axisInput.oninput=()=>{offset=Number(axisInput.value)/100;rebuild()};
 filterInput.oninput=()=>{strength=Number(filterInput.value)/100;rebuild()};
 function capture(alphaMagnitude){
@@ -36,10 +49,33 @@ function capture(alphaMagnitude){
  const copy=document.createElement('canvas');copy.width=L.W;copy.height=L.H;const g=copy.getContext('2d');g.drawImage(L.imgs[0],0,0,L.W,L.H);
  return {W:L.W,H:L.H,T:L.T.slice(),F:L.F?.slice(),S:L.S?.slice(),rgba:g.getImageData(0,0,L.W,L.H).data,image:copy,a:L.a,angleSpan:L.logAngleSpan,logOuter:L.logOuter,logSpan:L.logSpan,alphaMagnitude,c:cfg.seed.re,maxIt:L.maxIt,mode:cfg.mode,sourceName:L.S?'Orbit sensitivity':'Smooth escape index',contours:!!cfg.contours};
 }
+// A wider independently evaluated context: no extrapolated pixels, same c and inner radius.
+function sampleContext(native){
+ const extra=2*Math.log(native.alphaMagnitude>1?native.alphaMagnitude:2.502907875),W=360,H=480;
+ const d={...native,W,H,angleSpan:Math.min(2*Math.PI,native.angleSpan*2),logOuter:native.logOuter+extra,logSpan:native.logSpan+extra,T:new Uint16Array(W*H),S:new Float64Array(W*H),rgba:new Uint8ClampedArray(W*H*4),sourceName:'Resampled orbit sensitivity',wideContext:true};
+ const radius=Math.max(2,Number(F.cfg.radius)||2),r2=radius*radius,limit=Math.min(2048,native.maxIt);d.maxIt=limit;
+ let max=0;
+ for(let j=0;j<H;j++)for(let i=0;i<W;i++){
+  const k=j*W+i,[x0,y0]=M.chartToZ(d,(i+.5)/W,(j+.5)/H);let x=x0,y=y0,n=0,ld=0;
+  while(n<limit&&x*x+y*y<=r2){ld+=Math.log(2*Math.hypot(x,y));const a=x*x-y*y+d.c;y=2*x*y;x=a;n++}
+  d.T[k]=n===limit?65535:n;d.S[k]=n===limit?0:ld>40?ld:Math.log1p(Math.exp(ld));max=Math.max(max,d.S[k]);
+ }
+ for(let k=0;k<W*H;k++){const v=d.T[k]===65535?0:Math.sqrt(Math.min(1,d.S[k]/Math.max(1,max)));d.rgba.set([Math.round(145*v),Math.round(240*v),Math.round(175*v),255],4*k)}
+ const img=document.createElement('canvas');img.width=W;img.height=H;const g=img.getContext('2d');g.putImageData(new ImageData(d.rgba,W,H),0,0);d.image=img;return d;
+}
+// Green potential in the same physical chart; log2(G) avoids underflow near the set.
+function potentialImage(d){
+ const key=source;let found=potentialCache.get(key);if(found)return found;
+ const W=Math.min(260,d.W),H=Math.min(360,d.H),img=document.createElement('canvas');img.width=W;img.height=H;
+ const g=img.getContext('2d'),im=g.createImageData(W,H),values=new Float64Array(W*H);let lo=Infinity,hi=-Infinity;
+ for(let j=0;j<H;j++)for(let i=0;i<W;i++){const z=M.chartToZ(d,(i+.5)/W,(j+.5)/H),v=calibration.log2G(...z,d.c,Math.max(1024,d.maxIt));values[j*W+i]=v;if(Number.isFinite(v)){lo=Math.min(lo,v);hi=Math.max(hi,v)}}
+ for(let k=0;k<values.length;k++){const v=values[k];if(!Number.isFinite(v)){im.data.set([20,25,31,255],k*4);continue}const t=(v-lo)/Math.max(1,hi-lo),band=.5+.5*Math.cos(2*Math.PI*v),a=.16+.64*Math.sqrt(t)+.2*band;im.data.set([Math.round(55*a),Math.round(245*a),Math.round(140*a),255],4*k)}
+ g.putImageData(im,0,0);found={image:img,coverage:values.reduce((n,v)=>n+Number.isFinite(v),0)/values.length};potentialCache.set(key,found);return found;
+}
 function rebuild(){
  if(!source)return;error='';try{data=M.build(source,{offset,strength,pins});matches=null;delta=null;gamma=null}catch(e){error=e.message;data=null}dirty();
 }
-function reset(){calData=calSource=null;calMode='off';calOverride=false;source=data=matches=delta=gamma=null;key=paintKey=error='';offset=0;strength=.74;pins=[];comparisonOverlay=false;rawRect=null;view='both';side='both';transformOverride=null;showLinks=true;axisInput.value='0';filterInput.value='74';}
+function reset(){nativeSource=wideSource=null;wide=false;traceField='sensitivity';potentialCache=new WeakMap();pinHistory=[];calData=calSource=null;calMode='off';calOverride=false;source=data=matches=delta=gamma=null;key=paintKey=error='';offset=0;strength=.74;pins=[];comparisonOverlay=false;rawRect=null;view='both';side='both';transformOverride=null;showLinks=true;axisInput.value='0';filterInput.value='74';}
 function label(t,x,y,size=12,align='center',ink='#dcebe8',maxWidth){
  ctx.font=size+'px system-ui';ctx.textAlign=align;ctx.fillStyle=ink;ctx.fillText(t,x,y,Math.max(1,maxWidth??(align==='center'?2*Math.min(x,layoutWidth-x):align==='right'?x-3:layoutWidth-x-3)));
 }
@@ -81,7 +117,7 @@ function raster(d,rect,sample,overlay=false,residual=false){
  g.putImageData(im,0,0);ctx.save();ctx.globalAlpha=(view==='both'&&!residual)?(overlay?.68:.82):1;ctx.imageSmoothingEnabled=true;ctx.drawImage(tmp,x,y,w,h);ctx.restore();
 }
 function drawCalibration(d,project,rect){
- if(!window.cornPotentialMode||!calibration||calMode==='off')return;
+ if(!calibration||calMode==='off')return;
  if(calSource!==source){calData=calibration.build(d,M.chartToZ,M.zToChart,typeof bottcherInverse==='function'?bottcherInverse:null);calSource=source;}
  if(!calData)return;const [x,y,w,h]=rect;
  ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();
@@ -94,12 +130,17 @@ function drawCalibration(d,project,rect){
 }
 function original(d,w,h){
  const x=5,y=40,W=w-10,H=h-75;
- ctx.drawImage(d.image,x,y,W,H);box(x,y,W,H);drawCalibration(d,p=>[x+p[0]*W,y+p[1]*H],[x,y,W,H]);
+ const green=traceField==='potential'&&calibration?potentialImage(d):null;
+ ctx.drawImage(green?.image??d.image,x,y,W,H);box(x,y,W,H);drawCalibration(d,p=>[x+p[0]*W,y+p[1]*H],[x,y,W,H]);
  const pts=Array.from(d.axis,(a,j)=>[x+a*W,y+(j+.5)/d.axis.length*H]);
- path(pts,'#f8d56c',2,1,[5,3]);for(let j=0;j<pts.length;j+=32)dot(pts[j],'#f8d56c',2.2);
+ if(d.manual){
+  const p=d.trace.map(p=>[x+p.x*W,y+p.y*H]);path(p,'#f8d56c',2.5);
+  line([p[0][0],y],p[0],'#f8d56c',1,.45,[3,5]);line(p.at(-1),[p.at(-1)[0],y+H],'#f8d56c',1,.45,[3,5]);
+ }else{path(pts,'#f8d56c',2,1,[5,3]);for(let j=0;j<pts.length;j+=32)dot(pts[j],'#f8d56c',2.2);}
  for(const p of pins)dot([x+p.x*W,y+p.y*H],'#ffb44d',4);
- if(d.alphaGuided){const xx=x+d.alphaColumn*W;line([xx,y],[xx,y+H],'#5ee8d7',1,.65,[3,5]);label('α recurrence · '+((d.a+d.angleSpan*(d.alphaColumn-.5))*180/Math.PI).toFixed(1)+'° candidate',w/2,h-31,10);}
- label('Tap to refine the axis · '+pins.length+' anchors',w/2,h-15,11);
+ if(d.alphaGuided&&!d.manual){const xx=x+d.alphaColumn*W;line([xx,y],[xx,y+H],'#5ee8d7',1,.65,[3,5]);label('α recurrence · '+((d.a+d.angleSpan*(d.alphaColumn-.5))*180/Math.PI).toFixed(1)+'° candidate',w/2,h-31,10);}
+ if(green)label('Green potential · '+Math.round(100*green.coverage)+'% resolved exterior',w/2,h-30,10);
+ label(d.manual?'Manual trace · '+pins.length+' anchors · dashed = extension':'Tap to trace freely · automatic candidate only',w/2,h-15,11);
 }
 function unfolded(d,stage,w,h){
  const rect=[5,40,w-10,h-75],[x,y,W,H]=rect,T=d.angleSpan*Math.max(...Array.from(d.axis,a=>Math.max(a,1-a))),S=d.logSpan,gap=stage==='families'?.045:0;
@@ -148,7 +189,7 @@ function render(stage,w,h){
  ctx.save();ctx.beginPath();ctx.rect(0,35,w,Math.max(1,h-35));ctx.clip();
  if(stage==='anchor')original(d,w,h);else if(stage==='unwrap'||stage==='families')unfolded(d,stage,w,h);else if(stage==='gamma')gammaView(d,w,h);else joinedView(d,stage,w,h);
  ctx.restore();
- if(!d.resolved&&stage!=='gamma')label('Weak axis contrast — guide at Find axis',w/2,48,10,'center','#f8d56c');
+ if(!d.resolved&&!d.manual&&stage!=='gamma')label('Weak axis contrast — guide at Find axis',w/2,48,10,'center','#f8d56c');
 }
 function tick(){
  const status=window.birthExpeditionStatus?.(),stage=status?.actionStage,active=status?.mode==='corn-valley-reconstruction',on=active&&M.stages.includes(stage)&&!status.stepPending&&!document.getElementById('cfg')?.classList.contains('on');
@@ -160,7 +201,13 @@ function tick(){
  canvas.style.pointerEvents=stage==='anchor'&&!document.body.classList.contains('clean-view')?'auto':'none';canvas.style.touchAction=stage==='anchor'?'none':'auto';
  const f=status.cornFrame,b=viewer.getBoundingClientRect(),w=Math.max(1,Math.round(b.width)),h=Math.max(1,Math.round(b.height)),dpr=Math.min(2,window.devicePixelRatio||1),cfg=F.cfg;
  const nextKey=[f.parameter.re,f.camera.w,window.cornPotentialMode?base?.a:0,window.cornPotentialMode?base?.logOuter:0,window.cornPotentialMode?base?.logSpan:0,cfg.mode,cfg.palette,cfg.logDomain,cfg.polar,cfg.logPolar,cfg.bottcher,cfg.iter,cfg.radius,cfg.contours,cfg.contourLevels,cfg.contourOpacity,cfg.contourColor].join(':');
- if(nextKey!==key){try{source=capture(f.alphaMagnitude);key=nextKey;rebuild()}catch(e){error=e.message;data=null;paintKey='';if(!F.settled()||e.message.startsWith('Waiting for')){requestAnimationFrame(tick);return}key=nextKey}}
+ if(nextKey!==key){try{const next=capture(f.alphaMagnitude),old=source;
+ const geometryChanged=!nativeSource||[next.c,next.a,next.angleSpan,next.logOuter,next.logSpan,next.maxIt].some((v,i)=>v!==[nativeSource.c,nativeSource.a,nativeSource.angleSpan,nativeSource.logOuter,nativeSource.logSpan,nativeSource.maxIt][i]);
+ if(!nativeSource&&window.cornPotentialMode){wide=true;traceField='potential';}
+ nativeSource=next;if(geometryChanged)wideSource=null;
+ source=wide?(wideSource??=sampleContext(next)):next;
+ if(old&&geometryChanged){pins=pins.map(p=>M.zToChart(source,M.chartToZ(old,p.x,p.y))).filter(p=>p&&p.every(v=>v>=0&&v<=1)).map(([x,y])=>({x,y}));pinHistory=[];}
+ key=nextKey;rebuild()}catch(e){error=e.message;data=null;paintKey='';if(!F.settled()||e.message.startsWith('Waiting for')){requestAnimationFrame(tick);return}key=nextKey}}
  const clean=document.body.classList.contains('clean-view');canvas.style.zIndex=clean?'2301':'3';
  const toolbar=document.getElementById('tools'),tr=toolbar?.getBoundingClientRect(),end=document.getElementById('birth-end-expedition'),er=end?.getBoundingClientRect(),desktop=document.getElementById('desktop-expedition-actions'),dr=desktop?.getBoundingClientRect();
  const visible=el=>el&&getComputedStyle(el).display!=='none'&&el.getBoundingClientRect().width>0;
@@ -170,7 +217,9 @@ function tick(){
  if(clean)controls.style.display='none';
  if(!clean){
   viewBtn.hidden=!['families','reflect','conjugate','normalize','connect'].includes(stage);sideBtn.hidden=!['families','reflect','conjugate','normalize','connect'].includes(stage);trBtn.hidden=!['reflect','conjugate','normalize','connect'].includes(stage);linksBtn.hidden=stage!=='connect';layoutBtn.hidden=stage!=='connect';clearBtn.hidden=stage!=='anchor';axisLabel.hidden=stage!=='anchor';filterLabel.hidden=stage!=='families';
-  syncControls(stage);calBtn.hidden=!window.cornPotentialMode||['gamma','residual'].includes(stage);calBtn.textContent='Calibration: '+calMode;
+  syncControls(stage);
+ fieldBtn.hidden=wideBtn.hidden=undoBtn.hidden=stage!=='anchor';fieldBtn.textContent=traceField==='potential'?'Green potential':'Sensitivity';wideBtn.textContent=wide?'Fitted view':'Wider context';undoBtn.textContent='Undo dot';undoBtn.disabled=!pinHistory.length;axisLabel.hidden=stage!=='anchor'||pins.length>0;
+ calBtn.hidden=(!window.cornPotentialMode&&stage!=='anchor')||['gamma','residual'].includes(stage);calBtn.textContent='Calibration: '+calMode;
   for(const el of controls.children)el.style.display=el.hidden?'none':el.tagName==='LABEL'?'flex':'';
   if([...controls.children].some(el=>!el.hidden)){
    controls.style.display='flex';controls.style.left=b.left+left+'px';controls.style.top=b.top+top+'px';controls.style.width=pw+'px';top+=Math.ceil(controls.getBoundingClientRect().height)+5;
@@ -179,7 +228,7 @@ function tick(){
  const ph=Math.max(1,h-top-8),p=[key,stage,w,h,dpr,left,top,revision].join(':');
  canvas.style.left=b.left+'px';canvas.style.top=b.top+'px';canvas.style.width=w+'px';canvas.style.height=h+'px';
  canvas.dataset.plotBounds=JSON.stringify({left:b.left+left,top:b.top+top,right:b.left+left+pw,bottom:b.top+top+ph});
- rawRect=stage==='anchor'?{x:left+5,y:top+40,w:pw-10,h:ph-75}:null;canvas.dataset.pins=String(pins.length);
+ rawRect=stage==='anchor'?{x:left+5,y:top+40,w:pw-10,h:ph-75}:null;canvas.dataset.pins=String(pins.length);canvas.dataset.traceField=traceField;canvas.dataset.manualTrace=String(!!data?.manual);canvas.dataset.wideContext=String(wide);
  canvas.dataset.stage=stage;canvas.dataset.resolved=String(!!data&&!error);canvas.dataset.axisResolved=String(!!data?.resolved);canvas.dataset.sourceWidth=String(source?.W??0);canvas.dataset.sourceHeight=String(source?.H??0);canvas.dataset.ridgeNodes=String(data?.ridge.nodes.length??0);canvas.dataset.axisConfidence=String(data?.confidence??0);canvas.dataset.alphaGuided=String(!!data?.alphaGuided);canvas.dataset.alphaMagnitude=String(source?.alphaMagnitude??0);
  if(p!==paintKey){paintKey=p;canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);if(data&&!error){ctx.fillStyle='#071319';ctx.fillRect(0,0,w,h)}else{ctx.fillStyle='#071319e8';ctx.fillRect(left,top,pw,Math.min(ph,78));}ctx.save();ctx.translate(left,top);ctx.beginPath();ctx.rect(0,0,pw,ph);ctx.clip();if(ph>=120&&pw>=120)render(stage,pw,ph);else{layoutWidth=pw;label('Rotate for more room',pw/2,ph/2,11)}ctx.restore();canvas.dataset.renderedRevision=String(revision);canvas.dataset.renderedStage=stage;canvas.dataset.renderedView=view;canvas.dataset.renderedSide=side;canvas.dataset.renderedLayout=comparisonOverlay?'overlay':'joined';const o=options(stage);canvas.dataset.renderedTransform=o.reflect?(o.conjugate?'both':'reflect'):(o.conjugate?'conjugate':'none');}
  requestAnimationFrame(tick);
