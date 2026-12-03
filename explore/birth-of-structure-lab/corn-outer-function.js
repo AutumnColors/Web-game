@@ -1,0 +1,67 @@
+/* Outer-edge Corn reconstruction. Chart coordinates (theta offset, log-depth).
+ * No images, raster masks or interpolation of colors are used by this model. */
+(function(root,factory){const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.CornOuterFunction=api;})(globalThis,function(){
+'use strict';
+const labels=['Four anchors','Trace dark-green valleys','Extract seed','Exchange sides','Join outer edges','Reflect across bottom','Uniform rescale','Attach along LR','Evaluate reconstructed function'];
+const keys=['anchor','unwrap','families','reflect','conjugate','normalize','connect','residual','gamma'];
+const add=(a,b)=>[a[0]+b[0],a[1]+b[1]],sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],mul=(a,k)=>[a[0]*k,a[1]*k],dot=(a,b)=>a[0]*b[0]+a[1]*b[1],norm=a=>Math.hypot(...a),clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const valid=(d,i)=>i>=0&&i<d.W*d.H&&d.T[i]!==65535&&Number.isFinite(d.S[i])&&d.S[i]>0;
+function defaults(d){
+ const p=(theta,r)=>[(theta*Math.PI/180-d.a)/d.angleSpan+.5,(d.logOuter-Math.log(r))/d.logSpan],A={U:p(51.0,.035),T:p(52.2,.0028),L:p(36.2,.00165),R:p(60.2,.00162)};
+ const fallback={U:[.56,.025],T:[.58,.73],L:[.40,.94],R:[.67,.95]};
+ return Object.fromEntries(Object.keys(A).map(k=>[k,A[k].every(v=>v>=0&&v<=1)?A[k]:fallback[k]]));
+}
+function snap(d,p,rad=9){
+ const x=Math.round(p[0]*(d.W-1)),y=Math.round(p[1]*(d.H-1));let best=null,c=Infinity;
+ for(let j=Math.max(0,y-rad);j<=Math.min(d.H-1,y+rad);j++)for(let i=Math.max(0,x-rad);i<=Math.min(d.W-1,x+rad);i++){const q=(i-x)**2+(j-y)**2;if(q<c&&valid(d,j*d.W+i)){best=[i,j];c=q;}}
+ return best;
+}
+// Monotone outward/depth paths. Every visited sample, including intermediate
+// horizontal steps, must be escaped and have positive finite sensitivity.
+function trace(d,a,b,width=.13){
+ if(!a||!b)return null;const {W,H}=d,dir=Math.sign(b[1]-a[1]),rows=Math.abs(b[1]-a[1]);if(!rows)return null;
+ const r=Math.max(5,Math.min(150,Math.round(W*width))),N=2*r+1,back=new Int16Array((rows+1)*N);back.fill(-1);
+ const center=j=>Math.round(a[0]+(b[0]-a[0])*j/rows);
+ let prev=new Float64Array(N);prev.fill(Infinity);prev[r]=0;
+ let max=1;for(let i=0;i<d.S.length;i+=Math.max(1,Math.floor(d.S.length/4000)))if(valid(d,i))max=Math.max(max,d.S[i]);
+ for(let j=1;j<=rows;j++){const y=a[1]+dir*j,c=center(j),pc=center(j-1),next=new Float64Array(N);next.fill(Infinity);
+ for(let i=0;i<N;i++){if(j===rows&&i!==r)continue;const x=c+i-r,idx=y*W+x;if(x<0||x>=W||!valid(d,idx))continue;const v=d.S[idx]/max;let sum=0,n=0;for(let k=-3;k<=3;k++)if(k&&x+k>=0&&x+k<W&&valid(d,idx+k)){sum+=d.S[idx+k]/max;n++;}
+ const dark=1+4*v-1.2*Math.max(0,(n?sum/n:v)-v)+.04*((i-r)/r)**2;
+ for(let k=Math.max(0,i+c-pc-5);k<=Math.min(N-1,i+c-pc+5);k++){if(!Number.isFinite(prev[k]))continue;const px=pc+k-r,dx=x-px;if(px<0||px>=W)continue;let ok=true;for(let xx=Math.min(x,px);xx<=Math.max(x,px);xx++)if(!valid(d,y*W+xx)||!valid(d,(y-dir)*W+xx)){ok=false;break;}if(!ok)continue;
+ const q=prev[k]+dark*Math.hypot(1,dx)+.025*dx*dx;if(q<next[i]){next[i]=q;back[j*N+i]=k;}}
+ }prev=next;}
+ if(!Number.isFinite(prev[r]))return null;const pts=[];let i=r;for(let j=rows;j>=0;j--){pts.push([(center(j)+i-r+.5)/W,(a[1]+dir*j+.5)/H]);if(j)i=back[j*N+i];}return pts.reverse();
+}
+function paths(d,A,width){const p={};for(const k of ['U','T','L','R'])p[k]=snap(d,A[k]);if(Object.values(p).some(x=>!x))throw Error('Move each anchor onto dark green, not black');const curves={U:trace(d,p.T,p.U,width),L:trace(d,p.T,p.L,width),R:trace(d,p.T,p.R,width)};if(Object.values(curves).some(x=>!x))throw Error('No green-only continuous route; adjust anchors or search width');const anchors={T:curves.U[0],U:curves.U.at(-1),L:curves.L.at(-1),R:curves.R.at(-1)};return {anchors,curves};}
+function xAt(ps,y){const rev=ps[0][1]>ps.at(-1)[1],n=ps.length,at=i=>ps[rev?n-1-i:i];if(y<=at(0)[1])return at(0)[0];if(y>=at(n-1)[1])return at(n-1)[0];let l=0,r=n-1;while(r-l>1){const m=(l+r)>>1;if(at(m)[1]<=y)l=m;else r=m;}const a=at(l),b=at(r);return a[0]+(b[0]-a[0])*(y-a[1])/(b[1]-a[1]);}
+function inside(p,poly){let hit=false;const [x,y]=p;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])hit=!hit;}return hit;}
+function build(d,tr){
+ const A=tr.anchors,{U,T,L,R}=A,C=tr.curves;
+ if(!(U[1]<T[1]&&T[1]<L[1]&&T[1]<R[1]&&L[0]<T[0]&&T[0]<R[0]))throw Error('U must be above T; L and R must be on opposite sides below T');
+ const top=U[1],bottom=Math.min(1,Math.max(L[1],R[1])+1/d.H),m=mul(add(L,R),.5),lr=[L,R],seed=[...C.L.slice().reverse(),...C.R.slice(1)];
+ // Extend the remaining partition only through the region below the seed.
+ // A and B share the U-T cut above; below it they flank the seed, then share M-bottom.
+ const left=[[0,top],U,...C.U.slice().reverse().slice(1),...C.L.slice(1),m,[m[0],bottom],[0,bottom]];
+ const right=[U,[1,top],[1,bottom],[m[0],bottom],m,R,...C.R.slice().reverse().slice(1),...C.U.slice(1)];
+ // The curves must not cross each other (except T) or their closing chord.
+ for(const p of C.L.slice(1,-1))if(p[0]>xAt(C.R,p[1])+1e-10)throw Error('Side paths cross; adjust anchors');
+ for(const p of [...C.L.slice(1,-1),...C.R.slice(1,-1)]){const v=sub(R,L),q=sub(p,L),t=dot(q,v)/dot(v,v);if(t>0&&t<1&&v[0]*q[1]-v[1]*q[0]>1e-10)throw Error('Seed path crosses LR; adjust anchors');}
+ const W=d.angleSpan,H=d.logSpan,to=p=>[p[0]*W,p[1]*H],from=p=>[p[0]/W,p[1]/H],l=to(L),r=to(R),M=to(m),delta=sub(r,l),length=norm(delta),e=mul(delta,1/length),n=[-e[1],e[0]],seedSide=dot(sub(to(T),M),n);
+ if(!(length>0&&seedSide<0))throw Error('Degenerate LR frame');
+ const B=bottom*H,A0=(m[0]-.5)*W,scale=length/W,gap=.035*W,aside=[W*1.12-M[0],top*H-M[1]];
+ const polys=[left,right,seed],bins=polys.map(poly=>{const a=Array.from({length:128},()=>[]);for(let i=0,j=poly.length-1;i<poly.length;j=i++){const p=poly[i],q=poly[j];if(p[1]===q[1])continue;for(let k=clamp(Math.floor(Math.min(p[1],q[1])*128),0,127);k<=clamp(Math.floor(Math.max(p[1],q[1])*128),0,127);k++)a[k].push([p,q]);}return a;});
+ function contains(i,p){if(p[0]<0||p[0]>1||p[1]<top||p[1]>bottom)return false;const [x,y]=p;let hit=false;for(const [a,b] of bins[i][clamp(Math.floor(y*128),0,127)])if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])hit=!hit;return hit;}
+ function region(p){for(const i of [2,0,1])if(contains(i,p))return i;return -1;}
+ function map(i,p,stage=8){const [x,y]=to(p);if(stage<=1)return [x,y];if(i===2)return stage>=7?[x,y]:add([x,y],aside);const s=i===0?1:-1;
+ if(stage===2)return [x-s*gap,y];const u=x+s*W/2+(stage===3?s*gap:0),v=stage>=5?2*B-y:y;if(stage<=5)return [u,v];const a=scale*(u-A0),b=scale*(v-B);return stage===6?[l[0]+a,B+gap+b]:add(l,add(mul(e,a),mul(n,b)));}
+ function inverse(i,q,stage=8){let [x,y]=q;if(stage<=1)return from(q);if(i===2)return from(stage>=7?q:sub(q,aside));const s=i===0?1:-1;if(stage===2)return from([x+s*gap,y]);if(stage>=7){const v=sub(q,l);x=A0+dot(v,e)/scale;y=B+dot(v,n)/scale;}else if(stage===6){x=A0+(x-l[0])/scale;y=B+(y-B-gap)/scale;}if(stage>=5)y=2*B-y;return from([x-s*W/2-(stage===3?s*gap:0),y]);}
+ function lookup(q,stage=8){const out=[];for(let i=0;i<3;i++){const p=inverse(i,q,stage);if(contains(i,p))out.push({region:i,chart:p,z:chartToZ(d,p)});}return out;}
+ const recipe={version:1,type:'corn-outer-edge-field',source:{c:d.c,angleCenter:d.a,angleSpan:W,logOuter:d.logOuter,logSpan:H,maxIt:d.maxIt,radius:d.radius||2},anchors:A,curves:C,critical:{top,bottom},scale,metric:'angle radians / natural log radius'};
+ return {A,C,top,bottom,polys,region,contains,map,inverse,lookup,recipe,scale,base:[[(m[0]-.5)*W,B],[(m[0]+.5)*W,B]],bounds(stage){const ps=polys.flatMap((poly,i)=>poly.map(p=>map(i,p,stage)));return [Math.min(...ps.map(p=>p[0])),Math.min(...ps.map(p=>p[1])),Math.max(...ps.map(p=>p[0])),Math.max(...ps.map(p=>p[1]))];}};
+}
+function chartToZ(d,p){const a=d.a+d.angleSpan*(p[0]-.5),r=Math.exp(d.logOuter-d.logSpan*p[1]);return [r*Math.cos(a),r*Math.sin(a)];}
+function orbit(z,c,maxIt=724,radius=2){let [x,y]=z,n=0,ld=0;const r2=radius*radius;while(n<maxIt&&x*x+y*y<=r2){ld+=Math.log(2*Math.hypot(x,y));const a=x*x-y*y+c;y=2*x*y;x=a;n++;}const escaped=n<maxIt;let potential=null;if(escaped){let k=n;for(let j=0;j<16&&Math.hypot(x,y)<1e9;j++,k++){const a=x*x-y*y+c;y=2*x*y;x=a;}const r=Math.hypot(x,y);if(r>1&&Number.isFinite(r))potential=Math.log2(Math.log(r))-k;}return {escaped,iterations:n,sensitivity:escaped?(ld>40?ld:Math.log1p(Math.exp(ld))):null,log2Potential:potential};}
+function evaluate(model,q,stage=8){const s=model.recipe.source;return model.lookup(q,stage).map(p=>({...p,...orbit(p.z,s.c,s.maxIt,s.radius)}));}
+function fromRecipe(r){if(r?.type!=='corn-outer-edge-field'||r.version!==1)throw Error('Unsupported field recipe');const s=r.source,d={...s,a:s.angleCenter,W:1,H:1};d.H=1/Math.max(1e-12,r.critical.bottom-Math.max(r.anchors.L[1],r.anchors.R[1]));return build(d,{anchors:r.anchors,curves:r.curves});}
+return {labels,keys,defaults,snap,trace,paths,inside,build,chartToZ,orbit,evaluate,fromRecipe};
+});
