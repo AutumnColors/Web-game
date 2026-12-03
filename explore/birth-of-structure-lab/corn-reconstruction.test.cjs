@@ -88,3 +88,18 @@ test('transport reads raw values without merging, and reports unavailable sample
  q.T.fill(65535);assert.equal(Dual.compare(q,a,b,'sensitivity',p,false,8).rms,null);assert.equal(Dual.compare(q,a,b,'sensitivity',p,false,8).coverage,0);
  close(Dual.compare(q,a,b,'potential',p,false,8).coverage,1);
 });
+
+test('magnetic path stays in a local corridor, preserves endpoints and follows a weak repeated crack',()=>{
+ const W=160,H=180,axis=y=>.5+.023*Math.sin(y*4*Math.PI),q={W,H,T:new Uint16Array(W*H),S:Float64Array.from({length:W*H},(_,i)=>{const x=(i%W+.5)/W,y=(Math.floor(i/W)+.5)/H;return 20-5*Math.exp(-(((x-axis(y))/.008)**2))-19*Math.exp(-(((x-.75)/.012)**2));})};
+ const pins=[{x:.5,y:0},{x:.5,y:1}],p=Dual.magnetic(q,pins);
+ assert.deepEqual(p[0],pins[0]);assert.deepEqual(p.at(-1),pins[1]);
+ assert.ok(p.every(v=>Math.abs(v.x-.5)<.04));assert.ok(p.length>100);
+ const error=p.reduce((s,v)=>s+Math.abs(v.x-axis(v.y)),0)/p.length;assert.ok(error<.014,'local crack error '+error);
+});
+test('horizontal placement keeps both halves distinct and applies independent scaling and shift',()=>{
+ const f=Dual.frame(g,[{x:.5,y:.1},{x:.5,y:.9}],.2),a=Dual.placement(f,0,{scale:2,shift:.1,gap:.4}),b=Dual.placement(f,1,{scale:1,shift:-.1,gap:.4});
+ const q=Dual.displayToSource(f,a,-.6,.13,true,1),r=Dual.displayToSource(f,b,.4,-.07,false,1);
+ close(q[1],r[1]);assert.ok(q[0]<.5&&r[0]>.5);
+ assert.equal(Dual.displayToSource(f,a,0,.13,true,1),null);
+ assert.equal(Dual.displayToSource(f,a,-.6,.07,true,1),null);
+});
