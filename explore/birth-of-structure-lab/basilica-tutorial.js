@@ -31,9 +31,9 @@ function valid(){return F.cfg.fractal==='julia'&&F.cfg.juliaPower===2&&F.cfg.see
 function applyBase(){if(!valid())return;const c=F.clone(F.cfg),mode=flags.potential?'potential':'binary';if(c.mode===mode&&c.contours===!!flags.potential)return;F.apply({...c,mode,contours:!!flags.potential,contourColor:'green'},{...F.view});}
 function restore(resetCamera=true){
  const s=stages[index];flags=Object.fromEntries(Object.keys(layers).map(k=>[k,s[2].includes(k)]));
- angle=1/3;depth=index===3?2:index>=8?3:1;count=index===6?4:1;selected=null;
+ angle=1/3;depth=index===3?2:index>=8?3:0;count=index===6?4:1;selected=null;
  const c=F.clone(F.cfg),v=resetCamera?(index===4?{cx:A.alpha,cy:0,w:.62,a:0}:{...startedView}):{...F.view};
- F.apply({...c,fractal:'julia',juliaPower:2,seed:{re:-1,im:0},mode:flags.potential?'potential':'binary',contours:!!flags.potential,contourColor:'green',iter:0,radius:2,stopMode:'outward',...(resetCamera?{polar:false,logPolar:false,bottcher:false}:{} )},v);
+ F.apply({...c,fractal:'julia',juliaPower:2,seed:{re:-1,im:0},mode:flags.potential?'potential':'binary',contours:!!flags.potential,contourColor:'green',iter:0,radius:16,stopMode:'outward',clean:false,...(resetCamera?{polar:false,logPolar:false,bottcher:false}:{} )},v);
  refresh();
 }
 function setStep(i){if(i<0||i>=stages.length)return;const old=index;index=i;restore(i===4||old===4);}
@@ -54,7 +54,7 @@ function refresh(){
  rays=flags.external?ts.map(external):[];
  groups=flags.anchors||flags.lamination?A.match(family.map(external),depth):[];
  circle.hidden=!flags.lamination;drawCircle();
- const main=external(angle),i=Math.min(main.points.length-2,Math.round(main.points.length*.65)),p=main.points[i],u=main.points[i-1],v=main.points[i+1];
+ const main=flags.external?external(angle):{points:[],potentials:[]},i=Math.min(main.points.length-2,Math.round(main.points.length*.65)),p=main.points[i],u=main.points[i-1],v=main.points[i+1];
  let note=groups.length?'Matched landing pairs: '+groups.length+' / '+A.anchors(depth).length+'. ':'';
  if(index===4&&u&&p&&v){const neighbor=external((angle+.003)%1).points[i];const grad=Math.abs(main.potentials[i-1]-main.potentials[i+1])/A.dist(u,v),turn=Math.atan2(v[1]-p[1],v[0]-p[0])-Math.atan2(p[1]-u[1],p[0]-u[0]);note+='G ≈ '+main.potentials[i].toExponential(2)+' · |∇G| ≈ '+grad.toPrecision(3)+' · turn ≈ '+(Math.abs(Math.atan2(Math.sin(turn),Math.cos(turn)))*180/Math.PI).toFixed(2)+'°'+(neighbor?' · Δz ≈ '+A.dist(p,neighbor).toExponential(2):'');}
  if(selected)note+=' Selected θ = '+selected.theta.toFixed(6)+' → '+((2*selected.theta)%1).toFixed(6)+'; last sample '+selected.points.at(-1)?.map(x=>x.toFixed(6)).join(', ')+'.';
@@ -84,4 +84,5 @@ function draw(c){
 let down=null;F.canvas.addEventListener('pointerdown',e=>{down=[e.clientX,e.clientY];});F.canvas.addEventListener('pointerup',e=>{if(!active||!valid()||!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>5)return;const r=F.canvas.getBoundingClientRect(),p=[(e.clientX-r.left)*DPR,(e.clientY-r.top)*DPR];let best=10*DPR,pick=null;for(const ray of rays)for(const z of rayScreen(ray)){const d=A.dist(z,p);if(d<best){best=d;pick=ray;}}if(pick){selected=pick;controls.open=true;refresh();}});
 F.onConfig.push(()=>{if(active&&!valid())stop();else if(active)F.redraw();});
 window.BasilicaTutorial={start,stop,draw,active:()=>active,dock};
+document.getElementById('basilica-ray-entry')?.addEventListener('click',start);
 })();
