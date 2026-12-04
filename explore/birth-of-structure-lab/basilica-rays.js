@@ -36,7 +36,7 @@ function angles(depth){let a=[1/3,2/3];for(let i=0;i<depth;i++)a=[...new Set(a.f
 function anchors(depth){let a=[[alpha,0]];for(let i=0;i<depth;i++){const next=[];for(const p of a)for(const q of [sqrt(add1(p)),neg(sqrt(add1(p)))])if(!next.some(x=>dist(x,q)<1e-12))next.push(q);a=next;}return a;}
 function match(rays,depth,tolerance=.012){
  const a=anchors(depth),groups=a.map(point=>({point,rays:[]}));
- for(const ray of rays){const end=ray.points.at(-1);if(!end||!end.every(Number.isFinite))continue;let g=groups.reduce((a,b)=>dist(a.point,end)<dist(b.point,end)?a:b);if(dist(end,g.point)<tolerance)g.rays.push(ray.theta);}
+ for(const ray of rays){const end=ray.points.at(-1);if(!end||!end.every(Number.isFinite))continue;let g=groups.reduce((a,b)=>dist(a.point,end)<dist(b.point,end)?a:b);const earlier=ray.points[Math.max(0,ray.points.length-11)];const reached=ray.potentials?.at(-1)<=1.00001e-6;if(reached&&earlier&&dist(end,g.point)<tolerance&&dist(end,g.point)<dist(earlier,g.point)&&!g.rays.some(t=>Math.abs(t-ray.theta)<1e-12))g.rays.push(ray.theta);}
  return groups.filter(g=>g.rays.length===2);
 }
 function external(theta,inverse,samples=100){
