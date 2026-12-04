@@ -120,7 +120,7 @@ jobs:
       - name: Tutorial syntax and numerical regression
         run: |
           node --check explore/birth-of-structure-lab/universality-tutorial.js
-          node --test explore/birth-of-structure-lab/universality-tutorial-math.test.cjs
+          node --test explore/birth-of-structure-lab/basilica-rays.test.cjs explore/birth-of-structure-lab/infinite-geometry.test.cjs explore/birth-of-structure-lab/universality-tutorial-math.test.cjs
       - name: Install browser test dependency
         run: |
           npm install --no-save --package-lock=false playwright
@@ -131,4 +131,4 @@ jobs:
           server=$!
           trap 'kill "$server"' EXIT
           for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
-          node --test explore/birth-of-structure-lab/universality-tutorial.browser.test.cjs
+          node --test --test-concurrency=1 explore/birth-of-structure-lab/basilica-tutorial.browser.test.cjs explore/birth-of-structure-lab/infinite-tutorial.browser.test.cjs explore/birth-of-structure-lab/universality-tutorial.browser.test.cjs explore/birth-of-structure-lab/tutorial-course.browser.test.cjs
