@@ -52,6 +52,8 @@ jobs:
         run: node --test explore/birth-of-structure-lab/renormalization-error.test.cjs
       - name: Böttcher coordinate numerical regression
         run: node --test explore/birth-of-structure-lab/bottcher-coordinates.test.cjs
+      - name: Basilica ray numerical regression
+        run: node --test explore/birth-of-structure-lab/basilica-rays.test.cjs
       - name: Coherence angular calibration
         run: node --test explore/birth-of-structure-lab/coherence-calibration.test.cjs
       - name: Install browser test dependency
@@ -65,6 +67,7 @@ jobs:
           trap 'kill "$server"' EXIT
           for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
           node --test explore/birth-of-structure-lab/controls.browser.test.cjs
+          node --test explore/birth-of-structure-lab/basilica-tutorial.browser.test.cjs
 
       - name: Upload reconstruction viewport screenshots
         if: always()
