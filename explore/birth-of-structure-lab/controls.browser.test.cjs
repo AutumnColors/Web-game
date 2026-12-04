@@ -218,7 +218,8 @@ test('renormalization error mobile mini view, limits and recording',async()=>{
   assert.ok(await page.evaluate(()=>window.birthLaunchCheckpoint(false)));
   await page.waitForFunction(()=>window.birthExpeditionStatus().limitReached&&window.birthExpeditionStatus().stage==='paused',{},{timeout:60000});
   assert.match(await mini.locator('output').first().textContent(),/zero-scale/);
-  await page.evaluate(()=>window.birthStopExpedition());
+  // The stop action must be synchronous and independent of the toolbar's refresh cadence.
+  await page.evaluate(()=>{document.querySelector('#birth-record-toolbar button:nth-of-type(3)').disabled=true;window.birthStopExpedition();if(window.birthExpeditionStatus().stage!=='idle')throw Error('stop must complete before the next UI refresh');});
   await prepare(-1.39,1);
   assert.ok(await page.evaluate(()=>window.birthLaunchCheckpoint(true)));
   await page.waitForFunction(()=>window.birthRecordingActive()&&/Recording · [1-9]/.test(document.querySelector('#birth-record-dock').textContent),{},{timeout:60000});

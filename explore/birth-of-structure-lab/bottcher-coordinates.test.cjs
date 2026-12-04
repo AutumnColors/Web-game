@@ -3,7 +3,7 @@ const {test}=require('node:test'),assert=require('node:assert/strict'),fs=requir
 const source=fs.readFileSync(path.join(__dirname,'engine.js'),'utf8');
 const worker=source.match(/const WORKER_SRC=`([\s\S]*?)`;/)[1];
 const main=source.slice(source.lastIndexOf('function bottcherPotential'),source.lastIndexOf('const wrap='));
-const load=s=>new Function(s+';return {bottcherInverse,bottcherPotential,parameterInverse};')();
+const load=s=>new Function(s+';return {bottcherInverse,bottcherPotential,parameterInverse,parameterLogPhi};')();
 const f=load(main),w=load(worker.replace('onmessage=e=>','let onmessage=e=>'));
 const near=(a,b,tol)=>assert.ok(Math.hypot(a[0]-b[0],a[1]-b[1])<=tol,JSON.stringify({a,b,tol}));
 test('exact monomial and Chebyshev references',()=>{
@@ -57,5 +57,31 @@ test('measured Green potential is horizontal and independent of orbit stopping',
  if(previous)assert.deepEqual(out.G,previous);
  previous=out.G;
  }
+ }
+});
+
+test('parameter log derivative matches centered finite differences in both engines',()=>{
+ for(const g of [f,w])for(const [x,y] of [[3,1],[5,-2],[-3,.7],[1.5,2]]){
+  const h=1e-5,a=g.parameterLogPhi(x,y),b=g.parameterLogPhi(x+h,y),c=g.parameterLogPhi(x-h,y);
+  near([a[2],a[3]],[(b[0]-c[0])/(2*h),Math.atan2(Math.sin(b[1]-c[1]),Math.cos(b[1]-c[1]))/(2*h)],1e-8);
+ }
+});
+test('outward integer-polynomial escape uses a certified bound; inward remains experimental',()=>{
+ let out;const run=new Function('postMessage','let onmessage;'+worker+';return onmessage')(m=>out=m);
+ const point=(kind,pw,kr,ki,or,oi,R2,stopMode='outward')=>{
+  run({data:{W:1,rows:1,y0row:0,or,oi,exr:0,exi:0,eyr:0,eyi:0,maxIt:20,kind,pw,kr,ki,R2,stopMode,needD:false}});return out.T[0];
+ };
+ assert.equal(point(1,2,6,0,.5,Math.sqrt(23)/2,4),65535);
+ assert.equal(point(0,2,0,0,-1,0,.01),65535);
+ assert.notEqual(point(1,2,6,0,7,0,4),65535);
+ assert.equal(point(1,2,0,0,.5,0,1,'inward'),0);
+});
+test('parameter Green potential differs from critical-point normalization by degree',()=>{
+ const green=new Function('const NO=65535;'+source.slice(source.indexOf('function greenLogAt('),source.indexOf('function paint(L,mode)'))+';return greenLogAt')();
+ for(const pw of [2,3,6]){
+  const L={T:[5],F:[.2],pw,kind:1,stopMode:'outward'};
+  assert.ok(Math.abs(green({...L,kind:0},0)-green(L,0)-Math.log(pw))<1e-12);
+  assert.ok(Number.isNaN(green({...L,stopMode:'fixed'},0)));
+  assert.equal(green({...L,bottcher:true,G:[-2]},0),-2);
  }
 });

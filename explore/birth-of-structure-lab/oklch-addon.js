@@ -93,7 +93,7 @@
    }
    group(groupEl,[{v:'inherit',t:'Inherit default'},...Object.keys(PALETTES).map(v=>({v,t:PALETTES[v].t}))],()=>choice(getConfig()),v=>{if(v==='inherit')settings.delete(key(getConfig()));else settings.set(key(getConfig()),v);persist();repaint();refresh();});
    slider.oninput=()=>{hueValues.set(key(getConfig()),+slider.value);persist();repaint();refresh();};
-   let last='';function tick(){const c=getConfig(),s=c.mode+':'+choice(c)+':'+hue(c);if(s!==last){last=s;refresh();}requestAnimationFrame(tick);}tick();
+   let last='';function tick(){const c=getConfig(),s=c.mode+':'+choice(c)+':'+hue(c);if(s!==last){last=s;refresh();}birthSchedulePassiveUI(tick);}tick();
  }
  mount('qPal',()=>cfg);
  repaint();

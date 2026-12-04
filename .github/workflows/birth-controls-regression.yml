@@ -1,7 +1,8 @@
 name: Birth controls regression
 on:
   push:
-    branches: [rotation-coherence-control-design, rotation-coherence, expedition-coherence, expedition-checkpoint, accumulation-first, coherence-render-stability, coherence-angular-calibration, basilica-infinite-geometry, basilica-universality-tutorial]
+    branches: [main, rotation-coherence-control-design, rotation-coherence, expedition-coherence, expedition-checkpoint, accumulation-first, coherence-render-stability, coherence-angular-calibration, basilica-infinite-geometry, basilica-universality-tutorial]
+    paths: ['explore/birth-of-structure-lab/**', 'shared/universality/**', 'explore/renormalization-atlas/**', '.github/workflows/birth-controls-regression.yml']
   pull_request:
     branches: [main]
     paths: ['explore/birth-of-structure-lab/**', 'shared/universality/**', 'explore/renormalization-atlas/**', '.github/workflows/birth-controls-regression.yml']
@@ -31,6 +32,10 @@ jobs:
           PY
       - name: Shared universality regression
         run: node --test shared/universality/universality.test.cjs
+      - name: Geometry and scalar-field regression
+        run: node --test explore/birth-of-structure-lab/geometry.test.cjs explore/birth-of-structure-lab/scalar-fields.test.cjs
+      - name: Anchor primitive-period regression
+        run: node --test explore/birth-of-structure-lab/anchor-period.test.cjs
       - name: Expedition action regression
         run: node --test explore/birth-of-structure-lab/expedition-actions.test.cjs
       - name: Corn Valley numerical regression
@@ -71,10 +76,7 @@ jobs:
           server=$!
           trap 'kill "$server"' EXIT
           for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
-          node --test explore/birth-of-structure-lab/controls.browser.test.cjs
-          node --test explore/birth-of-structure-lab/basilica-tutorial.browser.test.cjs
-          node --test explore/birth-of-structure-lab/infinite-tutorial.browser.test.cjs
-          node --test explore/birth-of-structure-lab/universality-tutorial.browser.test.cjs
+          node --test --test-concurrency=1 explore/birth-of-structure-lab/controls.browser.test.cjs explore/birth-of-structure-lab/basilica-tutorial.browser.test.cjs explore/birth-of-structure-lab/infinite-tutorial.browser.test.cjs explore/birth-of-structure-lab/universality-tutorial.browser.test.cjs explore/birth-of-structure-lab/tutorial-course.browser.test.cjs
 
       - name: Upload reconstruction viewport screenshots
         if: always()

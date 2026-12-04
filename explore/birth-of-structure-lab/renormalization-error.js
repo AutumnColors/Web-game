@@ -11,17 +11,18 @@ const RenormalizationError=(()=>{
   const m=abs(a)**d,t=d*Math.atan2(a[1],a[0]);return [m*Math.cos(t),m*Math.sin(t)];
  }
  function orbit(cfg,a,n,uncertainty=0){
-  const d=cfg.juliaPower,c=[cfg.seed.re,cfg.seed.im];let bound=Math.max(2,abs(c)+1);while(Number.isFinite(bound)&&bound**d-bound<=abs(c))bound*=2;let z=a,e=uncertainty,escaped=false;
+  const d=cfg.juliaPower,c=[cfg.seed.re,cfg.seed.im];let bound=Math.max(2,abs(c)+1);while(Number.isFinite(bound)&&bound**d-bound<=abs(c))bound*=2;let z=a,e=uncertainty;
   for(let i=0;i<n;i++){
    const r=abs(z);
-   if(!Number.isFinite(r)||!Number.isFinite(e))return {status:escaped?'escaped':'overflow'};
-   if(r-e>bound)escaped=true;
+   if(!Number.isFinite(r)||!Number.isFinite(e))return {status:'overflow'};
+   if(r-e>bound)return {status:'escaped'};
    if(!Number.isInteger(d)&&z[0]<0&&Math.abs(z[1])<=e&&e>0)return {status:'unresolved'};
    const w=power(z,d);z=[w[0]+c[0],w[1]+c[1]];
-   if(!z.every(Number.isFinite))return {status:escaped?'escaped':'overflow'};
+   if(!z.every(Number.isFinite))return {status:'overflow'};
    e=d*Math.pow(r+e,d-1)*e+16*EPS*Math.max(abs(w),abs(c),abs(z),Number.MIN_VALUE);
-   if(!Number.isFinite(e))return {status:escaped?'escaped':'unresolved'};
+   if(!Number.isFinite(e))return {status:'unresolved'};
   }
+  if(abs(z)-e>bound)return {status:'escaped'};
   return {status:'finite',z,e};
  }
  function scale(cfg,n){
