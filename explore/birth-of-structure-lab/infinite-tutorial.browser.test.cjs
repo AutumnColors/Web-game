@@ -1,0 +1,27 @@
+const {test}=require('node:test'),assert=require('node:assert/strict'),{chromium}=require('playwright');
+test('Expedition II: manual tutorial, period changes, accumulation and return graph',async()=>{
+ const browser=await chromium.launch({headless:true});try{
+ const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto('http://127.0.0.1:8765/explore/birth-of-structure-lab/',{waitUntil:'load'});
+ await page.locator('#expedition-more').click();await page.locator('#infinite-geometry-entry').click();
+ const dock=page.locator('#infinite-tutorial-dock'),next=dock.locator('[data-action=next]');await dock.waitFor({state:'visible'});
+ assert.equal(await page.evaluate(()=>InfiniteTutorial.status().n),1);
+ await dock.locator('#infinite-lesson summary').click();
+ await next.click();assert.equal(await page.evaluate(()=>InfiniteTutorial.status().n),2);
+ await dock.locator('#infinite-controls summary').click();await dock.locator('#inf-period').selectOption('5');
+ assert.equal(await page.evaluate(()=>InfiniteTutorial.status().internalFamilies),4);
+ await dock.locator('#infinite-controls summary').click();
+ await next.click();await next.click();await next.click();
+ assert.equal(await page.evaluate(()=>InfiniteTutorial.status().n),0);
+ assert.equal(await dock.locator('[data-layer=internal]').isDisabled(),true);
+ assert.equal(await page.evaluate(()=>InfiniteTutorial.status().internalFamilies),0);
+ await next.click();await next.click();await next.click();
+ assert.equal(await page.evaluate(()=>InfiniteTutorial.graphActive()),true);
+ assert.ok(await page.evaluate(()=>InfiniteTutorial.status().returnCount>=2));
+ await dock.locator('#inf-level').selectOption('7');assert.equal(await page.evaluate(()=>InfiniteTutorial.status().returnCount),8);
+ await dock.locator('#inf-normalized').uncheck();
+ await dock.locator('#infinite-controls summary').click();
+ await page.waitForFunction(()=>document.getElementById('c').getBoundingClientRect().bottom<=document.getElementById('infinite-tutorial-dock').getBoundingClientRect().top+2);
+ await dock.locator('[data-action=stop]').click();await dock.waitFor({state:'hidden'});assert.deepEqual(errors,[]);
+ }finally{await browser.close();}
+});

@@ -865,7 +865,7 @@ function drawGreenContours(canvas,L){
   const low=samples[Math.floor(samples.length*.02)], high=samples[Math.floor(samples.length*.98)];
   if(!(high>low))return;
   const ctx=canvas.getContext('2d');
-  ctx.save();ctx.strokeStyle=cfg.contourColor==='black'?'#000':cfg.contourColor==='colored'?'#50e5de':'#fff';
+  ctx.save();ctx.strokeStyle=cfg.contourColor==='black'?'#000':cfg.contourColor==='colored'?'#50e5de':cfg.contourColor==='green'?'#51e879':'#fff';
   ctx.globalAlpha=cfg.contourOpacity/100;ctx.lineWidth=1;
   for(let k=1;k<=cfg.contourLevels;k++){
     const level=low+(high-low)*k/(cfg.contourLevels+1);
