@@ -1,0 +1,39 @@
+(function(root,factory){const api=factory();if(typeof module==="object"&&module.exports)module.exports=api;else root.CharacterSpectrum=api;})(globalThis,function(){
+"use strict";
+const integer=x=>typeof x==="number"||(typeof x==="string"&&/^-?\d+$/.test(x));
+const round=x=>Math.round(x*1e6)/1e6||0;
+function extract(d){
+ const values=new Map();
+ for(let r=0;r<d.chars.length;r++)for(let c=0;c<d.chars[r].length;c++){
+  const x=d.chars[r][c];let re,im,label,exact=null;
+  if(integer(x)){exact=BigInt(x).toString();re=Number(exact);im=0;label=exact;}
+  else if(x&&typeof x==="object"&&Number.isInteger(x.zeta)&&d.cyclic){const k=x.zeta;re=Math.cos(2*Math.PI*k/d.cyclic);im=Math.sin(2*Math.PI*k/d.cyclic);label="ζ_"+d.cyclic+"^"+k;if(k===0)exact="1";else if(2*k===d.cyclic)exact="-1";}
+  else {const z=d.labels?.[x];if(!Array.isArray(z)||z.length!==2||!z.every(Number.isFinite))throw Error("Missing coordinate for "+d.id+": "+x);[re,im]=z;label=String(x);}
+  const key=exact!==null?"I:"+exact:"C:"+round(re)+","+round(im);
+  let v=values.get(key);if(!v){v={key,re:exact!==null?re:round(re),im:round(im),integer:exact!==null,labels:new Set(),count:0,examples:[]};values.set(key,v);}
+  v.labels.add(label);v.count++;if(v.examples.length<3)v.examples.push({row:r+1,cls:d.classes[c].name,label});
+ }
+ return {id:d.id,bases:d.bases||[],values:[...values.values()]};
+}
+function combine(tables,selected,showIntegers){const all=new Map();for(const d of tables)for(const v of d.values){if(v.integer&&!showIntegers)continue;let p=all.get(v.key);if(!p){p={key:v.key,re:v.re,im:v.im,integer:v.integer,sources:[],active:false};all.set(v.key,p);}p.sources.push({id:d.id,labels:[...v.labels],examples:v.examples,count:v.count,bases:d.bases});if(selected.has(d.id))p.active=true;}return [...all.values()].filter(p=>p.active);}
+function mount({ids,load,name}){
+ const $=id=>document.getElementById(id),dlg=$("spectrum-dialog"),canvas=$("spectrum-canvas"),ctx=canvas.getContext("2d"),chips=$("spectrum-groups"),selected=new Set(ids),tables=[],failed=[],buttons=new Map();
+ let loading=false,loaded=false,points=[],pick=null,zoom=1,cx=0,cy=0,scale=1,drag=null,trigger=null,raf=0;
+ const fmt=x=>Math.abs(x)>=1e8?x.toExponential(6):String(round(x));
+ const coord=p=>p.integer?p.key.slice(2):fmt(p.re)+(p.im===0?"":(p.im<0?" − ":" + ")+fmt(Math.abs(p.im))+"i");
+ function el(tag,txt){const n=document.createElement(tag);if(txt!==undefined)n.textContent=txt;return n;}
+ for(const id of ids){const b=el("button",name(id));b.type="button";b.setAttribute("aria-pressed","true");b.onclick=()=>{if(selected.has(id))selected.delete(id);else selected.add(id);refresh(true);};chips.append(b);buttons.set(id,b);}
+ function schedule(){if(!raf)raf=requestAnimationFrame(draw);}
+ function refresh(fit=false){for(const [id,b] of buttons)b.setAttribute("aria-pressed",String(selected.has(id)));points=combine(tables,selected,$("spectrum-integers").checked);if(pick&&!points.some(p=>p.key===pick.key))pick=null;else if(pick)pick=points.find(p=>p.key===pick.key);if(fit){zoom=1;cx=cy=0;} $("spectrum-status").textContent=(loading?"Loading · ":"")+tables.length+"/"+ids.length+" tables available · "+points.length+" visible coordinate buckets"+(failed.length?" · unavailable: "+failed.join(", "):"");details();schedule();}
+ function details(){const out=$("spectrum-detail");out.replaceChildren();if(!pick){out.append(el("p","Tap a dot to see its source groups and character-table entries."));return;}out.append(el("strong",coord(pick)));const src=pick.sources.filter(s=>selected.has(s.id)),other=pick.sources.filter(s=>!selected.has(s.id));out.append(el("p",src.length+" selected groups"+(other.length?" · also in "+other.map(s=>name(s.id)).join(", "):"")));for(const s of src){const d=el("div");d.append(el("b",name(s.id)+" · "+s.labels.join(", ")),el("small"," · "+s.count+" cells; "+s.examples.map(e=>"χ"+e.row+" / "+e.cls).join(", ")));const defs=s.bases.filter(b=>s.labels.some(l=>l.includes(b.name)));if(defs.length)d.append(el("p",defs.map(b=>b.name+" = "+b.def).join("; ")));out.append(d);}}
+ function draw(){raf=0;if(!dlg.open)return;const w=canvas.clientWidth,h=canvas.clientHeight,dpr=Math.min(devicePixelRatio||1,3);if(!w||!h)return;canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);let extent=1.5;for(const p of points)extent=Math.max(extent,Math.abs(p.re),Math.abs(p.im));scale=Math.min(w,h)*.43/extent*zoom;const ox=w/2-cx*scale,oy=h/2+cy*scale;
+ const xy=p=>[ox+p.re*scale,oy-p.im*scale];ctx.font="11px system-ui";ctx.fillStyle="#a3b4cc";ctx.strokeStyle="#40516b";ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(0,oy);ctx.lineTo(w,oy);ctx.moveTo(ox,0);ctx.lineTo(ox,h);ctx.stroke();ctx.fillText("Re",w-25,Math.max(13,Math.min(h-4,oy-6)));ctx.fillText("Im",Math.max(4,Math.min(w-22,ox+6)),15);
+ const tick=Math.pow(10,Math.ceil(Math.log10(32/scale)));ctx.strokeStyle="#243247";for(let k=Math.ceil(-ox/scale/tick);k<=Math.floor((w-ox)/scale/tick);k++){if(!k)continue;let x=ox+k*tick*scale;ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke();ctx.fillText(fmt(k*tick),x+2,Math.max(12,Math.min(h-4,oy+13)));}for(let k=Math.ceil((oy-h)/scale/tick);k<=Math.floor(oy/scale/tick);k++){if(!k)continue;let y=oy-k*tick*scale;ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();ctx.fillText(fmt(k*tick),Math.max(2,Math.min(w-40,ox+4)),y-3);}
+ for(const p of points){const [x,y]=xy(p);if(x<-8||x>w+8||y<-8||y>h+8)continue;ctx.beginPath();ctx.arc(x,y,pick?.key===p.key?7:3.4,0,2*Math.PI);ctx.fillStyle=p.integer?"#a3b4cc":p.im===0?"#efbd62":"#b6a0ff";ctx.fill();if(pick?.key===p.key){ctx.strokeStyle="#ffffff";ctx.stroke();}}
+ }
+ async function open(e){trigger=e.currentTarget;if(!dlg.open)dlg.showModal();if(loaded||loading){schedule();return;}loading=true;refresh();let cursor=0;await Promise.all(Array.from({length:4},async()=>{while(cursor<ids.length){const id=ids[cursor++];try{const d=extract(await load(id));if(d.id!==id)throw Error("Unexpected table id");tables.push(d);}catch{failed.push(id);buttons.get(id).disabled=true;}refresh();}}));tables.sort((a,b)=>ids.indexOf(a.id)-ids.indexOf(b.id));loading=false;loaded=true;refresh(true);}
+ $("spectrum-open").onclick=open;$("spectrum-close").onclick=()=>dlg.close();dlg.addEventListener("close",()=>trigger?.focus());$("spectrum-all").onclick=()=>{ids.forEach(id=>selected.add(id));refresh(true);};$("spectrum-none").onclick=()=>{selected.clear();refresh(true);};$("spectrum-integers").onchange=()=>refresh(true);$("spectrum-fit").onclick=()=>{zoom=1;cx=cy=0;schedule();};$("spectrum-plus").onclick=()=>{zoom=Math.min(1e15,zoom*2);schedule();};$("spectrum-minus").onclick=()=>{zoom=Math.max(.25,zoom/2);schedule();};
+ canvas.addEventListener("pointerdown",e=>{canvas.setPointerCapture(e.pointerId);drag={id:e.pointerId,x:e.clientX,y:e.clientY,cx,cy,moved:false};});canvas.addEventListener("pointermove",e=>{if(!drag||e.pointerId!==drag.id)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.hypot(dx,dy)>5)drag.moved=true;if(drag.moved){cx=drag.cx-dx/scale;cy=drag.cy+dy/scale;schedule();}});canvas.addEventListener("pointerup",e=>{if(!drag||drag.id!==e.pointerId)return;if(!drag.moved){const r=canvas.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;let best=15;pick=null;for(const p of points){const dist=Math.hypot(x-(r.width/2+(p.re-cx)*scale),y-(r.height/2-(p.im-cy)*scale));if(dist<best){pick=p;best=dist;}}details();schedule();}drag=null;});canvas.addEventListener("pointercancel",()=>{drag=null;});canvas.addEventListener("wheel",e=>{e.preventDefault();zoom=Math.max(.25,Math.min(1e15,zoom*Math.exp(-e.deltaY*.002)));schedule();},{passive:false});new ResizeObserver(schedule).observe(canvas);
+ }
+ return {extract,combine,mount};
+});
