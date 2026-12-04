@@ -396,7 +396,7 @@ const workspace=document.createElement('div');workspace.id='viewer-workspace';do
 for(const id of ['tools','unified-panel','pop','experiment','birth-record-toolbar']){const el=document.getElementById(id);if(el)workspace.append(el);}
 const dock=document.getElementById('birth-step-preview');
 function syncWorkspace(){
- const header=document.getElementById('site-common-chrome'),headerRect=header?.getBoundingClientRect(),activeDock=window.UniversalityTutorial?.active()?window.UniversalityTutorial.dock:window.InfiniteTutorial?.active()?window.InfiniteTutorial.dock:window.BasilicaTutorial?.active()?window.BasilicaTutorial.dock:dock,dockRect=activeDock?.getBoundingClientRect(),vv=window.visualViewport;
+ const header=document.getElementById('site-common-chrome'),headerRect=header?.getBoundingClientRect(),activeDock=window.TutorialShell?.activeDock()||dock,dockRect=activeDock?.getBoundingClientRect(),vv=window.visualViewport;
  const viewportBottom=Math.min(window.innerHeight,vv?vv.offsetTop+vv.height:window.innerHeight);
  const top=Math.max(0,headerRect?.height?headerRect.bottom:0,vv?.offsetTop||0);
  const dockVisible=!!activeDock&&!activeDock.hidden&&dockRect?.height>0&&getComputedStyle(activeDock).display!=='none';
@@ -409,7 +409,7 @@ const workspaceObserver=new ResizeObserver(syncWorkspace);if(dock)workspaceObser
 function observeHeader(){const header=document.getElementById('site-common-chrome');if(header)workspaceObserver.observe(header);syncWorkspace();}
 window.addEventListener('DOMContentLoaded',observeHeader);window.addEventListener('resize',syncWorkspace);window.visualViewport?.addEventListener('resize',syncWorkspace);window.visualViewport?.addEventListener('scroll',syncWorkspace);observeHeader();
 })();
-</script><script src="basilica-rays.js?v=1"></script><script src="basilica-tutorial.js?v=3"></script><script src="infinite-geometry.js?v=1"></script><script src="infinite-tutorial.js?v=2"></script><script src="universality-tutorial-math.js?v=1"></script><script src="universality-tutorial.js?v=1"></script><script>
+</script><script src="tutorial-shell.js?v=1"></script><script src="basilica-rays.js?v=2"></script><script src="basilica-tutorial.js?v=4"></script><script src="infinite-geometry.js?v=2"></script><script src="infinite-tutorial.js?v=3"></script><script src="universality-tutorial-math.js?v=2"></script><script src="universality-tutorial.js?v=2"></script><script>
 (()=>{const root=document.getElementById('entryChoices'),more=document.getElementById('expedition-more');if(!root||!more)return;
 const order={'basilica-ray-entry':250,'infinite-geometry-entry':260,'universality-tutorial-entry':270,'corn-valley-function':50,'corn-valley-potential':100,'logistic-reconstruction-entry':200,'corn-valley-reconstruction':300,'logistic-residual-entry':400,'corn-valley':500,'corn-valley-perturbation':600,'corn-valley-quartic':700,'corn-valley-sextic':800,'corn-valley-period-3':900,'complete':1000,'lifetime':1100,'accumulation':1200,'delta':1300,'coherence':1400,'renormalization-error':1500,'logistic-directions-entry':1600};
 const id=e=>e.dataset.expedition||e.id;
