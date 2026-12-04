@@ -2,6 +2,13 @@
   "generatedAt": "2026-11-24T16:46:00.488297+00:00",
   "apps": [
     {
+      "path": "explore/birth-of-numbers/",
+      "title": "Birth of Numbers · Character Universality Atlas",
+      "category": "Explore",
+      "date": "2026-12-04T16:36:31Z",
+      "update": "Implement Birth of Numbers app.js"
+    },
+    {
       "path": "explore/logistic-3d-lab/",
       "title": "Logistic Map 3D",
       "category": "Explore",
