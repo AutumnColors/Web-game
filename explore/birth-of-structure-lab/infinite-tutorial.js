@@ -42,7 +42,7 @@ function apply(reset=false,coord=null){
 }
 function restore(){const s=lessons[stage];n=s.n;c=n?A.centers[n]:A.accumulation;level=stage===5?2:stage===6?3:stage===7?5:1;selected=maxFamily();flags=Object.fromEntries(Object.keys(names).map(k=>[k,s.layers.includes(k)]));mode=flags.potential?'potential':'binary';normalized=true;apply(true);refresh();}
 function setStage(i){if(i<0||i>=lessons.length)return;stage=i;if(i===3||i>=5)controls.open=true;restore();}
-function start(){if(window.birthExpeditionActive?.()||window.birthRecordingActive?.()){F.toast('Stop the current expedition first');return;}window.BasilicaTutorial?.stop();window.birthClearInitialCheckpoint?.();active=true;stage=0;document.body.classList.add('infinite-tutorial');document.getElementById('cfg').classList.remove('on');dock.hidden=false;lesson.open=true;controls.open=false;restore();syncDock();}
+function start(){if(window.birthExpeditionActive?.()||window.birthRecordingActive?.()){F.toast('Stop the current expedition first');return;}window.UniversalityTutorial?.stop();window.BasilicaTutorial?.stop();window.birthClearInitialCheckpoint?.();active=true;stage=0;document.body.classList.add('infinite-tutorial');document.getElementById('cfg').classList.remove('on');dock.hidden=false;lesson.open=true;controls.open=false;restore();syncDock();}
 function stop(){active=false;dock.hidden=true;document.body.classList.remove('infinite-tutorial');syncDock();F.redraw();}
 function getRay(t){const key=c+':'+t.toPrecision(16);if(!cache.has(key)){if(cache.size>=180)cache.clear();cache.set(key,A.ray(c,t,bottcherInverse,1e-14));}return cache.get(key);}
 function compute(){
