@@ -2,7 +2,7 @@
   "version": 1,
   "source": "GAP Character Table Library",
   "catalog": "https://www.math.rwth-aachen.de/~Thomas.Breuer/ctbllib/ctbltoc/index.html",
-  "genericDocumentation": "https://docs.gap-system.org/pkg/ctbllib/doc/chap4.html#X7CD2DDDF7B21B3D6",
+  "genericDocumentation": "https://docs.gap-system.org/pkg/ctbllib/doc/chap4.html",
   "ordering": "Fixed smallest listed Lie rank; ascending admissible field size q. Isomorphic groups retained as generation identities. Candidate names require runtime order validation; index-confirmed is metadata, not imported matrix data.",
   "families": [
     {
