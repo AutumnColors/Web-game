@@ -336,6 +336,16 @@ footer p{ margin: 0; }
 .card .rcap{ margin-bottom: 10px; }
 .ydiag{ color: var(--ink-2); max-width: 100%; height: auto; }
 </style>
+<style>
+#spectrum-open{border:1px solid var(--accent);background:var(--accent-soft);color:var(--accent);border-radius:9px;padding:8px 14px;cursor:pointer;font-weight:600}
+#spectrum-dialog{width:min(1050px,calc(100% - 20px));max-height:calc(100% - 20px);max-height:calc(100dvh - 20px);padding:14px;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:14px;overflow:auto}
+#spectrum-dialog::backdrop{background:#000b}#spectrum-dialog h2{font:500 24px var(--f-math);margin:0}#spectrum-dialog p{margin:4px 0;color:var(--muted);font-size:12px}
+.sp-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:7px 0}.sp-row button,#spectrum-groups button{background:var(--bg);border:1px solid var(--line);border-radius:7px;padding:6px 10px;cursor:pointer;min-height:34px}
+#spectrum-groups{display:flex;gap:5px;flex-wrap:wrap;max-height:105px;overflow:auto}#spectrum-groups button{font-size:12px;min-height:32px}#spectrum-groups button[aria-pressed=true]{color:var(--accent);border-color:var(--accent)}#spectrum-groups button:disabled{opacity:.35}
+#spectrum-canvas{display:block;width:100%;height:clamp(240px,48dvh,540px);background:var(--bg);border:1px solid var(--line);border-radius:10px;touch-action:none}
+#spectrum-detail{max-height:145px;overflow:auto;padding:8px;border:1px solid var(--line);border-radius:8px;font-size:13px}#spectrum-detail strong{font:500 22px var(--f-mono)}#spectrum-detail div{border-top:1px solid var(--line);padding:4px 0}#spectrum-detail small{color:var(--muted)}
+@media(orientation:landscape) and (max-height:550px){#spectrum-canvas{height:48dvh;min-height:150px}#spectrum-groups{max-height:68px}}
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -365,6 +375,7 @@ footer p{ margin: 0; }
   </header>
 
   <div class="toolbar">
+    <button type="button" id="spectrum-open">Character Spectrum</button>
     <div class="seg" role="radiogroup" aria-label="Tile colour">
       <button type="button" role="radio" aria-checked="true" data-mode="family" id="mode-family">Color by family</button>
       <button type="button" role="radio" aria-checked="false" data-mode="size" id="mode-size">Color by size</button>
@@ -389,6 +400,15 @@ footer p{ margin: 0; }
     <p>Rules: the sporadic presentations are from the ATLAS of Group Representations; the families use the presentations of Steinberg, Carmichael, and Behr and Mennicke, and Conway’s Y-diagrams. “Checked here” means verified with the GAP computer algebra system when this page was built.</p>
   </footer>
 
+<dialog id="spectrum-dialog" aria-labelledby="spectrum-title">
+<div class="sp-row" style="justify-content:space-between"><h2 id="spectrum-title">Character Spectrum</h2><button id="spectrum-close" type="button" aria-label="Close spectrum">× Close</button></div>
+<p id="spectrum-status" role="status">Open to load available character tables.</p>
+<canvas id="spectrum-canvas" aria-label="Character values in the complex plane"></canvas>
+<div class="sp-row"><span style="color:#efbd62">● Real noninteger</span><span style="color:#b6a0ff">● Complex</span><label><input type="checkbox" id="spectrum-integers"> Integers</label><button id="spectrum-minus" type="button">−</button><button id="spectrum-plus" type="button">+</button><button id="spectrum-fit" type="button">Fit</button></div>
+<div id="spectrum-detail" aria-live="polite"></div>
+<div class="sp-row"><b>Groups</b><button id="spectrum-all" type="button">All</button><button id="spectrum-none" type="button">None</button></div><div id="spectrum-groups"></div>
+<p>Raw character values from the available GAP/ATLAS tables and cyclic groups displayed in the periodic table. Noninteger coordinates are rounded to six decimal places in the source data; matching coordinates are grouped at that precision, not asserted algebraically equal. Integers are keyed exactly, but very large values may overlap at display precision. Unavailable tables are listed above.</p>
+</dialog>
 <div class="ctv" id="ctv" role="dialog" aria-modal="true" aria-labelledby="ctv-title" hidden>
   <div class="ctv-top"><div><h2 id="ctv-title"></h2><p class="sub" id="ctv-sub"></p></div><button class="x" id="ctv-x" type="button" aria-label="Close character table">×</button></div>
   <div class="ctv-scroll" id="ctv-scroll"></div>
@@ -397,6 +417,7 @@ footer p{ margin: 0; }
 </div>
 </div>
 
+<script src="spectrum.js"></script>
 <script>
 /*MATH-START*/
 const B = BigInt;
@@ -1804,6 +1825,7 @@ for (const key of ['Z', 'Alt', ...FIDS]) SPEC_BY_ID[`fam-${key}`] = { type: 'fam
 for (const [g, k] of [[1, '1'], [2, '2'], [3, '3'], [0, 'pariahs'], [-1, 'tits']]) SPEC_BY_ID[`gen-${k}`] = { type: 'gen', gen: g };
 if (startId && SPEC_BY_ID[startId]) openSpec(SPEC_BY_ID[startId]);
 else openSpec({ type: 'alt', n: 5 }, { open: false });
+if (window.CharacterSpectrum) window.CharacterSpectrum.mount({ ids: [...PRIMES_TILE.map(p => "Z"+p), ...Object.keys(CT_K)], load: loadCT, name: id => id.startsWith("alt") ? "A"+id.slice(3) : id });
 </script>
 <script src="../../site-chrome.js" defer></script></body>
 </html>
