@@ -1,7 +1,7 @@
 (()=>{'use strict';
 const $=id=>document.getElementById(id),R=window.LogisticReconstruction,D=window.LogisticDirections,S=window.LogisticSlides,T=window.LogisticTwins,canvas=$('plot'),ctx=canvas.getContext('2d');
 const EVEN='#6cc6ff',ODD='#ff7eb6',GOLD='#efb75f',GREEN='#35d3b1',MUTED='#a4bcbf';
-const alphaRows=T.alphaCheck(R,D);let m,N=32,shift=0,anim=null,cursor=null,sel=null,cacheBase=null,cacheSlides=null,raf=0,audio=null,sweep=null,drag=null,tap=0,flash=null;
+const alphaRows=T.alphaCheck(R,D);let m,N=32,shift=0,anim=null,cursor=null,sel=null,cacheBase=null,cacheSlides=null,raf=0,audio=null,hear=null,sweep=null,drag=null,tap=0,flash=null;
 const fam=s=>s%2?'odd':'even',col=s=>s%2?ODD:EVEN;
 function request(){if(!raf)raf=requestAnimationFrame(now=>{raf=0;draw(now)})}
 const joined=()=>$('seam').value==='join',pipes=()=>joined()?m.joined:m.stages;
@@ -71,6 +71,7 @@ function draw(now){
  if(cursor!=null){
   const i=rowAt(cursor),y=Y(m.ts[i]);ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x0,y);ctx.lineTo(x1,y);ctx.stroke();
   for(let s=1;s<=N;s++){if(!visible(s))continue;ctx.fillStyle=col(s);ctx.beginPath();ctx.arc(X(value(s,i,u)),y,N<=32?3:2.2,0,7);ctx.fill()}
+  if(hear&&audio&&hear.s<=N&&visible(hear.s)){const a=Math.max(0,1-(now-hear.at)/450);ctx.strokeStyle='rgba(255,255,255,'+(.35+.65*a)+')';ctx.lineWidth=2;ctx.beginPath();ctx.arc(X(value(hear.s,i,u)),y,6+5*a,0,7);ctx.stroke()}
   label('r '+fmtR(m.rs[i]),x0+4,y-5,'#fff',11,'left');
   // Bottom ruler: the same slice laid flat, families on their own rows.
   const ry=bottom+16;label('slice at cursor · x from 0 to 1',(x0+x1)/2,ry-5,MUTED,10);
@@ -82,16 +83,16 @@ function draw(now){
  if(sweep){const p=Math.min(1,(now-sweep.start)/sweep.ms);cursor=m.rightEnd*p;if(p>=1){sweep=null;stopSound()}}
  if(anim&&u>=1){shift=anim.to;anim=null;cacheSlides=null;retune()}
  Object.assign(canvas.dataset,{period:String(N),shift:String(shift),knots:String(m.knots.length),selected:String(sel||''),row:String(cursor==null?'':rowAt(cursor))});
- update();if(anim||sweep||(flash&&now-flash.at<1600))request();
+ update();if(anim||sweep||(flash&&now-flash.at<1600)||(hear&&audio&&now-hear.at<450))request();
 }
 function update(){
  const i=cursor==null?0:rowAt(cursor),r=m.rs[i],gp=T.gap(m.curves,N,i,shift),bands=D.count(r);
  $('status').textContent=N+' slides · '+N/2+' even, '+N/2+' odd · '+(shift?'after one step of f · families swapped tops':'as built')+' · r → '+m.end;
  const lead=gp.evenLeft?'even on the left':'odd on the left';
  const k=m.knots.find(q=>Math.abs(q.t-m.ts[i])<1e-12);
- $('readout').textContent='r '+fmtR(r)+' · '+(k?'bands merging '+2*k.p+' → '+k.p:bands?bands+' bands':'1 band')+' · '+(gp.gap>0?'families apart, gap '+gp.gap.toFixed(4)+', '+lead:gp.overlap<1e-9?'families touch':'families mixed, overlap '+gp.overlap.toFixed(4));
+ $('readout').textContent='r '+fmtR(r)+' · '+(k?'bands merging '+2*k.p+' → '+k.p:bands?bands+' bands':'1 band')+' · '+(gp.gap>0?'families apart, gap '+gp.gap.toFixed(4)+', '+lead:gp.overlap<1e-9?'families touch':'families mixed, overlap '+gp.overlap.toFixed(4))+(hear&&audio?' · beat repeats '+(hear.per?'every '+hear.per.p+(hear.per.kind==='bands'?' (bands)':' (cycle)'):'— no repetition'):'');
  $('pick').textContent=sel?'Slide '+sel+' · '+fam(sel)+' · pipe route '+T.ancestry(sel,N).join(' → ')+' · f sends it to slide '+(sel+1)+' ('+fam(sel+1)+', dashed)':k?'On knot K'+k.k+': '+k.points.length+(k.points.length>1?' points':' point')+', slides '+k.land+'…'+N+' pass through'+(k.mixed?' — both families meet here':' — each point belongs to one family'):'Drag on the picture to move the slice. Tap a slide to follow it.';
- $('step').textContent=shift?'Undo f':'Apply f';$('listen').textContent=audio?'Stop sound':'Listen';$('listen').setAttribute('aria-pressed',String(!!audio));$('sweep').textContent=sweep&&!audio?'Stop':'Sweep';
+ if(audio&&audio.band&&audio.status)$('pick').textContent=audio.status;$('step').textContent=shift?'Undo f':'Apply f';$('listen').textContent=audio?'Stop sound':'Listen';$('listen').setAttribute('aria-pressed',String(!!audio));$('sweep').textContent=sweep&&!audio?'Stop':'Sweep';
 }
 function renderKnots(){
  const rows=m.knots.map(k=>{
@@ -125,25 +126,40 @@ canvas.addEventListener('pointerup',e=>{
  drag=null;request();
 });
 // Sound: each slide is a voice. Even slides sit in the left ear, odd in the right.
+// With band.js present, the same drone is joined by the repo's instruments (melody, bass, rhythm).
+// The current slice is read live at every step, so dragging, Apply f and the view filter are all heard.
+function slice(){
+ if(cursor==null||!m)return null;const i=rowAt(cursor),xs=new Float64Array(N+1),vis=new Array(N+1).fill(false);
+ let u=0;if(anim){u=Math.min(1,(performance.now()-anim.start)/1100);u=u<.5?2*u*u:1-2*(1-u)**2}
+ for(let s=1;s<=N;s++){xs[s]=value(s,i,u);vis[s]=visible(s)}
+ return {xs,vis,bands:D.count(m.rs[i]),family:$('view').value!=='both'};
+}
 function startSound(){
+ if(window.RepetitionSound){
+  try{audio=RepetitionSound.start({N,read:slice,onStep:(s,per)=>{hear={s,per,at:performance.now()};request()},onStatus:()=>update()});audio.band=true;return}
+  catch(err){audio=null}
+ }
  try{const A=window.AudioContext||window.webkitAudioContext,c=new A(),out=c.createGain();out.gain.value=0;out.gain.setTargetAtTime(.22,c.currentTime,.15);out.connect(c.destination);
   const voices=[];for(let s=1;s<=N;s++){const o=c.createOscillator(),gn=c.createGain(),p=c.createStereoPanner();o.type='sine';gn.gain.value=1/Math.sqrt(N)/2.2;p.pan.value=s%2?.85:-.85;o.connect(gn).connect(p).connect(out);o.start();voices.push(o)}
   audio={c,out,voices};}catch(err){audio=null;$('pick').textContent='Sound is not available in this browser.'}
 }
-function stopSound(){if(!audio)return;const a=audio;audio=null;a.out.gain.setTargetAtTime(0,a.c.currentTime,.08);setTimeout(()=>a.c.close(),500);update()}
-function voice(i,u){const t=audio.c.currentTime;audio.voices.forEach((o,j)=>{const s=j+1,x=visible(s)?value(s,i,u):.5;o.frequency.setTargetAtTime(110*4**x,t,.03)})}
+function stopSound(){if(!audio)return;const a=audio;audio=null;hear=null;if(a.band)a.stop();else{a.out.gain.setTargetAtTime(0,a.c.currentTime,.08);setTimeout(()=>a.c.close(),500)}update();request()}
+function voice(i,u){if(audio.band){audio.drone(s=>visible(s)?value(s,i,u):null);return}
+ const t=audio.c.currentTime;audio.voices.forEach((o,j)=>{const s=j+1,x=visible(s)?value(s,i,u):.5;o.frequency.setTargetAtTime(110*4**x,t,.03)})}
 function retune(){if(audio){stopSound()}}
-$('listen').onclick=()=>{if(audio){sweep=null;stopSound();return}startSound();if(audio){cursor=0;sweep={start:performance.now(),ms:20000}}request()};
+$('listen').onclick=()=>{if(audio){sweep=null;stopSound();return}startSound();if(audio){cursor=0;sweep={start:performance.now(),ms:audio.band&&RepetitionSound.band()?60000:20000}}request()};
+$('sound').onclick=()=>{const h=$('mixer').hidden;$('mixer').hidden=!h;$('settings').hidden=$('table').hidden=true;$('sound').setAttribute('aria-expanded',String(h))};
+if(window.RepetitionSound)RepetitionSound.mixer($('mixer'),{onChange:()=>{if(audio&&audio.band)audio.apply()}});else $('sound').hidden=true;
 $('sweep').onclick=()=>{if(sweep&&!audio){sweep=null;update();return}cursor=0;sweep={start:performance.now(),ms:14000};request()};
 $('step').onclick=()=>{if(anim)return;anim={to:shift?0:1,start:performance.now()};request()};
-$('knots').onclick=()=>{const h=$('table').hidden;$('table').hidden=!h;$('settings').hidden=true;$('knots').setAttribute('aria-expanded',String(h))};
-$('more').onclick=()=>{const h=$('settings').hidden;$('settings').hidden=!h;$('table').hidden=true;$('more').setAttribute('aria-expanded',String(h))};
+$('knots').onclick=()=>{const h=$('table').hidden;$('table').hidden=!h;$('settings').hidden=$('mixer').hidden=true;$('knots').setAttribute('aria-expanded',String(h))};
+$('more').onclick=()=>{const h=$('settings').hidden;$('settings').hidden=!h;$('table').hidden=$('mixer').hidden=true;$('more').setAttribute('aria-expanded',String(h))};
 $('clear').onclick=()=>{sel=null;request()};
 $('view').onchange=()=>{cacheBase=cacheSlides=null;if(sel&&!visible(sel))sel=null;request()};
 $('seam').onchange=()=>{cacheBase=null;request()};
 $('depth').onchange=$('end').onchange=$('resolution').onchange=()=>{stopSound();sweep=null;compute()};
-$('clean').onclick=()=>{$('settings').hidden=$('table').hidden=true;document.body.classList.add('clean');cacheBase=cacheSlides=null;request()};
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){document.body.classList.remove('clean');$('settings').hidden=$('table').hidden=true;cacheBase=cacheSlides=null;request()}
+$('clean').onclick=()=>{$('settings').hidden=$('table').hidden=$('mixer').hidden=true;document.body.classList.add('clean');cacheBase=cacheSlides=null;request()};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){document.body.classList.remove('clean');$('settings').hidden=$('table').hidden=$('mixer').hidden=true;cacheBase=cacheSlides=null;request()}
  if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();const i=rowAt(cursor??0)+(e.key==='ArrowDown'?(e.shiftKey?40:4):-(e.shiftKey?40:4));cursor=m.ts[Math.max(0,Math.min(m.ts.length-1,i))];request()}
  if(e.key==='f')$('step').click()});
 new ResizeObserver(()=>{cacheBase=cacheSlides=null;request()}).observe($('space'));compute();
