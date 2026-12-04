@@ -18,3 +18,7 @@ Passive readouts, palette checks and inactive toolbar/compass/circle polling are
 ## Stop lifecycle regression
 
 CI run 47281657202 passed numerical steps but failed the renormalization mobile test when saving a new checkpoint immediately after stopping a limit-paused expedition. The programmatic Stop previously used a synthetic click on a periodically synchronized button; a stale disabled state suppressed the command. Stop now invokes the existing action directly, the launch/stop handlers synchronize disabled state, and the browser regression deliberately exercises stopping with stale toolbar state. No mathematical changes or relaxed assertions.
+
+## Checkpoint paint regression
+
+CI run 47282901803 passed the renormalization Stop case but the dictionary preview reported ready with a single-color canvas. The layout-critical bottom toolbar is restored to frame cadence; launch synchronizes the dock and camera immediately; pending manual checkpoints synchronize layout and require the pending draw to be completed in addition to settled worker jobs. The original browser regression retains its actual pixel and hit-target checks. The full lab browser command now includes the shared three-tutorial course regression and runs all five files even if one fails. The remaining passive readout optimizations are unchanged.
