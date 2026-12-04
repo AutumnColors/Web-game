@@ -2,6 +2,20 @@
   "generatedAt": "2026-11-24T16:46:00.488297+00:00",
   "apps": [
     {
+      "path": "explore/logistic-3d-lab/",
+      "title": "Logistic Map 3D",
+      "category": "Explore",
+      "date": "2026-12-04T12:30:00+07:00",
+      "update": "Pipes and critical slides lifted to (x, f(x), r): mirror families, knots and cobweb slices"
+    },
+    {
+      "path": "explore/sound-of-repetition-lab/",
+      "title": "Sound of Repetition",
+      "category": "Explore",
+      "date": "2026-12-04T12:30:00+07:00",
+      "update": "Two families of critical slides as stereo voices; knots, α-scaled seam join"
+    },
+    {
       "path": "explore/chaos-viewer/",
       "title": "Chaos Viewer",
       "category": "Explore",

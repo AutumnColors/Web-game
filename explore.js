@@ -95,5 +95,19 @@ window.EXPLORE = [
     title: 'Logistic Map Lab',
     path: 'explore/logistic-lab/',
     desc: 'x → r·x(1 − x). Cobwebs, the bifurcation diagram with its Lyapunov exponent, period doubling down to Feigenbaum\'s δ and α, basins on the line and in the complex plane, and an atlas of landmarks and periodic windows.'
+  },
+  {
+    id: 'logistic-3d-lab',
+    badge: 'x·fx',
+    title: 'Logistic Map 3D',
+    path: 'explore/logistic-3d-lab/',
+    desc: 'The pipes and slides lifted to (x, f(x), r). The cascade lies on the sheet y = r·x(1 − x); even and odd slides are mirror images across the glass plane y = x, K0 sits on the glass, and every slice is a cobweb.'
+  },
+  {
+    id: 'sound-of-repetition-lab',
+    badge: '♪ⁿ',
+    title: 'Sound of Repetition',
+    path: 'explore/sound-of-repetition-lab/',
+    desc: 'Critical slides split into even and odd families that meet only at the knot K0. Each slide is a voice, even in the left ear and odd in the right, collapsing to one note where the slides cross.'
   }
 ];
