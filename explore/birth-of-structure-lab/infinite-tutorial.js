@@ -8,7 +8,7 @@ const lessons=[
  {title:'The first doubling',why:'At period four the old repelling attachment survives and a new characteristic pair appears. The attracting cycle has twice as many centers. Internal Böttcher coordinates used here require a superattracting center.',try:'Switch between periods 2 and 4; optionally move the parameter between them. Watch the old blue and new orange pairs.',n:2,layers:['potential','external','internal','centers','anchors']},
  {title:'The genealogy',why:'Each doubling adds a characteristic pair and doubles the number of attracting centers. Older ray angles remain meaningful, but their geometric paths move with c.',try:'Choose 8, 16 and 32. Compare the colors and the actual critical orbit points.',n:3,layers:['external','internal','centers','anchors']},
  {title:'The binary language',why:'Start with 0; append the bitwise complement at every doubling. Repeat the resulting word forever to obtain one characteristic angle, and complement it for the other. The circle displays these finite angular pairings, not physical distances.',try:'Change generation and read the binary words. Toggle the physical rays to compare the two descriptions.',n:4,layers:['external','anchors','circle']},
- {title:'The end of the attracting cycle',why:'At the exact Feigenbaum parameter there is no finite attracting cycle of this cascade. A finite decimal is only an approximation. Internal attracting-center rays are therefore not displayed at this checkpoint; external rays still have a meaning.',try:'Switch from period 32 to accumulation. Notice that the external angular hierarchy persists.',n:0,layers:['potential','external','anchors']},
+ {title:'The end of the attracting cycle',why:'At the exact Feigenbaum parameter there is no finite attracting cycle of this cascade. A finite decimal is only an approximation. Internal attracting-center rays are therefore not displayed at this checkpoint; external rays still have a meaning.',try:'Switch from period 32 to accumulation. Notice that the external angular hierarchy persists.',n:0,layers:['potential','external','anchors','internal','centers']},
  {title:'Universes within the universe',why:'Near 0 the dynamics returns after 2ⁿ steps. The signed displacement sₙ=f^(2ⁿ)(0) gives a natural spatial unit. These scales locate the nested renormalization neighborhoods; the displayed real intervals are scale guides, not certified little Julia boundaries.',try:'Increase the return level one step at a time. Toggle the return graph to distinguish zoom from iterating the map.',n:0,layers:['external','anchors','scales']},
  {title:'Meet the antennas again',why:'The potential and sensitivity are different observables of the same map. Ray angles are assigned independently of the pixel geometry. No correspondence between a ridge and a ray is assumed.',try:'Switch between potential, sensitivity and binary layers; choose Cartesian or log-polar. Look for agreement and disagreement.',n:0,layers:['potential','external','anchors','scales']},
  {title:'The repeating object',why:'For each return level compute gₙ(x)=f^(2ⁿ)(sₙx)/sₙ, with gₙ(0)=1. Overlay the successive maps and measure their RMS difference on [−1,1]. This is a comparison of functions, not fitted pictures.',try:'Increase the level, switch normalized/raw, and return to the physical map. Smaller residuals are numerical evidence of convergence, not a proof.',n:0,layers:['graph']}
@@ -63,7 +63,7 @@ function refresh(){
  if(!active)return;compute();
  const s=lessons[stage];lesson.querySelector('summary').textContent=(stage+1)+' / 8 · '+s.title;lesson.querySelector('[data-why]').textContent=s.why;lesson.querySelector('[data-try]').textContent='Try it: '+s.try;
  q('[data-action=prev]').disabled=stage===0;q('[data-action=next]').disabled=stage===7;
- for(const el of dock.querySelectorAll('[data-layer]')){el.checked=!!flags[el.dataset.layer];el.disabled=['internal','centers'].includes(el.dataset.layer)&&!verifiedCenter();}
+ for(const el of dock.querySelectorAll('[data-layer]')){el.disabled=['internal','centers'].includes(el.dataset.layer)&&!verifiedCenter();el.checked=!!flags[el.dataset.layer]&&!el.disabled;}
  q('#inf-period').value=n<0?'':String(n);q('#inf-level').value=level;q('#inf-mode').value=mode;q('#inf-family').value=Math.min(selected,maxFamily());q('#inf-normalized').checked=normalized;
  q('#inf-transition').hidden=stage!==1;q('#inf-slide').value=Math.max(0,Math.min(100,100*(c-A.centers[1])/(A.centers[2]-A.centers[1])));
  circle.hidden=!flags.circle;drawCircle();
@@ -77,7 +77,7 @@ function refresh(){
 }
 function drawCircle(){if(circle.hidden)return;const g=circle.getContext('2d'),w=circle.width,h=circle.height,R=76,x=w/2,y=h/2,pt=t=>[x+R*Math.cos(TAU*t),y-R*Math.sin(TAU*t)];g.clearRect(0,0,w,h);g.strokeStyle='#91a1ac';g.beginPath();g.arc(x,y,R,0,TAU);g.stroke();for(let k=1;k<=maxFamily();k++){const p=A.pair(k);g.strokeStyle=colors[k];g.lineWidth=k===selected?3:1.5;g.beginPath();g.moveTo(...pt(p.angles[0]));g.lineTo(...pt(p.angles[1]));g.stroke();for(const t of p.angles){g.fillStyle=colors[k];g.beginPath();g.arc(...pt(t),3,0,TAU);g.fill();}}}
 q('#inf-period').onchange=e=>{n=Number(e.target.value);c=n?A.centers[n]:A.accumulation;selected=maxFamily();apply(false);refresh();};
-q('#inf-slide').onchange=e=>{const t=Number(e.target.value)/100;n=t===0?1:t===1?2:-1;c=A.centers[1]+t*(A.centers[2]-A.centers[1]);selected=maxFamily();apply(false);refresh();};
+q('#inf-slide').onchange=e=>{const t=Number(e.target.value)/100;n=t===0?1:t===1?2:-1;c=n>0?A.centers[n]:A.centers[1]+t*(A.centers[2]-A.centers[1]);selected=maxFamily();apply(false);refresh();};
 q('#inf-level').onchange=e=>{level=Number(e.target.value);if(stage===5||stage===6)apply(true);refresh();};
 q('#inf-family').onchange=e=>{selected=Number(e.target.value);refresh();};
 q('#inf-mode').onchange=e=>{mode=e.target.value;flags.potential=mode==='potential';apply(false);refresh();};
@@ -103,6 +103,6 @@ function draw(g){if(!active||!valid()||cmp())return;g.save();g.setTransform(1,0,
  }
  g.restore();}
 F.onConfig.push(()=>{if(!active||updating)return;if(!valid())stop();else F.redraw();});
-window.InfiniteTutorial={start,stop,draw,dock,active:()=>active,status:()=>({stage,n,c,level,flags:{...flags},checks:checks.map(x=>({k:x.k,...x.check})),internalFamilies:inside.length,returnCount:returns.length})};
+window.InfiniteTutorial={start,stop,draw,dock,active:()=>active,graphActive:()=>active&&!!flags.graph&&valid()&&!cmp(),status:()=>({stage,n,c,level,flags:{...flags},checks:checks.map(x=>({k:x.k,...x.check})),internalFamilies:inside.length,returnCount:returns.length})};
 document.getElementById('infinite-geometry-entry')?.addEventListener('click',start);
 })();
