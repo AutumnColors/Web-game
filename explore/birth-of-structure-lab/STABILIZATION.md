@@ -10,3 +10,7 @@ Baseline: 26b9d3bcdbad3cc3cd320a93d9f3b5e1eb5b27b5. The December 4 audit is a st
 - Add missing geometry/scalar and anchor CI tests; main pushes are path-filtered; preserve specialized branch checks. No blanket tests on unrelated feature pushes.
 
 Deferred: broad scheduler rewrite, worker migration, dependency/module reorganization, controller consolidation, endpoint protection. Benchmark and isolate before changing them. No browser tests claimed locally.
+
+## Low-risk idle pass
+
+Passive readouts, palette checks and inactive toolbar/compass/circle polling are now gated to roughly 10 Hz (100 ms plus a frame); active expedition playback and the main renderer remain unchanged. Inactive circle no longer reads layout or clears a canvas every frame. Static readout writes are skipped when values are unchanged. This is not a full scheduler replacement; browser/mobile measurements are still required. Syntax and isolated timing semantics were checked.
