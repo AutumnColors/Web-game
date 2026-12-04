@@ -402,12 +402,12 @@ footer p{ margin: 0; }
 
 <dialog id="spectrum-dialog" aria-labelledby="spectrum-title">
 <div class="sp-row" style="justify-content:space-between"><h2 id="spectrum-title">Character Spectrum</h2><button id="spectrum-close" type="button" aria-label="Close spectrum">× Close</button></div>
-<p id="spectrum-status" role="status">Open to load available character tables.</p>
+<div class="sp-row"><label for="spectrum-family">Family</label><select id="spectrum-family" style="background:var(--bg);color:var(--ink);padding:7px;border:1px solid var(--line);border-radius:7px"></select><button id="spectrum-prev" type="button">‹</button><label for="spectrum-step">Step <output id="spectrum-step-value">1</output>/6</label><input id="spectrum-step" type="range" min="1" max="6" value="1" style="width:100px"><button id="spectrum-next" type="button">›</button><label><input id="spectrum-history" type="checkbox"> Keep earlier steps</label></div><p id="spectrum-status" role="status">Open to load available character tables.</p>
 <canvas id="spectrum-canvas" aria-label="Character values in the complex plane"></canvas>
-<div class="sp-row"><span style="color:#efbd62">● Real noninteger</span><span style="color:#b6a0ff">● Complex</span><label><input type="checkbox" id="spectrum-integers"> Integers</label><button id="spectrum-minus" type="button">−</button><button id="spectrum-plus" type="button">+</button><button id="spectrum-fit" type="button">Fit</button></div>
+<div class="sp-row"><span style="color:#efbd62">● Real noninteger</span><span style="color:#b6a0ff">● Complex</span><label><input type="checkbox" id="spectrum-labels" checked> Formulas</label><button id="spectrum-minus" type="button">−</button><button id="spectrum-plus" type="button">+</button><button id="spectrum-fit" type="button">Fit</button></div>
 <div id="spectrum-detail" aria-live="polite"></div>
-<div class="sp-row"><b>Groups</b><button id="spectrum-all" type="button">All</button><button id="spectrum-none" type="button">None</button></div><div id="spectrum-groups"></div>
-<p>Raw character values from the available GAP/ATLAS tables and cyclic groups displayed in the periodic table. Noninteger coordinates are rounded to six decimal places in the source data; matching coordinates are grouped at that precision, not asserted algebraically equal. Integers are keyed exactly, but very large values may overlap at display precision. Unavailable tables are listed above.</p>
+<div id="spectrum-sporadic" hidden><div class="sp-row"><b>Sporadic groups + Tits</b><button id="spectrum-all" type="button">All</button><button id="spectrum-none" type="button">None</button></div><div id="spectrum-groups"></div></div>
+<p>Only noninteger ordinary character values. Cyclic, alternating and PSL₂ families use their exact character formulas. Lie-type steps fix the smallest listed rank and advance field size q; unavailable tables are explicitly marked, never interpreted as empty spectra. Sporadic coordinates use the GAP/ATLAS source precision (six decimals); equal coordinate buckets are not a proof of exact equality. Zoom to separate overlapping formula labels.</p>
 </dialog>
 <div class="ctv" id="ctv" role="dialog" aria-modal="true" aria-labelledby="ctv-title" hidden>
   <div class="ctv-top"><div><h2 id="ctv-title"></h2><p class="sub" id="ctv-sub"></p></div><button class="x" id="ctv-x" type="button" aria-label="Close character table">×</button></div>
@@ -417,6 +417,7 @@ footer p{ margin: 0; }
 </div>
 </div>
 
+<script src="spectrum-families.js"></script>
 <script src="spectrum.js"></script>
 <script>
 /*MATH-START*/
@@ -1825,7 +1826,15 @@ for (const key of ['Z', 'Alt', ...FIDS]) SPEC_BY_ID[`fam-${key}`] = { type: 'fam
 for (const [g, k] of [[1, '1'], [2, '2'], [3, '3'], [0, 'pariahs'], [-1, 'tits']]) SPEC_BY_ID[`gen-${k}`] = { type: 'gen', gen: g };
 if (startId && SPEC_BY_ID[startId]) openSpec(SPEC_BY_ID[startId]);
 else openSpec({ type: 'alt', n: 5 }, { open: false });
-if (window.CharacterSpectrum) window.CharacterSpectrum.mount({ ids: [...PRIMES_TILE.map(p => "Z"+p), ...Object.keys(CT_K)], load: loadCT, name: id => id.startsWith("alt") ? "A"+id.slice(3) : id });
+if (window.CharacterSpectrum && window.SpectrumFamilies) {
+  const sf = window.SpectrumFamilies;
+  const families = [
+    {id:"cyclic",name:"Cyclic · Cₚ",members:PRIMES_TILE.slice(0,6).map(p=>({id:"Z"+p,name:"C"+p,generate:()=>sf.cyclic(p)}))},
+    {id:"alternating",name:"Alternating · Aₙ",members:range(5,10).map(n=>({id:"alt"+n,name:"A"+n,generate:()=>sf.alternating(n)}))},
+    ...FIDS.map(fid=>{const f=FAM[fid],n=f.rank||f.nmin;return {id:fid,name:plain(f.head),members:members(fid,n,8).slice(0,6).map(x=>({id:fid+":"+n+":"+x.q,name:plain(f.sym(n,String(x.q))),generate:fid==="A"?()=>sf.psl2(Number(x.q)):null}))};})
+  ];
+  window.CharacterSpectrum.mount({families,ids:Object.keys(CT_K).filter(id=>!id.startsWith("alt")),load:loadCT,name:id=>id==="Tits"?"Tits":id});
+}
 </script>
 <script src="../../site-chrome.js" defer></script></body>
 </html>
