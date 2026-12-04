@@ -15,9 +15,10 @@ function ray(c,theta,inverse,min=1e-7,samples=120){const points=[],potentials=[]
 function periodic(c,p,x){for(let i=0;i<40;i++){let y=x,d=1;for(let j=0;j<p;j++){d*=2*y;y=y*y+c;}const error=y-x;if(Math.abs(error)<2e-13)return {x,residual:Math.abs(error),multiplier:d};if(!Number.isFinite(d)||Math.abs(d-1)<1e-12)return null;x-=error/(d-1);}return null;}
 function attachment(c,n,rays){const a=rays[0]?.points.at(-1),b=rays[1]?.points.at(-1);if(!a||!b)return null;const gap=abs(sub(a,b)),p=2**(n-1),q=periodic(c,p,(a[0]+b[0])/2);const err=q?Math.max(abs(sub(a,[q.x,0])),abs(sub(b,[q.x,0]))):Infinity;
  // Report finite observations; do not equate a Newton root with a proved ray landing.
- return {gap,p,root:q,endpointError:err,matched:!!q&&Math.abs(q.multiplier)>1&&err<Math.max(.00005,.035*Math.abs(iterate(c,p,0)))};
+ const root=q?[q.x,0]:null,earlier=rays.map(r=>r.points[Math.max(0,r.points.length-11)]),reached=rays.every(r=>r.potentials.length>10&&r.potentials.at(-1)<=1.00001e-14),contracting=!!root&&earlier.every(Boolean)&&err<Math.max(...earlier.map(z=>abs(sub(z,root)))),primitive=!!q&&(p===1||Math.abs(iterate(c,p/2,q.x)-q.x)>1e-8);
+ return {gap,p,root:q,endpointError:err,reached,contracting,primitive,matched:reached&&contracting&&primitive&&Math.abs(q.multiplier)>1&&err<Math.max(.00005,.035*Math.abs(iterate(c,p,0)))};
 }
-function returnData(c,n){const p=2**n,s=iterate(c,p,0);if(!Number.isFinite(s)||Math.abs(s)<1e-14)return null;const points=[];for(let i=0;i<=240;i++){const x=-1+2*i/240;points.push([x,iterate(c,p,s*x)/s]);}return {n,p,s,points,ratio:iterate(c,2*p,0)/s};}
+function returnData(c,n){const p=2**n,s=iterate(c,p,0);if(!Number.isFinite(s)||Math.abs(s)<1e-14)return null;const points=[];for(let i=0;i<=240;i++){const x=-1+2*i/240;const y=iterate(c,p,s*x)/s;if(!Number.isFinite(y))return null;points.push([x,y]);}return {n,p,s,points,ratio:iterate(c,2*p,0)/s};}
 function mismatch(a,b){return Math.sqrt(a.points.reduce((sum,p,i)=>sum+(p[1]-b.points[i][1])**2,0)/a.points.length);}
 // First return near critical center computed by difference recurrence: avoids subtracting nearly equal orbits.
 function internal(c,p,theta,max=.995,samples=100){
