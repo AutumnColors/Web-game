@@ -39,7 +39,7 @@ test('Universal Lab links to dedicated Logistic Map Lab; reconstruction remains 
   assert.match(await page.locator('#back').getAttribute('href'),/birth-of-structure-lab/);
   await page.locator('#back').click();await page.waitForURL(root);
  }
- await page.locator('#logistic-directions-entry').click();await page.waitForURL('**/explore/logistic-lab/');
+ if(!await page.locator('#logistic-directions-entry').isVisible())await page.locator('#expedition-more').click();await page.locator('#logistic-directions-entry').click();await page.waitForURL('**/explore/logistic-lab/');
  const entry=page.locator('#two-sided-expedition');assert.ok(await entry.isVisible());await entry.click();await page.waitForURL('**/explore/logistic-lab/directions.html');
  await page.waitForFunction(()=>!!document.querySelector('#plot')?.dataset.renderedPeriod);assert.ok(await page.locator('#flow-toggle').isVisible());
  await page.locator('#back').click();await page.waitForURL('**/explore/logistic-lab/');

@@ -51,6 +51,18 @@ window.PUBLIC_APPS = [
     "status": "core"
   },
   {
+    "path": "explore/logistic-3d-lab/",
+    "title": "Logistic Map 3D",
+    "badge": "x·fx",
+    "status": "core"
+  },
+  {
+    "path": "explore/sound-of-repetition-lab/",
+    "title": "Sound of Repetition",
+    "badge": "♪ⁿ",
+    "status": "core"
+  },
+  {
     "path": "explore/boundary-lab/",
     "title": "Boundary Release Lab",
     "badge": "≈",

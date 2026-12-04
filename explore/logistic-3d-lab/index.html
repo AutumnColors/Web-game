@@ -1,0 +1,49 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Logistic Map 3D · Slides in 3D</title><style>
+/* VOICE: a lab instrument, same family as Two Families of Slides.
+   IDEA: lift every slide from (x, r) to (x, f(x), r); the front view is the 2D app.
+   PICTURE: orbitable 3D cascade with the glass mirror y = x and a cobweb slice.
+   COLOUR and TYPE: night teal; sky = even, rose = odd, gold = mirror, knots, slice; system UI.
+   LAYOUT: header, full-height stage with axis labels, dock with slice slider and views. */
+:root{color-scheme:dark;--bg:#07171e;--panel:#10252d;--edge:#29434b;--ink:#e4f1ee;--muted:#a4bcbf;--even:#6cc6ff;--odd:#ff7eb6;--gold:#efb75f}
+*{box-sizing:border-box;min-width:0}html,body{height:100%;margin:0;overflow:hidden}body{font:14px system-ui,sans-serif;color:var(--ink);background:var(--bg)}
+#app{height:100vh;height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr) auto;max-width:1600px;margin:auto}
+header{display:flex;align-items:center;gap:6px;padding:8px 10px;border-bottom:1px solid var(--edge);flex-wrap:wrap}h1{font-size:clamp(15px,3.6vw,19px);margin:0;flex:1 1 200px}h1 i{font-style:normal;color:var(--even)}h1 em{font-style:normal;color:var(--odd)}
+button,select{color:var(--ink);background:var(--panel);border:1px solid var(--edge);border-radius:8px;font:inherit;min-height:44px;padding:5px 9px;cursor:pointer}button:focus-visible,select:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--gold)}
+button[aria-pressed=true]{background:#21423f;border-color:#438c82}
+#space{position:relative;min-height:0;touch-action:none}#space canvas{position:absolute;inset:0;width:100%!important;height:100%!important;display:block;cursor:grab}
+.lab{position:absolute;font-size:12px;color:var(--muted);pointer-events:none;white-space:nowrap;transform:translate(-50%,-50%);text-shadow:0 0 4px #07171e}.lab.g{color:var(--gold)}
+#loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted)}
+.over{position:absolute;right:8px;top:8px;z-index:3;background:#10252df7;border:1px solid var(--edge);border-radius:10px;padding:10px;max-height:calc(100% - 16px);overflow:auto;width:min(620px,calc(100% - 16px))}
+.over h2{font-size:15px;margin:2px 0 6px}.over p{font-size:12px;color:var(--muted);line-height:1.45;margin:0 0 8px}
+table{border-collapse:collapse;width:100%;font-size:13px}th,td{text-align:left;padding:7px 6px;border-bottom:1px solid var(--edge);vertical-align:top}th{color:var(--muted);font-weight:500;font-size:12px}
+[hidden]{display:none!important}a.home{display:inline-grid;place-items:center;min-width:44px;min-height:44px;color:var(--ink);background:var(--panel);border:1px solid var(--edge);border-radius:8px;text-decoration:none;font-size:18px}a.sib{color:var(--muted);font-size:12px;text-decoration:underline;padding:0 4px}
+#dock{display:grid;gap:6px;padding:7px 10px;background:var(--panel);border-top:1px solid var(--edge)}
+#readout{font-size:12px;color:var(--ink);font-variant-numeric:tabular-nums}#hint{font-size:12px;color:var(--muted)}
+.slice{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px;align-items:center;font-size:12px;color:var(--muted)}input[type=range]{width:100%;accent-color:var(--gold);min-height:32px}
+.row{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px}.row button{font-size:13px;padding:5px 4px}
+@media(max-width:600px){.row{grid-template-columns:repeat(3,minmax(0,1fr))}h1{flex-basis:100%}header select,header button{flex:1}thead{display:none}tbody tr{display:grid;padding:6px 0;border-bottom:1px solid var(--edge)}td{border:0;padding:2px 4px}td::before{content:attr(data-l);display:block;font-size:11px;color:var(--muted)}}
+</style></head><body><div id="app">
+<header><a class="home" href="../../index.html" aria-label="Home">⌂</a><h1>Logistic Map 3D · <i>even</i> &amp; <em>odd</em> slides <a class="sib" href="../sound-of-repetition-lab/">2D and sound</a></h1>
+<select id="depth" aria-label="Number of slides"><option>4</option><option selected>8</option><option>16</option><option>32</option><option>64</option></select>
+<select id="axis" aria-label="Third axis"><option value="next" selected>Depth = f(x)</option><option value="stack">Depth = slide m</option></select>
+<select id="view" aria-label="Families shown"><option value="both">Both</option><option value="even">Even only</option><option value="odd">Odd only</option></select>
+<button id="about" aria-expanded="false">Guide</button></header>
+<div id="space"><div id="loading">Loading the 3D engine…</div><div id="labels"></div>
+<div id="guide" class="over" hidden><h2>How the 3D view is built</h2><p>Every point of a pipe or slide at parameter r and value x is lifted to a third coordinate. With depth = next value, the point goes to (x, f(x), r): where the orbit is now and where it goes next. Seen from the front, the depth disappears and you get the 2D app exactly. Drag to turn, pinch or scroll to zoom, double tap to go back to the front.</p>
+<table><thead><tr><th>In 2D</th><th>In 3D (depth = next value)</th><th>Why</th></tr></thead><tbody>
+<tr><td data-l="In 2D">The whole picture</td><td data-l="In 3D">Lies on the curved sheet y = r·x(1 − x)</td><td data-l="Why">Every point's next value is f of its value; the sheet is the map itself, one parabola per r.</td></tr>
+<tr><td data-l="In 2D">Even and odd families</td><td data-l="In 3D">Sit on opposite sides of the gold glass plane y = x</td><td data-l="Why">Below K0 even slides are in the left band and step into the right band; odd slides do the reverse. Their regions are mirror images.</td></tr>
+<tr><td data-l="In 2D">Root of the pipes at r = 3</td><td data-l="In 3D">On the glass plane</td><td data-l="Why">The fixed point x* = 1 − 1/r maps to itself, so it lives where x = f(x). The gold line on the glass is x*(r).</td></tr>
+<tr><td data-l="In 2D">Knot K0</td><td data-l="In 3D">One point on the glass, on the gold line</td><td data-l="Why">All meeting slides land on the fixed point, the only place both families can share.</td></tr>
+<tr><td data-l="In 2D">Knot K1</td><td data-l="In 3D">Two points, exact mirror images across the glass</td><td data-l="Why">The 2-cycle (a, b) appears as (a, b) for one family and (b, a) for the other.</td></tr>
+<tr><td data-l="In 2D">A horizontal slice at r</td><td data-l="In 3D">A cobweb diagram</td><td data-l="Why">In the slice plane the sheet is the parabola, the glass is the diagonal, and the slides step along the cobweb.</td></tr>
+<tr><td data-l="In 2D">Apply f</td><td data-l="In 3D">Reflect, then step along the sheet</td><td data-l="Why">f moves (x, f(x)) to (f(x), f²(x)): the new x is the old depth, which is why the families swap sides.</td></tr>
+</tbody></table>
+<p>With depth = slide number m, the slides stand in layers from front to back instead, and each knot becomes a straight rod through all the layers that meet it; the first 2<sup>k+1</sup> layers, the edges, miss it. The pipes are drawn with the joined seam from Sound of Repetition; that join is a display correction, so near the seam the pipes sit up to 0.08 (4 slides) or 0.002 (64 slides) off the sheet. One more joint needs a ramp in depth: the cycle closes, phase N wrapping back to phase 0, but the slides do not, since slide N steps on to slide N + 1, not to slide 1. That joint is 0.022 at 4 slides and shrinks by α² ≈ 6.26 per doubling.</p></div></div>
+<footer id="dock"><div id="readout" aria-live="polite"></div>
+<div class="slice"><span>Slice r</span><input id="slice" type="range" min="0" max="1000" step="1" aria-label="Slice position"><span id="slice-v"></span></div>
+<div class="row"><button id="front">Front · 2D</button><button id="side">Side</button><button id="top">Top · cobweb</button><button id="spin" aria-pressed="false">Spin</button><button id="glass" aria-pressed="true">Glass</button><button id="sheet" aria-pressed="true">Sheet</button></div>
+<div id="hint">Drag to turn · pinch or scroll to zoom · double tap for the front view</div></footer>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="../logistic-lab/reconstruction.js?v=1"></script><script src="../logistic-lab/directions.js?v=2"></script><script src="../logistic-lab/slides.js?v=2"></script><script src="../logistic-lab/twins.js?v=1"></script><script src="app.js?v=1"></script></body></html>
