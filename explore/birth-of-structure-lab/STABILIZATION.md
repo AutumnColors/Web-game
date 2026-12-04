@@ -14,3 +14,7 @@ Deferred: broad scheduler rewrite, worker migration, dependency/module reorganiz
 ## Low-risk idle pass
 
 Passive readouts, palette checks and inactive toolbar/compass/circle polling are now gated to roughly 10 Hz (100 ms plus a frame); active expedition playback and the main renderer remain unchanged. Inactive circle no longer reads layout or clears a canvas every frame. Static readout writes are skipped when values are unchanged. This is not a full scheduler replacement; browser/mobile measurements are still required. Syntax and isolated timing semantics were checked.
+
+## Stop lifecycle regression
+
+CI run 47281657202 passed numerical steps but failed the renormalization mobile test when saving a new checkpoint immediately after stopping a limit-paused expedition. The programmatic Stop previously used a synthetic click on a periodically synchronized button; a stale disabled state suppressed the command. Stop now invokes the existing action directly, the launch/stop handlers synchronize disabled state, and the browser regression deliberately exercises stopping with stale toolbar state. No mathematical changes or relaxed assertions.
