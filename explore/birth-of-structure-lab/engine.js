@@ -115,7 +115,19 @@ const cmp=()=>cfg.mode==='compare';
 /* ---------- worker: one strip of rows on a rotated grid. kind 0: the pixel is c and z₀ = 0 (parameter plane);
    kind 1: the pixel is z₀ and c is fixed (dynamical plane). Returns numbers, not colours:
    T = first n with |zₙ| > R (65535: no escape detected), F = μ − T, S = ln(1 + |Dₙ|) with D = dz/dc (kind 0) or dz/dz₀ (kind 1). ---------- */
+// Certified outward escape for integer unicritical polynomials; experimental exponents keep their stopping rules.
+function certifiedEscapeR2(R2,kind,pw,cr,ci){
+  if(!Number.isInteger(pw)||pw<2||kind===2)return R2;
+  const bound=kind===1?Math.max(2,Math.hypot(cr,ci)):2;
+  return Math.max(R2,bound*bound);
+}
 const WORKER_SRC=`
+// Certified outward escape for integer unicritical polynomials; experimental exponents keep their stopping rules.
+function certifiedEscapeR2(R2,kind,pw,cr,ci){
+  if(!Number.isInteger(pw)||pw<2||kind===2)return R2;
+  const bound=kind===1?Math.max(2,Math.hypot(cr,ci)):2;
+  return Math.max(R2,bound*bound);
+}
 
 // Principal branch: z^p = exp(p (ln|z| + i Arg(z))), Arg in (-pi,pi].
 // For noninteger p this map is discontinuous across the negative real axis.
@@ -201,7 +213,8 @@ function parameterLogPhi(cr,ci){
    const invr=qr/den,invi=-qi/den;
    const d1r=dr*invr-di*invi,d1i=dr*invi+di*invr;
    const pr=cr*d1r-ci*d1i,pi=cr*d1i+ci*d1r;
-   const vrp=invr-2*(pr*invr-pi*invi),vip=invi-2*(pr*invi+pi*invr);
+   const zn=zr*zr+zi*zi, izr=zr/zn, izi=-zi/zn;
+   const vrp=invr-2*(pr*izr-pi*izi),vip=invi-2*(pr*izi+pi*izr);
    const tden=tr*tr+ti*ti;
    ar+=weight*(vrp*tr+vip*ti)/tden;
    ai+=weight*(vip*tr-vrp*ti)/tden;
@@ -356,6 +369,7 @@ function monomialCoherence(x,y,d,N,R2,stopMode,sigma){
 }
 onmessage=e=>{
   const m=e.data, {W,y0row,rows,or,oi,exr,exi,eyr,eyi,maxIt,kind,pw,kr,ki,R2,stopMode,needD,needDLD,dldIterations,polar,polarCx,polarCy,polarRadius,polarH,polarAngle,logPolar,logAngleSpan,logOuter,logSpan,bottcher,bottcherGMin,bottcherGMax,bottcherCritical}=m;
+  const escapeR2=stopMode==='outward'&&!m.coherence?certifiedEscapeR2(R2,kind,pw,kr,ki):R2;
   const N=W*rows, T=new Uint16Array(N), F=new Float32Array(N), S=needD?new Float64Array(N):null, DLD=needDLD?new Float32Array(N):null, A=needD?new Float64Array(N):null, C=m.coherence?new Float64Array(N):null;
   const G=bottcher?new Float64Array(N).fill(NaN):null;
   const julia=kind===1, eps=julia?1e-13:0, quick=!julia&&pw===2, add=julia?0:1, ilp=pw>1?1/Math.log(pw):0;
@@ -376,8 +390,8 @@ onmessage=e=>{
       } else if(polar){ const theta=polarAngle+(logPolar?(logAngleSpan||2*Math.PI):2*Math.PI)*((x+0.5)/W-0.5), radius=logPolar?Math.exp(logOuter-logSpan*(Rw+0.5)/polarH):polarRadius*(Rw+0.5)/polarH; pr=polarCx+radius*Math.cos(theta); pq=polarCy+radius*Math.sin(theta); }
       if(!Number.isFinite(pr)||!Number.isFinite(pq)){T[i]=65535;F[i]=NaN;if(S)S[i]=NaN;if(A)A[i]=NaN;if(DLD)DLD[i]=NaN;continue;}
       if(m.geometry){const q=geometrySample(m.geometry,pr,pq,m.geometryDepth,m.geometryParams);T[i]=q[0]?q[1]:65535;F[i]=q[1];if(q[0])minN=Math.min(minN,q[1]);if(S)S[i]=NaN;if(A)A[i]=NaN;if(C)C[i]=NaN;if(DLD)DLD[i]=NaN;continue;}
-      if(m.normalizedPhase){const q=normalizedCentre(pr,pq,Math.min(maxIt,m.centre.cap),Math.max(4,R2),m.centre);A[i]=q[0];S[i]=q[1];T[i]=q[2];continue;}
-      if(m.stablePhase){const q=stableCentre(pr,pq,Math.min(maxIt,m.centre.cap),Math.max(4,R2),m.centre);A[i]=q[0];S[i]=Math.max(0,q[1]);T[i]=q[2];continue;}
+      if(m.normalizedPhase){const q=normalizedCentre(pr,pq,Math.min(maxIt,m.centre.cap),Math.max(4,escapeR2),m.centre);A[i]=q[0];S[i]=q[1];T[i]=q[2];continue;}
+      if(m.stablePhase){const q=stableCentre(pr,pq,Math.min(maxIt,m.centre.cap),Math.max(4,escapeR2),m.centre);A[i]=q[0];S[i]=Math.max(0,q[1]);T[i]=q[2];continue;}
       let zr,zi,cr,ci,dr,di;
       if(julia){ zr=pr; zi=pq; cr=kr; ci=ki; dr=1; di=0; }
       else {
@@ -410,7 +424,7 @@ onmessage=e=>{
         }
         DLD[i]=total;
       }
-      while(stopMode==='fixed' ? n<maxIt : stopMode==='inward' ? zr2+zi2>=R2 : zr2+zi2<=R2){
+      while(stopMode==='fixed' ? n<maxIt : stopMode==='inward' ? zr2+zi2>=R2 : zr2+zi2<=escapeR2){
         if(n>=maxIt){ if(stopMode!=='fixed')inside=true; break; }
         if(m.coherence&&!monomial&&julia&&pw>0&&(zr!==0||zi!==0)){const a=(pw-1)*Math.atan2(zi,zr);sumCos+=Math.cos(a);sumSin+=Math.sin(a);phaseCount++;}
          if(pw===2){
@@ -460,7 +474,8 @@ function orbit(pr,pq,maxIt,e){
   let zr,zi,cr,ci,dr,di; const pw=e.pw, add=e.kind?0:1, eps=e.kind?1e-13:0;
   if(e.kind){ zr=pr; zi=pq; cr=e.kr; ci=e.ki; dr=1; di=0; } else { cr=pr; ci=pq; zr=0; zi=0; dr=0; di=0; }
   let n=0, qr=zr, qi=zi, lim=8, cnt=0;
-  while(zr*zr+zi*zi<=e.R2){
+  const escapeR2=certifiedEscapeR2(e.R2,e.kind,pw,cr,ci);
+  while(zr*zr+zi*zi<=escapeR2){
     if(n>=maxIt) return {esc:false,n};
     if(pw===2){ const t=2*(zr*dr-zi*di)+add; di=2*(zr*di+zi*dr); dr=t; const u=zr*zr-zi*zi+cr; zi=2*zr*zi+ci; zr=u; }
     else if(!Number.isInteger(pw)||pw<2){const [wr,wi]=principalPower(zr,zi,pw);const [ar,ai]=principalPower(zr,zi,pw-1);const t=pw*(ar*dr-ai*di)+add;di=pw*(ar*di+ai*dr);dr=t;zr=wr+cr;zi=wi+ci;}
@@ -553,7 +568,8 @@ function parameterLogPhi(cr,ci){
    const invr=qr/den,invi=-qi/den;
    const d1r=dr*invr-di*invi,d1i=dr*invi+di*invr;
    const pr=cr*d1r-ci*d1i,pi=cr*d1i+ci*d1r;
-   const vrp=invr-2*(pr*invr-pi*invi),vip=invi-2*(pr*invi+pi*invr);
+   const zn=zr*zr+zi*zi, izr=zr/zn, izi=-zi/zn;
+   const vrp=invr-2*(pr*izr-pi*izi),vip=invi-2*(pr*izi+pi*izr);
    const tden=tr*tr+ti*ti;
    ar+=weight*(vrp*tr+vip*ti)/tden;
    ai+=weight*(vip*tr-vrp*ti)/tden;
@@ -696,7 +712,7 @@ function newLayer(v,W,H,maxIt,withS){
 }
 function fill(L,m){ L.T.set(m.T,m.y0row*L.W); L.F.set(m.F,m.y0row*L.W);if(L.G&&m.G)L.G.set(m.G,m.y0row*L.W); if(L.S&&m.S) L.S.set(m.S,m.y0row*L.W);if(L.A&&m.A)L.A.set(m.A,m.y0row*L.W);if(L.C&&m.C)L.C.set(m.C,m.y0row*L.W);if(L.DLD&&m.DLD)L.DLD.set(m.DLD,m.y0row*L.W); L.left-=m.rows; if(m.minN<L.minN) L.minN=m.minN; }
 function strips(L,v,tag,extra,e,front){
-  const g=gridFor(v,L.W,L.H,L.sx), polarExtra=(tag==='main'&&(cfg.polar||cfg.bottcher))?{bottcher:!!cfg.bottcher,bottcherGMin:cfg.bottcherGMin,bottcherGMax:cfg.bottcherGMax,bottcherCritical:cfg.bottcher?bottcherCriticalPotential():0,polar:true,polarCx:v.cx,polarCy:v.cy,polarRadius:v.w/2,polarH:L.H,polarAngle:v.a||0,logPolar:!!cfg.logPolar,logAngleSpan:cfg.logAngleSpan||TAU,logOuter:cfg.logOuter,logSpan:cfg.logSpan}:{}, rows=cfg.bottcher&&tag==='main'?Math.max(8,Math.ceil(L.H/(NW*2))):Math.max(1,Math.floor(12000/L.W)), items=[]; L.pw=e.pw;L.geometry=e.geometry;L.geometryDepth=e.geometryDepth;
+  const g=gridFor(v,L.W,L.H,L.sx), polarExtra=(tag==='main'&&(cfg.polar||cfg.bottcher))?{bottcher:!!cfg.bottcher,bottcherGMin:cfg.bottcherGMin,bottcherGMax:cfg.bottcherGMax,bottcherCritical:cfg.bottcher?bottcherCriticalPotential():0,polar:true,polarCx:v.cx,polarCy:v.cy,polarRadius:v.w/2,polarH:L.H,polarAngle:v.a||0,logPolar:!!cfg.logPolar,logAngleSpan:cfg.logAngleSpan||TAU,logOuter:cfg.logOuter,logSpan:cfg.logSpan}:{}, rows=cfg.bottcher&&tag==='main'?Math.max(8,Math.ceil(L.H/(NW*2))):Math.max(1,Math.floor(12000/L.W)), items=[]; L.pw=e.pw;L.kind=e.kind;L.stopMode=engMsg(e).stopMode;L.geometry=e.geometry;L.geometryDepth=e.geometryDepth;
   for(let y=0;y<L.H;y+=rows) items.push({tag,W:L.W,y0row:y,rows:Math.min(rows,L.H-y),...g,...polarExtra,maxIt:L.maxIt,needD:!!L.S,needDLD:!!L.DLD,dldIterations:cfg.dldIterations,...engMsg(e),...extra});
   if(front) queue.unshift(...items); else queue.push(...items);
 }
@@ -787,7 +803,12 @@ function stabilityDifferentials(L,mode){return scalarDifferential(L,mode,scalarF
 function complexDifferential(L,mode){const {W,H,S,A,sx}=L,V=new Float64Array(W*H);V.fill(NaN);if(L.ring)return V;const angle=L.a||0;const u=i=>S[i]===0?0:S[i]*Math.cos(A[i]-angle),v=i=>S[i]===0?0:S[i]*Math.sin(A[i]-angle);for(let y=1;y<H-1;y++)for(let x=1;x<W-1;x++){const i=y*W+x,a=i-1,b=i+1,c=i-W,d=i+W;V[i]=mode==='vdiv'?(u(b)-u(a)+v(c)-v(d))/(2*sx):(v(b)-v(a)-u(c)+u(d))/(2*sx);}return V;}
 function complexFieldStats(L,mode){const V=complexDifferential(L,mode);let n=0,sum=0,max=0;for(let i=0;i<V.length;i++){const v=V[i];if(!Number.isFinite(v))continue;const x=i%L.W,y=Math.floor(i/L.W);if(x===0||y===0||x===L.W-1||y===L.H-1)continue;if(L.T[i]!==L.T[i-1]||L.T[i]!==L.T[i+1]||L.T[i]!==L.T[i-L.W]||L.T[i]!==L.T[i+L.W])continue;n++;sum+=v*v;max=Math.max(max,Math.abs(v));}return {n,rms:n?Math.sqrt(sum/n):NaN,max:n?max:NaN};}
 // Use the independently evaluated exterior potential, not the experimental stopping orbit.
-function greenLogAt(L,i){return L.bottcher&&L.G?L.G[i]:L.T[i]===NO?NaN:Math.log(Math.LN2)+(1-L.F[i]-L.T[i])*Math.log(L.pw);}
+function greenLogAt(L,i){
+  if(L.bottcher&&L.G)return L.G[i];
+  if(L.T[i]===NO||L.stopMode!=='outward'||L.geometry||L.pw<=1)return NaN;
+  // Parameter-plane normalization starts at z1=c, not z0=0.
+  return Math.log(Math.LN2)+(1-L.F[i]-L.T[i]+(L.kind===0?1:0))*Math.log(L.pw);
+}
 function paint(L,mode){
   const {W,H,T,F,S,DLD}=L, N=W*H;
   if(L.geometry&&!scalarMode(mode)){const c=document.createElement('canvas');c.width=W;c.height=H;const ctx=c.getContext('2d'),img=ctx.createImageData(W,H),o=new Uint32Array(img.data.buffer),lut=(globalThis.birthLayerPalette?.(mode)||PALETTES[cfg.palette]).seq;for(let i=0;i<N;i++){const inside=T[i]!==NO;if(mode==='binary'){o[i]=inside?WHITE:BLACK;continue;}if(inside)o[i]=lut[Math.round(550+473*Math.min(1,(T[i]+1)/(L.geometryDepth+1)))];else if(F[i]>0)o[i]=lut[Math.round(80+280*F[i]/L.geometryDepth)];else o[i]=BLACK;}ctx.putImageData(img,0,0);return c;}

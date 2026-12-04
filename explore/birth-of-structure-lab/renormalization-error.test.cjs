@@ -5,7 +5,11 @@ const cfg=(d,re,im=0)=>({juliaPower:d,seed:{re,im}});
 test('quadratic accumulation and nearby fixed parameter differ',()=>{
  const a=cfg(2,-1.4011551890920506),b=cfg(2,-1.39);
  const x=[1,2,4,8].map(n=>R.frame(a,n)),y=[1,2,4,8].map(n=>R.frame(b,n));
- assert.ok(x.every(q=>q.status==='finite'&&q.coverage===1));
+ assert.ok(x.every(q=>q.status==='finite'));
+ // The first frame includes certified escaping samples; do not count them in RMS.
+ assert.ok(x[0].coverage>.7&&x[0].coverage<.75);
+ assert.ok(x[0].flags.includes(1));
+ assert.ok(x.slice(1).every(q=>q.coverage===1));
  assert.ok(x.at(-1).rms<x[0].rms/50);
  assert.ok(y.some((q,i)=>i&&q.rms>y[i-1].rms));
  assert.ok(x[0].scale[0]<0&&x[1].scale[0]>0);
@@ -68,4 +72,13 @@ test('Taylor coefficients are propagated algebraically with measured normalizati
  assert.ok(Math.abs(complex.terms[1].value[1]-2*.12*.17)<1e-12);
  assert.equal(R.coefficients(cfg(2,-1),2).status,'zero-scale');
  assert.equal(R.coefficients(cfg(1.5,-.5),1).status,'unsupported-degree');
+});
+
+test('certified escape on the last iteration and earlier is excluded from error comparisons',()=>{
+ const c=cfg(2,-1),s={status:'finite',z:[1,0],e:0};
+ for(const [n,z] of [[1,[1.9,0]],[2,[2.5,0]],[1,[3,0]]]){
+  const q=R.compare(c,n,s,s,z);
+  assert.equal(q.status,'escaped',JSON.stringify(q));
+ }
+ assert.equal(R.compare(c,1,s,s,[0,0]).status,'finite');
 });
