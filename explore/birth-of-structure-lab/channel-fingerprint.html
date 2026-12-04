@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Basilica · Channel fingerprint</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#070b12;color:#d4dfec;font:13px system-ui,sans-serif;height:100dvh;display:flex;flex-direction:column}header,footer{display:flex;align-items:center;gap:12px;padding:8px 12px;flex-wrap:wrap}header{border-bottom:1px solid #1c2938}header strong{font-size:14px}a{color:#b6c9dd;text-decoration:none}button{background:#172332;color:#d4dfec;border:1px solid #314257;border-radius:6px;padding:6px 10px;font:inherit;margin-left:auto}main{position:relative;min-height:0;flex:1}canvas{width:100%;height:100%;display:block;touch-action:none}footer{font-size:11px;color:#8f9bad;border-top:1px solid #1c2938}footer span{white-space:nowrap}.blue{color:#75b9ff}.orange{color:#ffad68}.gold{color:#fff3ae}#status{margin-left:auto;white-space:normal} 
+</style></head><body><header><a href="./">← Universal Lab</a><strong>Channel fingerprint</strong><button id="reset">Reset view</button></header><main><canvas id="map" aria-label="Numerically computed common coordinate grid of the Basilica, external blue and internal orange, centered at their shared fixed point"></canvas></main><footer><span class="blue">External · f</span><span class="orange">Internal · f²</span><span class="gold">Shared channel · ξ=0</span><span id="status" role="status">Computing grid…</span></footer>
+<script src="basilica-rays.js?v=2"></script><script>
+'use strict';
+// Exterior inverse solver copied unchanged from engine.js for this isolated view.
+// No shared renderer configuration or state is modified.
+function bottcherPotential(zr,zi,cr,ci,d){
+  const cutoff=Math.log1p(Math.hypot(cr,ci))+40;
+  let weight=1;
+  for(let n=0;n<2048;n++){
+    const r=Math.hypot(zr,zi);
+    if(r>1&&d*Math.log(r)>=cutoff)return weight*Math.log(r);
+    const a=d*Math.atan2(zi,zr),m=Math.pow(r,d);
+    zr=m*Math.cos(a)+cr;zi=m*Math.sin(a)+ci;weight/=d;
+    if(!Number.isFinite(zr)||!Number.isFinite(zi))return NaN;
+    if(weight===0)return 0;
+  }
+  return 0;
+}
+// Lift a fixed-angle radial path from infinity. At every inverse level choose the root
+// continuous with its previous value, never the root closest to the asymptotic angle alone.
+function bottcherInverse(u,theta,cr,ci,d=2,critical=0,state=null){
+  const fail=[NaN,NaN],TAU=2*Math.PI;
+  if(!(u>0)||!Number.isFinite(u)||!Number.isInteger(d)||d<2||u<=critical)return fail;
+  if(cr===0&&ci===0)return [Math.exp(u)*Math.cos(theta),Math.exp(u)*Math.sin(theta)];
+  const cutoff=Math.log1p(Math.hypot(cr,ci))+40;
+  let g=Math.max(u,cutoff/d),angles=[theta],prev=[],step=.45,attempts=0;
+  function lift(v,old){
+    let k=0,h=v;
+    while(d*h<cutoff&&k<64){h*=d;k++;if(angles[k]===undefined)angles[k]=Math.atan2(Math.sin(d*angles[k-1]),Math.cos(d*angles[k-1]));}
+    if(h>700||k===64)return null;
+    const a=angles[k],m=Math.exp(h),out=[];
+    let x=m*Math.cos(a),y=m*Math.sin(a);
+    out[k]=[x,y];
+    for(let j=k-1;j>=0;j--){
+      const xr=x-cr,yi=y-ci,r=Math.hypot(xr,yi);
+      if(!(r>0)||!Number.isFinite(r))return null;
+      const arg=Math.atan2(yi,xr),ref=old[j]?Math.atan2(old[j][1],old[j][0]):angles[j];
+      const t=(arg+TAU*Math.round((d*ref-arg)/TAU))/d;
+      const change=Math.abs(Math.atan2(Math.sin(t-ref),Math.cos(t-ref)));
+      if(change>Math.PI/(3*d))return null;
+      const mag=Math.pow(r,1/d);x=mag*Math.cos(t);y=mag*Math.sin(t);out[j]=[x,y];
+    }
+    return out;
+  }
+  if(state&&state.g>=u&&state.prev){g=state.g;prev=state.prev;angles=state.angles;}else{prev=lift(g,[]);if(!prev)return fail;}
+  while(g>u*(1+1e-14)&&attempts++<512){
+    const next=Math.max(u,g*Math.exp(-step)),q=lift(next,prev);
+    if(!q){step/=2;if(step<1e-7)return fail;continue;}
+    prev=q;g=next;step=Math.min(.45,step*1.35);
+  }
+  if(g>u*(1+1e-14))return fail;
+  const z=prev[0],check=bottcherPotential(z[0],z[1],cr,ci,d);
+  if(!Number.isFinite(check)||Math.abs(check-u)>Math.max(2e-12,u*2e-5))return fail;
+  if(state){state.g=g;state.prev=prev;state.angles=angles;}
+  return z;
+}
+
+
+
+function buildFingerprint(A) {
+ const tau=2*Math.PI, p=A.alpha, unit=-p, depth=4, outer=[.6,.3,.15,.075,.0375,.01875,.009375], inner=[.2,.4,.6,.8,.9,.96,.99];
+ const paths=[], add=(points,kind,width,alpha)=>paths.push({points,kind,width,alpha});
+ const ext=(theta,gs)=>{const state={};return gs.map(g=>bottcherInverse(g,tau*theta,-1,0,2,0,state));};
+ const principal=[1/3,2/3], first=A.angles(1), angles=A.angles(depth);
+ const gs=Array.from({length:181},(_,i)=>.6*Math.exp(Math.log(1e-10/.6)*i/180));
+ const primary=[];
+ for(const t of angles){
+  const strong=principal.some(a=>Math.abs(t-a)<1e-12), next=first.some(a=>Math.abs(t-a)<1e-12);
+  const points=ext(t,strong||next?gs:gs.filter((_,i)=>i%3===0&&i<=135));
+  add(points,'external',strong?2.2:next?1.55:.75,strong?1:next?.87:.48);
+  if(strong)primary.push(points.at(-1));
+ }
+ // Each contour is sampled along independent radially continued inverse maps.
+ const rows=outer.map(()=>[]);
+ for(let i=0;i<=384;i++){const pts=ext((i%384)/384,outer);pts.forEach((z,k)=>rows[k].push(z));}
+ for(const row of rows)add(row,'externalLevel',.8,.55);
+ // U_0 and U_-1 are the principal cycle. Reflection z -> -z gives the
+ // immediate additional preimage U_+1, not another periodic component.
+ const reflect=points=>points.map(([x,y])=>[-x,-y]);
+ const addBasins=(a,kind,width,opacity)=>{const b=A.other(a).points;add(a.points,kind,width,opacity);add(b,kind,width,opacity);add(reflect(b),kind,width*.8,opacity*.65);};
+ for(let i=0;i<16;i++)addBasins(A.internal(i/16,144,.999999),'internal',i===0?2.0:.85,i===0?1:.65);
+ for(const rad of inner){
+  const a=[],b=[];
+  for(let i=0;i<=112;i++){
+   const q=A.internal((i%112)/112,38,rad);a.push(q.points.at(-1));b.push(A.other(q).points.at(-1));
+  }
+  add(a,'internalLevel',.8,.7);add(b,'internalLevel',.8,.7);add(reflect(b),'internalLevel',.65,.45);
+ }
+ // Channel candidates are exact inverse images of the fixed point.
+ // Only the main channel is highlighted; other points are not assigned internal angles.
+ const points=A.anchors(depth);
+ const internalEnd=A.internal(0,144,.999999),ends=[internalEnd.points.at(-1),A.other(internalEnd).points.at(-1)];
+ const gap=Math.max(...primary.concat(ends).map(z=>A.dist(z,[p,0])));
+ return {p,unit,paths,points,gap,primary,ends,externalCount:angles.length};
+}
+
+const canvas=document.getElementById('map'),ctx=canvas.getContext('2d'),status=document.getElementById('status');
+let geometry=null,scale=1,ox=0,oy=0,fit=1,zoom=1,dx=0,dy=0,w=0,h=0,dpr=1;
+const colors={external:'#65b4ff',externalLevel:'#3689b5',internal:'#ff9d56',internalLevel:'#db8950'};
+function resize(){const r=canvas.getBoundingClientRect();w=r.width;h=r.height;dpr=Math.min(2,devicePixelRatio||1);canvas.width=Math.max(1,Math.round(w*dpr));canvas.height=Math.max(1,Math.round(h*dpr));fit=Math.min(w/5.5,h/3.45);draw();}
+function project(z){return [ox+(z[0]-geometry.p)/geometry.unit*scale,oy-z[1]/geometry.unit*scale];}
+function draw(){
+ ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle='#070b12';ctx.fillRect(0,0,w,h);if(!geometry)return;
+ // ξ=(z-p)/|p|, with positive real direction retained. Scale in ξ units.
+ scale=fit*geometry.unit*zoom;ox=w/2+dx;oy=h/2+dy;
+ ctx.lineCap='round';ctx.lineJoin='round';
+ const order=['externalLevel','internalLevel','external','internal'];
+ for(const kind of order)for(const path of geometry.paths){if(path.kind!==kind)continue;ctx.strokeStyle=colors[kind];ctx.globalAlpha=path.alpha;ctx.lineWidth=path.width;ctx.beginPath();let last=null;
+  for(const z of path.points){if(!z.every(Number.isFinite)){last=null;continue;}const q=project(z);
+   // Never bridge an under-resolved angular contour across a large unsampled gap.
+   if(!last||(kind.endsWith('Level')&&Math.hypot(z[0]-last[0],z[1]-last[1])>.12))ctx.moveTo(...q);else ctx.lineTo(...q);last=z;
+  }ctx.stroke();
+ }
+ ctx.globalAlpha=.55;ctx.fillStyle='#d7ca8d';for(const z of geometry.points){const q=project(z);ctx.beginPath();ctx.arc(...q,1.7,0,2*Math.PI);ctx.fill();}
+ ctx.globalAlpha=1;const q=project([geometry.p,0]);ctx.strokeStyle='#fff0a4';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(...q,5,0,2*Math.PI);ctx.stroke();ctx.fillStyle='#fff0a4';ctx.beginPath();ctx.arc(...q,2,0,2*Math.PI);ctx.fill();
+}
+function reset(){zoom=1;dx=dy=0;draw();}
+function magnify(f,x,y){const before=zoom;zoom=Math.max(.5,Math.min(100,zoom*f));const ratio=zoom/before;dx=x-w/2-(x-w/2-dx)*ratio;dy=y-h/2-(y-h/2-dy)*ratio;draw();}
+const fingers=new Map();const point=e=>{const r=canvas.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top];};
+canvas.addEventListener('pointerdown',e=>{canvas.setPointerCapture(e.pointerId);fingers.set(e.pointerId,point(e));});
+canvas.addEventListener('pointermove',e=>{if(!fingers.has(e.pointerId))return;const old=fingers.get(e.pointerId),now=point(e);
+ if(fingers.size===1){dx+=now[0]-old[0];dy+=now[1]-old[1];fingers.set(e.pointerId,now);draw();}
+ else if(fingers.size===2){const other=[...fingers.entries()].find(([id])=>id!==e.pointerId)[1];const a=Math.hypot(old[0]-other[0],old[1]-other[1]),b=Math.hypot(now[0]-other[0],now[1]-other[1]);const mx=(old[0]+other[0])/2,my=(old[1]+other[1])/2;fingers.set(e.pointerId,now);if(a>2&&b>2)magnify(b/a,mx,my);dx+=(now[0]-old[0])/2;dy+=(now[1]-old[1])/2;draw();}
+});
+for(const ev of ['pointerup','pointercancel','lostpointercapture'])canvas.addEventListener(ev,e=>fingers.delete(e.pointerId));
+canvas.addEventListener('wheel',e=>{e.preventDefault();magnify(Math.exp(-e.deltaY*.0015),...point(e));},{passive:false});
+canvas.addEventListener('dblclick',reset);document.getElementById('reset').onclick=reset;new ResizeObserver(resize).observe(canvas);resize();
+requestAnimationFrame(()=>setTimeout(()=>{try{geometry=buildFingerprint(window.BasilicaRays);status.textContent='ξ=(z−p)/|p| · 32 rays · finite endpoints Δz≤'+geometry.gap.toExponential(1);draw();}catch(e){status.textContent='Grid calculation failed: '+e.message;}},0));
+</script></body></html>
