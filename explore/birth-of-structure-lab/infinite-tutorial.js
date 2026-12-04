@@ -18,17 +18,15 @@ let active=false,stage=0,n=1,level=2,c=A.centers[1],mode='potential',flags={},ra
 const dock=document.createElement('section');dock.id='infinite-tutorial-dock';dock.hidden=true;dock.setAttribute('aria-label','Birth of Infinite Geometry tutorial');
 dock.innerHTML='<details id="infinite-lesson" open><summary></summary><p data-why></p><p data-try></p></details><div class="inf-actions"><button data-action="prev">← Back</button><button data-action="restore">Restore step</button><button data-action="next">Next →</button><button data-action="stop">Stop</button></div><details id="infinite-controls"><summary>Explore · layers and measurements</summary><div class="inf-layers"></div><label>Parameter checkpoint <select id="inf-period"><option value="1">Period 2</option><option value="2">Period 4</option><option value="3">Period 8</option><option value="4">Period 16</option><option value="5">Period 32</option><option value="0">Accumulation estimate</option></select></label><label id="inf-transition">Between period 2 and 4 <input type="range" min="0" max="100" step="1" value="100" id="inf-slide"></label><label>Return level <select id="inf-level"></select></label><label>Ray family to inspect <select id="inf-family"></select></label><label>Background <select id="inf-mode"><option value="potential">Green potential</option><option value="sens">Orbit sensitivity</option><option value="binary">Escape / no escape</option></select></label><div class="inf-actions"><button data-action="cart">Cartesian</button><button data-action="log">Log-polar</button><button data-action="bottcher">Böttcher</button><button data-action="zoom">Fit scale</button></div><label><input type="checkbox" id="inf-normalized" checked> Normalize return graphs</label><small id="inf-read" aria-live="polite"></small><canvas id="inf-circle" width="300" height="190" hidden aria-label="Characteristic angle pairings"></canvas></details>';
 document.body.append(dock);
-const style=document.createElement('style');style.textContent='#infinite-tutorial-dock{position:fixed;bottom:0;left:0;right:0;z-index:2203;max-height:42dvh;overflow:auto;overscroll-behavior:contain;background:#101624;color:white;border-top:1px solid #ffffff35;padding:6px 10px calc(6px + env(safe-area-inset-bottom));font:13px system-ui;touch-action:pan-y}#infinite-tutorial-dock[hidden],body.clean-view #infinite-tutorial-dock,body:has(#cfg.on) #infinite-tutorial-dock{display:none!important}#infinite-tutorial-dock summary{cursor:pointer;font-weight:650;padding:4px 0}#infinite-tutorial-dock p{margin:3px 0 7px;line-height:1.35;color:#c8d4df}#infinite-tutorial-dock button,#infinite-tutorial-dock select{font:inherit;color:white;background:#223047;border:1px solid #506176;border-radius:7px;padding:6px;min-height:32px}#infinite-tutorial-dock button:disabled{opacity:.4}.inf-actions{display:flex;gap:5px;justify-content:center}.inf-actions button{flex:1;max-width:155px}.inf-layers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 6px}#infinite-controls label{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:3px 0}#infinite-controls label[hidden]{display:none}#inf-slide{flex:1;min-width:70px}#inf-read{display:block;color:#a8cfda;white-space:pre-wrap;margin:5px 0}#inf-circle{display:block;width:min(100%,300px);height:auto;margin:auto}#inf-circle[hidden]{display:none}body.infinite-tutorial:not(.clean-view):not(:has(#cfg.on)) #c{height:calc(100dvh - var(--infinite-dock-height,0px))}';
-document.head.append(style);
+const style=document.createElement('style');style.textContent='.inf-layers{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 6px}#inf-read{display:block;color:#a8cfda;white-space:pre-wrap;margin:5px 0}#inf-circle{display:block;width:min(100%,300px);height:auto;margin:auto}#inf-slide{flex:1;min-width:70px}#universality-tutorial-dock input[type=number]{width:106px}';document.head.append(style);
 const q=s=>dock.querySelector(s),lesson=q('#infinite-lesson'),controls=q('#infinite-controls'),circle=q('#inf-circle'),read=q('#inf-read');
 for(const [key,label] of Object.entries(names)){const l=document.createElement('label'),input=document.createElement('input');input.type='checkbox';input.dataset.layer=key;l.append(input,document.createTextNode(label));q('.inf-layers').append(l);input.onchange=()=>{flags[key]=input.checked;if(key==='potential'){mode=input.checked?'potential':'binary';apply(false);}refresh();};}
 for(let k=0;k<=7;k++)q('#inf-level').add(new Option('n='+k+' · '+2**k+' iterations',k));
 for(let k=1;k<=5;k++)q('#inf-family').add(new Option('Period '+2**k,k));
-const maxFamily=()=>n===0?5:n<0?c<=-1.25?2:1:n;
+const maxFamily=()=>n===0?5:n<0?c< -1.25?2:1:n;
 const verifiedCenter=()=>n>0&&Math.abs(A.iterate(c,2**n,0))<1e-10;
 const valid=()=>F.cfg.fractal==='julia'&&F.cfg.juliaPower===2&&F.cfg.seed.re===c&&F.cfg.seed.im===0;
-function syncDock(){const h=active&&!dock.hidden?Math.ceil(dock.getBoundingClientRect().height):0,root=document.documentElement;if(root.style.getPropertyValue('--infinite-dock-height')!==h+'px'){root.style.setProperty('--infinite-dock-height',h+'px');resize();}window.birthSyncViewerWorkspace?.();}
-new ResizeObserver(syncDock).observe(dock);
+function syncDock(){window.TutorialShell.sync();}
 function camera(){if(stage>=5&&stage<=6){const r=A.returnData(c,level);return {cx:0,cy:0,w:Math.max(.002,5*Math.abs(r?.s??.5)),a:0};}return {cx:-.35,cy:0,w:3.7,a:0};}
 function apply(reset=false,coord=null){
  updating=true;
@@ -40,10 +38,10 @@ function apply(reset=false,coord=null){
  F.apply(next,cam);
  }finally{updating=false;}
 }
-function restore(){const s=lessons[stage];n=s.n;c=n?A.centers[n]:A.accumulation;level=stage===5?2:stage===6?3:stage===7?5:1;selected=maxFamily();flags=Object.fromEntries(Object.keys(names).map(k=>[k,s.layers.includes(k)]));mode=flags.potential?'potential':'binary';normalized=true;apply(true);refresh();}
-function setStage(i){if(i<0||i>=lessons.length)return;stage=i;if(i===3||i>=5)controls.open=true;restore();}
-function start(){if(window.birthExpeditionActive?.()||window.birthRecordingActive?.()){F.toast('Stop the current expedition first');return;}window.UniversalityTutorial?.stop();window.BasilicaTutorial?.stop();window.birthClearInitialCheckpoint?.();active=true;stage=0;document.body.classList.add('infinite-tutorial');document.getElementById('cfg').classList.remove('on');dock.hidden=false;lesson.open=true;controls.open=false;restore();syncDock();}
-function stop(){active=false;dock.hidden=true;document.body.classList.remove('infinite-tutorial');syncDock();F.redraw();}
+function restore(resetCamera=true){const s=lessons[stage];n=s.n;c=n?A.centers[n]:A.accumulation;level=stage===5?2:stage===6?3:stage===7?5:1;selected=maxFamily();flags=Object.fromEntries(Object.keys(names).map(k=>[k,s.layers.includes(k)]));mode=flags.potential?'potential':'binary';normalized=true;apply(resetCamera);refresh();}
+function setStage(i){if(i<0||i>=lessons.length)return;const old=stage;stage=i;if(i===3||i>=5)controls.open=true;restore(i===0||i===5||old===5||old===6&&i<5);}
+function start(){if(window.birthExpeditionActive?.()||window.birthRecordingActive?.()){F.toast('Stop the current expedition first');return;}window.TutorialShell.activate('infinite');window.birthClearInitialCheckpoint?.();active=true;stage=0;document.body.classList.add('infinite-tutorial');document.getElementById('cfg').classList.remove('on');dock.hidden=false;lesson.open=true;controls.open=false;restore();syncDock();}
+function stop(){active=false;dock.hidden=true;document.body.classList.remove('infinite-tutorial');window.TutorialShell.deactivate('infinite');syncDock();F.redraw();}
 function getRay(t){const key=c+':'+t.toPrecision(16);if(!cache.has(key)){if(cache.size>=180)cache.clear();cache.set(key,A.ray(c,t,bottcherInverse,1e-14));}return cache.get(key);}
 function compute(){
  rays=[];checks=[];inside=[];returns=[];orbit=[];
@@ -60,17 +58,18 @@ function compute(){
  if(flags.scales||flags.graph){for(let k=0;k<=Math.min(7,level);k++){const r=A.returnData(c,k);if(r)returns.push(r);}}
 }
 function refresh(){
- if(!active)return;compute();
- const s=lessons[stage];lesson.querySelector('summary').textContent=(stage+1)+' / 8 · '+s.title;lesson.querySelector('[data-why]').textContent=s.why;lesson.querySelector('[data-try]').textContent='Try it: '+s.try;
+ if(!active)return;compute();jump(stage);
+ const s=lessons[stage];const experiments=[['Toggle internal rays',()=>{flags.internal=!flags.internal;refresh();}],['Switch period 2 ↔ 4',()=>{n=n===2?1:2;c=A.centers[n];selected=maxFamily();apply(false);refresh();}],['Double the period',()=>{n=n>=5?3:Math.max(1,n+1);c=A.centers[n];selected=maxFamily();apply(false);refresh();}],['Select next angular pair',()=>{selected=selected>=maxFamily()?1:selected+1;refresh();}],['Compare period 32 ↔ accumulation',()=>{n=n===0?5:0;c=n?A.centers[n]:A.accumulation;selected=maxFamily();apply(false);refresh();}],['Advance one return scale',()=>{level=(level+1)%8;apply(true);refresh();}],['Switch potential / sensitivity',()=>{mode=mode==='potential'?'sens':'potential';flags.potential=mode==='potential';apply(false);refresh();}],['Toggle normalized / raw',()=>{normalized=!normalized;refresh();}]];tryAction(experiments[stage][0],experiments[stage][1]);lesson.querySelector('summary').textContent=(stage+1)+' / 8 · '+s.title;lesson.querySelector('[data-why]').textContent=s.why;lesson.querySelector('[data-try]').textContent='Try it: '+s.try;
  q('[data-action=prev]').disabled=stage===0;q('[data-action=next]').disabled=stage===7;
  for(const el of dock.querySelectorAll('[data-layer]')){el.disabled=['internal','centers'].includes(el.dataset.layer)&&!verifiedCenter();el.checked=!!flags[el.dataset.layer]&&!el.disabled;}
- q('#inf-period').value=n<0?'':String(n);q('#inf-level').value=level;q('#inf-mode').value=mode;q('#inf-family').value=Math.min(selected,maxFamily());q('#inf-normalized').checked=normalized;
+ q('#inf-period').value=n<0?'':String(n);q('#inf-level').value=level;q('#inf-mode').value=mode;for(const o of q('#inf-family').options)o.disabled=Number(o.value)>maxFamily();q('#inf-family').value=Math.min(selected,maxFamily());q('#inf-normalized').checked=normalized;
  q('#inf-transition').hidden=stage!==1;q('#inf-slide').value=Math.max(0,Math.min(100,100*(c-A.centers[1])/(A.centers[2]-A.centers[1])));
  circle.hidden=!flags.circle;drawCircle();
  const p=A.pair(Math.min(selected,maxFamily())),lines=['c = '+c.toPrecision(16)+(n===0?' · finite estimate':verifiedCenter()?' · period '+2**n:' · intermediate parameter')];
  lines.push('Period '+p.p+': '+p.numerators.join(' / '+p.den+' , ')+' / '+p.den+' · '+p.words.map(w=>'0.('+w+')₂').join(' , '));
  for(const {k,check} of checks){if(!check)continue;lines.push('P'+2**k+' pair: gap '+check.gap.toExponential(2)+(check.matched?' · near repelling root':' · landing unresolved'));}
  if(inside.length)lines.push('Internal continuation: '+inside.filter(r=>r.complete).length+'/'+inside.length+' angular families complete to r=.995; finite ray segments.');
+ if((flags.scales||flags.graph)&&!returns.some(r=>r.n===level))lines.push('Requested return level is undefined or unresolved: its signed displacement is zero at a superattracting center. Select accumulation or a lower level.');
  if(returns.length){const r=returns.at(-1);lines.push('s'+r.n+' = '+r.s.toExponential(5)+' · s(n+1)/s(n) = '+r.ratio.toPrecision(5));if(returns.length>1)lines.push('Normalized RMS vs preceding available level: '+A.mismatch(r,returns.at(-2)).toExponential(4));}
  if(F.cfg.bottcher)lines.push('Exterior coordinates: internal points have no location here.');
  read.textContent=lines.join('\n');F.redraw();syncDock();
@@ -104,5 +103,8 @@ function draw(g){if(!active||!valid()||cmp())return;g.save();g.setTransform(1,0,
  g.restore();}
 F.onConfig.push(()=>{if(!active||updating)return;if(!valid())stop();else F.redraw();});
 window.InfiniteTutorial={start,stop,draw,dock,active:()=>active,graphActive:()=>active&&!!flags.graph&&valid()&&!cmp(),status:()=>({stage,n,c,level,flags:{...flags},checks:checks.map(x=>({k:x.k,...x.check})),internalFamilies:inside.length,returnCount:returns.length})};
+window.TutorialShell.register('infinite',dock,stop);
+const jump=window.TutorialShell.navigation(dock,lessons.map(s=>s.title),setStage);
+const tryAction=window.TutorialShell.experiment(lesson);
 document.getElementById('infinite-geometry-entry')?.addEventListener('click',start);
 })();
