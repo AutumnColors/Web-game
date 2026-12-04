@@ -27,12 +27,12 @@ function rms(a,b){return Math.sqrt(a.reduce((t,x,i)=>t+(x-b[i])**2,0)/a.length);
 function polynomial(terms){return x=>terms.reduce((s,t)=>s+t.value*x**t.power,0);}
 function derivative(terms){return x=>terms.reduce((s,t)=>t.power?s+t.power*t.value*x**(t.power-1):s,0);}
 function renorm(g,x){const a=g(1);return g(g(a*x))/a;}
-function interp(values,x){const i=(Math.max(-1,Math.min(1,x))+1)*count/2,j=Math.min(count-1,Math.floor(i)),t=i-j;return values[j]*(1-t)+values[j+1]*t;}
+function interp(values,x){const n=values.length-1,i=(Math.max(-1,Math.min(1,x))+1)*n/2,j=Math.min(n-1,Math.floor(i)),t=i-j;return values[j]*(1-t)+values[j+1]*t;}
 function linear(g,dg,h,x){const a=g(1),b=h(1),u=a*x,v=g(u);return (h(v)+dg(v)*(h(u)+dg(u)*b*x)-renorm(g,x)*b)/a;}
-function leadingMode(terms,steps=36){const g=polynomial(terms),dg=derivative(terms);let values=grid.map(x=>x*x),lambda=NaN,defect=NaN;
+function leadingMode(terms,steps=36,resolution=count){const grid=Array.from({length:resolution+1},(_,i)=>-1+2*i/resolution),g=polynomial(terms),dg=derivative(terms);let values=grid.map(x=>x*x),lambda=NaN,defect=NaN;
  for(let i=0;i<steps;i++){const h=x=>interp(values,x),next=grid.map(x=>linear(g,dg,h,x)),dot=next.reduce((s,v,j)=>s+v*values[j],0),norm=values.reduce((s,v)=>s+v*v,0);lambda=dot/norm;defect=rms(next,values.map(v=>lambda*v))/Math.max(1e-15,rms(next,next.map(()=>0)));const m=Math.max(...next.map(Math.abs));if(!Number.isFinite(m)||m<1e-15)break;values=next.map(v=>v/m);}
  const h=x=>interp(values,x),next=grid.map(x=>linear(g,dg,h,x));lambda=next.reduce((s,v,j)=>s+v*values[j],0)/values.reduce((s,v)=>s+v*v,0);defect=rms(next,values.map(v=>lambda*v))/Math.max(1e-15,rms(next,next.map(()=>0)));
- return {values,lambda,defect,next,fixedPointError:rms(grid.map(x=>renorm(g,x)),grid.map(g))};}
+ return {values,lambda,defect,next,resolution,fixedPointError:rms(grid.map(x=>renorm(g,x)),grid.map(g))};}
 function perturbation(terms,values,epsilon){const g=polynomial(terms),dg=derivative(terms),h=x=>interp(values,x),p=x=>g(x)+epsilon*h(x);
  const actual=grid.map(x=>(renorm(p,x)-renorm(g,x))/epsilon),predicted=grid.map(x=>linear(g,dg,h,x));return {actual,predicted,error:rms(actual,predicted)};}
 function complexReturn(c,n,s,z){let [x,y]=[s*z[0],s*z[1]];for(let i=0;i<2**n;i++){const a=x*x-y*y+c;y=2*x*y;x=a;}return [x/s,y/s];}
