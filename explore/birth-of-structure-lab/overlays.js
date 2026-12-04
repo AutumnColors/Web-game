@@ -127,7 +127,8 @@ function draw(overlays=!cfg.clean){
   if(!four && typeof vectorOverlay!=='undefined' && vectorOverlay.enabled) vectorOverlay.draw();
   window.BasilicaTutorial?.draw(ctx);
   window.InfiniteTutorial?.draw(ctx);
-  if(window.InfiniteTutorial?.graphActive())return;
+  window.UniversalityTutorial?.draw(ctx);
+  if(window.InfiniteTutorial?.graphActive()||window.UniversalityTutorial?.graphActive())return;
   tagBoxes=[]; labelBox=null;
   if(!overlays) return;
   ctx.save(); ctx.scale(DPR,DPR);
