@@ -30,7 +30,7 @@ function internal(theta, samples=150,max=.99999){
 // f: U_{-1} -> U_0 is conformal; use its negative square-root inverse.
 function other(ray){return {...ray,points:ray.points.map(z=>neg(sqrt(add1(z))))};}
 function pullback(points,sign=1){
- let last=null;return points.map(p=>{let z=sqrt(add1(p));if(last)z=closer(z,last);else if(sign<0)z=neg(z);last=z;return z;});
+ let last=null;return points.map(p=>{let z=sqrt(add1(p));if(last&&norm(last)>1e-14)z=closer(z,last);else if(sign<0)z=neg(z);last=z;return z;});
 }
 function angles(depth){let a=[1/3,2/3];for(let i=0;i<depth;i++)a=[...new Set(a.flatMap(t=>[t/2,(t+1)/2]))];return a.sort((a,b)=>a-b);}
 function anchors(depth){let a=[[alpha,0]];for(let i=0;i<depth;i++){const next=[];for(const p of a)for(const q of [sqrt(add1(p)),neg(sqrt(add1(p)))])if(!next.some(x=>dist(x,q)<1e-12))next.push(q);a=next;}return a;}
@@ -45,7 +45,7 @@ function external(theta,inverse,samples=100){
  return {theta,points,potentials};
 }
 function skeleton(depth=2){
- const a=internal(0),b=other(a),edge=[...b.points,...a.points.slice().reverse()];
+ const a=internal(0),b=other(a);
  // The two rays approach alpha from opposite basins. Do not invent the tiny missing segment.
  let edges=[b.points,a.points];let layer=edges;
  for(let k=0;k<depth;k++){layer=layer.flatMap(p=>[pullback(p),pullback(p,-1)]);edges=edges.concat(layer);}
