@@ -16,7 +16,17 @@ test('mobile toolbar shell and panel lifecycle',async()=>{
  assert.deepEqual(await page.locator('#entryChoices [data-expedition]').evaluateAll(bs=>bs.map(b=>b.dataset.expedition)),["corn-valley-function","corn-valley-potential","corn-valley-reconstruction","corn-valley","corn-valley-perturbation","corn-valley-quartic","corn-valley-sextic","corn-valley-period-3","complete","lifetime","accumulation","delta","coherence","renormalization-error","birth"]);
  assert.deepEqual(await page.evaluate(()=>({fractal:draft.fractal,degree:draft.juliaPower,seed:draft.seed})),{fractal:'julia',degree:2,seed:{re:-1.4011551890920506,im:0}});
  assert.equal(await page.locator('[data-expedition=birth]').getAttribute('aria-pressed'),'true');
- assert.deepEqual(await page.locator('#entryChoices > .opt:visible').evaluateAll(es=>es.map(e=>e.dataset.expedition||e.id)),['line-circle-entry','corn-valley-function','corn-valley-potential','birth']);
+ const catalog=await page.locator('#entryChoices > .opt').evaluateAll(es=>es.map(e=>({id:e.dataset.expedition||e.id,index:Number(e.dataset.displayIndex),preferred:Number(e.dataset.preferredIndex),visible:getComputedStyle(e).display!=='none',label:e.querySelector('b')?.textContent})));
+ const ranked=catalog.filter(e=>e.id!=='birth');
+ assert.equal(new Set(catalog.map(e=>e.id)).size,catalog.length);
+ assert.deepEqual(ranked.map(e=>e.index),ranked.map((_,i)=>i+1));
+ assert.deepEqual(ranked.filter(e=>e.visible).map(e=>e.id),ranked.slice(0,3).map(e=>e.id));
+ assert.ok(ranked.every(e=>e.label.startsWith(String(e.index).padStart(2,'0')+' · ')));
+ assert.ok(catalog.some(e=>e.id==='birth'&&e.visible));
+ assert.ok(ranked.some(e=>e.id==='line-circle-entry'));
+ assert.ok(ranked.some(e=>e.id==='zero-deviation-entry'));
+ const expected=ranked.slice().sort((a,b)=>(a.preferred||Infinity)-(b.preferred||Infinity)||(a.id<b.id?-1:a.id>b.id?1:0));
+ assert.deepEqual(ranked.map(e=>e.id),expected.map(e=>e.id));
  await selectExpedition(page,'corn-valley-function');assert.equal(await page.evaluate(()=>window.cornPotentialRequested),'outer');await selectExpedition(page,'birth');
  await page.locator('#seedCycle').click();
  await page.locator('#cyP').waitFor();
