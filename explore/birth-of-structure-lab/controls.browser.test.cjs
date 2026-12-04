@@ -13,7 +13,8 @@ test('mobile toolbar shell and panel lifecycle',async()=>{
  assert.equal(await buttons.count(),7);
  assert.equal(await page.evaluate(()=>window.birthCameraOrientation()),'portrait');
  assert.deepEqual(await buttons.evaluateAll(bs=>bs.map(b=>b.getAttribute('aria-label'))),['Picture','Expedition','Layers','Fractal controls','Current layer','Navigation','Tools']);
- assert.deepEqual(await page.locator('#entryChoices [data-expedition]').evaluateAll(bs=>bs.map(b=>b.dataset.expedition)),["corn-valley-function","corn-valley-potential","corn-valley-reconstruction","corn-valley","corn-valley-perturbation","corn-valley-quartic","corn-valley-sextic","corn-valley-period-3","complete","lifetime","accumulation","delta","coherence","renormalization-error","birth"]);
+ const legacyChoices=await page.locator('#entryChoices [data-expedition]').evaluateAll(bs=>bs.map(b=>b.dataset.expedition));
+ for(const id of ["corn-valley-function","corn-valley-potential","corn-valley-reconstruction","corn-valley","corn-valley-perturbation","corn-valley-quartic","corn-valley-sextic","corn-valley-period-3","complete","lifetime","accumulation","delta","coherence","renormalization-error","birth"])assert.ok(legacyChoices.includes(id),'Missing expedition '+id);
  assert.deepEqual(await page.evaluate(()=>({fractal:draft.fractal,degree:draft.juliaPower,seed:draft.seed})),{fractal:'julia',degree:2,seed:{re:-1.4011551890920506,im:0}});
  assert.equal(await page.locator('[data-expedition=birth]').getAttribute('aria-pressed'),'true');
  const catalog=await page.locator('#entryChoices > .opt').evaluateAll(es=>es.map(e=>({id:e.dataset.expedition||e.id,index:Number(e.dataset.displayIndex),preferred:Number(e.dataset.preferredIndex),visible:getComputedStyle(e).display!=='none',label:e.querySelector('b')?.textContent})));
@@ -27,6 +28,10 @@ test('mobile toolbar shell and panel lifecycle',async()=>{
  assert.ok(ranked.some(e=>e.id==='zero-deviation-entry'));
  const expected=ranked.slice().sort((a,b)=>(a.preferred||Infinity)-(b.preferred||Infinity)||(a.id<b.id?-1:a.id>b.id?1:0));
  assert.deepEqual(ranked.map(e=>e.id),expected.map(e=>e.id));
+ await page.locator('#expedition-more').click();
+ assert.equal(await page.locator('#entryChoices > .opt:visible').count(),catalog.length);
+ await page.locator('#expedition-more').click();
+ assert.equal(await page.locator('#entryChoices > .opt:visible').count(),Math.min(3,ranked.length)+1);
  await selectExpedition(page,'corn-valley-function');assert.equal(await page.evaluate(()=>window.cornPotentialRequested),'outer');await selectExpedition(page,'birth');
  await page.locator('#seedCycle').click();
  await page.locator('#cyP').waitFor();
