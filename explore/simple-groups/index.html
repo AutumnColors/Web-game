@@ -346,6 +346,10 @@ footer p{ margin: 0; }
 #spectrum-detail{max-height:145px;overflow:auto;padding:8px;border:1px solid var(--line);border-radius:8px;font-size:13px}#spectrum-detail strong{font:500 22px var(--f-mono)}#spectrum-detail div{border-top:1px solid var(--line);padding:4px 0}#spectrum-detail small{color:var(--muted)}
 @media(orientation:landscape) and (max-height:550px){#spectrum-canvas{height:48dvh;min-height:150px}#spectrum-groups{max-height:68px}}
 </style>
+<style>
+#spectrum-dialog{width:min(1200px,calc(100% - 12px));max-height:calc(100dvh - 12px);padding:10px 12px}#spectrum-dialog .sf-head{justify-content:space-between;margin-top:0}#spectrum-dialog .sf-head p{margin:0}.sf-selects{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.sf-track{background:var(--bg);border:1px solid var(--line);border-radius:9px;padding:7px;min-width:0}.sf-track>label{font-size:12px;font-weight:600}.sf-track>select{width:100%;display:block;margin-top:4px}.sf-track select{min-width:0;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:6px;font:inherit}.sf-track .sp-row{margin-bottom:0;justify-content:space-between;flex-wrap:nowrap}.sf-track .sp-row button{padding:3px 10px}.sf-track .sp-row label{white-space:nowrap;font-size:12px}.sf-legend{font-size:12px}#sf-counts{font:12px var(--f-mono);color:var(--muted)}#sf-status{min-height:18px}#spectrum-canvas{height:clamp(240px,48dvh,580px)}#sf-coverage{overflow-wrap:anywhere}#spectrum-detail{max-height:140px}#spectrum-detail strong{overflow-wrap:anywhere;font-size:18px}
+@media(orientation:landscape) and (max-height:550px){#spectrum-dialog[open]{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:4px 10px}#spectrum-dialog .sf-head{grid-column:1/-1}#spectrum-canvas{grid-column:1;grid-row:2/7;height:65dvh;min-height:180px}#spectrum-dialog .sf-selects,#spectrum-dialog>.sp-row:not(.sf-head),#sf-status,#spectrum-detail,#spectrum-dialog>details{grid-column:2}#spectrum-dialog .sf-track{padding:4px}#spectrum-dialog .sf-track .sp-row button{min-height:28px}#spectrum-dialog .sf-legend{gap:4px}#spectrum-detail{max-height:80px}}
+</style>
 </head>
 <body>
 <div class="wrap">
@@ -401,13 +405,17 @@ footer p{ margin: 0; }
   </footer>
 
 <dialog id="spectrum-dialog" aria-labelledby="spectrum-title">
-<div class="sp-row" style="justify-content:space-between"><h2 id="spectrum-title">Character Spectrum</h2><button id="spectrum-close" type="button" aria-label="Close spectrum">× Close</button></div>
-<p id="spectrum-status" role="status">Open to load available character tables.</p>
-<canvas id="spectrum-canvas" aria-label="Character values in the complex plane"></canvas>
-<div class="sp-row"><span style="color:#efbd62">● Real noninteger</span><span style="color:#b6a0ff">● Complex</span><label><input type="checkbox" id="spectrum-integers"> Integers</label><button id="spectrum-minus" type="button">−</button><button id="spectrum-plus" type="button">+</button><button id="spectrum-fit" type="button">Fit</button></div>
+<div class="sp-row sf-head"><div><h2 id="spectrum-title">Character Field</h2><p>Compare two generations or two different families on one plane.</p></div><button id="spectrum-close" type="button">× Close</button></div>
+<div class="sf-selects">
+<div class="sf-track"><label for="sf-a" style="color:#63b6ff">A · source</label><select id="sf-a"></select><div class="sp-row"><button id="sf-prev-a" type="button" aria-label="Previous A generation">‹</button><label>Step <select id="sf-step-a" aria-label="A generation"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label><button id="sf-next-a" type="button" aria-label="Next A generation">›</button></div></div>
+<div class="sf-track"><label for="sf-b" style="color:#ffbd67">B · target</label><select id="sf-b"></select><div class="sp-row"><button id="sf-prev-b" type="button" aria-label="Previous B generation">‹</button><label>Step <select id="sf-step-b" aria-label="B generation"><option>1</option><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select></label><button id="sf-next-b" type="button" aria-label="Next B generation">›</button></div></div>
+</div>
+<div class="sp-row"><button id="sf-follow" type="button">A → next generation</button><button id="sf-swap" type="button">⇄ Swap</button><span id="sf-counts" aria-live="polite"></span></div>
+<p id="sf-status" role="status">Loading character sources…</p>
+<canvas id="spectrum-canvas" aria-label="Two character spectra on a common complex plane"></canvas>
+<div class="sp-row sf-legend"><span style="color:#63b6ff">● A only</span><span style="color:#b4f5c9">● Shared</span><span style="color:#ffbd67">● B only</span><label><input type="checkbox" id="sf-labels" checked> Formulas</label><label><input type="checkbox" id="sf-nearest"> Nearest arrow</label><button id="spectrum-minus" type="button" aria-label="Zoom out">−</button><button id="spectrum-plus" type="button" aria-label="Zoom in">+</button><button id="spectrum-fit" type="button">Fit</button></div>
 <div id="spectrum-detail" aria-live="polite"></div>
-<div class="sp-row"><b>Groups</b><button id="spectrum-all" type="button">All</button><button id="spectrum-none" type="button">None</button></div><div id="spectrum-groups"></div>
-<p>Raw character values from the available GAP/ATLAS tables and cyclic groups displayed in the periodic table. Noninteger coordinates are rounded to six decimal places in the source data; matching coordinates are grouped at that precision, not asserted algebraically equal. Integers are keyed exactly, but very large values may overlap at display precision. Unavailable tables are listed above.</p>
+<details><summary>Data coverage and sources</summary><div id="sf-coverage"></div><p>Integers excluded. Exact formulas for cyclic, alternating, PSL₂ and Suzuki groups. GAP cache files are checked against indexed group IDs and orders. Other Lie family generations may lack imported spectra. Existing ATLAS tables store six-decimal coordinates. Shared means matching coordinate buckets, not certified algebraic equality. Nearest arrows measure a geometric displacement only; no canonical correspondence between characters is asserted. The camera stays fixed when stepping; use Fit to reframe.</p><p><a href="https://docs.gap-system.org/pkg/ctbllib/doc/chap4.html">GAP table library</a> · <a href="https://ems.press/content/serial-article-files/47664">Suzuki character table reference</a></p></details>
 </dialog>
 <div class="ctv" id="ctv" role="dialog" aria-modal="true" aria-labelledby="ctv-title" hidden>
   <div class="ctv-top"><div><h2 id="ctv-title"></h2><p class="sub" id="ctv-sub"></p></div><button class="x" id="ctv-x" type="button" aria-label="Close character table">×</button></div>
@@ -417,6 +425,7 @@ footer p{ margin: 0; }
 </div>
 </div>
 
+<script src="spectrum-families.js"></script>
 <script src="spectrum.js"></script>
 <script>
 /*MATH-START*/
@@ -1825,7 +1834,7 @@ for (const key of ['Z', 'Alt', ...FIDS]) SPEC_BY_ID[`fam-${key}`] = { type: 'fam
 for (const [g, k] of [[1, '1'], [2, '2'], [3, '3'], [0, 'pariahs'], [-1, 'tits']]) SPEC_BY_ID[`gen-${k}`] = { type: 'gen', gen: g };
 if (startId && SPEC_BY_ID[startId]) openSpec(SPEC_BY_ID[startId]);
 else openSpec({ type: 'alt', n: 5 }, { open: false });
-if (window.CharacterSpectrum) window.CharacterSpectrum.mount({ ids: [...PRIMES_TILE.map(p => "Z"+p), ...Object.keys(CT_K)], load: loadCT, name: id => id.startsWith("alt") ? "A"+id.slice(3) : id });
+if (window.CharacterSpectrum && window.SpectrumFamilies) window.CharacterSpectrum.mount({load: loadCT, sporadicIds: Object.keys(CT_K).filter(id => !id.startsWith("alt")), groupName: id => id});
 </script>
 <script src="../../site-chrome.js" defer></script></body>
 </html>
