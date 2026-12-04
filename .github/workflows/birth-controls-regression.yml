@@ -1,7 +1,7 @@
 name: Birth controls regression
 on:
   push:
-    branches: [rotation-coherence-control-design, rotation-coherence, expedition-coherence, expedition-checkpoint, accumulation-first, coherence-render-stability, coherence-angular-calibration]
+    branches: [rotation-coherence-control-design, rotation-coherence, expedition-coherence, expedition-checkpoint, accumulation-first, coherence-render-stability, coherence-angular-calibration, basilica-infinite-geometry]
   pull_request:
     branches: [main]
     paths: ['explore/birth-of-structure-lab/**', 'shared/universality/**', 'explore/renormalization-atlas/**', '.github/workflows/birth-controls-regression.yml']
@@ -10,6 +10,7 @@ permissions:
   contents: read
 jobs:
   regression:
+    if: github.ref != 'refs/heads/basilica-infinite-geometry'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -52,6 +53,8 @@ jobs:
         run: node --test explore/birth-of-structure-lab/renormalization-error.test.cjs
       - name: Böttcher coordinate numerical regression
         run: node --test explore/birth-of-structure-lab/bottcher-coordinates.test.cjs
+      - name: Infinite geometry numerical regression
+        run: node --test explore/birth-of-structure-lab/infinite-geometry.test.cjs
       - name: Basilica ray numerical regression
         run: node --test explore/birth-of-structure-lab/basilica-rays.test.cjs
       - name: Coherence angular calibration
@@ -68,6 +71,7 @@ jobs:
           for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
           node --test explore/birth-of-structure-lab/controls.browser.test.cjs
           node --test explore/birth-of-structure-lab/basilica-tutorial.browser.test.cjs
+          node --test explore/birth-of-structure-lab/infinite-tutorial.browser.test.cjs
 
       - name: Upload reconstruction viewport screenshots
         if: always()
@@ -77,3 +81,27 @@ jobs:
           path: test-artifacts/corn-reconstruction/*.png
           if-no-files-found: ignore
           retention-days: 7
+
+  infinite-geometry-preview:
+    if: github.ref == 'refs/heads/basilica-infinite-geometry'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Tutorial syntax and numerical regression
+        run: |
+          node --check explore/birth-of-structure-lab/infinite-tutorial.js
+          node --test explore/birth-of-structure-lab/infinite-geometry.test.cjs
+      - name: Install browser test dependency
+        run: |
+          npm install --no-save --package-lock=false playwright
+          npx playwright install --with-deps chromium
+      - name: Focused tutorial mobile regression
+        run: |
+          python3 -m http.server 8765 > /tmp/birth-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
+          node --test explore/birth-of-structure-lab/infinite-tutorial.browser.test.cjs

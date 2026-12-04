@@ -126,6 +126,8 @@ function draw(overlays=!cfg.clean){
   if(typeof juliaFields!=='undefined') juliaFields.draw(); // hides its panel outside Julia; draws nothing in four-panel mode
   if(!four && typeof vectorOverlay!=='undefined' && vectorOverlay.enabled) vectorOverlay.draw();
   window.BasilicaTutorial?.draw(ctx);
+  window.InfiniteTutorial?.draw(ctx);
+  if(window.InfiniteTutorial?.graphActive())return;
   tagBoxes=[]; labelBox=null;
   if(!overlays) return;
   ctx.save(); ctx.scale(DPR,DPR);
