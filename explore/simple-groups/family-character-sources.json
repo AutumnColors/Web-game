@@ -1,0 +1,1217 @@
+{
+  "version": 1,
+  "source": "GAP Character Table Library",
+  "catalog": "https://www.math.rwth-aachen.de/~Thomas.Breuer/ctbllib/ctbltoc/index.html",
+  "genericDocumentation": "https://docs.gap-system.org/pkg/ctbllib/doc/chap4.html#X7CD2DDDF7B21B3D6",
+  "ordering": "Fixed smallest listed Lie rank; ascending admissible field size q. Isomorphic groups retained as generation identities. Candidate names require runtime order validation; index-confirmed is metadata, not imported matrix data.",
+  "families": [
+    {
+      "id": "A",
+      "rank": 1,
+      "members": [
+        {
+          "step": 1,
+          "q": 4,
+          "id": "A:1:4",
+          "order": "60",
+          "gapCandidates": [
+            "A5",
+            "L2(4)"
+          ],
+          "indexConfirmed": [
+            "A5"
+          ],
+          "generic": "PSL"
+        },
+        {
+          "step": 2,
+          "q": 5,
+          "id": "A:1:5",
+          "order": "60",
+          "gapCandidates": [
+            "A5",
+            "L2(5)"
+          ],
+          "indexConfirmed": [
+            "A5"
+          ],
+          "generic": "PSL"
+        },
+        {
+          "step": 3,
+          "q": 7,
+          "id": "A:1:7",
+          "order": "168",
+          "gapCandidates": [
+            "L3(2)",
+            "L2(7)"
+          ],
+          "indexConfirmed": [
+            "L3(2)"
+          ],
+          "generic": "PSL"
+        },
+        {
+          "step": 4,
+          "q": 8,
+          "id": "A:1:8",
+          "order": "504",
+          "gapCandidates": [
+            "L2(8)"
+          ],
+          "indexConfirmed": [
+            "L2(8)"
+          ],
+          "generic": "PSL"
+        },
+        {
+          "step": 5,
+          "q": 9,
+          "id": "A:1:9",
+          "order": "360",
+          "gapCandidates": [
+            "A6",
+            "L2(9)"
+          ],
+          "indexConfirmed": [
+            "A6"
+          ],
+          "generic": "PSL"
+        },
+        {
+          "step": 6,
+          "q": 11,
+          "id": "A:1:11",
+          "order": "660",
+          "gapCandidates": [
+            "L2(11)"
+          ],
+          "indexConfirmed": [
+            "L2(11)"
+          ],
+          "generic": "PSL"
+        }
+      ]
+    },
+    {
+      "id": "B",
+      "rank": 2,
+      "members": [
+        {
+          "step": 1,
+          "q": 3,
+          "id": "B:2:3",
+          "order": "25920",
+          "gapCandidates": [
+            "U4(2)",
+            "S4(3)"
+          ],
+          "indexConfirmed": [
+            "U4(2)"
+          ],
+          "generic": null
+        },
+        {
+          "step": 2,
+          "q": 4,
+          "id": "B:2:4",
+          "order": "979200",
+          "gapCandidates": [
+            "S4(4)"
+          ],
+          "indexConfirmed": [
+            "S4(4)"
+          ],
+          "generic": null
+        },
+        {
+          "step": 3,
+          "q": 5,
+          "id": "B:2:5",
+          "order": "4680000",
+          "gapCandidates": [
+            "S4(5)"
+          ],
+          "indexConfirmed": [],
+          "generic": null
+        },
+        {
+          "step": 4,
+          "q": 7,
+          "id": "B:2:7",
+          "order": "138297600",
+          "gapCandidates": [
+            "S4(7)"
+          ],
+          "indexConfirmed": [],
+          "generic": null
+        },
+        {
+          "step": 5,
+          "q": 8,
+          "id": "B:2:8",
+          "order": "1056706560",
+          "gapCandidates": [
+            "S4(8)"
+          ],
+          "indexConfirmed": [],
+          "generic": null
+        },
+        {
+          "step": 6,
+          "q": 9,
+          "id": "B:2:9",
+          "order": "1721606400",
+          "gapCandidates": [
+            "S4(9)"
+          ],
+          "indexConfirmed": [],
+          "generic": null
+        }
+      ]
+    },
+    {
+      "id": "C",
+      "rank": 3,
+      "members": [
+        {
+          "step": 1,
+          "q": 2,
+          "id": "C:3:2",
+          "order": "1451520",
+          "gapCandidates": [
+            "S6(2)"
+          ],
+          "indexConfirmed": [],
+          "generic": null
+        },
+        {
+          "step": 2,
+          "q": 3,
+          "id": "C:3:3",
+          "order": "4585351680",
+          "gapCandidates": [
+            "S6(3)"
+          ],
+          "indexConfirmed": [],
+          "generic": null
+        },
+        {
+          "step": 3,
+          "q": 4,
+          "id": "C:3:4",
+          "order": "4106059776000",
+          "gapCandidates": [
+            "S6(4)"
+          ],
+          "indexConfirmed": [],
+          "generic": null
+        },
+        {
+          "step": 4,
+          "q": 5,
+          "id": "C:3:5",
+          "order": "228501000000000",
+          "gapCandidates": [
+            "S6(5)"
+          ],
+          "indexConfirmed": [],
+          "generic": null
+        },
+        {
+          "step": 5,
+          "q": 7,
+          "id": "C:3:7",
+          "order": "273457218604953600",
+          "gapCandidates": [
+            "S6(7)"
+          ],
+          "indexConfirmed": [],
+          "generic": null
+        },
+        {
+          "step": 6,
+          "q": 8,
+          "id": "C:3:8",
+          "order": "9077005607176765440",
+          "gapCandidates": [
+            "S6(8)"
+          ],
+          "indexConfirmed": [],
+          "generic": null
+        }
+      ]
+    },
+    {
+      "id": "D",
+      "rank": 4,
+      "members": [
+        {
+          "step": 1,
+          "q": 2,
+          "id": "D:4:2",
+          "order": "174182400",
+          "gapCandidates": [
+            "O8+(2)"
+          ],
+          "indexConfirmed": [
+            "O8+(2)"
+          ],
+          "generic": null
+        },
+        {
+          "step": 2,
+          "q": 3,
+          "id": "D:4:3",
+          "order": "4952179814400",
+          "gapCandidates": [
+            "O8+(3)"
+          ],
+          "indexConfirmed": [],
+          "generic": null
+        },
+        {
+          "step": 3,
+          "q": 4,
+          "id": "D:4:4",
+          "order": "67010895544320000",
+          "gapCandidates": [
+            "O8+(4)"
+          ],
+          "indexConfirmed": [],
+          "generic": null
+        },
+        {
+          "step": 4,
+          "q": 5,
+          "id": "D:4:5",
+          "order": "8911539000000000000",
+          "gapCandidates": [
+            "O8+(5)"
+          ],
+          "indexConfirmed": [],
+          "generic": null
+        },
+        {
+          "step": 5,
+          "q": 7,
+          "id": "D:4:7",
+          "order": "112554991177798901760000",
+          "gapCandidates": [
+            "O8+(7)"
+          ],
+          "indexConfirmed": [],
+          "generic": null
+        },
+        {
+          "step": 6,
+          "q": 8,
+          "id": "D:4:8",
+          "order": "19031213036231093492121600",
+          "gapCandidates": [
+            "O8+(8)"
+          ],
+          "indexConfirmed": [],
+          "generic": null
+        }
+      ]
+    },
+    {
+      "id": "2A",
+      "rank": 2,
+      "members": [
+        {
+          "step": 1,
+          "q": 3,
+          "id": "2A:2:3",
+          "order": "6048",
+          "gapCandidates": [
+            "U3(3)"
+          ],
+          "indexConfirmed": [
+            "U3(3)"
+          ],
+          "generic": "SU quotient"
+        },
+        {
+          "step": 2,
+          "q": 4,
+          "id": "2A:2:4",
+          "order": "62400",
+          "gapCandidates": [
+            "U3(4)"
+          ],
+          "indexConfirmed": [
+            "U3(4)"
+          ],
+          "generic": "SU quotient"
+        },
+        {
+          "step": 3,
+          "q": 5,
+          "id": "2A:2:5",
+          "order": "126000",
+          "gapCandidates": [
+            "U3(5)"
+          ],
+          "indexConfirmed": [
+            "U3(5)"
+          ],
+          "generic": "SU quotient"
+        },
+        {
+          "step": 4,
+          "q": 7,
+          "id": "2A:2:7",
+          "order": "5663616",
+          "gapCandidates": [
+            "U3(7)"
+          ],
+          "indexConfirmed": [],
+          "generic": "SU quotient"
+        },
+        {
+          "step": 5,
+          "q": 8,
+          "id": "2A:2:8",
+          "order": "5515776",
+          "gapCandidates": [
+            "U3(8)"
+          ],
+          "indexConfirmed": [],
+          "generic": "SU quotient"
+        },
+        {
+          "step": 6,
+          "q": 9,
+          "id": "2A:2:9",
+          "order": "42573600",
+          "gapCandidates": [
+            "U3(9)"
+          ],
+          "indexConfirmed": [],
+          "generic": "SU quotient"
+        }
+      ]
+    },
+    {
+      "id": "2D",
+      "rank": 4,
+      "members": [
+        {
+          "step": 1,
+          "q": 2,
+          "id": "2D:4:2",
+          "order": "197406720",
+          "gapCandidates": [
+            "O8-(2)"
+          ],
+          "indexConfirmed": [
+            "O8-(2)"
+          ],
+          "generic": null
+        },
+        {
+          "step": 2,
+          "q": 3,
+          "id": "2D:4:3",
+          "order": "10151968619520",
+          "gapCandidates": [
+            "O8-(3)"
+          ],
+          "indexConfirmed": [],
+          "generic": null
+        },
+        {
+          "step": 3,
+          "q": 4,
+          "id": "2D:4:4",
+          "order": "67536471195648000",
+          "gapCandidates": [
+            "O8-(4)"
+          ],
+          "indexConfirmed": [],
+          "generic": null
+        },
+        {
+          "step": 4,
+          "q": 5,
+          "id": "2D:4:5",
+          "order": "17880203250000000000",
+          "gapCandidates": [
+            "O8-(5)"
+          ],
+          "indexConfirmed": [],
+          "generic": null
+        },
+        {
+          "step": 5,
+          "q": 7,
+          "id": "2D:4:7",
+          "order": "225297574007560801689600",
+          "gapCandidates": [
+            "O8-(7)"
+          ],
+          "indexConfirmed": [],
+          "generic": null
+        },
+        {
+          "step": 6,
+          "q": 8,
+          "id": "2D:4:8",
+          "order": "19040507889972842499932160",
+          "gapCandidates": [
+            "O8-(8)"
+          ],
+          "indexConfirmed": [],
+          "generic": null
+        }
+      ]
+    },
+    {
+      "id": "G2",
+      "rank": 2,
+      "members": [
+        {
+          "step": 1,
+          "q": 3,
+          "id": "G2:2:3",
+          "order": "4245696",
+          "gapCandidates": [
+            "G2(3)"
+          ],
+          "indexConfirmed": [
+            "G2(3)"
+          ],
+          "generic": null
+        },
+        {
+          "step": 2,
+          "q": 4,
+          "id": "G2:2:4",
+          "order": "251596800",
+          "gapCandidates": [
+            "G2(4)"
+          ],
+          "indexConfirmed": [
+            "G2(4)"
+          ],
+          "generic": null
+        },
+        {
+          "step": 3,
+          "q": 5,
+          "id": "G2:2:5",
+          "order": "5859000000",
+          "gapCandidates": [
+            "G2(5)"
+          ],
+          "indexConfirmed": [],
+          "generic": null
+        },
+        {
+          "step": 4,
+          "q": 7,
+          "id": "G2:2:7",
+          "order": "664376138496",
+          "gapCandidates": [
+            "G2(7)"
+          ],
+          "indexConfirmed": [],
+          "generic": null
+        },
+        {
+          "step": 5,
+          "q": 8,
+          "id": "G2:2:8",
+          "order": "4329310519296",
+          "gapCandidates": [
+            "G2(8)"
+          ],
+          "indexConfirmed": [],
+          "generic": null
+        },
+        {
+          "step": 6,
+          "q": 9,
+          "id": "G2:2:9",
+          "order": "22594320403200",
+          "gapCandidates": [
+            "G2(9)"
+          ],
+          "indexConfirmed": [],
+          "generic": null
+        }
+      ]
+    },
+    {
+      "id": "F4",
+      "rank": 4,
+      "members": [
+        {
+          "step": 1,
+          "q": 2,
+          "id": "F4:4:2",
+          "order": "3311126603366400",
+          "gapCandidates": [
+            "F4(2)"
+          ],
+          "indexConfirmed": [
+            "F4(2)"
+          ],
+          "generic": null
+        },
+        {
+          "step": 2,
+          "q": 3,
+          "id": "F4:4:3",
+          "order": "5734420792816671844761600",
+          "gapCandidates": [
+            "F4(3)"
+          ],
+          "indexConfirmed": [],
+          "generic": null
+        },
+        {
+          "step": 3,
+          "q": 4,
+          "id": "F4:4:4",
+          "order": "19009825523840945451297669120000",
+          "gapCandidates": [
+            "F4(4)"
+          ],
+          "indexConfirmed": [],
+          "generic": null
+        },
+        {
+          "step": 4,
+          "q": 5,
+          "id": "F4:4:5",
+          "order": "2131486317725501953125000000000000000",
+          "gapCandidates": [
+            "F4(5)"
+          ],
+          "indexConfirmed": [],
+          "generic": null
+        },
+        {
+          "step": 5,
+          "q": 7,
+          "id": "F4:4:7",
+          "order": "86325573304608766361629193317905069834240000",
+          "gapCandidates": [
+            "F4(7)"
+          ],
+          "indexConfirmed": [],
+          "generic": null
+        },
+        {
+          "step": 6,
+          "q": 8,
+          "id": "F4:4:8",
+          "order": "89916256275114328125813913131505293998004633600",
+          "gapCandidates": [
+            "F4(8)"
+          ],
+          "indexConfirmed": [],
+          "generic": null
+        }
+      ]
+    },
+    {
+      "id": "E6",
+      "rank": 6,
+      "members": [
+        {
+          "step": 1,
+          "q": 2,
+          "id": "E6:6:2",
+          "order": "214841575522005575270400",
+          "gapCandidates": [
+            "E6(2)"
+          ],
+          "indexConfirmed": [
+            "E6(2)"
+          ],
+          "generic": null
+        },
+        {
+          "step": 2,
+          "q": 3,
+          "id": "E6:6:3",
+          "order": "14515406695082926420056516790429286400",
+          "gapCandidates": [
+            "E6(3)"
+          ],
+          "indexConfirmed": [],
+          "generic": null
+        },
+        {
+          "step": 3,
+          "q": 4,
+          "id": "E6:6:4",
+          "order": "28509570260447546701277873018380921822248960000",
+          "gapCandidates": [
+            "E6(4)"
+          ],
+          "indexConfirmed": [],
+          "generic": null
+        },
+        {
+          "step": 4,
+          "q": 5,
+          "id": "E6:6:5",
+          "order": "3175144122737732284276405334472656250000000000000000000",
+          "gapCandidates": [
+            "E6(5)"
+          ],
+          "indexConfirmed": [],
+          "generic": null
+        },
+        {
+          "step": 5,
+          "q": 7,
+          "id": "E6:6:7",
+          "order": "270110461720161042958835405095208790085699581743351150908538880000",
+          "gapCandidates": [
+            "E6(7)"
+          ],
+          "indexConfirmed": [],
+          "generic": null
+        },
+        {
+          "step": 6,
+          "q": 8,
+          "id": "E6:6:8",
+          "order": "27174691419966891522040696673735446362390694592092069239739117889126400",
+          "gapCandidates": [
+            "E6(8)"
+          ],
+          "indexConfirmed": [],
+          "generic": null
+        }
+      ]
+    },
+    {
+      "id": "E7",
+      "rank": 7,
+      "members": [
+        {
+          "step": 1,
+          "q": 2,
+          "id": "E7:7:2",
+          "order": "7997476042075799759100487262680802918400",
+          "gapCandidates": [
+            "E7(2)"
+          ],
+          "indexConfirmed": [],
+          "generic": null
+        },
+        {
+          "step": 2,
+          "q": 3,
+          "id": "E7:7:3",
+          "order": "1271375236818136742240479751139021644554379203770766254617395200",
+          "gapCandidates": [
+            "E7(3)"
+          ],
+          "indexConfirmed": [],
+          "generic": null
+        },
+        {
+          "step": 3,
+          "q": 4,
+          "id": "E7:7:4",
+          "order": "111131458114940385379597233477884941280664199527155056307251745263504588800000000",
+          "gapCandidates": [
+            "E7(4)"
+          ],
+          "indexConfirmed": [],
+          "generic": null
+        },
+        {
+          "step": 4,
+          "q": 5,
+          "id": "E7:7:5",
+          "order": "440780994277832969387778006571432402648396418953780084848403930664062500000000000000000000000",
+          "gapCandidates": [
+            "E7(5)"
+          ],
+          "indexConfirmed": [],
+          "generic": null
+        },
+        {
+          "step": 5,
+          "q": 7,
+          "id": "E7:7:7",
+          "order": "12247592135203322184848409030406996169342939910156496184267542744277955031669861615239976947034426360694046720000",
+          "gapCandidates": [
+            "E7(7)"
+          ],
+          "indexConfirmed": [],
+          "generic": null
+        },
+        {
+          "step": 6,
+          "q": 8,
+          "id": "E7:7:8",
+          "order": "1270946186620423928101048723119547553777696702476219304626523381888123219216468469857197348448137087576946470151415398400",
+          "gapCandidates": [
+            "E7(8)"
+          ],
+          "indexConfirmed": [],
+          "generic": null
+        }
+      ]
+    },
+    {
+      "id": "E8",
+      "rank": 8,
+      "members": [
+        {
+          "step": 1,
+          "q": 2,
+          "id": "E8:8:2",
+          "order": "337804753143634806261388190614085595079991692242467651576160959909068800000",
+          "gapCandidates": [
+            "E8(2)"
+          ],
+          "indexConfirmed": [],
+          "generic": null
+        },
+        {
+          "step": 2,
+          "q": 3,
+          "id": "E8:8:3",
+          "order": "18830052912953932311099032439972660332140886784940152038522449391826616580150109878711243949982163694448626420940800000",
+          "gapCandidates": [
+            "E8(3)"
+          ],
+          "indexConfirmed": [],
+          "generic": null
+        },
+        {
+          "step": 3,
+          "q": 4,
+          "id": "E8:8:4",
+          "order": "191797292142671717754639757897512906421357507604216557533558287598236977154127870984484770345340348298409697395609822849492217656441474908160000000000",
+          "gapCandidates": [
+            "E8(4)"
+          ],
+          "indexConfirmed": [],
+          "generic": null
+        },
+        {
+          "step": 4,
+          "q": 5,
+          "id": "E8:8:5",
+          "order": "212241934165081789939135106539938909320143178249948373703932419194549992287718687106371625640393677463164945340423628294956870377063751220703125000000000000000000000000000000",
+          "gapCandidates": [
+            "E8(5)"
+          ],
+          "indexConfirmed": [],
+          "generic": null
+        },
+        {
+          "step": 5,
+          "q": 7,
+          "id": "E8:8:7",
+          "order": "376148215248095389133358074178456411447718649446159089846368817464139666110552124277277657253907505574024710254454070961333968951221933756762561037697851131523125987160406575432350359465269798830604288000000000",
+          "gapCandidates": [
+            "E8(7)"
+          ],
+          "indexConfirmed": [],
+          "generic": null
+        },
+        {
+          "step": 6,
+          "q": 8,
+          "id": "E8:8:8",
+          "order": "91091388821275796002896845335824055117112900038578882103005220458066774174756355172236381528808521951845631824767792833866989192878222394092251827671288376954168134609231184876844237947806050477334460416708128451382476800000",
+          "gapCandidates": [
+            "E8(8)"
+          ],
+          "indexConfirmed": [],
+          "generic": null
+        }
+      ]
+    },
+    {
+      "id": "2B2",
+      "rank": 2,
+      "members": [
+        {
+          "step": 1,
+          "q": 8,
+          "id": "2B2:2:8",
+          "order": "29120",
+          "gapCandidates": [
+            "Sz(8)"
+          ],
+          "indexConfirmed": [
+            "Sz(8)"
+          ],
+          "generic": "Suzuki"
+        },
+        {
+          "step": 2,
+          "q": 32,
+          "id": "2B2:2:32",
+          "order": "32537600",
+          "gapCandidates": [
+            "Sz(32)"
+          ],
+          "indexConfirmed": [],
+          "generic": "Suzuki"
+        },
+        {
+          "step": 3,
+          "q": 128,
+          "id": "2B2:2:128",
+          "order": "34093383680",
+          "gapCandidates": [
+            "Sz(128)"
+          ],
+          "indexConfirmed": [],
+          "generic": "Suzuki"
+        },
+        {
+          "step": 4,
+          "q": 512,
+          "id": "2B2:2:512",
+          "order": "35115786567680",
+          "gapCandidates": [
+            "Sz(512)"
+          ],
+          "indexConfirmed": [],
+          "generic": "Suzuki"
+        },
+        {
+          "step": 5,
+          "q": 2048,
+          "id": "2B2:2:2048",
+          "order": "36011213418659840",
+          "gapCandidates": [
+            "Sz(2048)"
+          ],
+          "indexConfirmed": [],
+          "generic": "Suzuki"
+        },
+        {
+          "step": 6,
+          "q": 8192,
+          "id": "2B2:2:8192",
+          "order": "36888985097480437760",
+          "gapCandidates": [
+            "Sz(8192)"
+          ],
+          "indexConfirmed": [],
+          "generic": "Suzuki"
+        }
+      ]
+    },
+    {
+      "id": "2G2",
+      "rank": 2,
+      "members": [
+        {
+          "step": 1,
+          "q": 27,
+          "id": "2G2:2:27",
+          "order": "10073444472",
+          "gapCandidates": [
+            "R(27)",
+            "2G2(27)"
+          ],
+          "indexConfirmed": [],
+          "generic": null
+        },
+        {
+          "step": 2,
+          "q": 243,
+          "id": "2G2:2:243",
+          "order": "49825657439340552",
+          "gapCandidates": [
+            "R(243)",
+            "2G2(243)"
+          ],
+          "indexConfirmed": [],
+          "generic": null
+        },
+        {
+          "step": 3,
+          "q": 2187,
+          "id": "2G2:2:2187",
+          "order": "239189910264352349332632",
+          "gapCandidates": [
+            "R(2187)",
+            "2G2(2187)"
+          ],
+          "indexConfirmed": [],
+          "generic": null
+        },
+        {
+          "step": 4,
+          "q": 19683,
+          "id": "2G2:2:19683",
+          "order": "1144503123693984541835958820392",
+          "gapCandidates": [
+            "R(19683)",
+            "2G2(19683)"
+          ],
+          "indexConfirmed": [],
+          "generic": null
+        },
+        {
+          "step": 5,
+          "q": 177147,
+          "id": "2G2:2:177147",
+          "order": "5474370186265837734230137135972625592",
+          "gapCandidates": [
+            "R(177147)",
+            "2G2(177147)"
+          ],
+          "indexConfirmed": [],
+          "generic": null
+        },
+        {
+          "step": 6,
+          "q": 1594323,
+          "id": "2G2:2:1594323",
+          "order": "26183874281059869023477124043633901590825032",
+          "gapCandidates": [
+            "R(1594323)",
+            "2G2(1594323)"
+          ],
+          "indexConfirmed": [],
+          "generic": null
+        }
+      ]
+    },
+    {
+      "id": "2F4",
+      "rank": 4,
+      "members": [
+        {
+          "step": 1,
+          "q": 8,
+          "id": "2F4:4:8",
+          "order": "264905352699586176614400",
+          "gapCandidates": [
+            "2F4(8)"
+          ],
+          "indexConfirmed": [],
+          "generic": null
+        },
+        {
+          "step": 2,
+          "q": 32,
+          "id": "2F4:4:32",
+          "order": "1318633155799591447702161609782722560000",
+          "gapCandidates": [
+            "2F4(32)"
+          ],
+          "indexConfirmed": [],
+          "generic": null
+        },
+        {
+          "step": 3,
+          "q": 128,
+          "id": "2F4:4:128",
+          "order": "6082094555322622967641341883296948240189833427183206400",
+          "gapCandidates": [
+            "2F4(128)"
+          ],
+          "indexConfirmed": [],
+          "generic": null
+        },
+        {
+          "step": 4,
+          "q": 512,
+          "id": "2F4:4:512",
+          "order": "27553065698713340677402960424984119640445544581637086693954488264294400",
+          "gapCandidates": [
+            "2F4(512)"
+          ],
+          "indexConfirmed": [],
+          "generic": null
+        },
+        {
+          "step": 5,
+          "q": 2048,
+          "id": "2F4:4:2048",
+          "order": "124270100714024486336082151164778648282667807904331482703587621226371097161732037017600",
+          "gapCandidates": [
+            "2F4(2048)"
+          ],
+          "indexConfirmed": [],
+          "generic": null
+        },
+        {
+          "step": 6,
+          "q": 8192,
+          "id": "2F4:4:8192",
+          "order": "559867833960319852858451920538982856212801181930679620311299014044158280565617608968730530331335065600",
+          "gapCandidates": [
+            "2F4(8192)"
+          ],
+          "indexConfirmed": [],
+          "generic": null
+        }
+      ]
+    },
+    {
+      "id": "3D4",
+      "rank": 4,
+      "members": [
+        {
+          "step": 1,
+          "q": 2,
+          "id": "3D4:4:2",
+          "order": "211341312",
+          "gapCandidates": [
+            "3D4(2)"
+          ],
+          "indexConfirmed": [
+            "3D4(2)"
+          ],
+          "generic": null
+        },
+        {
+          "step": 2,
+          "q": 3,
+          "id": "3D4:4:3",
+          "order": "20560831566912",
+          "gapCandidates": [
+            "3D4(3)"
+          ],
+          "indexConfirmed": [],
+          "generic": null
+        },
+        {
+          "step": 3,
+          "q": 4,
+          "id": "3D4:4:4",
+          "order": "67802350642790400",
+          "gapCandidates": [
+            "3D4(4)"
+          ],
+          "indexConfirmed": [],
+          "generic": null
+        },
+        {
+          "step": 4,
+          "q": 5,
+          "id": "3D4:4:5",
+          "order": "35817806390625000000",
+          "gapCandidates": [
+            "3D4(5)"
+          ],
+          "indexConfirmed": [],
+          "generic": null
+        },
+        {
+          "step": 5,
+          "q": 7,
+          "id": "3D4:4:7",
+          "order": "450782974156649555296512",
+          "gapCandidates": [
+            "3D4(7)"
+          ],
+          "indexConfirmed": [],
+          "generic": null
+        },
+        {
+          "step": 6,
+          "q": 8,
+          "id": "3D4:4:8",
+          "order": "19045158721552047314829312",
+          "gapCandidates": [
+            "3D4(8)"
+          ],
+          "indexConfirmed": [],
+          "generic": null
+        }
+      ]
+    },
+    {
+      "id": "2E6",
+      "rank": 6,
+      "members": [
+        {
+          "step": 1,
+          "q": 2,
+          "id": "2E6:6:2",
+          "order": "76532479683774853939200",
+          "gapCandidates": [
+            "2E6(2)"
+          ],
+          "indexConfirmed": [
+            "2E6(2)"
+          ],
+          "generic": null
+        },
+        {
+          "step": 2,
+          "q": 3,
+          "id": "2E6:6:3",
+          "order": "14636855916969695633965120680532377600",
+          "gapCandidates": [
+            "2E6(3)"
+          ],
+          "indexConfirmed": [],
+          "generic": null
+        },
+        {
+          "step": 3,
+          "q": 4,
+          "id": "2E6:6:4",
+          "order": "85696576147617709485896772387584983695360000000",
+          "gapCandidates": [
+            "2E6(4)"
+          ],
+          "indexConfirmed": [],
+          "generic": null
+        },
+        {
+          "step": 4,
+          "q": 5,
+          "id": "2E6:6:5",
+          "order": "1059060039628243201724264144897460937500000000000000000",
+          "gapCandidates": [
+            "2E6(5)"
+          ],
+          "indexConfirmed": [],
+          "generic": null
+        },
+        {
+          "step": 5,
+          "q": 7,
+          "id": "2E6:6:7",
+          "order": "810427858908275920215893492665043303236034279841715875332751360000",
+          "gapCandidates": [
+            "2E6(7)"
+          ],
+          "indexConfirmed": [],
+          "generic": null
+        },
+        {
+          "step": 6,
+          "q": 8,
+          "id": "2E6:6:8",
+          "order": "9058783495693760963903434800307939561271631235750605815332285395763200",
+          "gapCandidates": [
+            "2E6(8)"
+          ],
+          "indexConfirmed": [],
+          "generic": null
+        }
+      ]
+    }
+  ],
+  "crystallographic": {
+    "scope": "Separate from finite simple Lie families; finite point groups, not infinite space-group character tables.",
+    "catalog": "https://www.cryst.ehu.es/rep/point",
+    "gapCatalog": "https://docs.gap-system.org/pkg/crystcat/doc/chap1.html"
+  }
+}
