@@ -39,7 +39,7 @@ function restore(resetCamera=true){
 function setStep(i){if(i<0||i>=stages.length)return;const old=index;index=i;if(i===9)controls.open=true;restore(i===4||old===4);}
 function syncDock(){const h=active&&!dock.hidden?Math.ceil(dock.getBoundingClientRect().height):0;const root=document.documentElement;if(root.style.getPropertyValue('--basilica-dock-height')!==h+'px'){root.style.setProperty('--basilica-dock-height',h+'px');resize();}window.birthSyncViewerWorkspace?.();}
 new ResizeObserver(syncDock).observe(dock);
-function start(){if(window.birthExpeditionActive?.()||window.birthRecordingActive?.()){F.toast('Stop the current expedition first');return;}window.birthClearInitialCheckpoint?.();active=true;index=0;selected=null;startedView={cx:-.25,cy:0,w:3.6,a:0};document.body.classList.add('basilica-tutorial');document.getElementById('cfg').classList.remove('on');dock.hidden=false;lesson.open=true;controls.open=false;restore();syncDock();}
+function start(){if(window.birthExpeditionActive?.()||window.birthRecordingActive?.()){F.toast('Stop the current expedition first');return;}window.InfiniteTutorial?.stop();window.birthClearInitialCheckpoint?.();active=true;index=0;selected=null;startedView={cx:-.25,cy:0,w:3.6,a:0};document.body.classList.add('basilica-tutorial');document.getElementById('cfg').classList.remove('on');dock.hidden=false;lesson.open=true;controls.open=false;restore();syncDock();}
 function stop(){active=false;dock.hidden=true;document.body.classList.remove('basilica-tutorial');syncDock();F.redraw();}
 function coord(exterior){if(!valid())return;F.apply({...F.cfg,polar:exterior,logPolar:false,bottcher:exterior,bottcherGMin:1e-5,bottcherGMax:1.2},{...F.view,a:0});refresh();}
 function refresh(){
