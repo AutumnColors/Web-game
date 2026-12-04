@@ -16,7 +16,7 @@ test('mobile toolbar shell and panel lifecycle',async()=>{
  assert.deepEqual(await page.locator('#entryChoices [data-expedition]').evaluateAll(bs=>bs.map(b=>b.dataset.expedition)),["corn-valley-function","corn-valley-potential","corn-valley-reconstruction","corn-valley","corn-valley-perturbation","corn-valley-quartic","corn-valley-sextic","corn-valley-period-3","complete","lifetime","accumulation","delta","coherence","renormalization-error","birth"]);
  assert.deepEqual(await page.evaluate(()=>({fractal:draft.fractal,degree:draft.juliaPower,seed:draft.seed})),{fractal:'julia',degree:2,seed:{re:-1.4011551890920506,im:0}});
  assert.equal(await page.locator('[data-expedition=birth]').getAttribute('aria-pressed'),'true');
- assert.deepEqual(await page.locator('#entryChoices > .opt:visible').evaluateAll(es=>es.map(e=>e.dataset.expedition||e.id)),['corn-valley-function','corn-valley-potential','logistic-reconstruction-entry','birth']);
+ assert.deepEqual(await page.locator('#entryChoices > .opt:visible').evaluateAll(es=>es.map(e=>e.dataset.expedition||e.id)),['line-circle-entry','corn-valley-function','corn-valley-potential','birth']);
  await selectExpedition(page,'corn-valley-function');assert.equal(await page.evaluate(()=>window.cornPotentialRequested),'outer');await selectExpedition(page,'birth');
  await page.locator('#seedCycle').click();
  await page.locator('#cyP').waitFor();

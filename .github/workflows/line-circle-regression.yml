@@ -1,0 +1,28 @@
+name: Line and Circle regression
+on:
+  push:
+    branches: [line-and-circle-expedition, main]
+    paths: ['explore/birth-of-structure-lab/line-circle*', '.github/workflows/line-circle-regression.yml']
+  pull_request:
+    branches: [main]
+    paths: ['explore/birth-of-structure-lab/line-circle*', '.github/workflows/line-circle-regression.yml']
+permissions:
+  contents: read
+jobs:
+  line-circle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check explore/birth-of-structure-lab/line-circle-math.js && node --test explore/birth-of-structure-lab/line-circle.test.cjs
+      - run: |
+          npm install --no-save --package-lock=false playwright
+          npx playwright install --with-deps chromium
+      - run: |
+          python3 -m http.server 8765 >/tmp/line-circle-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
+          node --test explore/birth-of-structure-lab/line-circle.browser.test.cjs
