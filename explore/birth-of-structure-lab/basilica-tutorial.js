@@ -36,7 +36,7 @@ function restore(resetCamera=true){
  F.apply({...c,fractal:'julia',juliaPower:2,seed:{re:-1,im:0},mode:flags.potential?'potential':'binary',contours:!!flags.potential,contourColor:'green',iter:0,radius:16,stopMode:'outward',clean:false,...(resetCamera?{polar:false,logPolar:false,bottcher:false}:{} )},v);
  refresh();
 }
-function setStep(i){if(i<0||i>=stages.length)return;const old=index;index=i;restore(i===4||old===4);}
+function setStep(i){if(i<0||i>=stages.length)return;const old=index;index=i;if(i===9)controls.open=true;restore(i===4||old===4);}
 function syncDock(){const h=active&&!dock.hidden?Math.ceil(dock.getBoundingClientRect().height):0;const root=document.documentElement;if(root.style.getPropertyValue('--basilica-dock-height')!==h+'px'){root.style.setProperty('--basilica-dock-height',h+'px');resize();}window.birthSyncViewerWorkspace?.();}
 new ResizeObserver(syncDock).observe(dock);
 function start(){if(window.birthExpeditionActive?.()||window.birthRecordingActive?.()){F.toast('Stop the current expedition first');return;}window.birthClearInitialCheckpoint?.();active=true;index=0;selected=null;startedView={cx:-.25,cy:0,w:3.6,a:0};document.body.classList.add('basilica-tutorial');document.getElementById('cfg').classList.remove('on');dock.hidden=false;lesson.open=true;controls.open=false;restore();syncDock();}
@@ -57,7 +57,7 @@ function refresh(){
  const main=flags.external?external(angle):{points:[],potentials:[]},i=Math.min(main.points.length-2,Math.round(main.points.length*.65)),p=main.points[i],u=main.points[i-1],v=main.points[i+1];
  let note=groups.length?'Matched landing pairs: '+groups.length+' / '+A.anchors(depth).length+'. ':'';
  if(index===4&&u&&p&&v){const neighbor=external((angle+.003)%1).points[i];const grad=Math.abs(main.potentials[i-1]-main.potentials[i+1])/A.dist(u,v),turn=Math.atan2(v[1]-p[1],v[0]-p[0])-Math.atan2(p[1]-u[1],p[0]-u[0]);note+='G ≈ '+main.potentials[i].toExponential(2)+' · |∇G| ≈ '+grad.toPrecision(3)+' · turn ≈ '+(Math.abs(Math.atan2(Math.sin(turn),Math.cos(turn)))*180/Math.PI).toFixed(2)+'°'+(neighbor?' · Δz ≈ '+A.dist(p,neighbor).toExponential(2):'');}
- if(selected)note+=' Selected θ = '+selected.theta.toFixed(6)+' → '+((2*selected.theta)%1).toFixed(6)+'; last sample '+selected.points.at(-1)?.map(x=>x.toFixed(6)).join(', ')+'.';
+ if(selected){const g=groups.find(g=>g.rays.some(t=>Math.abs(t-selected.theta)<1e-10));note+=' Selected θ = '+selected.theta.toFixed(6)+' → '+((2*selected.theta)%1).toFixed(6)+(g?'; matched landing '+g.point.map(x=>x.toFixed(6)).join(', '):'; last sample '+selected.points.at(-1)?.map(x=>x.toFixed(6)).join(', '))+'.';}
  if(F.cfg.bottcher)note+=' Exterior chart: internal layers and landing points are outside this coordinate domain.';
  measure.textContent=note;F.redraw();syncDock();
 }
