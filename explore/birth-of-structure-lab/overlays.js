@@ -130,6 +130,7 @@ function draw(overlays=!cfg.clean){
   window.UniversalityTutorial?.draw(ctx);
   window.ZeroDeviationTutorial?.draw(ctx);
   window.BasilicaLogisticTutorial?.draw(ctx);
+  window.MandelbrotSpatial?.draw(ctx);
   if(window.BasilicaLogisticTutorial?.graphActive()||window.InfiniteTutorial?.graphActive()||window.UniversalityTutorial?.graphActive()||window.ZeroDeviationTutorial?.graphActive())return;
   tagBoxes=[]; labelBox=null;
   if(!overlays) return;
