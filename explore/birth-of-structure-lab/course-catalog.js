@@ -1,51 +1,45 @@
-/* Course catalog uses the same native Preview dock for Corn, and TutorialShell for
- * the Julia-to-logistic course. Corn variants share the fitted physical checkpoint,
- * not their incompatible editable reconstruction recipes. */
+/* Course navigation composes the existing geometry tutorials without modifying their standalone controls. */
 (()=>{
 'use strict';
 const F=window.FractalLab,root=document.getElementById('courseChoices');
-const corn=[
- {title:'Corn Valley Reconstruction',variant:false},
- {title:'Potential Calibration',variant:true},
- {title:'Function Reconstruction',variant:'outer'}
+const parts=[
+ {title:'Hidden Geometry of the Basilica',api:()=>window.BasilicaTutorial,count:10},
+ {title:'The Birth of Infinite Geometry',api:()=>window.InfiniteTutorial,count:8},
+ {title:'The Geometry of Universality',api:()=>window.UniversalityTutorial,count:8}
 ];
-let session=null,launching=false,revision=0;
-const bar=document.createElement('div');bar.id='corn-course-status';bar.hidden=true;
-bar.style.cssText='width:100%;display:none;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap;white-space:normal;font:12px system-ui';
-bar.innerHTML='<output aria-live="polite"></output><button type="button" class="pill small" data-corn="prev">Previous expedition</button><button type="button" class="pill small" data-corn="next">Next expedition →</button>';
-const preview=document.getElementById('birth-step-preview');
-const previous=bar.querySelector('[data-corn=prev]'),next=bar.querySelector('[data-corn=next]');
-function stop(){session=null;revision++;render();}
+let session=null,launching=false;
+const bar=document.createElement('div');bar.id='geometry-course-status';
+bar.style.cssText='display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;font:12px system-ui;padding:4px';
+bar.innerHTML='<span aria-live="polite"></span><button type="button" class="pill small" data-course="prev">Previous expedition</button><button type="button" class="pill small" data-course="next">Next expedition →</button>';
+const previous=bar.querySelector('[data-course=prev]'),next=bar.querySelector('[data-course=next]');
+function stop(){session=null;bar.remove();}
 function render(){
- const status=window.birthExpeditionStatus?.(),valid=!!session&&status?.mode==='corn-valley-reconstruction'&&status.manualStep;
- if(session&&!launching&&!valid){session=null;revision++;}
- bar.hidden=!valid;bar.style.display=valid?'flex':'none';
- if(!valid){bar.remove();return;}
- if(bar.parentNode!==preview)preview.append(bar);
- const text='Corn Valley course · '+(session.part+1)+' / 3 · '+corn[session.part].title;
- if(bar.firstElementChild.textContent!==text)bar.firstElementChild.textContent=text;
- previous.hidden=!session.continuous||session.part===0;previous.disabled=launching||status.stepPending;
- next.hidden=!session.continuous||session.part===2;next.disabled=launching||status.stepPending||!status.limitReached||status.actionStage!=='gamma';
+ if(!session||launching)return;
+ const p=parts[session.part],api=p.api();
+ if(!api.active()){stop();return;}
+ const dock=api.dock,select=dock.querySelector('.tutorial-jump'),step=Number(select.value);
+ if(bar.parentNode!==dock){dock.append(bar);TutorialShell.sync();}
+ bar.firstElementChild.textContent='Course · '+(session.part+1)+' / 3 · '+p.title;
+ previous.hidden=session.part===0||step!==0;
+ next.hidden=session.part===2||step!==p.count-1;
+ previous.style.display=previous.hidden?'none':'';
+ next.style.display=next.hidden?'none':'';
 }
-function tick(){render();setTimeout(tick,200);}tick();
-async function launchCorn(part,continuous,transition=false){
- if(launching)return false;
- if(!transition&&(window.birthExpeditionActive?.()||window.birthRecordingActive?.())){F.toast('Stop the active expedition first');return false;}
- if(!corn[part])return false;
- launching=true;const token=++revision;
+function tick(){render();setTimeout(tick,150);}tick();
+async function launchGeometry(part,continuous,back=false){
+ if(launching||!parts[part])return false;
+ if(window.birthExpeditionActive?.()||window.birthRecordingActive?.()){F.toast('Stop the active expedition first');return false;}
+ launching=true;stop();
  try{
-  if(transition){window.birthEndExpedition();await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));}
-  if(token!==revision)return false;
-  TutorialShell.stopActive();
-  session={part,continuous};
-  const ok=await window.birthCornPrepare('corn-valley-reconstruction','original',corn[part].variant);
-  if(token!==revision)return false;
-  if(!ok||!window.birthLaunchCheckpoint(false,true,part>0))throw Error('Could not open Corn checkpoint');
+  const api=parts[part].api();await api.start();
+  if(!api.active())return false;
+  if(back){const select=api.dock.querySelector('.tutorial-jump');select.value=String(parts[part].count-1);select.dispatchEvent(new Event('change',{bubbles:true}));}
+  if(continuous)session={part,continuous};
   return true;
- }catch(e){session=null;F.toast(e.message,5000);return false;}finally{launching=false;render();}
+ }finally{launching=false;render();}
 }
-previous.onclick=()=>{if(session&&!previous.disabled)launchCorn(session.part-1,true,true);};
-next.onclick=()=>{if(session&&!next.disabled)launchCorn(session.part+1,true,true);};
+previous.onclick=()=>{if(session&&!previous.hidden)launchGeometry(session.part-1,true,true);};
+next.onclick=()=>{if(session&&!next.hidden)launchGeometry(session.part+1,true);};
 function card(title,subtitle,parts,launch){
  const d=document.createElement('details');d.className='opt';d.style.cssText='display:block;text-align:left';
  const label=document.createElement('summary');label.style.cssText='cursor:pointer;font-weight:650';label.textContent=title;d.append(label);
@@ -56,6 +50,6 @@ function card(title,subtitle,parts,launch){
 }
 const first=card('01 · Deriving the Logistic Map from the Basilica','2 expeditions · shared golden-ratio checkpoint',CourseItinerary.logistic.parts.map(p=>p.title),(i,all)=>{stop();BasilicaLogisticTutorial.start(i,all);});
 first.open=true;
-card('02 · Corn Valley','3 expeditions · successive studies of the same fitted physical valley; traces are variant-specific',corn.map(p=>p.title),launchCorn);
-window.CourseCatalog={launchCorn,stop,status:()=>session?{...session}:null};
+card('02 · Corn Valley','3 expeditions · Basilica geometry, infinite geometry and universality',parts.map(p=>p.title),launchGeometry);
+window.CourseCatalog={launchGeometry,stop,status:()=>session?{...session}:null};
 })();
