@@ -8,6 +8,7 @@ function birthSchedulePassiveUI(fn){setTimeout(()=>requestAnimationFrame(fn),100
 /* ---------- explicit reset: drift back to the whole set ---------- */
 let back=null;
 function release(quick){
+  if(window.MandelbrotSpatial?.locked())return;
   if(back) return;
   if(cfg.bottcher){cfg.bottcherGMin=.02;cfg.bottcherGMax=.6;view.a=Math.PI;syncBottcherCamera();dirty=true;needDraw=true;updateZoomLimit();return;}
   if(zeroLog()){logPlaying=false;cfg.logOuter=Math.log(HOME.w/2);resetLogAngular();cfg.logSpan=Math.min(Math.log(100),(cfg.logOuter-logInnerFloor())/2);syncLogCamera();dirty=true;needDraw=true;updateZoomLimit();return;}
@@ -78,7 +79,7 @@ function zoomAt(px,py,f){
   if(w===old){updateZoomLimit();return;}
   view.w=w;pinTo(px,py,wx,wy);clampView();dirty=true;needDraw=true;
 }
-function rotateAt(px,py,dA){if(cfg.bottcher){view.a=wrap(view.a+dA);dirty=true;needDraw=true;return;}if(cfg.polar){view.a=wrap(view.a+dA);if(zeroLog())syncLogCamera();dirty=true;needDraw=true;return;} const [wx,wy]=toWorld(px,py); view.a=wrap(view.a+dA); pinTo(px,py,wx,wy); clampView(); dirty=true; needDraw=true; }
+function rotateAt(px,py,dA){if(window.MandelbrotSpatial?.locked())return;if(cfg.bottcher){view.a=wrap(view.a+dA);dirty=true;needDraw=true;return;}if(cfg.polar){view.a=wrap(view.a+dA);if(zeroLog())syncLogCamera();dirty=true;needDraw=true;return;} const [wx,wy]=toWorld(px,py); view.a=wrap(view.a+dA); pinTo(px,py,wx,wy); clampView(); dirty=true; needDraw=true; }
 function panGesture(before,after){
   if(!circularLog()){panBy(after[0]-before[0],after[1]-before[1]);return;}
   const a=circularLogUV(before[0],before[1],Wd,Hd),b=circularLogUV(after[0],after[1],Wd,Hd);
@@ -95,7 +96,7 @@ function panBy(dx,dy){
   view.cx-=s*(dx*c+dy*n); view.cy-=s*(dx*n-dy*c); clampView(); dirty=true; needDraw=true;
 }
 let rotAnim=null;
-function northUp(){ if(back||Math.abs(view.a)<1e-9) return; rotAnim={from:view.a,t0:performance.now(),dur:Math.min(600,250+Math.abs(view.a)*200),done:0}; }
+function northUp(){ if(window.MandelbrotSpatial?.locked())return; if(back||Math.abs(view.a)<1e-9) return; rotAnim={from:view.a,t0:performance.now(),dur:Math.min(600,250+Math.abs(view.a)*200),done:0}; }
 function snapNorth(){ if(Math.abs(view.a)<3*Math.PI/180 && view.a!==0) northUp(); }
 
 // in the comparison every panel shows the whole view at half size: a finger in a panel acts on the shared camera
@@ -106,9 +107,10 @@ const ptrs=new Map(); let blocked=false;
 const vel={x:0,y:0}; let lastMove=0, tapT=0, tapX=0, tapY=0, moved=0, glide=null, twist=0, twisting=false, pinTimer=0, holdT=0;
 const P=e=>mapPt((e.clientX-cv.getBoundingClientRect().left)*DPR,(e.clientY-cv.getBoundingClientRect().top)*DPR,gOrigin);
 function endGesture(){ ptrs.clear(); cv.classList.remove('drag'); blocked=true; }
+function cancelSpatialCameraMotion(){endGesture();back=null;glide=null;rotAnim=null;vel.x=vel.y=0;clearTimeout(pinTimer);clearTimeout(holdT);tapT=0;}
 cv.addEventListener('pointerdown',e=>{
   e.preventDefault(); closePop();
-  if(back) return;
+  if(back||window.MandelbrotSpatial?.locked()) return;
   if(blocked && ptrs.size===0) blocked=false;
   if(blocked) return;
   cv.setPointerCapture(e.pointerId);
@@ -152,6 +154,7 @@ function up(e){
     if(twisting){ twisting=false; if(!cfg.polar)snapNorth(); }
     if(moved<12){
       const rx=(e.clientX-cv.getBoundingClientRect().left)*DPR, ry=(e.clientY-cv.getBoundingClientRect().top)*DPR, [x,y]=mapPt(rx,ry,gOrigin);
+      if(e.type==='pointerup'&&window.MandelbrotSpatial?.placeTap(x,y)){clearTimeout(pinTimer);tapT=0;return;}
       if(e.type==='pointerup'&&window.CornPhysicalAnchors?.placeTap(x,y)){clearTimeout(pinTimer);tapT=0;return;}
       if(!cfg.clean){
         if(!circularLog()&&hitCompass(rx,ry)){if(cfg.polar){view.a=0;dirty=true;needDraw=true;}else northUp();tapT=0;return;}
@@ -168,7 +171,7 @@ function up(e){
 }
 cv.addEventListener('pointerup',up); cv.addEventListener('pointercancel',up);
 cv.addEventListener('wheel',e=>{
-  e.preventDefault(); if(back) return;
+  e.preventDefault(); if(back||window.MandelbrotSpatial?.locked()) return;
   const d=e.deltaMode===1?16:1, rx=(e.clientX-cv.getBoundingClientRect().left)*DPR, ry=(e.clientY-cv.getBoundingClientRect().top)*DPR, [x,y]=mapPt(rx,ry,panelOf(rx,ry));
   if(e.shiftKey || e.altKey){ rotateAt(x,y,(e.deltaY||e.deltaX)*d*0.0025); clearTimeout(cv._snap); cv._snap=setTimeout(snapNorth,250); return; }
   zoomAt(x,y,Math.exp(-e.deltaY*d*0.0018));
@@ -179,6 +182,7 @@ addEventListener('keydown',e=>{
   if(e.key==='Escape'){ if($('cap').classList.contains('on')) $('cap').classList.remove('on'); else if(infoOpen) closeInfo(); else if(cfg.clean) setClean(false); else if($('cfg').classList.contains('on')&&started) $('cfg').classList.remove('on'); else { closePop(); closeSec(); setSecTool(false); } return; }
   if(back || anySheet()) return;
   const k=e.key.toLowerCase();
+  if(window.MandelbrotSpatial?.locked()&&['q','e','n'].includes(k))return;
   if(k==='q') rotateAt(Wd/2,Hd/2,-Math.PI/36);
   else if(k==='e') rotateAt(Wd/2,Hd/2,Math.PI/36);
   else if(k==='n') northUp();
@@ -201,6 +205,7 @@ function notify(t,ms=5000){
 }
 const logDerivativeAllowed=(c,m=c.mode)=>diffMode(m)&&c.fractal==='julia'&&c.polar&&c.logPolar&&!c.bottcher&&['sensitivity','escape'].includes(scalarSourceFor(c.fractal,c.scalarSource));
 function setMode(m){
+  if(m==='compare'&&window.MandelbrotSpatial?.status().active){toast('Stop spatial scaling before using four-panel comparison');return;}
   if(!layerAllowed(cfg.fractal,m)){notify('This measurement is not defined for the selected fractal.');return;}
   // Coordinate choice remains independent of measurement.
   if(cfg.bottcher&&!bottcherLayerAllowed(cfg,m)){notify('This measurement requires Cartesian coordinates');return;}
@@ -237,6 +242,7 @@ function syncCoordPickers(){
 function syncPolarButton(){syncCoordPickers();}
 $('coordPicker').onchange=e=>{if(setCoord(draft,e.target.value))syncCfg();else syncCoordPickers();};
 $('coordPickerQuick').onchange=e=>{
+  if(window.MandelbrotSpatial?.status().active&&e.target.value!=='cartesian'){syncCoordPickers();toast('Spatial scaling uses Cartesian coordinates');return;}
   const previous=coordOf(cfg);
   if(!setCoord(cfg,e.target.value)){syncCoordPickers();return;}
   logPlaying=false;if(zeroLog()){if(previous!=='logpolar')resetLogAngular();syncLogCamera();}if(previous!==coordOf(cfg)){base=null;under=null;cur=null;lastMin=0;boost=1;}
@@ -245,7 +251,7 @@ $('coordPickerQuick').onchange=e=>{
 };
 
 function setPalette(p){ cfg.palette=p; repaint(); syncQuick(); writeHash(); }
-function setClean(on){ cfg.clean=on; document.body.classList.toggle('clean',on); closePop(); if(on){ closeSec(); setSecTool(false); toast('Clean view. Press and hold the map to bring the tools back.',3200); } needDraw=true; syncQuick(); writeHash(); }
+function setClean(on){ if(on)window.MandelbrotSpatial?.stop(); cfg.clean=on; document.body.classList.toggle('clean',on); closePop(); if(on){ closeSec(); setSecTool(false); toast('Clean view. Press and hold the map to bring the tools back.',3200); } needDraw=true; syncQuick(); writeHash(); }
 function updateChip(){ $('chipT').textContent=eng.name+' · '+eng.rule; $('chipS').textContent=(cfg.bottcher?'BÖTTCHER · ':cfg.polar?(cfg.logPolar?'LOG-POLAR · ':'POLAR · '):'') +modeOf(cfg.mode).t+(scalarMode(cfg.mode)&&cfg.mode!=='distance'?' · '+SCALAR_SOURCES[activeScalarSource()]:'')+(cfg.fractal==='julia'?' · c = '+cText(cfg.seed.re,cfg.seed.im,6):''); }
 function group(el,items,get,set){
   el.replaceChildren(); el._get=get;
