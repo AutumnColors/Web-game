@@ -18,7 +18,7 @@ function render(){
  const p=parts[session.part],api=p.api();
  if(!api.active()){stop();return;}
  const dock=api.dock,select=dock.querySelector('.tutorial-jump'),step=Number(select.value);
- if(bar.parentNode!==dock){dock.append(bar);TutorialShell.sync();}
+ if(bar.parentNode!==dock){const actions=dock.querySelector('.tutorial-actions');dock.insertBefore(bar,actions||dock.firstChild);TutorialShell.sync();}
  bar.firstElementChild.textContent='Course · '+(session.part+1)+' / 3 · '+p.title;
  previous.hidden=session.part===0||step!==0;
  next.hidden=session.part===2||step!==p.count-1;
