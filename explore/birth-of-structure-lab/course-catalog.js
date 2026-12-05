@@ -13,14 +13,15 @@ let session=null,launching=false,revision=0;
 const bar=document.createElement('div');bar.id='corn-course-status';bar.hidden=true;
 bar.style.cssText='width:100%;display:none;align-items:center;justify-content:center;gap:5px;flex-wrap:wrap;white-space:normal;font:12px system-ui';
 bar.innerHTML='<output aria-live="polite"></output><button type="button" class="pill small" data-corn="prev">Previous expedition</button><button type="button" class="pill small" data-corn="next">Next expedition →</button>';
-document.getElementById('birth-step-preview').append(bar);
+const preview=document.getElementById('birth-step-preview');
 const previous=bar.querySelector('[data-corn=prev]'),next=bar.querySelector('[data-corn=next]');
 function stop(){session=null;revision++;render();}
 function render(){
  const status=window.birthExpeditionStatus?.(),valid=!!session&&status?.mode==='corn-valley-reconstruction'&&status.manualStep;
  if(session&&!launching&&!valid){session=null;revision++;}
  bar.hidden=!valid;bar.style.display=valid?'flex':'none';
- if(!valid)return;
+ if(!valid){bar.remove();return;}
+ if(bar.parentNode!==preview)preview.append(bar);
  const text='Corn Valley course · '+(session.part+1)+' / 3 · '+corn[session.part].title;
  if(bar.firstElementChild.textContent!==text)bar.firstElementChild.textContent=text;
  previous.hidden=!session.continuous||session.part===0;previous.disabled=launching||status.stepPending;
