@@ -48,8 +48,11 @@ test('Geometry course connects the three existing tutorials and preserves indepe
    const controls=dock.locator('details').nth(1);
    if(!await controls.evaluate(el=>el.open))await controls.locator('summary').click();
    await dock.locator('.tutorial-jump').selectOption(String(part===0?9:7));
-   if(await controls.evaluate(el=>el.open))await controls.locator('summary').click();
-   if(part<2)await bar.locator('[data-course=next]').click();
+   if(part<2){
+    const next=bar.locator('[data-course=next]');
+    await page.waitForFunction(()=>{const b=document.querySelector('#geometry-course-status [data-course=next]');if(!b||b.hidden)return false;const r=b.getBoundingClientRect(),d=b.closest('.tutorial-dock').getBoundingClientRect();return r.top>=d.top&&r.bottom<=d.bottom&&r.bottom<=innerHeight&&b.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));});
+    await next.click();
+   }
   }
   await page.locator('#universality-tutorial-dock [data-act=stop]').click();
   await bar.waitFor({state:'detached'});
