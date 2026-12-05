@@ -13,7 +13,7 @@ const lessons={
  'parameter-plane':['From Julia to Mandelbrot','Release c. Each point of the parameter plane selects a different quadratic dynamical system. The real axis is our parameter path; the Basilica is c = −1.'],
  'fixed-family':['The moving fixed points','u± = (1 ± √(1−4c))/2. The upper branch gives r = 2u+; r is also the multiplier at that fixed point.'],
  branches:['Two branches of the bridge','c = r(2−r)/4. The upper branch covers 1 ≤ r ≤ 4, the lower covers 0 < r < 1 for 0 < c < 1/4. r = 0 is a singular limit, not a conjugacy.'],
- sweep:['Build the bifurcation diagram','Sweep r, compute c, iterate u → u² + c from u=0, then transform each sampled iterate to x. No independently plotted logistic orbit.'],
+ sweep:['Build the bifurcation diagram','Sweep r, compute c, iterate u → u² + c from a matched generic starting point, then transform each sampled iterate to x. No independently plotted logistic orbit.'],
  universe:['The logistic family recovered','The full 0 ≤ r ≤ 4 diagram includes fixed points, doubling, accumulation and periodic windows. Finite samples approximate long-term behavior.']
 };
 let route=[],position=0,active=false,epsilon=1,iteration=0,r=r0,coverage=0,playing=false,timer=0,captureTimer=0,recording=false,action=0,updating=false;
@@ -34,7 +34,7 @@ function setBase(force=false){
  const changed=cfg.fractal!==plane||cfg.juliaPower!==2||cfg.seed.re!==c||cfg.seed.im!==0;
  if(!force&&!changed&&!cfg.polar&&!cfg.bottcher&&cfg.mode==='binary')return;
  updating=true;
- try{F.apply({...F.clone(cfg),fractal:plane,juliaPower:2,seed:{re:c,im:0},mode:'binary',polar:false,logPolar:false,bottcher:false,contours:false,clean:false},(force||changed)?{cx:paramPlane()?-.7:-.2,cy:0,w:paramPlane()?3.3:3.8,a:0}:{...F.view});}finally{updating=false;}
+ try{F.apply({...F.clone(cfg),fractal:plane,juliaPower:2,seed:{re:c,im:0},mode:'binary',iter:0,radius:16,stopMode:'outward',polar:false,logPolar:false,bottcher:false,contours:false,clean:false},(force||changed)?{cx:paramPlane()?-.7:-.2,cy:0,w:paramPlane()?3.3:3.8,a:0}:{...F.view});}finally{updating=false;}
 }
 function restore(force=false){epsilon=id()==='restriction'?0:1;iteration=0;r=r0;coverage=id()==='universe'?1:0;setBase(force);refresh();}
 function refresh(){
@@ -69,7 +69,7 @@ function start(part=0,continuous=true){
  document.getElementById('cfg').classList.remove('on');dock.hidden=false;restore(true);return true;
 }
 function stop(){pause();if(recording){recording=false;window.birthStopRecord?.('user-stop');}clearTimeout(captureTimer);active=false;dock.hidden=true;TutorialShell.deactivate('basilica-logistic');F.redraw();}
-jump.onchange=()=>{pause();go(+jump.value);};
+jump.onchange=()=>{const target=+jump.value;pause();go(target);};
 for(const [k,fn] of Object.entries({back:()=>{pause();go(position-1);},next:()=>{pause();go(position+1);},reset:()=>{pause();restore();capture();},stop,play,record:toggleRecord,restart:()=>{pause();go(0);},iterate:()=>{iteration=(iteration+1)%13;refresh();capture();}}))btn(k).onclick=fn;
 input('epsilon').oninput=()=>{epsilon=+input('epsilon').value;iteration=0;refresh();};
 input('c').oninput=()=>{const c=+input('c').value;r=M.parameter(c,r<1&&c>=0?-1:1);refresh();};
@@ -80,7 +80,7 @@ function dot(g,p,color,radius=4){g.fillStyle=color;g.beginPath();g.arc(...p,radi
 function label(g,t,p,color='#dceaf0'){g.fillStyle=color;g.font=12*DPR+'px system-ui';g.fillText(t,p[0]+5*DPR,p[1]-6*DPR);}
 function axes(g,x0,x1,y0,y1){const l=40*DPR,t=30*DPR,b=Hd-32*DPR,w=Wd-l-18*DPR;const X=x=>l+(x-x0)/(x1-x0)*w,Y=y=>b-(y-y0)/(y1-y0)*(b-t);g.fillStyle='#101624';g.fillRect(0,0,Wd,Hd);for(let i=0;i<=4;i++){const x=x0+(x1-x0)*i/4,y=y0+(y1-y0)*i/4;path(g,[[X(x),t],[X(x),b]],'#334155',.7);path(g,[[l,Y(y)],[l+w,Y(y)]],'#334155',.7);label(g,x.toFixed(2),[X(x)-15*DPR,b+22*DPR]);label(g,y.toFixed(2),[0,Y(y)+5*DPR]);}return {X,Y};}
 let bif=null;
-function bifurcation(){if(!bif)bif=Array.from({length:641},(_,i)=>{const r=4*i/640;return {r,x:M.orbit(r,1000,100)};});return bif;}
+function bifurcation(){if(!bif)bif=Array.from({length:641},(_,i)=>{const r=4*i/640;return {r,x:M.orbit(r,1000,100,.371)};});return bif;}
 function draw(g){
  if(!active||cmp())return;g.save();g.setTransform(1,0,0,1,0,0);
  const k=id();

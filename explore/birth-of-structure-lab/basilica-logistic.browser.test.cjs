@@ -11,6 +11,8 @@ test('Course opens, traverses shared checkpoint and starts part II independently
  await dock.waitFor({state:'visible'});
  const status=()=>page.evaluate(()=>BasilicaLogisticTutorial.status());
  assert.equal((await status()).id,'basilica');
+ await dock.locator('select').selectOption('2');assert.equal((await status()).id,'restriction');
+ await dock.locator('[data-control=epsilon] input').evaluate(el=>{el.value=0.4;el.dispatchEvent(new Event('input',{bubbles:true}));});assert.equal((await status()).epsilon,.4);
  await dock.locator('select').selectOption('5');assert.equal((await status()).id,'instance');
  await dock.locator('[data-act=next]').click();assert.equal((await status()).id,'parameter-plane');
  await dock.locator('[data-act=back]').click();const a=await status();assert.equal(a.id,'instance');

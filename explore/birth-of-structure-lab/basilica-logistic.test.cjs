@@ -16,6 +16,7 @@ test('conjugate orbits and invariant real axis',()=>{
 test('bifurcation samples are quadratic-orbit coordinates; period two at Basilica',()=>{
  const samples=M.orbit(2*M.phi,20,8);
  for(let i=0;i<samples.length;i++){near(samples[i],i%2?.5:M.phi/2);}
+ assert.ok(new Set(M.orbit(4,1000,100,.371).map(x=>x.toFixed(5))).size>80);
  for(const r of [.1,.8,1,2,3,3.5,3.85,4])assert.ok(M.orbit(r).every(x=>x>=-1e-10&&x<=1+1e-10));
 });
 test('course routes share a canonical boundary; later part standalone',()=>{
