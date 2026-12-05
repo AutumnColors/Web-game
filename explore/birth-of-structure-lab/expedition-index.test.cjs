@@ -17,3 +17,10 @@ test('many concurrent requests never lose or duplicate entries',()=>{
  const entries=Array.from({length:100},(_,i)=>({id:'exp-'+String(i).padStart(3,'0'),preferred:i%3+1}));
  const result=allocate(entries);assert.equal(new Set(result.map(e=>e.id)).size,100);assert.deepEqual(result.map(e=>e.index),Array.from({length:100},(_,i)=>i+1));assert.deepEqual(allocate(entries.slice().reverse()),result);
 });
+
+test('Mandelbrot has the first slot and preserves the order of other preferred entries',()=>{
+ const html=require('node:fs').readFileSync(require('node:path').join(__dirname,'index.html'),'utf8');
+ const entries=[...html.matchAll(/<(?:a|button)\b[^>]*data-preferred-index="(\d+)"[^>]*>/g)].map(m=>({id:m[0].match(/\b(?:data-expedition|id)="([^"]+)"/)[1],preferred:Number(m[1])}));
+ const result=allocate(entries);
+ assert.deepEqual(result.slice(0,3).map(e=>e.id),['mandelbrot-spatial-entry','line-circle-entry','zero-deviation-entry']);
+});

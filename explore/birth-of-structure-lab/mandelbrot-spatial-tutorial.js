@@ -33,9 +33,9 @@ function sync(){
  const upcoming=next(),atLimit=!upcoming||upcoming.w<limit(upcoming),current=camera(),factor=upcoming?current.w/upcoming.w:0;
  btn('back').disabled=picking||level===0;btn('next').disabled=picking||atLimit;
  btn('pick').textContent=picking?'Cancel pick':'Pick point';
- const rotation=entry.action.kind==='similarity'?Math.atan2(entry.action.im,entry.action.re)*180/Math.PI:0;
- btn('next').textContent=entry.action.kind==='measured'&&level===0?'Focus · period '+entry.action.periods[0]:'Magnify'+(upcoming?' ×'+factor.toPrecision(4):'')+(rotation?' ↻':'');
- const detail=entry.action.kind==='measured'?(level?' · P'+entry.action.periods[level-1]:'')+' · measured / experimental':rotation?' · '+rotation.toFixed(2)+'° per step':'';
+ const rotation=entry.action.kind==='similarity'?Math.atan2(entry.action.im,entry.action.re)*180/Math.PI:0,cardioid=entry.action.basis==='cardioid-convergents';
+ btn('next').textContent=entry.action.kind==='measured'&&level===0?'Focus · '+(cardioid?'q':'period ')+entry.action.periods[0]:'Magnify'+(upcoming?' ×'+factor.toPrecision(4):'')+(rotation?' ↻':'');
+ const detail=entry.action.kind==='measured'?(level?' · '+(cardioid?'q':'P')+entry.action.periods[level-1]:'')+' · '+(cardioid?'rotation root zoom / experimental':'measured / experimental'):rotation?' · '+rotation.toFixed(2)+'° per step':'';
  q('[data-read]').textContent=picking?'Tap a point on the Mandelbrot map.':('c = '+center.re.toPrecision(15)+(center.im===0?'':(center.im<0?' − ':' + ')+Math.abs(center.im).toPrecision(13)+'i')+' · Step '+level+detail+(custom?' · comparison only':'')+(atLimit?(upcoming?' · Precision limit':' · End of measured sequence'):''));
 }
 function applyCamera(c,configure=false){
@@ -58,14 +58,17 @@ function advance(n){
  if(n>level&&(!next()||next().w<limit(next()))){sync();return false;}
  level=n;show();return true;
 }
-function start(){
+function start(requestedId){
  if(window.birthExpeditionActive?.()||window.birthRecordingActive?.()){F.toast('Stop the current expedition first');return false;}
  TutorialShell.activate(ID);window.birthClearInitialCheckpoint?.();
  active=true;picking=false;level=0;entry=entries[0];custom=false;center={...entry.center};options();
  const ticket=++session;
  window.Universality.getMandelbrotPoints().then(points=>{
   if(ticket!==session||!active)return;
-  entries=points;entry=points.find(p=>p.id===entry.id)||entry;options();sync();
+  entries=points;
+  const requested=typeof requestedId==='string'&&points.find(p=>p.id===requestedId);
+  if(requested&&!custom&&!picking&&level===0){entry=requested;options();fix(entry.center);}
+  else {entry=points.find(p=>p.id===entry.id)||entry;options();sync();}
  }).catch(()=>{if(ticket===session&&active)F.toast('Dictionary unavailable; using the period-doubling reference');});
  document.getElementById('cfg').classList.remove('on');dock.hidden=false;
  baseWidth=overviewWidth();applyCamera(camera(),true);sync();TutorialShell.sync();return true;
@@ -99,5 +102,7 @@ window.addEventListener('resize',fitViewport);
 new ResizeObserver(fitViewport).observe(F.canvas);
 window.MandelbrotSpatial={start,stop,locked,placeTap,draw,status:()=>({active,picking,center:{...center},baseWidth,factor:entry.action.kind==='similarity'?Math.hypot(entry.action.re,entry.action.im):next()?camera().w/next().w:null,level,entryId:entry.id,custom,action:entry.action,camera:camera()})};
 TutorialShell.register(ID,dock,stop);
-document.getElementById('mandelbrot-spatial-entry').onclick=start;
+document.getElementById('mandelbrot-spatial-entry').onclick=()=>start();
+const target=new URLSearchParams(location.search).get('mandelbrotPoint');
+if(target)requestAnimationFrame(()=>start(target));
 })();
