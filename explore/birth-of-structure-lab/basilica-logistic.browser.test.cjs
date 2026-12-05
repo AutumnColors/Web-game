@@ -35,14 +35,16 @@ test('Corn course parts II and III open independently at the same fitted physica
   const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto('http://127.0.0.1:8765/explore/birth-of-structure-lab/',{waitUntil:'load'});
+  assert.equal(await page.locator('#corn-course-status').count(),0);
   const checkpoint=async part=>{
    assert.equal(await page.evaluate(p=>CourseCatalog.launchCorn(p,false),part),true);
    await page.waitForFunction(()=>{const s=birthExpeditionStatus();return s.actionStage==='radial-fit'&&!s.stepPending;},{},{timeout:60000});
+   await page.waitForFunction(()=>document.querySelector('#birth-step-preview #corn-course-status'));
    return page.evaluate(()=>({seed:FractalLab.cfg.seed,camera:{...FractalLab.view},mode:window.cornOuterMode,part:CourseCatalog.status().part}));
   };
   const a=await checkpoint(1);
   await page.evaluate(()=>birthEndExpedition());
-  await page.waitForFunction(()=>!CourseCatalog.status());
+  await page.waitForFunction(()=>!CourseCatalog.status()&&!document.querySelector('#corn-course-status'));
   const b=await checkpoint(2);
   assert.deepEqual(a.seed,b.seed);assert.deepEqual(a.camera,b.camera);
   assert.equal(a.mode,false);assert.equal(b.mode,true);assert.equal(b.part,2);
