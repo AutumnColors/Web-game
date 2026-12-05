@@ -1,3 +1,10 @@
 # Shared universality engine
 
 The Decoder, Atlas and Birth of Structure use this module, not page-specific copies. Load decoder.js, spectrum.js and index.js (in that order) in classic browser scripts, or require index.js in Node. The API exposes async load(), getClasses(), getClass(d,m), getScaling(d,m), getPolynomial(d,m), getSpectrum(d,m,n), and synchronous decode(coefficients,d). All scaling is signed, with g(0)=1. m=2 is the only supported return multiplier. Saved references in classes.json are finite numerical estimates; generated higher orders are explicitly provisional. A complex cascade must retain its own endpoint and evidence; reference scaling is not proof of class membership. Fixed-point Taylor spectra are separate from finite-cascade scaling and are never substituted silently. The visual experiment independently measures its chosen maps.
+
+
+## Mandelbrot parameter-plane points
+
+`getMandelbrotPoints()` reads the shared saved dictionary without generating high-order real classes. Each entry contains a complex center, coordinate uncertainty (estimated, not a rigorous bound), action, combinatorics, scope and source. For a fixed similarity the displayed normalized coordinate is u = δⁿ(c−c*); the camera therefore divides its width by |δ| and rotates by −arg δ. Real period-3-window doubling is distinct from complex period tripling. The GSK conjugate centers and factors follow z²+c (the cited article uses λ−z²). Similarity is asymptotic for the relevant structures, not exact invariance of the entire boundary.
+
+The Fibonacci entry is a finite exploratory sequence: the decimal roots satisfy f_c^P(0)=0 for P=3,5,8,13,21,34,55,89. They were calculated by high-precision Newton iteration near the Fibonacci parameter estimate. Their stored distances from c* set widths 6|c_P−c*|; the first action focuses at P=3, later actions use successive distance ratios. This is a numerical proxy rather than the parapuzzle scaling theorem or a universal δ. The renderer stops at its precision limit. Picking an arbitrary point applies the selected rule only as a comparison.
