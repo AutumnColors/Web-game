@@ -9,7 +9,7 @@ const parts=[
 ];
 let session=null,launching=false;
 const bar=document.createElement('div');bar.id='geometry-course-status';
-bar.style.cssText='display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;font:12px system-ui;padding:4px';
+bar.style.cssText='display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap;font:12px system-ui;padding:4px;position:sticky;top:0;z-index:1;background:#101624';
 bar.innerHTML='<span aria-live="polite"></span><button type="button" class="pill small" data-course="prev">Previous expedition</button><button type="button" class="pill small" data-course="next">Next expedition →</button>';
 const previous=bar.querySelector('[data-course=prev]'),next=bar.querySelector('[data-course=next]');
 function stop(){session=null;bar.remove();}
@@ -18,7 +18,7 @@ function render(){
  const p=parts[session.part],api=p.api();
  if(!api.active()){stop();return;}
  const dock=api.dock,select=dock.querySelector('.tutorial-jump'),step=Number(select.value);
- if(bar.parentNode!==dock){const actions=dock.querySelector('.tutorial-actions');dock.insertBefore(bar,actions||dock.firstChild);TutorialShell.sync();}
+ if(bar.parentNode!==dock){dock.prepend(bar);TutorialShell.sync();}
  bar.firstElementChild.textContent='Course · '+(session.part+1)+' / 3 · '+p.title;
  previous.hidden=session.part===0||step!==0;
  next.hidden=session.part===2||step!==p.count-1;
