@@ -45,7 +45,10 @@ test('Geometry course connects the three existing tutorials and preserves indepe
    await dock.waitFor({state:'visible'});
    await dock.locator('#geometry-course-status').waitFor({state:'visible'});
    assert.equal(await page.evaluate(()=>CourseCatalog.status().part),part);
+   const controls=dock.locator('details').nth(1);
+   if(!await controls.evaluate(el=>el.open))await controls.locator('summary').click();
    await dock.locator('.tutorial-jump').selectOption(String(part===0?9:7));
+   if(await controls.evaluate(el=>el.open))await controls.locator('summary').click();
    if(part<2)await bar.locator('[data-course=next]').click();
   }
   await page.locator('#universality-tutorial-dock [data-act=stop]').click();
