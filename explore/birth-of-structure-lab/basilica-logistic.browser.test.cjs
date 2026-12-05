@@ -29,26 +29,35 @@ test('Course opens, traverses shared checkpoint and starts part II independently
  }finally{await browser.close();}
 });
 
-test('Corn course parts II and III open independently at the same fitted physical checkpoint',async()=>{
+test('Geometry course connects the three existing tutorials and preserves independent playback',async()=>{
  const browser=await chromium.launch({headless:true,...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{})});
  try{
-  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});
-  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1}),errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
   await page.goto('http://127.0.0.1:8765/explore/birth-of-structure-lab/',{waitUntil:'load'});
-  assert.equal(await page.locator('#corn-course-status').count(),0);
-  const checkpoint=async part=>{
-   assert.equal(await page.evaluate(p=>CourseCatalog.launchCorn(p,false),part),true);
-   await page.waitForFunction(()=>{const s=birthExpeditionStatus();return s.actionStage==='radial-fit'&&!s.stepPending;},{},{timeout:60000});
-   await page.waitForFunction(()=>document.querySelector('#birth-step-preview #corn-course-status'));
-   return page.evaluate(()=>({seed:FractalLab.cfg.seed,camera:{...FractalLab.view},mode:window.cornOuterMode,part:CourseCatalog.status().part}));
-  };
-  const a=await checkpoint(1);
-  await page.evaluate(()=>birthEndExpedition());
-  await page.waitForFunction(()=>!CourseCatalog.status()&&!document.querySelector('#corn-course-status'));
-  const b=await checkpoint(2);
-  assert.deepEqual(a.seed,b.seed);assert.deepEqual(a.camera,b.camera);
-  assert.equal(a.mode,false);assert.equal(b.mode,true);assert.equal(b.part,2);
-  await page.evaluate(()=>birthEndExpedition());
+  assert.equal(await page.locator('#geometry-course-status').count(),0);
+  await page.locator('#courseChoices details').nth(1).locator('summary').click();
+  await page.locator('#courseChoices details').nth(1).getByRole('button',{name:'Play course'}).click();
+  const bar=page.locator('#geometry-course-status');
+  const ids=['basilica-tutorial-dock','infinite-tutorial-dock','universality-tutorial-dock'];
+  for(let part=0;part<3;part++){
+   const dock=page.locator('#'+ids[part]);
+   await dock.waitFor({state:'visible'});
+   await dock.locator('#geometry-course-status').waitFor({state:'visible'});
+   assert.equal(await page.evaluate(()=>CourseCatalog.status().part),part);
+   await dock.locator('.tutorial-jump').selectOption(String(part===0?9:7));
+   if(part<2)await bar.locator('[data-course=next]').click();
+  }
+  await page.locator('#universality-tutorial-dock [data-act=stop]').click();
+  await bar.waitFor({state:'detached'});
+  for(let part=0;part<3;part++){
+   assert.equal(await page.evaluate(p=>CourseCatalog.launchGeometry(p,false),part),true);
+   const dock=page.locator('#'+ids[part]);
+   await dock.waitFor({state:'visible'});
+   assert.equal(await dock.locator('.tutorial-jump').inputValue(),'0');
+   assert.equal(await bar.count(),0);
+   await page.evaluate(()=>TutorialShell.stopActive());
+  }
   assert.deepEqual(errors,[]);
  }finally{await browser.close();}
 });
