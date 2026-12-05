@@ -1,6 +1,13 @@
 {
-  "generatedAt": "2026-11-24T16:46:00.488297+00:00",
+  "generatedAt": "2026-12-05T13:24:18.240Z",
   "apps": [
+    {
+      "path": "explore/circle-rotation-lab/",
+      "title": "Circle Rotation Lab",
+      "category": "Explore",
+      "date": "2026-12-05T13:19:34Z",
+      "update": "Add standalone Circle Rotation Lab"
+    },
     {
       "path": "explore/birth-of-numbers/",
       "title": "Birth of Numbers · Character Universality Atlas",

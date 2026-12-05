@@ -1,0 +1,33 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Circle Rotation Lab</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0a111c;color:#e8f1ff;font:15px system-ui;color-scheme:dark}main{max-width:740px;margin:auto;padding:12px}header{display:flex;align-items:center;justify-content:space-between;gap:8px}h1{font-size:20px;margin:6px 0}a{color:#90cfff}canvas{display:block;width:100%;max-height:65dvh;object-fit:contain;aspect-ratio:1;touch-action:manipulation}button,select{background:#18283b;border:1px solid #394e66;border-radius:9px;color:inherit;padding:9px;font:inherit}input[type=range]{width:100%;accent-color:#ed74b8}fieldset{border:1px solid #34465d;border-radius:12px;padding:12px;margin:0}label{display:block;margin:8px 0}output{color:#ed74b8;font-variant-numeric:tabular-nums}.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}small,p{color:#b4c5d9}body.clean header,body.clean fieldset,body.clean details{display:none}body.clean canvas{max-height:95dvh}body.clean main{padding:0}.clean-exit{display:none}body.clean .clean-exit{display:block;position:absolute;top:8px;right:8px;opacity:.65}
+</style></head><body><main><header><a href="../../">← Home</a><h1>Circle Rotation Lab</h1><button id="clean">Clean view</button></header>
+<canvas id="circle" width="720" height="720" aria-label="Phase-only circle portrait; double tap to play or pause"></canvas><button class="clean-exit" id="exit">Exit clean view</button>
+<fieldset><div class="row"><button id="play">Play 120s sweep</button><button id="reset">Reset</button><button id="gold">Golden angle</button></div>
+<label>Multiplier angle <output id="angleOut"></output><input id="angle" type="range" min="-180" max="180" step="0.01" value="-180"></label>
+<label>Multiplier radius <output id="radiusOut"></output><input id="radius" type="range" min=".02" max=".98" step=".000001" value=".962355"></label>
+<label>Points <output id="pointsOut"></output><input id="points" type="range" min="3" max="256" value="80"></label>
+<div class="row"><label>Source <select id="source"><option value="S">Mandelbrot sensitivity</option><option value="R">Pure rotation</option></select></label><label>Sampling <select id="sampling"><option value="consecutive">Consecutive (video)</option><option value="spread">Spread (original HTML)</option></select></label></div>
+<small id="readout"></small></fieldset>
+<details><summary>What is measured?</summary><p>Start at z₀=0, iterate z²+c, and use the derivative of the orbit error relative to the attracting two-cycle. Remove amplitude and connect the phases starting at return 1024. The exact multiplier is λ=4(c+1). The pure-rotation control uses the same sample indices, aligned to the first measured point. Play sweeps −180° to +180° in 120 seconds. Double tap the circle to pause/play.</p></details></main>
+<script src="engine.js"></script><script>
+'use strict';
+const M=window.RipplesMath,$=id=>document.getElementById(id),cv=$('circle'),ctx=cv.getContext('2d'),K=1024,T=2*Math.PI;
+let playing=false,anchor=0,startAngle=-180,angle=-180,raf=0;
+function draw(){
+ const a=angle*Math.PI/180,r=+$('radius').value,n=+$('points').value,spread=$('sampling').value==='spread';
+ const t=M.trajectory(M.polar(r,a),2*K+1),phase=t.pS,first=phase[K];
+ ctx.fillStyle='#0a111c';ctx.fillRect(0,0,720,720);ctx.strokeStyle='#34465d';ctx.lineWidth=2;ctx.beginPath();ctx.arc(360,360,315,0,T);ctx.stroke();
+ ctx.beginPath();ctx.strokeStyle='#ed74b8';ctx.lineWidth=2.5;
+ for(let i=0;i<n;i++){const j=K+(spread?Math.floor(i*K/n):i),v=$('source').value==='R'?first+(j-K)*a:phase[j];const x=360+315*Math.cos(v),y=360-315*Math.sin(v);i?ctx.lineTo(x,y):ctx.moveTo(x,y)}ctx.stroke();
+ $('angleOut').textContent=angle.toFixed(3)+'°';$('radiusOut').textContent=r.toFixed(6);$('pointsOut').textContent=n;
+ $('readout').textContent='c = '+(-1+r*Math.cos(a)/4).toFixed(7)+' '+(Math.sin(a)<0?'−':'+')+' '+Math.abs(r*Math.sin(a)/4).toFixed(7)+'i · k = '+K;
+}
+function pause(){playing=false;cancelAnimationFrame(raf);$('play').textContent='Play 120s sweep'}
+function tick(now){if(!playing)return;angle=Math.min(180,startAngle+(now-anchor)*360/120000);$('angle').value=angle;draw();if(angle>=180)pause();else raf=requestAnimationFrame(tick)}
+function toggle(){if(playing){pause();return}if(angle>=180)angle=-180;startAngle=angle;anchor=performance.now();playing=true;$('play').textContent='Pause';raf=requestAnimationFrame(tick)}
+$('play').onclick=toggle;cv.ondblclick=toggle;let lastTap=0;cv.addEventListener('pointerup',e=>{if(e.pointerType==='mouse')return;const now=performance.now();if(lastTap&&now-lastTap<300){toggle();lastTap=0;e.preventDefault()}else lastTap=now});
+$('angle').oninput=()=>{pause();angle=+$('angle').value;draw()};for(const id of ['radius','points','source','sampling'])$(id).oninput=draw;
+$('reset').onclick=()=>{pause();angle=-180;$('angle').value=angle;draw()};$('gold').onclick=()=>{pause();angle=360/((1+Math.sqrt(5))/2)**2;$('angle').value=angle;draw()};
+$('clean').onclick=()=>document.body.classList.add('clean');$('exit').onclick=()=>document.body.classList.remove('clean');draw();
+</script><script src="../../site-chrome.js" defer></script></body></html>
