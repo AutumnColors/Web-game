@@ -14,8 +14,8 @@ test('Simple Mandelbrot expedition starts on the full parameter plane, fixes eit
   await page.waitForFunction(()=>FractalLab.settled()&&base?.kind===0&&base.pw===2&&base.W===Wd&&base.H===Hd);
   const samples=await page.evaluate(()=>[0,-1,.6].map(re=>{const [x,y]=FractalLab.toScreen(re,0);return base.T[Math.floor(y)*base.W+Math.floor(x)]===NO;}));
   assert.deepEqual(samples,[true,true,false]);
-  assert.equal(await dock.locator('button').count(),5);assert.equal(await dock.locator('select,input,details').count(),0);
-  for(const a of ['accumulation','pick','back','next','stop'])assert.equal(await act(a).isVisible(),true);
+  await page.waitForFunction(()=>document.querySelector('[data-act=point]').options.length===6);assert.equal(await dock.locator('button').count(),4);assert.equal(await dock.locator('select').count(),1);assert.equal(await dock.locator('input,details').count(),0);
+  for(const a of ['point','pick','back','next','stop'])assert.equal(await act(a).isVisible(),true);
   await act('next').click();const next=await state();assert.equal(next.s.level,1);assert.equal(next.v.cx,initial.v.cx);assert.equal(next.v.cy,initial.v.cy);assert.ok(Math.abs(initial.v.w/next.v.w-next.s.factor)<1e-12);
   await act('back').click();assert.deepEqual((await state()).v,initial.v);
   await act('next').click();await act('pick').click();await fit();assert.equal((await state()).s.picking,true);assert.ok((await state()).v.w>=4.2);
@@ -24,10 +24,16 @@ test('Simple Mandelbrot expedition starts on the full parameter plane, fixes eit
   await canvas.tap({position:pos});const selected=await state();assert.equal(selected.s.picking,false);assert.ok(Math.abs(selected.s.center.re-expected[0])<.02);assert.ok(Math.abs(selected.s.center.im-expected[1])<.02);
   assert.equal(selected.v.cx,selected.s.center.re);assert.equal(selected.v.cy,selected.s.center.im);
   await act('next').click();const zoomed=await state();assert.equal(zoomed.v.cx,selected.v.cx);assert.equal(zoomed.v.cy,selected.v.cy);assert.ok(Math.abs(selected.v.w/zoomed.v.w-zoomed.s.factor)<1e-12);
-  await act('accumulation').click();const restored=await state();assert.equal(restored.v.cx,initial.v.cx);assert.equal(restored.v.cy,0);assert.equal(restored.s.level,0);
+  await act('point').selectOption('doubling');const restored=await state();assert.equal(restored.v.cx,initial.v.cx);assert.equal(restored.v.cy,0);assert.equal(restored.s.level,0);
+  await act('point').selectOption('tripling-upper');const upper=await state();
+  await act('next').click();const rotated=await state();assert.equal(rotated.s.level,1);assert.ok(Math.abs(upper.v.w/rotated.v.w-Math.hypot(4.60022558,8.98122473))<1e-11);assert.ok(Math.abs(rotated.v.a+Math.atan2(8.98122473,4.60022558))<1e-12);
+  await act('back').click();assert.deepEqual((await state()).v,upper.v);
+  await act('point').selectOption('tripling-lower');await act('next').click();assert.ok((await state()).v.a>0);
+  await act('point').selectOption('fibonacci');await act('next').click();const fib1=await state();await act('next').click();const fib2=await state();assert.equal(fib2.s.level,2);assert.ok(Math.abs(fib1.v.w/fib2.v.w-11.866)<.01);
+  await act('point').selectOption('doubling');
   await page.setViewportSize({width:844,height:390});await fit();await act('next').click();const landscape=await state();assert.equal(landscape.v.cx,initial.v.cx);assert.equal(landscape.v.cy,0);assert.equal(landscape.s.level,1);assert.equal(landscape.fractal,'mandelbrot');
-  for(const a of ['accumulation','pick','back','next','stop']){
-   const el=act(a);assert.equal(await el.evaluate(e=>{const r=e.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight&&document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('button')===e;}),true);
+  for(const a of ['point','pick','back','next','stop']){
+   const el=act(a);assert.equal(await el.evaluate(e=>{const r=e.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight&&document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('button,select')===e;}),true);
   }
   await act('stop').click();assert.equal(await page.evaluate(()=>TutorialShell.activeDock()),null);
   assert.deepEqual(errors,[]);

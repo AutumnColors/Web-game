@@ -12,6 +12,145 @@
     "fit": "degree 5 in x^d; Chebyshev-Lobatto interpolation",
     "normalization": "g(0)=1; signed critical return displacement"
   },
+  "mandelbrotPoints": [
+    {
+      "id": "doubling",
+      "name": "Period doubling",
+      "sequence": "1 → 2 → 4 → 8 → …",
+      "center": {
+        "re": -1.4011551890920506,
+        "im": 0
+      },
+      "action": {
+        "kind": "similarity",
+        "re": 4.66920160910299,
+        "im": 0
+      },
+      "status": "Universal asymptotic scaling",
+      "note": "Feigenbaum parameter δ; successive small copies approach similar geometry, not exact equality of the entire boundary.",
+      "source": "https://mathworld.wolfram.com/FeigenbaumConstant.html",
+      "centerUncertainty": 2e-16
+    },
+    {
+      "id": "doubling-3",
+      "name": "Doubling in the period-3 window",
+      "sequence": "3 → 6 → 12 → 24 → …",
+      "center": {
+        "re": -1.7798180758349913,
+        "im": 0
+      },
+      "action": {
+        "kind": "similarity",
+        "re": 4.66920160910299,
+        "im": 0
+      },
+      "status": "Same quadratic universality",
+      "note": "Independent real period-3 window; the same δ, not period tripling.",
+      "source": "https://mathworld.wolfram.com/FeigenbaumConstant.html",
+      "centerUncertainty": 2e-15
+    },
+    {
+      "id": "tripling-upper",
+      "name": "Period tripling (upper)",
+      "sequence": "1 → 3 → 9 → 27 → …",
+      "center": {
+        "re": -0.0236411685377,
+        "im": 0.7836606508052
+      },
+      "action": {
+        "kind": "similarity",
+        "re": 4.60022558,
+        "im": 8.98122473
+      },
+      "status": "Complex asymptotic scaling",
+      "note": "GSK point in the z²+c convention. Hyperbolic leaves asymptotically repeat under complex dilation; not the whole boundary.",
+      "source": "https://arxiv.org/abs/nlin/0110032",
+      "centerUncertainty": 1e-13
+    },
+    {
+      "id": "tripling-lower",
+      "name": "Period tripling (lower)",
+      "sequence": "1 → 3 → 9 → 27 → …",
+      "center": {
+        "re": -0.0236411685377,
+        "im": -0.7836606508052
+      },
+      "action": {
+        "kind": "similarity",
+        "re": 4.60022558,
+        "im": -8.98122473
+      },
+      "status": "Complex asymptotic scaling",
+      "note": "Conjugate GSK point; the rotation reverses. Source uses z ↦ λ−z², hence c=−λ.",
+      "source": "https://arxiv.org/abs/nlin/0110032",
+      "centerUncertainty": 1e-13
+    },
+    {
+      "id": "fibonacci",
+      "name": "Fibonacci closest returns",
+      "sequence": "1 → 2 → 3 → 5 → 8 → 13 → …",
+      "center": {
+        "re": -1.8705286321646448,
+        "im": 0
+      },
+      "action": {
+        "kind": "measured",
+        "periods": [
+          3,
+          5,
+          8,
+          13,
+          21,
+          34,
+          55,
+          89
+        ],
+        "parameters": [
+          "-1.754877666246692760049508896358528691895",
+          "-1.860782522204854871232242023799874080916",
+          "-1.870003880828765361573296401227468790696",
+          "-1.870512163360348926176665859850528314086",
+          "-1.870528312813740167436126170175097534203",
+          "-1.870528628355413603995383621156042153321",
+          "-1.870528632136269156202369361113957348957",
+          "-1.870528632164512902277881383048283663566"
+        ],
+        "distances": [
+          0.11565096591795213,
+          0.009746109959790018,
+          0.0005247513358795264,
+          1.6468804295961824e-05,
+          3.193509047205639e-07,
+          3.809231284004616e-09,
+          2.837573179763064e-11,
+          1.3198572211861696e-13
+        ],
+        "span": 6
+      },
+      "status": "Experimental finite scale sequence",
+      "note": "Superstable root distance ratios, not a universal constant or proof of geometric invariance. Fibonacci closest returns are not an attracting period-multiplication cascade. The parapuzzle geometry has a Basilica connection.",
+      "source": "https://arxiv.org/abs/math/9606218",
+      "centerUncertainty": 2e-16
+    },
+    {
+      "id": "misiurewicz-tip",
+      "name": "Real tip (Misiurewicz)",
+      "sequence": "0 → −2 → 2 → 2 → …",
+      "center": {
+        "re": -2,
+        "im": 0
+      },
+      "action": {
+        "kind": "similarity",
+        "re": 4,
+        "im": 0
+      },
+      "status": "Asymptotic local similarity",
+      "note": "The repelling fixed point z=2 has multiplier 4. A preperiodic scaling comparison, not a cascade.",
+      "source": "https://en.wikipedia.org/wiki/Misiurewicz_point",
+      "centerUncertainty": 0
+    }
+  ],
   "classes": [
     {
       "id": "real-doubling-2",

@@ -6,25 +6,37 @@ const dock=document.createElement('section');dock.id=ID+'-dock';dock.hidden=true
 dock.innerHTML=`
  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px"><strong>Mandelbrot · Spatial Scaling</strong><button data-act="stop" aria-label="Exit expedition" style="min-height:28px;padding:3px 10px">Exit</button></div>
  <output data-read aria-live="polite" style="display:block;font:12px monospace;overflow-wrap:anywhere;margin:4px 0 6px"></output>
- <div class="tutorial-actions"><button data-act="accumulation">Accumulation point</button><button data-act="pick">Pick point</button></div>
- <div class="tutorial-actions" style="margin-top:5px"><button data-act="back">− Wider</button><button data-act="next">Magnify ×δ</button></div>`;
+ <div class="tutorial-actions"><select data-act="point" aria-label="Dictionary point" style="flex:1;min-width:0;max-width:100%;padding:8px;background:#202630;color:inherit;border:1px solid #46505e;border-radius:8px"></select><button data-act="pick">Pick point</button></div>
+ <div class="tutorial-actions" style="margin-top:5px"><button data-act="back">− Wider</button><button data-act="next">Magnify</button></div>`;
 document.body.append(dock);
 const q=s=>dock.querySelector(s),btn=k=>q('[data-act='+k+']');
 let active=false,picking=false,updating=false,center={...M.accumulation},baseWidth=4.2,level=0;
-const factor=M.delta;
+const fallback={id:'doubling',name:'Period doubling',center:M.accumulation,action:{kind:'similarity',re:M.delta,im:0},centerUncertainty:2e-16,status:'Reference'};
+let entries=[fallback],entry=fallback,custom=false,session=0;
+const select=btn('point');
+function options(){
+ select.replaceChildren(...entries.map(p=>{const o=document.createElement('option');o.value=p.id;o.textContent=p.name;return o;}));
+ if(custom){const o=document.createElement('option');o.value='custom';o.textContent='Custom point · '+entry.name;select.append(o);}
+ select.value=custom?'custom':entry.id;
+}
+options();
 const valid=()=>F.cfg.fractal==='mandelbrot'&&!F.cfg.polar&&!F.cfg.bottcher&&F.cfg.mode!=='compare';
-const camera=(n=level)=>M.frame(center,baseWidth,factor,n);
+const camera=(n=level)=>M.frame(center,baseWidth,entry.action,n);
 const locked=()=>active&&!picking;
 // Start wide enough to see the whole familiar Mandelbrot silhouette even
 // with its Feigenbaum parameter at the center, not a cropped Julia-like view.
 const overviewWidth=()=>Math.max(4.2,2.6*F.canvas.clientWidth/Math.max(1,F.canvas.clientHeight));
+function limit(c){return Math.max(cameraLimit(c).width,custom?0:100*entry.centerUncertainty);}
+function next(){return M.nextFrame(center,baseWidth,entry.action,level);}
 function sync(){
  if(!active)return;
- const atLimit=camera(level+1).w<cameraLimit(camera()).width;
+ const upcoming=next(),atLimit=!upcoming||upcoming.w<limit(upcoming),current=camera(),factor=upcoming?current.w/upcoming.w:0;
  btn('back').disabled=picking||level===0;btn('next').disabled=picking||atLimit;
  btn('pick').textContent=picking?'Cancel pick':'Pick point';
- btn('accumulation').setAttribute('aria-pressed',String(!picking&&center.re===M.accumulation.re&&center.im===M.accumulation.im));
- q('[data-read]').textContent=picking?'Tap a point on the Mandelbrot map.':('c = '+center.re.toPrecision(15)+(center.im===0?'':(center.im<0?' − ':' + ')+Math.abs(center.im).toPrecision(8)+'i')+' · Step '+level+' · ×'+(factor**level).toPrecision(5)+(atLimit?' · Precision limit':''));
+ const rotation=entry.action.kind==='similarity'?Math.atan2(entry.action.im,entry.action.re)*180/Math.PI:0;
+ btn('next').textContent=entry.action.kind==='measured'&&level===0?'Focus · period '+entry.action.periods[0]:'Magnify'+(upcoming?' ×'+factor.toPrecision(4):'')+(rotation?' ↻':'');
+ const detail=entry.action.kind==='measured'?(level?' · P'+entry.action.periods[level-1]:'')+' · measured / experimental':rotation?' · '+rotation.toFixed(2)+'° per step':'';
+ q('[data-read]').textContent=picking?'Tap a point on the Mandelbrot map.':('c = '+center.re.toPrecision(15)+(center.im===0?'':(center.im<0?' − ':' + ')+Math.abs(center.im).toPrecision(13)+'i')+' · Step '+level+detail+(custom?' · comparison only':'')+(atLimit?(upcoming?' · Precision limit':' · End of measured sequence'):''));
 }
 function applyCamera(c,configure=false){
  updating=true;
@@ -43,20 +55,25 @@ function fix(point,width=overviewWidth()){
 }
 function advance(n){
  if(!active||picking||!valid()||n<0)return false;
- if(camera(n).w<cameraLimit(camera(n)).width){sync();return false;}
+ if(n>level&&(!next()||next().w<limit(next()))){sync();return false;}
  level=n;show();return true;
 }
 function start(){
  if(window.birthExpeditionActive?.()||window.birthRecordingActive?.()){F.toast('Stop the current expedition first');return false;}
  TutorialShell.activate(ID);window.birthClearInitialCheckpoint?.();
- active=true;picking=false;level=0;center={...M.accumulation};
+ active=true;picking=false;level=0;entry=entries[0];custom=false;center={...entry.center};options();
+ const ticket=++session;
+ window.Universality.getMandelbrotPoints().then(points=>{
+  if(ticket!==session||!active)return;
+  entries=points;entry=points.find(p=>p.id===entry.id)||entry;options();sync();
+ }).catch(()=>{if(ticket===session&&active)F.toast('Dictionary unavailable; using the period-doubling reference');});
  document.getElementById('cfg').classList.remove('on');dock.hidden=false;
  baseWidth=overviewWidth();applyCamera(camera(),true);sync();TutorialShell.sync();return true;
 }
-function stop(){if(!active)return;active=false;picking=false;dock.hidden=true;TutorialShell.deactivate(ID);F.redraw();}
+function stop(){if(!active)return;active=false;session++;picking=false;dock.hidden=true;TutorialShell.deactivate(ID);F.redraw();}
 function placeTap(x,y){
  if(!active||!picking||!valid())return false;
- const [real,imag]=F.toWorld(x,y);fix({re:real,im:imag},F.view.w);return true;
+ const [real,imag]=F.toWorld(x,y);if(fix({re:real,im:imag},F.view.w)){custom=true;options();sync();}return true;
 }
 function browse(){
  picking=true;applyCamera({cx:-.75,cy:0,w:overviewWidth(),a:0});sync();F.redraw();
@@ -64,23 +81,23 @@ function browse(){
 btn('next').onclick=()=>advance(level+1);
 btn('back').onclick=()=>advance(level-1);
 btn('stop').onclick=stop;
-btn('accumulation').onclick=()=>fix(M.accumulation);
+select.onchange=()=>{const chosen=entries.find(p=>p.id===select.value);if(!chosen)return;entry=chosen;custom=false;options();fix(entry.center);};
 btn('pick').onclick=()=>{if(picking){picking=false;show();}else browse();};
 function draw(ctx){
  if(!active||!valid()||picking)return;
  const [x,y]=F.toScreen(center.re,center.im),r=7*DPR;
  ctx.save();ctx.strokeStyle='#ffb84c';ctx.lineWidth=2*DPR;ctx.beginPath();ctx.moveTo(x-r*2,y);ctx.lineTo(x-r,y);ctx.moveTo(x+r,y);ctx.lineTo(x+r*2,y);ctx.moveTo(x,y-r*2);ctx.lineTo(x,y-r);ctx.moveTo(x,y+r);ctx.lineTo(x,y+r*2);ctx.stroke();ctx.restore();
 }
-F.onConfig.push(()=>{if(active&&!updating&&(!valid()||F.cfg.clean||locked()&&Object.keys(camera()).some(k=>F.view[k]!==camera()[k])))stop();});
+F.onConfig.push(()=>{if(active&&!updating&&(!valid()||F.cfg.clean||locked()&&Object.keys(camera()).some(k=>k==='a'?Math.abs(F.view.a-camera().a)>1e-12:F.view[k]!==camera()[k])))stop();});
 function fitViewport(){
  if(!active||picking)return;
- while(level>0&&camera().w<cameraLimit(camera()).width)level--;
+ while(level>0&&camera().w<limit(camera()))level--;
  if(level===0)baseWidth=overviewWidth();
  if(camera().w!==F.view.w)show();else sync();
 }
 window.addEventListener('resize',fitViewport);
 new ResizeObserver(fitViewport).observe(F.canvas);
-window.MandelbrotSpatial={start,stop,locked,placeTap,draw,status:()=>({active,picking,center:{...center},baseWidth,factor,level,camera:camera()})};
+window.MandelbrotSpatial={start,stop,locked,placeTap,draw,status:()=>({active,picking,center:{...center},baseWidth,factor:entry.action.kind==='similarity'?Math.hypot(entry.action.re,entry.action.im):next()?camera().w/next().w:null,level,entryId:entry.id,custom,action:entry.action,camera:camera()})};
 TutorialShell.register(ID,dock,stop);
 document.getElementById('mandelbrot-spatial-entry').onclick=start;
 })();
