@@ -36,7 +36,7 @@ function setBase(force=false){
  updating=true;
  try{F.apply({...F.clone(cfg),fractal:plane,juliaPower:2,seed:{re:c,im:0},mode:'binary',iter:0,radius:16,stopMode:'outward',polar:false,logPolar:false,bottcher:false,contours:false,clean:false},(force||changed)?{cx:paramPlane()?-.7:-.2,cy:0,w:paramPlane()?3.3:3.8,a:0}:{...F.view});}finally{updating=false;}
 }
-function restore(force=false){epsilon=id()==='restriction'?0:1;iteration=0;r=r0;coverage=id()==='universe'?1:0;setBase(force);refresh();}
+function restore(force=false){epsilon=1;iteration=0;r=r0;coverage=id()==='universe'?1:0;setBase(force);refresh();}
 function refresh(){
  if(!active)return;
  if(recording&&!window.birthRecordingActive?.())recording=false;
@@ -44,7 +44,7 @@ function refresh(){
  title.textContent='Expedition '+(s.part+1)+' / 2 · '+(s.step+1)+' / '+part.steps.length+' · '+lesson[0];
  description.textContent=lesson[1];jump.value=String(position);
  const c=M.quadraticParameter(r),roots=M.fixed(c);
- readout.textContent='c = '+c.toFixed(6)+' · r = '+r.toFixed(6)+' · u± = '+roots.map(v=>v.toFixed(6)).join(', ');
+ readout.textContent=['basilica','conjugation','restriction'].includes(s.id)?'c = −1 · z′ = z² − 1':s.id==='fixed-points'?'u± = '+roots.map(v=>v.toFixed(6)).join(', '):'c = '+c.toFixed(6)+' · r = '+r.toFixed(6)+' · u± = '+roots.map(v=>v.toFixed(6)).join(', ');
  btn('back').disabled=position===0;btn('next').disabled=position===route.length-1;
  btn('play').textContent=playing?'Pause':'Play';btn('record').textContent=recording?'Stop recording':'Record';btn('iterate').hidden=!['conjugation','restriction','coordinates','instance'].includes(id());
  for(const [k,value,visible] of [['epsilon',epsilon,id()==='restriction'],['c',c,['parameter-plane','fixed-family','branches'].includes(id())],['r',r,['parameter-plane','fixed-family','branches','sweep','universe'].includes(id())],['coverage',coverage,id()==='sweep']]){
@@ -60,7 +60,7 @@ function capture(){
 }
 function go(i){if(i<0||i>=route.length)return false;position=i;restore();capture();return true;}
 function pause(){playing=false;clearTimeout(timer);if(active)refresh();}
-function play(){if(playing){pause();return;}if(position===route.length-1)go(0);playing=true;refresh();const advance=()=>{if(!playing)return;if(!F.settled()){timer=setTimeout(advance,200);return;}if(id()==='sweep'&&coverage<1){coverage=Math.min(1,coverage+.2);refresh();capture();}else if(!go(position+1)){pause();return;}timer=setTimeout(advance,2200);};timer=setTimeout(advance,2200);}
+function play(){if(playing){pause();return;}if(position===route.length-1)go(0);playing=true;refresh();const advance=()=>{if(!playing)return;if(!F.settled()){timer=setTimeout(advance,200);return;}if(id()==='restriction'&&epsilon>0){epsilon=Math.max(0,Math.round((epsilon-.2)*10)/10);refresh();capture();}else if(id()==='sweep'&&coverage<1){coverage=Math.min(1,coverage+.2);refresh();capture();}else if(!go(position+1)){pause();return;}timer=setTimeout(advance,2200);};timer=setTimeout(advance,2200);}
 function toggleRecord(){if(recording){recording=false;clearTimeout(captureTimer);window.birthStopRecord?.('user-stop');refresh();return;}if(window.birthRecordingActive?.())return;window.birthStartRecord?.(true,{course:'basilica-logistic',intervalMs:2200});recording=!!window.birthRecordingActive?.();capture();refresh();}
 function start(part=0,continuous=true){
  if(window.birthExpeditionActive?.()||window.birthRecordingActive?.()){F.toast('Stop the current expedition or recording first');return false;}
@@ -70,7 +70,7 @@ function start(part=0,continuous=true){
 }
 function stop(){pause();if(recording){recording=false;window.birthStopRecord?.('user-stop');}clearTimeout(captureTimer);active=false;dock.hidden=true;TutorialShell.deactivate('basilica-logistic');F.redraw();}
 jump.onchange=()=>{const target=+jump.value;pause();go(target);};
-for(const [k,fn] of Object.entries({back:()=>{pause();go(position-1);},next:()=>{pause();go(position+1);},reset:()=>{pause();restore();capture();},stop,play,record:toggleRecord,restart:()=>{pause();go(0);},iterate:()=>{iteration=(iteration+1)%13;refresh();capture();}}))btn(k).onclick=fn;
+for(const [k,fn] of Object.entries({back:()=>{pause();go(position-1);},next:()=>{pause();if(id()==='restriction'&&epsilon!==0){epsilon=0;refresh();capture();return;}go(position+1);},reset:()=>{pause();restore();capture();},stop,play,record:toggleRecord,restart:()=>{pause();go(0);},iterate:()=>{iteration=(iteration+1)%13;refresh();capture();}}))btn(k).onclick=fn;
 input('epsilon').oninput=()=>{epsilon=+input('epsilon').value;iteration=0;refresh();};
 input('c').oninput=()=>{const c=+input('c').value;r=M.parameter(c,r<1&&c>=0?-1:1);refresh();};
 input('r').oninput=()=>{r=+input('r').value;if(paramPlane())F.redraw();refresh();};
