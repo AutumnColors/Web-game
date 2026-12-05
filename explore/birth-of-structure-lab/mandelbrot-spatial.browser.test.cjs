@@ -5,7 +5,7 @@ test('Simple Mandelbrot expedition starts on the full parameter plane, fixes eit
   const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1}),errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   await page.goto('http://127.0.0.1:8765/explore/birth-of-structure-lab/',{waitUntil:'load'});
-  await page.locator('#expedition-more').click();await page.locator('#mandelbrot-spatial-entry').click();
+  assert.equal(await page.locator('#entryChoices > .opt').first().getAttribute('id'),'mandelbrot-spatial-entry');await page.locator('#mandelbrot-spatial-entry').click();
   const dock=page.locator('#mandelbrot-spatial-dock'),act=k=>dock.locator('[data-act='+k+']');
   const state=()=>page.evaluate(()=>({s:MandelbrotSpatial.status(),v:{...FractalLab.view},fractal:FractalLab.cfg.fractal,mode:FractalLab.cfg.mode,engine:{kind:eng.kind,pw:eng.pw},size:FractalLab.size()}));
   const fit=()=>page.waitForFunction(()=>{const c=document.querySelector('#c');return Math.abs(c.getBoundingClientRect().bottom-TutorialShell.activeDock().getBoundingClientRect().top)<3&&c.width===Math.round(c.clientWidth*DPR)&&c.height===Math.round(c.clientHeight*DPR);});
@@ -14,7 +14,7 @@ test('Simple Mandelbrot expedition starts on the full parameter plane, fixes eit
   await page.waitForFunction(()=>FractalLab.settled()&&base?.kind===0&&base.pw===2&&base.W===Wd&&base.H===Hd);
   const samples=await page.evaluate(()=>[0,-1,.6].map(re=>{const [x,y]=FractalLab.toScreen(re,0);return base.T[Math.floor(y)*base.W+Math.floor(x)]===NO;}));
   assert.deepEqual(samples,[true,true,false]);
-  await page.waitForFunction(()=>document.querySelector('[data-act=point]').options.length===6);assert.equal(await dock.locator('button').count(),4);assert.equal(await dock.locator('select').count(),1);assert.equal(await dock.locator('input,details').count(),0);
+  await page.waitForFunction(()=>document.querySelector('[data-act=point]').options.length===10);assert.equal(await dock.locator('button').count(),4);assert.equal(await dock.locator('select').count(),1);assert.equal(await dock.locator('input,details').count(),0);
   for(const a of ['point','pick','back','next','stop'])assert.equal(await act(a).isVisible(),true);
   await act('next').click();const next=await state();assert.equal(next.s.level,1);assert.equal(next.v.cx,initial.v.cx);assert.equal(next.v.cy,initial.v.cy);assert.ok(Math.abs(initial.v.w/next.v.w-next.s.factor)<1e-12);
   await act('back').click();assert.deepEqual((await state()).v,initial.v);
@@ -30,12 +30,19 @@ test('Simple Mandelbrot expedition starts on the full parameter plane, fixes eit
   await act('back').click();assert.deepEqual((await state()).v,upper.v);
   await act('point').selectOption('tripling-lower');await act('next').click();assert.ok((await state()).v.a>0);
   await act('point').selectOption('fibonacci');await act('next').click();const fib1=await state();await act('next').click();const fib2=await state();assert.equal(fib2.s.level,2);assert.ok(Math.abs(fib1.v.w/fib2.v.w-11.866)<.01);
+  // Each dictionary entry must actually move the Mandelbrot camera, not just change the label.
+  const points=await page.evaluate(()=>Universality.getMandelbrotPoints());
+  for(const p of points){await act('point').selectOption(p.id);const s=await state();assert.equal(s.s.entryId,p.id);assert.equal(s.v.cx,p.center.re);assert.equal(s.v.cy,p.center.im);assert.equal(s.s.level,0);}
+  await act('point').selectOption('golden-rotation');await act('next').click();const rotation1=await state();await act('next').click();const rotation2=await state();assert.equal(rotation2.s.level,2);assert.ok(rotation2.v.w<rotation1.v.w);assert.equal(rotation2.v.cx,rotation1.v.cx);
   await act('point').selectOption('doubling');
   await page.setViewportSize({width:844,height:390});await fit();await act('next').click();const landscape=await state();assert.equal(landscape.v.cx,initial.v.cx);assert.equal(landscape.v.cy,0);assert.equal(landscape.s.level,1);assert.equal(landscape.fractal,'mandelbrot');
   for(const a of ['point','pick','back','next','stop']){
    const el=act(a);assert.equal(await el.evaluate(e=>{const r=e.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight&&document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)?.closest('button,select')===e;}),true);
   }
   await act('stop').click();assert.equal(await page.evaluate(()=>TutorialShell.activeDock()),null);
+  await page.goto('http://127.0.0.1:8765/explore/birth-of-structure-lab/?mandelbrotPoint=silver-rotation',{waitUntil:'load'});
+  await page.waitForFunction(()=>MandelbrotSpatial.status().entryId==='silver-rotation'&&MandelbrotSpatial.status().active);
+  const linked=await state();assert.equal(linked.fractal,'mandelbrot');assert.equal(linked.v.cx,points.find(p=>p.id==='silver-rotation').center.re);
   assert.deepEqual(errors,[]);
  }finally{await browser.close();}
 });
