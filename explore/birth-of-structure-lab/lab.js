@@ -158,7 +158,8 @@ function up(e){
       if(e.type==='pointerup'&&window.CornPhysicalAnchors?.placeTap(x,y)){clearTimeout(pinTimer);tapT=0;return;}
       if(!cfg.clean){
         if(!circularLog()&&hitCompass(rx,ry)){if(cfg.polar){view.a=0;dirty=true;needDraw=true;}else northUp();tapT=0;return;}
-        if(hit(labelBox,rx,ry)){ copyPin(); tapT=0; return; }
+        if(hit(window.JuliaLens?.buttonBox,rx,ry)&&pin&&cfg.fractal==='mandelbrot'){window.JuliaLens.show(pin);tapT=0;return;}
+        if(hit(labelBox,rx,ry)&&pin){ copyPin(); tapT=0; return; }
         const tg=tagBoxes.find(b=>hit(b,rx,ry));
         if(tg){ const order=MODES.filter(m=>m.v!=='compare').map(m=>m.v); const next=clone(cfg); next.panels[tg.k]=order[(order.indexOf(cfg.panels[tg.k])+1)%order.length]; applyConfig(next,{...view}); tapT=0; return; }
       }
@@ -289,7 +290,7 @@ function applyConfig(next,cam){
   const oldDistance=distanceActive();
   const world=!started || next.fractal!==cfg.fractal || (isGeometry(next.fractal)&&(next.geometryDepth!==cfg.geometryDepth||JSON.stringify(geometryParameters(next))!==JSON.stringify(geometryParameters(cfg)))) || (next.fractal==='multibrot' && next.power!==cfg.power) || (next.fractal==='julia' && (next.seed.re!==cfg.seed.re || next.seed.im!==cfg.seed.im || next.juliaPower!==cfg.juliaPower));
   const oldCoord=coordOf(cfg),oldDomain=logDomainSpan();const numeric=next.scalarSource!==cfg.scalarSource||next.radius!==cfg.radius || next.iter!==cfg.iter || next.stopMode!==cfg.stopMode || next.bottcher!==cfg.bottcher || next.bottcherGMin!==cfg.bottcherGMin || next.bottcherGMax!==cfg.bottcherGMax || next.polar!==cfg.polar || next.logPolar!==cfg.logPolar;
-  cfg=clone(next); if(cfg.bottcher)vectorOverlay.enabled=false; if(scalarMode(cfg.mode)&&cfg.mode!=='distance'&&activeScalarSource()!=='sensitivity')vectorOverlay.enabled=false;eng=engineOf(cfg); started=true; syncContourSettings(cfg); syncCoordPickers();
+  cfg=clone(next); window.JuliaLens?.sync(); if(cfg.bottcher)vectorOverlay.enabled=false; if(scalarMode(cfg.mode)&&cfg.mode!=='distance'&&activeScalarSource()!=='sensitivity')vectorOverlay.enabled=false;eng=engineOf(cfg); started=true; syncContourSettings(cfg); syncCoordPickers();
   if(cfg.mode==='coherence'&&cfg.fractal!=='julia')cfg.mode='escape';
   if(['stablephase','normphase'].includes(cfg.mode)&&!eng.centre){ cfg.mode='phase'; setTimeout(()=>notify(PHASE_NEEDS+' Showing Rotation phase instead.'),0); }
   if(['stablephase','normphase'].includes(cfg.mode)&&(cfg.iter===0||cfg.iter>phaseCap())) cfg.iter=phaseCap();
@@ -424,6 +425,7 @@ function fillInfo(){
     pin ? ['Pin', cFixed(pin.re,pin.im,pin.d)+'<br><i>'+orbitText(pin.r)+'</i>'] : null
   ].filter(Boolean);
   $('infoT').innerHTML=rows.map(r=>'<tr><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>').join('');
+  $('pinJuliaLens').style.display = cfg.fractal==='mandelbrot' && pin ? '' : 'none';
   $('pinJulia').style.display = cfg.fractal==='mandelbrot' && pin ? '' : 'none';
   $('infoNote').textContent = eng.geometry?'Finite recursive geometry; white in binary mode marks the construction. No complex orbit is evaluated.':(s&&isFinite(s.rTS) ? '' : 'Correlations appear in the two sensitivity views and in Comparison, where the derivative is computed. ')
     +'Correlations are descriptive: they belong to this grid, this frame and this iteration limit, and say nothing about cause. '
@@ -434,6 +436,7 @@ function closeInfo(){ infoOpen=false; $('info').classList.remove('on'); }
 $('infoX').onclick=closeInfo;
 $('copyLink').onclick=()=>{ writeHash(); copyText(location.href,'Link copied'); };
 $('copyJson').onclick=()=>copyText(JSON.stringify(snapshot(),null,1),'Copied as JSON');
+$('pinJuliaLens').onclick=()=>{if(cfg.fractal==='mandelbrot'&&pin){closeInfo();window.JuliaLens.show(pin);}};
 $('pinJulia').onclick=()=>{ if(!pin) return; closeInfo(); applyConfig({...clone(cfg),fractal:'julia',seed:{re:pin.re,im:pin.im}}); };
 
 /* ---------- link: the whole configuration and camera in the address ---------- */
