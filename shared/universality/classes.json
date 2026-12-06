@@ -15,7 +15,7 @@
   "mandelbrotPoints": [
     {
       "id": "doubling",
-      "name": "Period doubling",
+      "name": "Period doubling · Quadratic / Logistic",
       "sequence": "1 → 2 → 4 → 8 → …",
       "center": {
         "re": -1.4011551890920506,
@@ -27,9 +27,37 @@
         "im": 0
       },
       "status": "Universal asymptotic scaling",
-      "note": "Feigenbaum parameter δ; successive small copies approach similar geometry, not exact equality of the entire boundary.",
+      "note": "Feigenbaum parameter δ; successive small copies approach similar geometry, not exact equality of the entire boundary. The logistic r accumulation maps here by c=r(2−r)/4.",
       "source": "https://mathworld.wolfram.com/FeigenbaumConstant.html",
-      "centerUncertainty": 2e-16
+      "centerUncertainty": 2e-16,
+      "aliases": [
+        "D2",
+        "Quadratic",
+        "Logistic"
+      ],
+      "kind": "cascade"
+    },
+    {
+      "id": "doubling-grouped",
+      "name": "Grouped doubling · 1, 4, 16, …",
+      "sequence": "1 → 4 → 16 → 64 → …",
+      "center": {
+        "re": -1.4011551890920506,
+        "im": 0
+      },
+      "action": {
+        "kind": "similarity",
+        "re": 21.801443666449956,
+        "im": 0
+      },
+      "status": "Two doubling steps",
+      "note": "Q2 in the periodic atlas: every second quadratic doubling level, same Feigenbaum endpoint. This is not an independent period-4 universality class.",
+      "source": "https://mathworld.wolfram.com/FeigenbaumConstant.html",
+      "centerUncertainty": 2e-16,
+      "aliases": [
+        "Q2"
+      ],
+      "kind": "cascade"
     },
     {
       "id": "doubling-3",
@@ -47,7 +75,8 @@
       "status": "Same quadratic universality",
       "note": "Independent real period-3 window; the same δ, not period tripling.",
       "source": "https://mathworld.wolfram.com/FeigenbaumConstant.html",
-      "centerUncertainty": 2e-15
+      "centerUncertainty": 2e-15,
+      "kind": "cascade"
     },
     {
       "id": "tripling-upper",
@@ -65,7 +94,8 @@
       "status": "Complex asymptotic scaling",
       "note": "GSK point in the z²+c convention. Hyperbolic leaves asymptotically repeat under complex dilation; not the whole boundary.",
       "source": "https://arxiv.org/abs/nlin/0110032",
-      "centerUncertainty": 1e-13
+      "centerUncertainty": 1e-13,
+      "kind": "cascade"
     },
     {
       "id": "tripling-lower",
@@ -83,7 +113,8 @@
       "status": "Complex asymptotic scaling",
       "note": "Conjugate GSK point; the rotation reverses. Source uses z ↦ λ−z², hence c=−λ.",
       "source": "https://arxiv.org/abs/nlin/0110032",
-      "centerUncertainty": 1e-13
+      "centerUncertainty": 1e-13,
+      "kind": "cascade"
     },
     {
       "id": "fibonacci",
@@ -130,7 +161,269 @@
       "status": "Experimental finite scale sequence",
       "note": "Superstable root distance ratios, not a universal constant or proof of geometric invariance. Fibonacci closest returns are not an attracting period-multiplication cascade. The parapuzzle geometry has a Basilica connection.",
       "source": "https://arxiv.org/abs/math/9606218",
-      "centerUncertainty": 2e-16
+      "centerUncertainty": 2e-16,
+      "kind": "cascade"
+    },
+    {
+      "id": "golden-rotation",
+      "name": "Golden mean · cardioid rotation",
+      "sequence": "2 → 3 → 5 → 8 → 13 → 21 → …",
+      "center": {
+        "re": -0.3905408702184,
+        "im": -0.5867879073469687
+      },
+      "action": {
+        "kind": "measured",
+        "basis": "cardioid-convergents",
+        "periods": [
+          2,
+          3,
+          5,
+          8,
+          13,
+          21,
+          34,
+          55,
+          89,
+          144
+        ],
+        "convergents": [
+          {
+            "p": 1,
+            "q": 2
+          },
+          {
+            "p": 2,
+            "q": 3
+          },
+          {
+            "p": 3,
+            "q": 5
+          },
+          {
+            "p": 5,
+            "q": 8
+          },
+          {
+            "p": 8,
+            "q": 13
+          },
+          {
+            "p": 13,
+            "q": 21
+          },
+          {
+            "p": 21,
+            "q": 34
+          },
+          {
+            "p": 34,
+            "q": 55
+          },
+          {
+            "p": 55,
+            "q": 89
+          },
+          {
+            "p": 89,
+            "q": 144
+          }
+        ],
+        "distances": [
+          0.6881358253949434,
+          0.2728500510738511,
+          0.10658740317711632,
+          0.040609790414396975,
+          0.015539602371220125,
+          0.005932246013326369,
+          0.0022664465307942515,
+          0.000865630470307324,
+          0.0003306524976945208,
+          0.0001262964062254927
+        ],
+        "span": 4
+      },
+      "status": "Exact rotation-number counterpart · exploratory zoom",
+      "note": "The main-cardioid fixed point has multiplier exp(2πiρ). Rational convergents approach it at satellite roots; these distances define a visual experiment, not a proven renormalization scaling law or a conjugacy to every critical circle map.",
+      "source": "https://armj.math.stonybrook.edu/pdf-Springer-final/020-0133.pdf",
+      "centerUncertainty": 2e-15,
+      "kind": "rotation",
+      "rotationNumber": 0.6180339887498949,
+      "continuedFractionDigit": 1
+    },
+    {
+      "id": "silver-rotation",
+      "name": "Silver mean · cardioid rotation",
+      "sequence": "2 → 5 → 12 → 29 → 70 → 169 → …",
+      "center": {
+        "re": -0.5473756035063764,
+        "im": 0.4769004037566279
+      },
+      "action": {
+        "kind": "measured",
+        "basis": "cardioid-convergents",
+        "periods": [
+          2,
+          5,
+          12,
+          29,
+          70,
+          169,
+          408,
+          985,
+          2378,
+          5741
+        ],
+        "convergents": [
+          {
+            "p": 1,
+            "q": 2
+          },
+          {
+            "p": 2,
+            "q": 5
+          },
+          {
+            "p": 5,
+            "q": 12
+          },
+          {
+            "p": 12,
+            "q": 29
+          },
+          {
+            "p": 29,
+            "q": 70
+          },
+          {
+            "p": 70,
+            "q": 169
+          },
+          {
+            "p": 169,
+            "q": 408
+          },
+          {
+            "p": 408,
+            "q": 985
+          },
+          {
+            "p": 985,
+            "q": 2378
+          },
+          {
+            "p": 2378,
+            "q": 5741
+          }
+        ],
+        "distances": [
+          0.5181608255721768,
+          0.0854593770422295,
+          0.014872262635454903,
+          0.0025459913097638197,
+          0.00043699294106054533,
+          7.497114692369809e-05,
+          1.2863162148667278e-05,
+          2.2069653909140564e-06,
+          3.786555243812699e-07,
+          6.496701398435226e-08
+        ],
+        "span": 4
+      },
+      "status": "Exact rotation-number counterpart · exploratory zoom",
+      "note": "The main-cardioid fixed point has multiplier exp(2πiρ). Rational convergents approach it at satellite roots; these distances define a visual experiment, not a proven renormalization scaling law or a conjugacy to every critical circle map.",
+      "source": "https://armj.math.stonybrook.edu/pdf-Springer-final/020-0133.pdf",
+      "centerUncertainty": 2e-15,
+      "kind": "rotation",
+      "rotationNumber": 0.41421356237309515,
+      "continuedFractionDigit": 2
+    },
+    {
+      "id": "bronze-rotation",
+      "name": "Bronze mean · cardioid rotation",
+      "sequence": "3 → 10 → 33 → 109 → 360 → 1189 → …",
+      "center": {
+        "re": 0.03422910716753491,
+        "im": 0.6266715474607419
+      },
+      "action": {
+        "kind": "measured",
+        "basis": "cardioid-convergents",
+        "periods": [
+          3,
+          10,
+          33,
+          109,
+          360,
+          1189,
+          3927,
+          12970,
+          42837,
+          141481
+        ],
+        "convergents": [
+          {
+            "p": 1,
+            "q": 3
+          },
+          {
+            "p": 3,
+            "q": 10
+          },
+          {
+            "p": 10,
+            "q": 33
+          },
+          {
+            "p": 33,
+            "q": 109
+          },
+          {
+            "p": 109,
+            "q": 360
+          },
+          {
+            "p": 360,
+            "q": 1189
+          },
+          {
+            "p": 1189,
+            "q": 3927
+          },
+          {
+            "p": 3927,
+            "q": 12970
+          },
+          {
+            "p": 12970,
+            "q": 42837
+          },
+          {
+            "p": 42837,
+            "q": 141481
+          }
+        ],
+        "distances": [
+          0.16085992997433862,
+          0.014153242774568142,
+          0.0013030387853943753,
+          0.00011940722287027535,
+          1.0946818682886084e-05,
+          1.0035253818759922e-06,
+          9.199629736674773e-08,
+          8.433583870269052e-09,
+          7.731329152389586e-10,
+          7.087506602137289e-11
+        ],
+        "span": 4
+      },
+      "status": "Exact rotation-number counterpart · exploratory zoom",
+      "note": "The main-cardioid fixed point has multiplier exp(2πiρ). Rational convergents approach it at satellite roots; these distances define a visual experiment, not a proven renormalization scaling law or a conjugacy to every critical circle map.",
+      "source": "https://armj.math.stonybrook.edu/pdf-Springer-final/020-0133.pdf",
+      "centerUncertainty": 2e-15,
+      "kind": "rotation",
+      "rotationNumber": 0.30277563773199456,
+      "continuedFractionDigit": 3
     },
     {
       "id": "misiurewicz-tip",
@@ -148,7 +441,8 @@
       "status": "Asymptotic local similarity",
       "note": "The repelling fixed point z=2 has multiplier 4. A preperiodic scaling comparison, not a cascade.",
       "source": "https://en.wikipedia.org/wiki/Misiurewicz_point",
-      "centerUncertainty": 0
+      "centerUncertainty": 0,
+      "kind": "preperiodic"
     }
   ],
   "classes": [
@@ -295,7 +589,12 @@
             0.0022741911710841833,
             -0.0009086195626233362
           ],
-          "gapToRepresentative": 0
+          "gapToRepresentative": 0,
+          "mandelbrot": {
+            "relation": "direct",
+            "pointId": "doubling",
+            "reason": "Same quadratic polynomial family; use the higher-precision dictionary endpoint."
+          }
         },
         {
           "name": "Logistic",
@@ -329,7 +628,12 @@
             -0.0006370380330856795,
             0.00025451915585639195
           ],
-          "gapToRepresentative": 1.3937885845471953e-9
+          "gapToRepresentative": 1.3937885845471953e-9,
+          "mandelbrot": {
+            "relation": "affine",
+            "pointId": "doubling",
+            "reason": "Exact conjugacy z=r(1/2−x), c=r(2−r)/4; same cascade and endpoint."
+          }
         },
         {
           "name": "Sine",
@@ -363,7 +667,12 @@
             -0.0005897350972471904,
             0.0002356199721765817
           ],
-          "gapToRepresentative": 4.7089126375965407e-8
+          "gapToRepresentative": 4.7089126375965407e-8,
+          "mandelbrot": {
+            "relation": "representative",
+            "pointId": "doubling",
+            "reason": "Same quadratic period-doubling universality class, not an exact parameter conjugacy; the quadratic endpoint is a representative only."
+          }
         }
       ]
     },
@@ -467,7 +776,11 @@
             0.029213973769673274,
             -0.017283166403891048
           ],
-          "gapToRepresentative": 0
+          "gapToRepresentative": 0,
+          "mandelbrot": {
+            "relation": "excluded",
+            "reason": "Critical order 4 differs from quadratic order 2; its native parameter is not a quadratic Mandelbrot accumulation."
+          }
         },
         {
           "name": "Perturbed quartic",
@@ -501,7 +814,11 @@
             0.028159826328728155,
             -0.016659519448595006
           ],
-          "gapToRepresentative": 0.0000018453808268981131
+          "gapToRepresentative": 0.0000018453808268981131,
+          "mandelbrot": {
+            "relation": "excluded",
+            "reason": "Critical order 4 differs from quadratic order 2; its native parameter is not a quadratic Mandelbrot accumulation."
+          }
         }
       ]
     },
@@ -596,7 +913,11 @@
             0.07365508260735387,
             -0.05018090404730713
           ],
-          "gapToRepresentative": 0
+          "gapToRepresentative": 0,
+          "mandelbrot": {
+            "relation": "excluded",
+            "reason": "Critical order 6 differs from quadratic order 2; its native parameter is not a quadratic Mandelbrot accumulation."
+          }
         },
         {
           "name": "Perturbed sextic",
@@ -630,7 +951,11 @@
             0.07209241970761693,
             -0.04911617470743557
           ],
-          "gapToRepresentative": 0.000012179427985370417
+          "gapToRepresentative": 0.000012179427985370417,
+          "mandelbrot": {
+            "relation": "excluded",
+            "reason": "Critical order 6 differs from quadratic order 2; its native parameter is not a quadratic Mandelbrot accumulation."
+          }
         }
       ]
     }
