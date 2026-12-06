@@ -69,7 +69,7 @@ def canon_value(z, tol=1e-6):
     return re_, im
 
 # ---------- tiny GAP parser ----------
-TOK = re.compile(r'\s*(E\(\d+\)|GALOIS|\d+|"(?:[^"\\]|\\.)*"|\(\d+(?:,\d+)*\)(?:\(\d+(?:,\d+)*\))*|\(\)|[\[\],+\-*^()])', re.S)
+TOK = re.compile(r'\s*(E\s*\(\s*\d+\s*\)|GALOIS|\d+|"(?:[^"\\]|\\.)*"|\(\d+(?:,\d+)*\)(?:\(\d+(?:,\d+)*\))*|\(\)|[\[\],+\-*^()])', re.S)
 def tokenize(s):
     pos, out = 0, []
     while pos < len(s):
@@ -119,7 +119,7 @@ class P:
         return r
     def factor(s):
         t = s.eat()
-        if t.startswith('E('): b = Cyc.E(int(t[2:-1]))
+        if t.startswith('E'): b = Cyc.E(int(re.sub(r'\D', '', t)))
         elif t.isdigit(): b = Cyc.int(int(t))
         elif t == '(': b = s.expr(); s.eat(')')
         else: raise ValueError('factor ' + t)
@@ -128,7 +128,7 @@ class P:
 
 def parse_mot(name):
     b = block(name)
-    body = b[b.index(',', 4) + 1: b.rindex(')')]
+    body = b[b.index(',', 4) + 1: b.rindex(')')].replace('\\\n', '')  # GAP line continuation inside long numbers
     toks = tokenize(body)
     p = P(toks); args = []
     while p.peek() is not None and len(args) < 4:
@@ -187,7 +187,7 @@ class Namer:
         self.bases = []            # legend entries
         self.base_by = {}          # base name -> entry
         self.orbits = []           # (base_name, {rkey: k}) for non-quadratic
-        self.greek = iter('αβγδεθκλμνξπρστφχψω')
+        self.greek = (g + (str(i) if i else '') for i in range(1000) for g in 'αβγδεθκλμνξπρστφχψω')
         self.used = {}
         self.cands = {}
     def term(self, k, X):
@@ -262,7 +262,12 @@ class Namer:
         X = name if j == 1 else f'{name}*{j}'
         return self.lin(a, k, X).replace('-', '−')
     def name(self, c):
-        z = c.value(); N = c.n
+        z = c.value()
+        memo = self.__dict__.setdefault('memo', {})
+        if rkey(z) not in memo: memo[rkey(z)] = self._name(c, z)  # same value, same label: big tables repeat values many times
+        return memo[rkey(z)]
+    def _name(self, c, z):
+        N = c.n
         units = [k for k in range(1, N + 1) if gcd(k, N) == 1]
         conj = {}
         for k in units:
@@ -299,6 +304,9 @@ class Namer:
         best = self.search(c, z)
         if best: return best
         name = None
+        for base, orb in self.orbits:  # Galois conjugate of an irrationality already named: base*k, as in the ATLAS
+            k = orb.get(rkey(z))
+            if k is not None: return base if k == 1 else f'{base}*{k}'
         if name is None: name = next(self.greek)
         terms = []
         for k, v in sorted(c.c.items()):
