@@ -22,5 +22,5 @@ test('Mandelbrot has the first slot and preserves the order of other preferred e
  const html=require('node:fs').readFileSync(require('node:path').join(__dirname,'index.html'),'utf8');
  const entries=[...html.matchAll(/<(?:a|button)\b[^>]*data-preferred-index="(\d+)"[^>]*>/g)].map(m=>({id:m[0].match(/\b(?:data-expedition|id)="([^"]+)"/)[1],preferred:Number(m[1])}));
  const result=allocate(entries);
- assert.deepEqual(result.slice(0,3).map(e=>e.id),['mandelbrot-spatial-entry','line-circle-entry','zero-deviation-entry']);
+ assert.deepEqual(result.slice(0,4).map(e=>e.id),['mandelbrot-spatial-entry','ripples-geometry-entry','line-circle-entry','zero-deviation-entry']);
 });
