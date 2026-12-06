@@ -17,7 +17,7 @@ function geometryMinWidth(c){
  // Fixed-depth shapes are intentional finite objects and can be inspected up to numerical precision.
  return c.geometryDepth>0?0:Math.min(g.span*.9,8*unit*r**g.max);
 }
-const layerAllowed=(f,m)=>isGeometry(f)?['construction','binary','scalar','distance','sgrad','sdiv','scurl','shess'].includes(m):m!=='construction';
+const layerAllowed=(f,m)=>m==='mandelLayers'?f==='mandelbrot':isGeometry(f)?['construction','binary','scalar','distance','sgrad','sdiv','scurl','shess'].includes(m):m!=='construction';
 const GEOMETRY_CONTROLS={
  koch:[{key:'kochHeight',label:'Bump height',min:.25,max:1,step:.05,value:1}],
  tree:[{key:'treeAngle',label:'Branch angle (°)',min:10,max:70,step:1,value:32},{key:'treeRatio',label:'Length ratio',min:.4,max:.72,step:.01,value:.65},{key:'treeThickness',label:'Relative branch thickness',min:.015,max:.09,step:.005,value:.045}],
@@ -71,3 +71,4 @@ function geometrySample(kind,x,y,depth,p={}){
  }return [0,0];
 }
 if(typeof module!=='undefined')module.exports={geometrySample,GEOMETRIC,geometryDepth,layerAllowed,GEOMETRY_CONTROLS,geometryParameters,geometryRule,geometryScale,geometryMinWidth};
+
