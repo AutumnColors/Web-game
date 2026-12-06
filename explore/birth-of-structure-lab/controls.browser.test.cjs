@@ -711,3 +711,21 @@ test('log-polar Julia scalar derivatives and valley overlays preserve the camera
 });
 
 test('actual Corn Valley log-polar derivative pixels and direction glyphs are visible',async()=>{const browser=await chromium.launch({headless:true});try{const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});await page.goto('http://127.0.0.1:8765/explore/birth-of-structure-lab/',{waitUntil:'load'});await page.evaluate(()=>{document.querySelector('#cfg').classList.remove('on');const F=FractalLab;F.apply({...F.clone(F.cfg),fractal:'julia',juliaPower:2,seed:{re:-1.40114689794,im:0},mode:'sens',scalarSource:'sensitivity',iter:724,polar:true,logPolar:true,bottcher:false,clean:false,logDomain:'fundamental',logOuter:Math.log(.02),logSpan:3,logAngleSpan:Math.PI/2},{cx:0,cy:0,w:.04,a:Math.PI/4});});await page.waitForFunction(()=>FractalLab.settled(),null,{timeout:60000});for(const m of ['sgrad','shess']){await page.evaluate(m=>setMode(m),m);await page.waitForFunction(()=>FractalLab.settled(),null,{timeout:60000});const pixels=await page.evaluate(m=>{const img=base.imgs[0],p=img.getContext('2d').getImageData(0,0,img.width,img.height).data;let lit=0;for(let i=0;i<p.length;i+=4)if(Math.max(p[i],p[i+1],p[i+2])>20)lit++;return {lit,total:img.width*img.height,valid:base.g['derivativeDisplay:'+m]?.valid};},m);assert.ok(pixels.valid>0&&pixels.lit>pixels.total*.05,JSON.stringify(pixels));}await page.evaluate(()=>{setMode('sens');vectorOverlay.enabled=true;vectorOverlay.source='valley';draw();});assert.ok(await page.evaluate(()=>vectorOverlay.lastLogCount>0));}finally{await browser.close();}});
+
+test('Explore selects the actual Mandelbrot parameter plane and clears Julia render state',async()=>{
+ const browser=await chromium.launch({headless:true});
+ try{
+  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.goto('http://127.0.0.1:8765/explore/birth-of-structure-lab/',{waitUntil:'load'});
+  await page.locator('[data-expedition=birth]').click();
+  await page.locator('#gFractal button').filter({has:page.locator('b',{hasText:/^Mandelbrot$/})}).click();
+  assert.equal(await page.evaluate(()=>draft.fractal),'mandelbrot');
+  await page.locator('#useCfg').click();
+  assert.deepEqual(await page.evaluate(()=>({fractal:cfg.fractal,kind:eng.kind,cx:view.cx,polar:cfg.polar})),{fractal:'mandelbrot',kind:0,cx:-.75,polar:false});
+  await page.waitForFunction(()=>FractalLab.settled()&&base?.kind===0&&base.pw===2);
+  const samples=await page.evaluate(()=>[0,-1,.6].map(re=>{const [x,y]=FractalLab.toScreen(re,0);return base.T[Math.floor(y)*base.W+Math.floor(x)]===NO;}));
+  assert.deepEqual(samples,[true,true,false]);
+  assert.deepEqual(errors,[]);
+ }finally{await browser.close();}
+});
