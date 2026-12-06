@@ -1,6 +1,12 @@
 // Explicit public entry points. Add new labs deliberately; internal HTML is not a public app.
 window.PUBLIC_APPS = [
   {
+    "path": "explore/circle-rotation-lab/",
+    "title": "Circle Rotation Lab",
+    "badge": "θ",
+    "status": "core"
+  },
+  {
     "path": "explore/birth-of-numbers/",
     "title": "Birth of Numbers · Character Universality Atlas",
     "badge": "χ",

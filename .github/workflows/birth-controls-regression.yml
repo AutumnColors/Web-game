@@ -70,6 +70,8 @@ jobs:
         run: node --test explore/birth-of-structure-lab/basilica-rays.test.cjs
       - name: Coherence angular calibration
         run: node --test explore/birth-of-structure-lab/coherence-calibration.test.cjs
+      - name: From Ripples to Geometry numerical regression
+        run: node --test explore/birth-of-structure-lab/ripples-math.test.cjs
       - name: Install browser test dependency
         run: |
           npm install --no-save --package-lock=false playwright
@@ -80,7 +82,7 @@ jobs:
           server=$!
           trap 'kill "$server"' EXIT
           for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
-          node --test --test-concurrency=1 explore/birth-of-structure-lab/mandelbrot-spatial.browser.test.cjs explore/birth-of-structure-lab/controls.browser.test.cjs explore/birth-of-structure-lab/basilica-tutorial.browser.test.cjs explore/birth-of-structure-lab/infinite-tutorial.browser.test.cjs explore/birth-of-structure-lab/universality-tutorial.browser.test.cjs explore/birth-of-structure-lab/tutorial-course.browser.test.cjs
+          node --test --test-concurrency=1 explore/birth-of-structure-lab/mandelbrot-spatial.browser.test.cjs explore/birth-of-structure-lab/controls.browser.test.cjs explore/birth-of-structure-lab/basilica-tutorial.browser.test.cjs explore/birth-of-structure-lab/infinite-tutorial.browser.test.cjs explore/birth-of-structure-lab/universality-tutorial.browser.test.cjs explore/birth-of-structure-lab/tutorial-course.browser.test.cjs explore/birth-of-structure-lab/ripples.browser.test.cjs
 
       - name: Upload reconstruction viewport screenshots
         if: always()
