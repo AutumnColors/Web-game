@@ -2,10 +2,10 @@ name: Birth controls regression
 on:
   push:
     branches: [main, rotation-coherence-control-design, rotation-coherence, expedition-coherence, expedition-checkpoint, accumulation-first, coherence-render-stability, coherence-angular-calibration, basilica-infinite-geometry, basilica-universality-tutorial]
-    paths: ['explore/birth-of-structure-lab/**', 'shared/universality/**', 'explore/renormalization-atlas/**', '.github/workflows/birth-controls-regression.yml']
+    paths: ['explore/birth-of-structure-lab/**', 'shared/universality/**', 'explore/renormalization-atlas/**', 'explore/julia-album/**', '.github/workflows/birth-controls-regression.yml']
   pull_request:
     branches: [main]
-    paths: ['explore/birth-of-structure-lab/**', 'shared/universality/**', 'explore/renormalization-atlas/**', '.github/workflows/birth-controls-regression.yml']
+    paths: ['explore/birth-of-structure-lab/**', 'shared/universality/**', 'explore/renormalization-atlas/**', 'explore/julia-album/**', '.github/workflows/birth-controls-regression.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -31,9 +31,11 @@ jobs:
                   subprocess.run(['node','--check','-'],input=script,text=True,check=True)
           PY
       - name: Expedition catalog and zero-deviation regression
-        run: node --test explore/birth-of-structure-lab/expedition-index.test.cjs explore/birth-of-structure-lab/zero-deviation-test.cjs
+        run: node --test explore/birth-of-structure-lab/expedition-index.test.cjs explore/birth-of-structure-lab/zero-deviation-test.cjs explore/birth-of-structure-lab/critical-orbits.test.cjs
       - name: Mandelbrot spatial scaling regression
-        run: node --test explore/birth-of-structure-lab/mandelbrot-spatial.test.cjs
+        run: node --test explore/birth-of-structure-lab/mandelbrot-spatial.test.cjs explore/birth-of-structure-lab/mandelbrot-layers.test.cjs
+      - name: Julia album regression
+        run: node --test explore/julia-album/album.test.cjs
       - name: Shared universality regression
         run: node --test shared/universality/universality.test.cjs
       - name: Geometry and scalar-field regression
@@ -82,7 +84,7 @@ jobs:
           server=$!
           trap 'kill "$server"' EXIT
           for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
-          node --test --test-concurrency=1 explore/birth-of-structure-lab/mandelbrot-spatial.browser.test.cjs explore/birth-of-structure-lab/controls.browser.test.cjs explore/birth-of-structure-lab/basilica-tutorial.browser.test.cjs explore/birth-of-structure-lab/infinite-tutorial.browser.test.cjs explore/birth-of-structure-lab/universality-tutorial.browser.test.cjs explore/birth-of-structure-lab/tutorial-course.browser.test.cjs explore/birth-of-structure-lab/ripples.browser.test.cjs
+          node --test --test-concurrency=1 explore/julia-album/album.browser.test.cjs explore/birth-of-structure-lab/mandelbrot-spatial.browser.test.cjs explore/birth-of-structure-lab/controls.browser.test.cjs explore/birth-of-structure-lab/basilica-tutorial.browser.test.cjs explore/birth-of-structure-lab/infinite-tutorial.browser.test.cjs explore/birth-of-structure-lab/universality-tutorial.browser.test.cjs explore/birth-of-structure-lab/tutorial-course.browser.test.cjs explore/birth-of-structure-lab/ripples.browser.test.cjs explore/birth-of-structure-lab/isolated-tutorials.browser.test.cjs
 
       - name: Upload reconstruction viewport screenshots
         if: always()

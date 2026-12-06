@@ -30,3 +30,4 @@ function toggle(){if(cfg.fractal!=='mandelbrot')return;live=!live;if(live&&pin)s
 panel.querySelector('button').onclick=()=>{clear();needDraw=true;};
 window.JuliaLens={get live(){return live;},buttonBox:null,show,picked,clear,sync,toggle};
 })();
+
