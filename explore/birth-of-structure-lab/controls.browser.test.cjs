@@ -24,8 +24,8 @@ test('mobile toolbar shell and panel lifecycle',async()=>{
  assert.deepEqual(ranked.filter(e=>e.visible).map(e=>e.id),ranked.slice(0,3).map(e=>e.id));
  assert.ok(ranked.every(e=>e.label.startsWith(String(e.index).padStart(2,'0')+' · ')));
  assert.ok(catalog.some(e=>e.id==='birth'&&e.visible));
- assert.ok(ranked.some(e=>e.id==='line-circle-entry'));
- assert.ok(ranked.some(e=>e.id==='zero-deviation-entry'));
+ assert.equal(await page.locator('#tutorialChoices #line-circle-entry').count(),1);
+ assert.equal(await page.locator('#tutorialChoices #zero-deviation-entry').count(),1);
  const expected=ranked.slice().sort((a,b)=>(a.preferred||Infinity)-(b.preferred||Infinity)||(a.id<b.id?-1:a.id>b.id?1:0));
  assert.deepEqual(ranked.map(e=>e.id),expected.map(e=>e.id));
  await page.locator('#expedition-more').click();

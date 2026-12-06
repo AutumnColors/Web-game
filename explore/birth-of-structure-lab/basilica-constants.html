@@ -22,4 +22,4 @@ q('status').textContent='Critical orbit closure |fᵖ(0)| = '+a.residual.toExpon
 function setStage(i){stage=Math.max(0,Math.min(4,i));render();}
 q('advance').onclick=()=>{try{rows.push(A.next(rows));render();}catch(e){q('status').textContent=e.message;q('advance').disabled=true;}};
 q('next').onclick=()=>setStage(stage+1);q('back').onclick=()=>setStage(stage-1);q('jump').onchange=e=>setStage(+e.target.value);q('reset').onclick=()=>{rows=A.seed();render();};render();
-</script></body></html>
+</script><script>if(parent!==window){document.querySelectorAll('a[href="./"],a[href="index.html"]').forEach(a=>a.addEventListener("click",e=>{e.preventDefault();parent.postMessage({type:"close-lab-tutorial"},location.origin)}));}</script></body></html>
