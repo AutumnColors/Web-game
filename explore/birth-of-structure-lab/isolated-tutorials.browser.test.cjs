@@ -30,7 +30,9 @@ test('standalone tutorials preserve viewer state and have independent controls',
  await frame.locator('[data-next]').click();
  assert.equal(await generation.inputValue(),'0');
  assert.equal(await count.textContent(),'0');
- for(let i=0;i<5;i++){
+ for(let i=0;i<3;i++){
+   await frame.locator('[data-next]').click();
+   assert.equal(await generation.inputValue(),'0');
    await advance.click();
    assert.equal(await generation.inputValue(),'1');
    await frame.locator('[data-back]').click();
