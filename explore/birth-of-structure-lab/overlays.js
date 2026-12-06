@@ -133,7 +133,7 @@ function draw(overlays=!cfg.clean){
   window.MandelbrotSpatial?.draw(ctx);
   window.RipplesGeometry?.draw(ctx);
   if(window.BasilicaLogisticTutorial?.graphActive()||window.InfiniteTutorial?.graphActive()||window.UniversalityTutorial?.graphActive()||window.ZeroDeviationTutorial?.graphActive())return;
-  tagBoxes=[]; labelBox=null;
+  tagBoxes=[]; labelBox=null; if(window.JuliaLens)window.JuliaLens.buttonBox=null;
   if(!overlays) return;
   ctx.save(); ctx.scale(DPR,DPR);
   if(cfg.bottcher){drawBottcherAxes();ctx.restore();return;}
@@ -278,9 +278,9 @@ function classify(pr,pq,e){
 }
 function placePin(px,py){
   if(cfg.bottcher){toast('Point probes in Böttcher view need inverse screen projection; use Cartesian for probes.',3200);return;}
-  if(pin){ const [sx,sy]=toScreen(pin.re,pin.im); if(Math.hypot(sx-px,sy-py)<26*DPR*(cmp()?2:1)){ pin=null; needDraw=true; return; } }
+  if(pin){ const [sx,sy]=toScreen(pin.re,pin.im); if(Math.hypot(sx-px,sy-py)<26*DPR*(cmp()?2:1)){ pin=null; window.JuliaLens?.clear(); needDraw=true; return; } }
   const [re,im]=toWorld(px,py), pix=view.w/Wd*DPR*(cmp()?2:1);
-  pin={re,im,d:digitsFor(pix),r:classify(re,im,eng)}; needDraw=true;
+  pin={re,im,d:digitsFor(pix),r:classify(re,im,eng)}; window.JuliaLens?.picked(pin); needDraw=true;
 }
 function orbitText(r){
   if(r.kind==='geometry-member'||r.kind==='geometry-outside')return (r.kind==='geometry-member'?'Construction member':'Outside construction')+' · generation '+r.n;
@@ -303,18 +303,26 @@ function drawPin(){
   const S=spots(pin.re,pin.im), cw=Wd/DPR;
   S.forEach(p=>{ if(inBox(p)){ ctx.save(); clipTo(p); cross(p.x,p.y); ctx.restore(); } });
   const p=S.find(inBox); if(!p){ if(!cmp()) drawOffscreen(S[0].x,S[0].y); return; }
+  if(cfg.fractal==='mandelbrot'&&window.JuliaLens?.live)return;
+  const lens=cfg.fractal==='mandelbrot'&&!!window.JuliaLens;
   const f1='600 13px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace', f2='11px system-ui,sans-serif';
   const t1=fixed(pin.re,pin.d), t2=(pin.im<0?'− ':'+ ')+Math.abs(pin.im).toFixed(pin.d)+' i', t3=orbitText(pin.r);
   ctx.font=f1; const w1=Math.max(ctx.measureText(t1).width, ctx.measureText(t2).width);
-  ctx.font=f2; const w2=ctx.measureText(t3).width, bw=Math.max(w1,w2)+20, bh=62;
+  ctx.font=f2; const w2=ctx.measureText(t3).width, bw=Math.max(w1,w2,lens?100:0)+20, bh=lens?96:62;
   let bx=p.x+16, by=p.y-bh-10;
   if(bx+bw>cw-8) bx=p.x-16-bw; if(bx<8) bx=Math.max(8,Math.min(cw-8-bw,p.x-bw/2));
   const cr=$('chip').getBoundingClientRect();
   if(by<8+SA.t || (cr.width && by<cr.bottom+6 && bx<cr.right && bx+bw>cr.left)) by=p.y+18;
+  if(lens)by=Math.max(8,Math.min(Hd/DPR-bh-8,by));
   ctx.fillStyle='rgba(0,0,0,.7)'; roundRect(bx,by,bw,bh,9); ctx.fill(); ctx.strokeStyle='rgba(255,255,255,.25)'; ctx.lineWidth=1; ctx.stroke();
   ctx.textAlign='left'; ctx.textBaseline='alphabetic'; ctx.fillStyle='#fff';
   ctx.font=f1; ctx.fillText(t1,bx+10,by+20); ctx.fillText(t2,bx+10,by+37);
   ctx.font=f2; ctx.fillStyle='rgba(255,255,255,.7)'; ctx.fillText(t3,bx+10,by+53);
+  if(lens){
+    ctx.fillStyle='#294953';roundRect(bx+5,by+61,bw-10,30,6);ctx.fill();
+    ctx.fillStyle='#fff';ctx.font='600 12px system-ui';ctx.fillText('Show Julia',bx+12,by+80);
+    window.JuliaLens.buttonBox={x:bx+5,y:by+61,w:bw-10,h:30};
+  }
   labelBox={x:bx,y:by,w:bw,h:bh};
 }
 function drawOffscreen(x,y){
