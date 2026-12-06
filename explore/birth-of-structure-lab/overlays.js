@@ -128,11 +128,10 @@ function draw(overlays=!cfg.clean){
   window.BasilicaTutorial?.draw(ctx);
   window.InfiniteTutorial?.draw(ctx);
   window.UniversalityTutorial?.draw(ctx);
-  window.ZeroDeviationTutorial?.draw(ctx);
   window.BasilicaLogisticTutorial?.draw(ctx);
   window.MandelbrotSpatial?.draw(ctx);
   window.RipplesGeometry?.draw(ctx);
-  if(window.BasilicaLogisticTutorial?.graphActive()||window.InfiniteTutorial?.graphActive()||window.UniversalityTutorial?.graphActive()||window.ZeroDeviationTutorial?.graphActive())return;
+  if(window.BasilicaLogisticTutorial?.graphActive()||window.InfiniteTutorial?.graphActive()||window.UniversalityTutorial?.graphActive())return;
   tagBoxes=[]; labelBox=null;
   if(!overlays) return;
   ctx.save(); ctx.scale(DPR,DPR);
