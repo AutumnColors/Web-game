@@ -30,8 +30,11 @@ for(const mobile of [true,false])test('Two-sided accumulation · '+(mobile?'phon
  }
  await page.locator('#reset').click();await ready(4);
  await page.locator('#flow-toggle').click();await ready(4,'generation','flow');assert.equal(await plot.getAttribute('data-flow-arrived'),'0');
- await page.locator('#flow-send').click();await page.waitForFunction(()=>+document.querySelector('#plot').dataset.flowArrived>0,{},{timeout:18000});
- await page.locator('#flow-send').click();assert.equal(await page.locator('#flow-send').textContent(),'Send particles');
+ const bounds=await plot.evaluate(e=>e.dataset);assert.ok(+bounds.flowStateLo<+bounds.flowDataLo&&+bounds.flowStateHi>+bounds.flowDataHi);assert.ok(+bounds.flowTopMargin>0&&+bounds.flowBottomMargin>0);
+ await page.locator('#flow-one').click();await page.waitForFunction(()=>document.querySelector('#plot').dataset.flowArrived==='1',null,{timeout:18000});
+ assert.equal(await plot.getAttribute('data-flow-launched'),'1');
+ await page.locator('#flow-send').click();await page.waitForFunction(()=>document.querySelector('#plot').dataset.flowArrived==='1001',null,{timeout:40000});
+ assert.equal(await plot.getAttribute('data-flow-launched'),'1001');assert.equal(await plot.getAttribute('data-flow-histogram-total'),'1001');assert.equal(await plot.getAttribute('data-flow-queued'),'0');
  await page.locator('#flow-clear').click();await page.waitForFunction(()=>document.querySelector('#plot').dataset.flowArrived==='0');
  await page.locator('#flow-toggle').click();await ready(4);
  await page.locator('#play').click();await ready(8);await page.locator('#play').click();assert.equal(await page.locator('#play').textContent(),'Play inward');assert.deepEqual(errors,[]);
