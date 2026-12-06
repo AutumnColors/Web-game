@@ -17,7 +17,7 @@ dock.innerHTML='<details open><summary></summary><p data-why></p><p data-read ar
 document.body.append(dock);
 const q=s=>dock.querySelector(s),lesson=dock.querySelector('details');
 let active=false,stage=0,c=-1,eps=1e-6,zero=true,angle=0,n=0,zoom=1,points=[],field=null,span=1,caption='';
-function restore(){c=-1;eps=1e-6;zero=stage===0;angle=0;n=stages[stage][2];zoom=1;refresh()}
+function restore(){c=-1;eps=1e-6;zero=stage===0;angle=0;n=0;zoom=1;refresh()}
 function setStage(i){if(i<0||i>=stages.length)return;stage=i;restore()}
 function start(){active=true;dock.hidden=false;lesson.open=true;setStage(0)}
 function stop(){if(window.parent!==window){window.parent.postMessage({type:'close-lab-tutorial'},location.origin);}else location.href='./';}
