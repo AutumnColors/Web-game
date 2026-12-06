@@ -71,6 +71,9 @@ test('mobile toolbar shell and panel lifecycle',async()=>{
  await page.evaluate(()=>{const F=window.FractalLab;F.apply(F.clone(F.cfg),{...F.view,w:F.view.w*.7});});
  assert.deepEqual(await page.evaluate(()=>window.birthGetInitialCheckpoint()),cp);
  await buttons.nth(1).click();
+ assert.deepEqual(await page.locator('#unified-panel .unified-actions button').allTextContents(),['Step-by-step preview','Preview expedition','Record expedition']);
+ assert.match(await page.locator('#unified-panel .unified-actions small').textContent(),/Current expedition: Alpha Lab/);
+ assert.deepEqual(await page.evaluate(()=>window.birthGetInitialCheckpoint()),cp);
  await page.getByRole('button',{name:'Preview expedition',exact:true}).click();
  await page.waitForFunction(()=>{const s=window.birthExpeditionStatus?.();return s?.stage==='running'&&s.step>2;},{},{timeout:60000});
  const current=()=>page.evaluate(()=>({seed:window.FractalLab.cfg.seed,w:window.FractalLab.view.w}));
