@@ -441,13 +441,16 @@ $('pinJulia').onclick=()=>{ if(!pin) return; closeInfo(); applyConfig({...clone(
 
 /* ---------- link: the whole configuration and camera in the address ---------- */
 let hashT=0;
+function currentLinkHash(){
+  const q={f:cfg.fractal, m:cfg.mode, sf:cfg.scalarSource, pal:cfg.palette, it:cfg.iter, R:cfg.radius, sm:cfg.stopMode, d:cfg.depth, x:view.cx, y:view.cy, w:view.w, r:+(view.a*180/Math.PI).toFixed(4), polar:+cfg.polar, bt:+cfg.bottcher, bg0:cfg.bottcherGMin, bg1:cfg.bottcherGMax, lp:+cfg.logPolar, lo:+cfg.logOuter.toFixed(9), ls:+cfg.logSpan.toFixed(9),la:+(cfg.logAngleSpan||TAU).toFixed(9),ld:cfg.logDomain, co:+cfg.contours, cn:cfg.contourLevels, ca:cfg.contourOpacity, cc:cfg.contourColor};
+    if(eng.geometry){q.gd=cfg.geometryDepth||0;Object.assign(q,geometryParameters(cfg));} if(cfg.fractal==='multibrot') q.n=cfg.power; if(cfg.fractal==='julia'){q.c=cfg.seed.re+','+cfg.seed.im;q.jp=cfg.juliaPower;}
+    if(cfg.fractal==='mandelbrot')Object.assign(q,mandelSelections(cfg));if(cmp()) q.ps=cfg.panels.join('.'); if(cfg.clean) q.clean=1;
+  return '#'+Object.entries(q).map(([k,v])=>k+'='+v).join('&');
+}
 function writeHash(){
   if(!started) return; clearTimeout(hashT);
   hashT=setTimeout(()=>{
-    const q={f:cfg.fractal, m:cfg.mode, sf:cfg.scalarSource, pal:cfg.palette, it:cfg.iter, R:cfg.radius, sm:cfg.stopMode, d:cfg.depth, x:view.cx, y:view.cy, w:view.w, r:+(view.a*180/Math.PI).toFixed(4), polar:+cfg.polar, bt:+cfg.bottcher, bg0:cfg.bottcherGMin, bg1:cfg.bottcherGMax, lp:+cfg.logPolar, lo:+cfg.logOuter.toFixed(9), ls:+cfg.logSpan.toFixed(9),la:+(cfg.logAngleSpan||TAU).toFixed(9),ld:cfg.logDomain, co:+cfg.contours, cn:cfg.contourLevels, ca:cfg.contourOpacity, cc:cfg.contourColor};
-    if(eng.geometry){q.gd=cfg.geometryDepth||0;Object.assign(q,geometryParameters(cfg));} if(cfg.fractal==='multibrot') q.n=cfg.power; if(cfg.fractal==='julia'){q.c=cfg.seed.re+','+cfg.seed.im;q.jp=cfg.juliaPower;}
-    if(cfg.fractal==='mandelbrot')Object.assign(q,mandelSelections(cfg));if(cmp()) q.ps=cfg.panels.join('.'); if(cfg.clean) q.clean=1;
-    try{ history.replaceState(null,'','#'+Object.entries(q).map(([k,v])=>k+'='+v).join('&')); }catch(_){}
+    try{ history.replaceState(null,'',currentLinkHash()); }catch(_){}
   },250);
 }
 function readHash(){
@@ -471,7 +474,7 @@ function readHash(){
 }
 
 /* ---------- capture: the picture with labels, the picture alone, and the configuration inside both files ---------- */
-let shotWanted=0, shotTaking=false, shots=null, shotLabels=true, shotURL='', shotName='';
+let shotWanted=0, shotTaking=false, shots=null, shotLabels=true, shotURL='', shotName='', albumCapture=null;
 $('shot').onclick=()=>{ closePop(); requestShot(); };
 function shotBusy(on){for(const b of [$('shot'),document.querySelector('#tools.unified-tools button[aria-label="Picture"]')]){if(b){b.classList.toggle('busy',on);b.setAttribute('aria-busy',String(on));}}}
 function requestShot(){if(shotWanted||shotTaking){toast('Picture capture in progress');return;}shotWanted=performance.now();shotBusy(true);toast('Capturing picture…',2000);}
@@ -500,14 +503,16 @@ const toBlob=c=>new Promise(res=>c.toBlob(res,'image/png'));
 async function takeShot(){
   shotWanted=0;shotTaking=true;
   try{const renderedCamera=base?{cx:base.cx,cy:base.cy,w:base.w,a:base.a||0}:null,displayCamera={cx:view.cx,cy:view.cy,w:view.w,a:view.a||0},reprojected=!!renderedCamera&&Object.keys(displayCamera).some(k=>displayCamera[k]!==renderedCamera[k]),ready=!!settled()&&!window.birthPreviewQuality&&!reprojected,meta=JSON.stringify({...snapshot(),captureQuality:ready?'settled':'current-preview',renderedCamera,displayCamera,reprojected,renderedResolution:base?{width:base.W,height:base.H}:null,outputResolution:{width:Wd,height:Hd},previewDivisor:window.birthPreviewQuality?.divisor??null}),name=`${cfg.fractal}-${cfg.mode}-${stamp()}.png`,labels=!cfg.clean,full=grab(true),clean=grab(false);needDraw=true;
+  const albumHash=currentLinkHash();
   const [a,b]=await Promise.all([toBlob(full),toBlob(clean)]);if(!a||!b)throw Error('Could not make the image');
-  shots={full:await withText(a,'Comment',meta),clean:await withText(b,'Comment',meta)};shotName=name;shotLabels=labels;showShot();$('cap').classList.add('on');if(!ready)toast('Captured current preview frame');
+  shots={full:await withText(a,'Comment',meta),clean:await withText(b,'Comment',meta)};albumCapture={meta:JSON.parse(meta),labHash:albumHash};shotName=name;shotLabels=labels;showShot();$('cap').classList.add('on');if(!ready)toast('Captured current preview frame');
   }catch(e){toast('Picture capture failed: '+e.message,5000);}finally{shotTaking=false;shotBusy(false);needDraw=true;}
 }
 function showShot(){
   if(shotURL) URL.revokeObjectURL(shotURL);
   const blob=shotLabels?shots.full:shots.clean; shotURL=URL.createObjectURL(blob); $('capImg').src=shotURL;
   $('capLabels').textContent='Labels: '+(shotLabels?'on':'off');
+  window.JuliaAlbumCapture?.sync(albumCapture);
   const f=new File([blob],shotName,{type:'image/png'});
   $('capShare').style.display=(navigator.canShare && navigator.canShare({files:[f]}))?'':'none';
 }

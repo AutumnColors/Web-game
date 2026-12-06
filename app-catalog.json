@@ -2,6 +2,13 @@
   "generatedAt": "2026-12-05T13:24:18.240Z",
   "apps": [
     {
+      "path": "explore/julia-album/",
+      "title": "Julia Album",
+      "category": "Explore",
+      "date": "2026-12-06T20:24:00Z",
+      "update": "Add Julia Album with Universal Lab capture and retrieval"
+    },
+    {
       "path": "explore/circle-rotation-lab/",
       "title": "Circle Rotation Lab",
       "category": "Explore",

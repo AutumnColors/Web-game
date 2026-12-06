@@ -1,0 +1,103 @@
+{
+  "schemaVersion": 1,
+  "records": [
+    {
+      "id": "d2-p2",
+      "degree": 2,
+      "period": 2,
+      "title": "Period doubling",
+      "c": {
+        "re": -1.4011551890920506,
+        "im": 0
+      },
+      "alpha": -2.5029079987208442,
+      "delta": 4.66920160910299,
+      "reference": "../../shared/universality/classes.json",
+      "note": "Finite numerical accumulation and scaling estimates from our universality dictionary.",
+      "image": "images/d2-p2.png",
+      "view": {
+        "cx": 0,
+        "cy": 0,
+        "w": 3.5,
+        "a": 0
+      },
+      "iterations": 800,
+      "escapeRadius": 4,
+      "status": "Dictionary estimate"
+    },
+    {
+      "id": "d4-p2",
+      "degree": 4,
+      "period": 2,
+      "title": "Period doubling",
+      "c": {
+        "re": -1.1683633962002842,
+        "im": 0
+      },
+      "alpha": -1.6903137473175158,
+      "delta": 7.284697193688408,
+      "reference": "../../shared/universality/classes.json",
+      "note": "Finite numerical accumulation and scaling estimates from our universality dictionary.",
+      "image": "images/d4-p2.png",
+      "view": {
+        "cx": 0,
+        "cy": 0,
+        "w": 3.5,
+        "a": 0
+      },
+      "iterations": 800,
+      "escapeRadius": 4,
+      "status": "Dictionary estimate"
+    },
+    {
+      "id": "d6-p2",
+      "degree": 6,
+      "period": 2,
+      "title": "Period doubling",
+      "c": {
+        "re": -1.1097630248579928,
+        "im": 0
+      },
+      "alpha": -1.4677910652609385,
+      "delta": 9.2964636892742,
+      "reference": "../../shared/universality/classes.json",
+      "note": "Finite numerical accumulation and scaling estimates from our universality dictionary.",
+      "image": "images/d6-p2.png",
+      "view": {
+        "cx": 0,
+        "cy": 0,
+        "w": 3.5,
+        "a": 0
+      },
+      "iterations": 800,
+      "escapeRadius": 4,
+      "status": "Dictionary estimate"
+    },
+    {
+      "id": "d2-p3-upper",
+      "degree": 2,
+      "period": 3,
+      "title": "Period tripling (upper)",
+      "c": {
+        "re": -0.0236411685377,
+        "im": 0.7836606508052
+      },
+      "delta": {
+        "re": 4.60022558,
+        "im": 8.98122473
+      },
+      "reference": "https://arxiv.org/abs/nlin/0110032",
+      "note": "GSK point in the z\u00b2+c convention. Hyperbolic leaves asymptotically repeat under complex dilation; not the whole boundary.",
+      "image": "images/d2-p3-upper.png",
+      "view": {
+        "cx": 0,
+        "cy": 0,
+        "w": 3.5,
+        "a": 0
+      },
+      "iterations": 800,
+      "escapeRadius": 4,
+      "status": "Dictionary estimate"
+    }
+  ]
+}
