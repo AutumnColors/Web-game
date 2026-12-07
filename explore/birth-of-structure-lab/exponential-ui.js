@@ -167,7 +167,7 @@ for(const b of pbox.querySelectorAll('[data-co]')) b.onclick=()=>setCoordinate(b
 $('epB').onclick=()=>{ cfg.expBoundary=!cfg.expBoundary; needDraw=true; syncParam(); writeHash(); };
 $('epJulia').onclick=()=>pin&&openJulia(pin); $('epScreen').onclick=()=>pin&&openJuliaScreen(pin); $('epLens').onclick=()=>pin&&window.JuliaLens&&window.JuliaLens.show(pin);
 if($('pinJuliaScreen')) $('pinJuliaScreen').onclick=()=>{ if(pin){ closeInfo(); openJuliaScreen(pin); } };
-function placeAt(re,im){ if(!Number.isFinite(re)||!Number.isFinite(im)) return; pin={re,im,d:digitsFor(view.w/Wd*DPR),r:classify(re,im,eng)}; needDraw=true; syncParam(); }
+function placeAt(re,im){ if(!Number.isFinite(re)||!Number.isFinite(im)) return; pin={re,im,d:digitsFor(view.w/Wd*DPR),r:classify(re,im,eng)}; window.JuliaLens?.picked(pin); needDraw=true; syncParam(); }
 function setCoordinate(co){
   if(cfg.fractal!=='expparam'||cfg.expParamCoord===co) return;
   const keep=pin?lamOf(pin,cfg.expParamCoord):null;

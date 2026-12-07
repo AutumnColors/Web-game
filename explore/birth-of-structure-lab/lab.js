@@ -165,7 +165,7 @@ function up(e){
       if(e.type==='pointerup'&&window.CornPhysicalAnchors?.placeTap(x,y)){clearTimeout(pinTimer);tapT=0;return;}
       if(!cfg.clean){
         if(!circularLog()&&hitCompass(rx,ry)){if(cfg.polar){view.a=0;dirty=true;needDraw=true;}else northUp();tapT=0;return;}
-        if(hit(window.JuliaLens?.buttonBox,rx,ry)&&pin&&cfg.fractal==='mandelbrot'){window.JuliaLens.show(pin);tapT=0;return;}
+        if(hit(window.JuliaLens?.buttonBox,rx,ry)&&pin&&(cfg.fractal==='mandelbrot'||cfg.fractal==='expparam')){window.JuliaLens.show(pin);tapT=0;return;}
         if(hit(labelBox,rx,ry)&&pin){ copyPin(); tapT=0; return; }
         const tg=tagBoxes.find(b=>hit(b,rx,ry));
         if(tg){ const order=MODES.filter(m=>m.v!=='compare').map(m=>m.v); const next=clone(cfg); next.panels[tg.k]=order[(order.indexOf(cfg.panels[tg.k])+1)%order.length]; applyConfig(next,{...view}); tapT=0; return; }

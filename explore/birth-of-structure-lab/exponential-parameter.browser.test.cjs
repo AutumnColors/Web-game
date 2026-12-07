@@ -38,7 +38,14 @@ test('exponential parameter plane: period 1 matches the exact boundary, coordina
     assert.deepEqual(await page.evaluate(()=>[cfg.fractal,cfg.expParamCoord,cfg.mode]),['expparam','additive','xperiodic']);
     // Julia set of the pinned parameter, preview, and the way back with the same parameter selected
     await page.evaluate(()=>ExponentialUI.placeAt(Math.log(0.2),0));
-    await page.evaluate(()=>JuliaLens.show(pin)); assert.equal(await page.evaluate(()=>document.getElementById('julia-lens').hidden),false);
+    await page.evaluate(()=>draw(true));
+    const button=await page.evaluate(()=>{const b=JuliaLens.buttonBox,r=cv.getBoundingClientRect();return {x:r.left+b.x+b.w/2,y:r.top+b.y+b.h/2};});
+    await page.touchscreen.tap(button.x,button.y);
+    await page.waitForFunction(()=>!document.getElementById('julia-lens').hidden);
+    assert.match(await page.locator('#julia-lens').innerText(),/λ = 0\.200000000000/);
+    await page.evaluate(()=>{JuliaLens.toggle(); ExponentialUI.placeAt(Math.log(0.3),0);});
+    assert.match(await page.locator('#julia-lens').innerText(),/λ = 0\.300000000000/);
+    await page.evaluate(()=>{JuliaLens.toggle(); ExponentialUI.placeAt(Math.log(0.2),0);});
     await page.evaluate(()=>ExponentialUI.openJulia(pin)); await settle(page);
     const j=await page.evaluate(()=>({f:cfg.fractal,fam:cfg.expFamily,l:cfg.expLambda,a:cfg.expAnchor}));
     assert.equal(j.f,'exponential'); assert.equal(j.fam,'classical'); assert.ok(Math.abs(j.l.re-0.2)<1e-12&&Math.abs(j.l.im)<1e-12); assert.ok(Math.abs(j.a.re-0.2591711018190737)<1e-12);
