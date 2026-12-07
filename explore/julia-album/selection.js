@@ -125,7 +125,17 @@ async function renderFamily(container,family){
           ['Same system as',r.sameSystemAs||'—'],['Compare with',r.comparesWith||'—']]) dl.append(el('dt',k),el('dd',String(v)));
         d.append(dl); card.append(d); }
       const actions=el('div',undefined,'actions'); actions.append(button(s.ref));
-      const a=el('a','Universal Lab ↗'); a.href='../birth-of-structure-lab/#'+(s.reps.global||s.reps.original).hash; actions.append(bindLink(a,s.ref)); card.append(actions); row.append(card);
+      const a=el('a','Universal Lab ↗'); a.href='../birth-of-structure-lab/#'+(s.reps.global||s.reps.original).hash; actions.append(bindLink(a,s.ref)); card.append(actions);
+      if(s.ref==='special:golden-siegel'){
+        const controls=el('div',undefined,'actions'), level=el('select');
+        level.setAttribute('aria-label','Fibonacci return pair');
+        S.FIBONACCI_PAIRS.forEach(([p,q],i)=>{const option=el('option','P: '+p+' · Q: '+q); option.value=String(i); level.append(option);});
+        const pair=el('a','Open normalized pair ↗');
+        const update=()=>{pair.href=S.prepareLink(S.fibonacciPair(+level.value));};
+        level.onchange=update; update(); controls.append(level,pair);
+        card.append(controls,el('p','Shared scale s = fᵖ(0). P(u) = fᵖ(su)/s, Q(u) = fᑫ(su)/s. Finite return maps share the same global Julia set; not certified local Siegel renormalization.','comb-note'));
+      }
+      row.append(card);
     }
     container.append(row);
   }
