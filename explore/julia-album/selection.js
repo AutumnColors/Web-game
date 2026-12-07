@@ -4,7 +4,7 @@
 'use strict';
 const $=id=>document.getElementById(id), S=window.AlbumSystems, KEY='julia-album-selection-v1';
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
-let systems=new Map(), slots=[null,null], target=null, buttons=new Set();
+let systems=new Map(), slots=[null,null], target=null, buttons=new Set(), links=new Set();
 const ready=(async()=>{
   const get=async u=>{ try{ const r=await fetch(u); return r.ok?await r.json():null; }catch(e){ return null; } };
   const [comb,acc,p8]=await Promise.all([get('combinatorial.json'),get('records.json'),get('period8.json')]);
@@ -34,6 +34,22 @@ function button(ref){
   buttons.add(b); paintButton(b); return b;
 }
 function paintButton(b){ const t=badge(b.dataset.ref); b.textContent=t?t.split('').join(' + '):'Select'; b.classList.toggle('on',!!t); b.setAttribute('aria-pressed',String(!!t)); b.setAttribute('aria-label',(t?'Selected as '+t+'. Tap to change':'Select')+' '+(systems.get(b.dataset.ref)?.name||'')); }
+// Direct catalogue links must use the same representation as the selected slot.
+function bindLink(a,ref){
+  links.add({a,ref,original:a.getAttribute('href'),label:a.textContent});
+  paintLinks(); return a;
+}
+function paintLinks(){
+  for(const entry of links){
+    const {a,ref,original,label}=entry;
+    const matches=slots.filter(s=>s&&s.ref===ref);
+    const slot=matches.length===1?matches[0]:matches.find(s=>s.rep==='renormalized')||matches[0];
+    const r=slot&&systems.get(ref)?.reps[slot.rep];
+    a.href=r&&!r.unavailable?'../birth-of-structure-lab/#'+r.hash:original;
+    a.title=r&&!r.unavailable?'Open '+r.label:label||'Open original';
+    if(label) a.textContent=r&&!r.unavailable?'Open '+r.label+' ↗':label;
+  }
+}
 function tray(){
   let t=$('selTray');
   if(!t){ t=el('div',undefined,'tray'); t.id='selTray'; t.setAttribute('role','region'); t.setAttribute('aria-label','Selected systems'); document.body.append(t); document.body.classList.add('has-tray'); }
@@ -61,6 +77,8 @@ function tray(){
   go.onclick=()=>{ const sel=slots.map(s=>s?{...systems.get(s.ref),rep:s.rep}:null); window.open(S.prepareLink(sel),'_blank'); };
   t.append(go);
   for(const b of buttons) if(b.isConnected) paintButton(b); else buttons.delete(b);
+  for(const entry of links) if(!entry.a.isConnected) links.delete(entry);
+  paintLinks();
 }
 
 /* ---------- exponential and bridge collections ---------- */
@@ -107,10 +125,10 @@ async function renderFamily(container,family){
           ['Same system as',r.sameSystemAs||'—'],['Compare with',r.comparesWith||'—']]) dl.append(el('dt',k),el('dd',String(v)));
         d.append(dl); card.append(d); }
       const actions=el('div',undefined,'actions'); actions.append(button(s.ref));
-      const a=el('a','Universal Lab ↗'); a.href='../birth-of-structure-lab/#'+(s.reps.global||s.reps.original).hash; actions.append(a); card.append(actions); row.append(card);
+      const a=el('a','Universal Lab ↗'); a.href='../birth-of-structure-lab/#'+(s.reps.global||s.reps.original).hash; actions.append(bindLink(a,s.ref)); card.append(actions); row.append(card);
     }
     container.append(row);
   }
 }
-window.AlbumSelect={ready,button,select,renderFamily,get slots(){return slots.slice();}};
+window.AlbumSelect={ready,button,select,renderFamily,bindLink,get slots(){return slots.slice();}};
 })();

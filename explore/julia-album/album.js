@@ -32,7 +32,7 @@ function openCell(d,p) {
     }
     article.append(el('h3',r.title),image(r),fields);
     if(r.note) article.append(el('p',r.note));
-    const actions=el('div',undefined,'actions'); actions.append(link('Open in Universal Lab ↗',A.labLink(r)));
+    const actions=el('div',undefined,'actions'); const direct=link('Open in Universal Lab ↗',A.labLink(r)); actions.append(!(r.image instanceof Blob)&&window.AlbumSelect?AlbumSelect.bindLink(direct,'acc:'+r.id):direct);
     if(!(r.image instanceof Blob)&&window.AlbumSelect) actions.prepend(AlbumSelect.button('acc:'+r.id));
     if(r.reference&&(/^(https?:\/\/)/i.test(r.reference)||r.reference==='../../shared/universality/classes.json')) actions.append(link('Reference ↗',r.reference));
     if(r.image instanceof Blob) {const a=link('Download image',URL.createObjectURL(r.image));urls.push(a.href);a.download=r.id+'.png';actions.append(a);}
@@ -41,7 +41,7 @@ function openCell(d,p) {
   if(!list.length&&specimen){
     const article=el('article');
     article.append(el('h3',specimen.title+' · center example'),image(specimen),el('p','Exact period '+p+' center; no accumulation estimate saved for this cell.'),el('p','c = '+format(specimen.c)));
-    const actions=el('div',undefined,'actions');actions.append(link('Open in Universal Lab ↗',A.labLink(specimen)));if(window.AlbumSelect)actions.append(AlbumSelect.button('comb:'+specimen.id));article.append(actions);body.append(article);
+    const actions=el('div',undefined,'actions');actions.append(AlbumSelect.bindLink(link('Open in Universal Lab ↗',A.labLink(specimen)),'comb:'+specimen.id));if(window.AlbumSelect)actions.append(AlbumSelect.button('comb:'+specimen.id));article.append(actions);body.append(article);
   }
   $('detail').showModal();
 }
@@ -58,7 +58,7 @@ function render() {
       cover.type='button';cover.setAttribute('aria-label','Degree '+d+', cycle '+p+(fallback?', center example':r?', '+list.length+' records':', empty'));cover.onclick=()=>openCell(d,p);
       if(r){filled++;cover.append(image(r));}else cover.append(el('span','+','empty'));
       bar.append(el('span',fallback?'Center example':r?(list.length>1?list.length+' records':(r.title==='Period doubling'?'Doubling':r.title.startsWith('Period tripling')?'Tripling':r.title==='Lab capture'?'Capture':r.title)):'Unlocated'));
-      const a=link('',r?A.labLink(r):blankLink(d,p));a.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg>';a.setAttribute('aria-label',(r?'Open':'Explore')+' degree '+d+', cycle '+p+' in Universal Lab');bar.append(a);if(r&&!(r.image instanceof Blob)&&window.AlbumSelect)bar.append(AlbumSelect.button((fallback?'comb:':'acc:')+r.id));cell.append(cover,bar);grid.append(cell);
+      const a=link('',r?A.labLink(r):blankLink(d,p));a.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg>';a.setAttribute('aria-label',(r?'Open':'Explore')+' degree '+d+', cycle '+p+' in Universal Lab');bar.append(r&&!(r.image instanceof Blob)&&window.AlbumSelect?AlbumSelect.bindLink(a,(fallback?'comb:':'acc:')+r.id):a);if(r&&!(r.image instanceof Blob)&&window.AlbumSelect)bar.append(AlbumSelect.button((fallback?'comb:':'acc:')+r.id));cell.append(cover,bar);grid.append(cell);
     }
   }
   $('status').textContent=filled+' of 18 cells populated · '+captures.length+' personal captures';
