@@ -739,7 +739,12 @@ test('Explore selects the actual Mandelbrot parameter plane and clears Julia ren
   const diamond=()=>{draw(true);const [x,y]=toScreen(0,0);return Array.from(ctx.getImageData(Math.round(x),Math.round(y),1,1).data).slice(0,3).join(',');};
   await page.waitForFunction(diamond=>{draw(true);const [x,y]=toScreen(0,0);return Array.from(ctx.getImageData(Math.round(x),Math.round(y),1,1).data).slice(0,3).join(',')===diamond;},'255,229,163');
   assert.deepEqual(await page.evaluate(()=>({mode:cfg.mode,camera:{...view}})),before);
+  const snapped=await page.evaluate(()=>{const [x,y]=toScreen(-1,0);pin=null;placePin(x+8*DPR,y);return [pin.re,pin.im];});
+  assert.deepEqual(snapped,[-1,0]);
   await toggle.uncheck();
+  const unsnapped=await page.evaluate(()=>{const [x,y]=toScreen(-1,0);pin=null;placePin(x+8*DPR,y);return pin.re;});
+  assert.notEqual(unsnapped,-1);
+  await page.evaluate(()=>{pin=null;});
   assert.notEqual(await page.evaluate(diamond),'255,229,163');
   await toggle.check();
   assert.equal(await page.evaluate(diamond),'255,229,163');
