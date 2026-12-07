@@ -48,3 +48,6 @@ Pin: period and |μ| (16384 iterations), Julia preview, “Julia set of the pin�
 
 Not yet compared with `exponential.html`, which was not found in the repository, its branches or earlier chats.
 The exponential Julia view and Julia Lens now use the same default numerical cutoff Re z > 700. Explicit legacy `ee` link values remain reproducible; the cutoff is never a proof of escape. The bridge uses its certified polynomial bound instead of a real-part cutoff.
+
+### Explore (rotation coherence)
+The default exponential dynamical-plane layer reproduces the original π expedition: 100 iterations in Auto, width 4 about zero, light cyan for coherent successive rotations and navy for interrupted observations. Its historical finite cutoff (Re > 30 or |Im| > 10¹² for exponential maps; radius 4 for the comparison polynomial) is an observation mask, not certified escape. Numerical classification and other orbit layers retain their separate cutoff. Explicit local-field links remain supported. Switching between Explore, nonlinear response, return drift and global orbit layers rebuilds the mathematical engine.

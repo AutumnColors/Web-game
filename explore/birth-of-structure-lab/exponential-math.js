@@ -435,6 +435,22 @@ function sampleExponential(pr,pq,P){
     out0=lr*er-li*ei; out1=lr*ei+li*er;
     dA=Math.atan2(li,lr)+da; return 0.5*Math.log(lr*lr+li*li)+dl;
   }
+  if(P.explore){
+    // Original π expedition observation: stop at its explicit finite cutoff, not a claim of escape.
+    let x=pr,y=pq,re=0,im=0,count=0;
+    for(let k=0;k<P.maxIt;k++){
+      if((fam<=2?(x>30||Math.abs(y)>1e12):(x*x+y*y>16)))return [k,0,0,7,0,NaN,0];
+      let a,b;
+      if(fam===1&&lr===0&&li===1){a=-Math.exp(x)*Math.sin(y);b=Math.expm1(x)*Math.cos(y)-2*Math.sin(y/2)**2;}
+      else {step(x,y);a=out0;b=out1;}
+      if(!Number.isFinite(a+b))return [k,0,0,7,0,NaN,0];
+      const r=Math.hypot(x,y)*Math.hypot(a,b);
+      if(r>1e-25){re+=(a*x+b*y)/r;im+=(b*x-a*y)/r;count++;}
+      x=a;y=b;
+    }
+    const c=count?Math.min(1,Math.hypot(re,im)/count):0;
+    return [65535,0,0,5,0,c,0];
+  }
   if(P.field){
     const ur=pr, ui=pq, R=P.R, wr=R*ur, wi=R*ui, az=P.zr, bz=P.zi;
     let vr=NaN, vi=NaN;
@@ -486,7 +502,7 @@ function workerParams(sysIn,opt={}){
   const sys=normalize(sysIn), f=FAMILIES[sys.family];
   const cert=certifiedEscapeRadius(sys);
   const P={fam:f.code,lr:sys.lambda.re,li:sys.lambda.im,n:sys.n,ar:sys.a.re,ai:sys.a.im,maxIt:opt.maxIt||400,escRe:opt.escRe||700,
-    certR2:Number.isFinite(cert)?cert*cert:Infinity,anchors:opt.anchors||null,field:0};
+    certR2:Number.isFinite(cert)?cert*cert:Infinity,anchors:opt.anchors||null,explore:!!opt.explore,field:0};
   if(!opt.field) return P;
   const anchor=opt.anchor||C(0,0), period=opt.period||1, q=opt.q||1, R=opt.R||0.1, L=localData(sys,anchor,{q,period,K:opt.K||28});
   const isN=opt.field==='nonlinear', series=isN?L.nonlinear:L.drift, lead=isN?L.nonlinearOrder:L.driftOrder;

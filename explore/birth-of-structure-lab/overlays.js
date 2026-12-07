@@ -245,7 +245,7 @@ function classify(pr,pq,e){
     const R=ReturnMap.create(e.returnMap.c,e.returnMap.period,e.returnMap.scale), q=R.inspect({re:pr,im:pq},{limit:PIN_LIMIT/e.returnMap.period|0});
     return q.kind==='escape'?{kind:'escape',n:q.n,returns:true}:q.kind==='inside'?{kind:'inside',period:q.period,lam:q.lam,n:q.n,returns:true}:{kind:'open',n:q.n,returns:true};
   }
-  if(e.expo){ if(e.field) return {kind:'field',n:0}; const P={...ExponentialMath.workerParams(expoSystem(cfg),{escRe:cfg.expEsc,anchors:[cfg.expAnchor.re,cfg.expAnchor.im]}),maxIt:20000}; const q=ExponentialMath.sampleExponential(pr,pq,P);
+  if(e.expo){ if(e.explore){const P={...expoParams(e),maxIt:itFor(view.w)},q=ExponentialMath.sampleExponential(pr,pq,P);return {kind:'explore',n:P.maxIt,c:q[5]};} if(e.field) return {kind:'field',n:0}; const P={...ExponentialMath.workerParams(expoSystem(cfg),{escRe:cfg.expEsc,anchors:[cfg.expAnchor.re,cfg.expAnchor.im]}),maxIt:20000}; const q=ExponentialMath.sampleExponential(pr,pq,P);
     return {kind:'expo',state:q[3],n:q[0]===65535?P.maxIt:q[0],period:q[4]||null}; }
   if(e.geometry){const q=geometrySample(e.geometry,pr,pq,e.geometryDepth,e.geometryParams);return {kind:q[0]?'geometry-member':'geometry-outside',n:q[1]};}
   if(cfg.stopMode==='fixed') return {kind:'fixed',n:itFor(view.w)};
@@ -291,6 +291,7 @@ function placePin(px,py){
 }
 function orbitText(r){
   if(r.kind==='expparam') return r.state===3?'attracting period '+r.period+' · |μ| '+Math.hypot(r.mu.re,r.mu.im).toFixed(Math.hypot(r.mu.re,r.mu.im)<0.995?3:5):r.state===2?'numerical overflow after '+num(r.n)+' steps (not proven escape)':r.state===7?'precision lost':'unresolved after '+num(r.n)+' steps';
+  if(r.kind==='explore')return Number.isFinite(r.c)?'rotation coherence '+r.c.toFixed(5)+' · '+num(r.n)+' steps':'observation interrupted (not proven escape)';
   if(r.kind==='field')return 'derived field value (not an orbit)';
   if(r.kind==='expo')return EXPO_STATES[r.state]+(r.period?' · period '+r.period:'')+(r.state===1||r.state===2?' · step '+num(r.n):' · '+num(r.n)+' steps');
   if(r.kind==='geometry-member'||r.kind==='geometry-outside')return (r.kind==='geometry-member'?'Construction member':'Outside construction')+' · generation '+r.n;

@@ -17,9 +17,9 @@ function geometryMinWidth(c){
  // Fixed-depth shapes are intentional finite objects and can be inspected up to numerical precision.
  return c.geometryDepth>0?0:Math.min(g.span*.9,8*unit*r**g.max);
 }
-const EXPO_LAYERS=['xclass','xbasin','xchannel','xfilament','xperiod','xnonlin','xdrift','escape','binary','sens','waves','ridges','phase'];
+const EXPO_LAYERS=['xexplore','xclass','xbasin','xchannel','xfilament','xperiod','xnonlin','xdrift','escape','binary','sens','waves','ridges','phase'];
 const EXPO_PARAM_LAYERS=['xperiodic','xclass','waves','ridges','phase','escape','binary'];
-const layerAllowed=(f,m)=>f==='expparam'?EXPO_PARAM_LAYERS.includes(m):f==='exponential'?EXPO_LAYERS.includes(m):/^x(class|basin|channel|filament|period|periodic|nonlin|drift)$/.test(m)?false:m==='mandelLayers'?f==='mandelbrot':isGeometry(f)?['construction','binary','scalar','distance','sgrad','sdiv','scurl','shess'].includes(m):m!=='construction';
+const layerAllowed=(f,m)=>f==='expparam'?EXPO_PARAM_LAYERS.includes(m):f==='exponential'?EXPO_LAYERS.includes(m):/^x(explore|class|basin|channel|filament|period|periodic|nonlin|drift)$/.test(m)?false:m==='mandelLayers'?f==='mandelbrot':isGeometry(f)?['construction','binary','scalar','distance','sgrad','sdiv','scurl','shess'].includes(m):m!=='construction';
 const GEOMETRY_CONTROLS={
  koch:[{key:'kochHeight',label:'Bump height',min:.25,max:1,step:.05,value:1}],
  tree:[{key:'treeAngle',label:'Branch angle (°)',min:10,max:70,step:1,value:32},{key:'treeRatio',label:'Length ratio',min:.4,max:.72,step:.01,value:.65},{key:'treeThickness',label:'Relative branch thickness',min:.015,max:.09,step:.005,value:.045}],

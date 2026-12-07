@@ -61,6 +61,7 @@ const MODES=[
 MODES.push({v:'scalar',t:'Scalar field',s:'Display the selected scalar source',tag:'Scalar field'},{v:'distance',t:'Distance to set',s:'Distance to nearest sampled member in this view; black if unavailable',tag:'Sampled distance'});
 MODES.push(
  {v:'xperiodic',t:'Attracting period',s:'Parameter plane: hue = primitive period of the attracting cycle (Newton-refined, |μ| < 1, orbit converged); shade = |μ|. Escaping side by parameter sensitivity',tag:'Attracting period'},
+ {v:'xexplore',t:'Explore · rotation coherence',s:'Original expedition: average direction of successive orbit rotations; dark if interrupted by a finite numerical cutoff. No anchor required.',tag:'Explore'},
  {v:'xclass',t:'Numerical escape classification',s:'Escaped (certified or numerical), attracted, near anchor, bounded, unresolved, precision lost; every state is a finite-orbit result',tag:'Numerical states'},
  {v:'xbasin',t:'Attracting basins',s:'Pixels whose orbit closed numerically on a cycle with |multiplier| < 1; hue = period, shade = speed',tag:'Attracting basins'},
  {v:'xchannel',t:'Escape channels',s:'Escaping pixels coloured by the strip Im z ∈ [2πk − π, 2πk + π) through which the orbit left; dark grey where |Im z| ≥ 10⁶ makes the strip unresolved',tag:'Escape channels'},
@@ -146,6 +147,7 @@ function engineOf(c){
     const X=ExponentialMath, sys=X.normalize(expoSystem(c)), fam=X.FAMILIES[sys.family], field=expoField(c.mode);
     const lam=cText(sys.lambda.re,sys.lambda.im,6), rule=sys.family==='classical'?'z → λ e^z':sys.family==='centered'?'z → λ(e^z − 1)':sys.family==='bridge'?'z → λ[(1 + z/'+sys.n+')^'+sys.n+' − 1]':'z → λz + '+(sys.a.re===1&&sys.a.im===0?'':'a')+'z²';
     if(field) return {kind:3,expo:true,field:true,pw:2,kr:0,ki:0,R2:4,name:(c.mode==='xnonlin'?'Nonlinear response':'Return drift')+' · '+fam.name,rule:rule+' · λ = '+lam,hx:0,hy:0,span:2.6,bx:4,by:4};
+    if(c.mode==='xexplore') return {kind:3,expo:true,explore:true,pw:2,kr:0,ki:0,R2:4,name:fam.name,rule:rule+' · λ = '+lam,hx:0,hy:0,span:4,bx:60,by:40};
     const poly=!fam.transcendental, half=poly?Math.min(8,X.certifiedEscapeRadius(sys)):6;
     return {kind:3,expo:true,pw:2,kr:0,ki:0,R2:4,name:fam.name,rule:rule+' · λ = '+lam,hx:sys.family==='classical'?1:0,hy:0,span:poly?2*half:12,bx:poly?half+1:60,by:poly?half+1:40};
   }
@@ -530,10 +532,10 @@ let expoCache={key:'',P:null};
 function expoParams(e){
   if(!e.expo) return null;
   const field=!e.field?null:cfg.mode==='xnonlin'?'nonlinear':cfg.mode==='xdrift'?'drift':null;
-  const key=JSON.stringify([expoSystem(cfg),field,cfg.expAnchor,cfg.expPeriod,cfg.expQ,cfg.expR,cfg.expNorm,cfg.expMethod,cfg.expExp,cfg.expEsc]);
+  const key=JSON.stringify([expoSystem(cfg),field,!!e.explore,cfg.expAnchor,cfg.expPeriod,cfg.expQ,cfg.expR,cfg.expNorm,cfg.expMethod,cfg.expExp,cfg.expEsc]);
   if(expoCache.key!==key){
     let P;
-    try{ P=ExponentialMath.workerParams(expoSystem(cfg),{field,anchor:cfg.expAnchor,period:cfg.expPeriod,q:cfg.expQ,R:cfg.expR,norm:cfg.expNorm,method:cfg.expMethod,exponent:cfg.expExp,escRe:cfg.expEsc,
+    try{ P=ExponentialMath.workerParams(expoSystem(cfg),{field,explore:!!e.explore,anchor:cfg.expAnchor,period:cfg.expPeriod,q:cfg.expQ,R:cfg.expR,norm:cfg.expNorm,method:cfg.expMethod,exponent:cfg.expExp,escRe:cfg.expEsc,
       anchors:field?null:[cfg.expAnchor.re,cfg.expAnchor.im]}); }
     catch(err){ P=ExponentialMath.workerParams(expoSystem(cfg),{escRe:cfg.expEsc}); setTimeout(()=>typeof toast==='function'&&toast('Anchor is not a cycle of this map: '+err.message+'. Field layers need a fixed point or cycle.',3600),0); }
     expoCache={key,P};
@@ -739,7 +741,7 @@ function itFor(w){
   const locked=window.CornPhysicalAnchors?.lockedIterations();if(locked>0)return locked;
   if(eng.geometry)return geometryDepth(cfg,w,Wd);
   if(cfg.iter) return cfg.iter;
-  if(eng.expo) return 400;
+  if(eng.expo) return eng.explore?100:400;
   if(eng.expparam) return Math.round(Math.min(8192,512*(1+Math.max(0,Math.log10(HOME.w/w)))));   // slow convergence near |μ| = 1 resolves with depth
   if(engMsg(eng).coherence)return Math.round(Math.min(CAP,Math.max(400,150+260*Math.max(0,Math.log10(HOME.w/w)))));
   const byDepth=150+260*Math.max(0,Math.log10(HOME.w/w));
@@ -974,6 +976,9 @@ function paintExponential(L,mode){
       else if(k===7) o[i]=rgb(30,26,34); else if(k===6) o[i]=rgb(48,46,52); else o[i]=rgb(78,78,84);   // numerical states stay grey: never mistaken for a period
     }
     L.rng[mode]=er;
+  } else if(mode==='xexplore'){
+    for(let i=0;i<N;i++){const c=X[2*i];o[i]=K[i]===5&&Number.isFinite(c)?rgb(Math.round(15+210*c**3),Math.round(25+205*c),Math.round(45+185*c)):rgb(11,17,31);}
+    L.rng[mode]=[0,1];
   } else if(mode==='xclass'){
     for(let i=0;i<N;i++){ const k=K[i], c=EXPO_STATE_RGB[k]||EXPO_STATE_RGB[6];
       if(escaped(k)){ const f=Math.max(.35,1-0.06*T[i]); o[i]=rgb(c[0]*f|0,c[1]*f|0,c[2]*f|0); } else o[i]=rgb(c[0],c[1],c[2]); }
