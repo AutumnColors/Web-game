@@ -3,7 +3,7 @@ const test=require('node:test'), assert=require('node:assert/strict');
 globalThis.ExponentialMath=require('../birth-of-structure-lab/exponential-math.js');
 const S=require('./systems.js');
 const comb=require('./combinatorial.json').records, acc=require('./records.json').records, p8=require('./period8.json');
-const all=S.systems({combinatorial:comb,accumulation:acc,period8:p8.records,exponential:ExponentialMath.catalog()});
+const all=S.systems({combinatorial:comb,accumulation:acc,period8:p8.records,dictionary:require('../../shared/universality/classes.json'),exponential:ExponentialMath.catalog()});
 const byRef=Object.fromEntries(all.map(s=>[s.ref,s]));
 
 test('period 8: 120 exact centers, 16 real, conjugates paired, tuning counts from theory',()=>{
@@ -15,15 +15,15 @@ test('period 8: 120 exact centers, 16 real, conjugates paired, tuning counts fro
   for(const r of p8.records){ let z={re:0,im:0}; for(let k=1;k<=8;k++){ z={re:z.re*z.re-z.im*z.im+r.c.re,im:2*z.re*z.im+r.c.im}; if(k<8) assert.ok(Math.hypot(z.re,z.im)>0.02); } assert.ok(Math.hypot(z.re,z.im)<1e-12); }
 });
 
-test('renormalization is the actual return map normalization',()=>{
-  const airplane=byRef['comb:p3-3-4'], R=airplane.reps.renormalized.renormalization;
-  assert.equal(R.returnPeriod,3); assert.ok(Math.hypot(R.renormalizedParameter.re,R.renormalizedParameter.im)<1e-12);   // a center renormalized by its own period
-  // g(u) = f^k(s u)/s has leading coefficient 1 at u²
-  const g=S.returnSeries(airplane.record.c,3,R.scale); assert.ok(Math.abs(g[2].re-1)<1e-12&&Math.abs(g[2].im)<1e-12); assert.ok(Math.hypot(g[1].re,g[1].im)<1e-12);
-  const db=byRef['comb:p4-6-9'].reps.renormalized.renormalization; assert.equal(db.returnPeriod,2);
-  assert.ok(Math.abs(db.renormalizedParameter.re+1)<0.1,'Double Basilica renormalizes near the Basilica (quadratic truncation)');
-  assert.ok(byRef['comb:p1-0'].reps.renormalized.unavailable);
-  assert.ok(byRef['acc:d4-p2'].reps.renormalized.unavailable,'non-quadratic families are not normalized with quadratic formulas');
+test('Renormalized selects the documented accumulation parameter, not a return map',()=>{
+  for(const [ref,c] of [['comb:p1-0',-1.4011551890920506],['comb:p2-1-2',-1.4011551890920506],['comb:p4-6-9',-1.4011551890920506],['comb:p3-3-4',-1.7798180758349913],['comb:p6-28-35',-1.7798180758349913]]){
+    const r=byRef[ref].reps.renormalized,q=new URLSearchParams(r.hash);
+    assert.equal(q.get('c'),c+',0'); assert.equal(q.get('rk'),null); assert.equal(q.get('rs'),null);
+    assert.ok(r.renormalization.alpha<0&&r.renormalization.delta>4);
+  }
+  assert.ok(byRef['comb:p3-1-2'].reps.renormalized.unavailable);
+  assert.ok(byRef['acc:d4-p2'].reps.renormalized.unavailable);
+  assert.ok(byRef['special:golden-siegel'].reps.renormalized.unavailable);
 });
 
 test('special points verify their exact definitions',()=>{
@@ -44,10 +44,10 @@ test('prepared link: systems once, screens by reference, same entry twice with t
   const A={...byRef['comb:p3-3-4'],rep:'original'}, B={...byRef['comb:p3-3-4'],rep:'renormalized'};
   const st=S.prepareState([A,B]);
   assert.equal(st.layout,'1x2');
-  // same dictionary entry; B is its normalized return map g = f^3(su)/s, so B's system part adds rk and rs to A's
+  // same dictionary entry; B changes only the parameter to the accumulation point
   const a=new URLSearchParams(st.systems.A.system), b=new URLSearchParams(st.systems.B.system);
-  assert.equal(a.get('c'),b.get('c')); assert.equal(a.get('rk'),null); assert.equal(b.get('rk'),'3'); assert.ok(b.get('rs'));
-  assert.notEqual(st.screens[0].view,st.screens[1].view);
+  assert.notEqual(a.get('c'),b.get('c')); assert.equal(b.get('c'),'-1.7798180758349913,0'); assert.equal(a.get('rk'),null); assert.equal(b.get('rk'),null); assert.equal(b.get('rs'),null);
+  assert.equal(st.screens[0].view,st.screens[1].view);
   for(const s of st.screens){ const q=new URLSearchParams(s.view); for(const k of S.SYSTEM_KEYS) assert.equal(q.get(k),null,'view must not repeat '+k); }
   const one=S.prepareState([{...byRef['comb:p2-1-2'],rep:'original'},null]); assert.equal(one.layout,'1x1'); assert.equal(one.screens.length,1);
   const mixed=S.prepareState([{...byRef['exp:poly-imaginary-unit'],rep:'drift'},{...byRef['exp:exp-resonance-4'],rep:'drift'}]);

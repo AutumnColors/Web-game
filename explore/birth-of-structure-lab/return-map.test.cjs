@@ -42,9 +42,12 @@ test('status separates finite normalization from certified renormalization',()=>
   assert.throws(()=>RM.create(r.c,0,R.scale)); assert.throws(()=>RM.create(r.c,2,{re:0,im:0}));
 });
 
-test('Album link for the renormalized representation carries the return map in the system part',()=>{
-  const sys=S.systems({combinatorial:comb,period8:p8,special:false,bridgeDegrees:[]}), air=sys.find(s=>s.ref==='comb:p3-3-4'), p=sys.find(s=>s.ref==='p8:p8-078');
-  for(const s of [air,p]){ const h=S.splitHash(s.reps.renormalized.hash), q=new URLSearchParams(h.system);
-    assert.equal(+q.get('rk'),s.reps.renormalized.renormalization.returnPeriod); assert.ok(q.get('rs')); assert.equal(new URLSearchParams(h.view).get('rk'),null); }
-  assert.equal(new URLSearchParams(S.splitHash(air.reps.original.hash).system).get('rk'),null);
+test('Legacy return map links preserve the system keys without being an Album representation',()=>{
+  for(const [,rec] of CASES){
+    const k=S.renormalizationPeriod(rec), R=S.renormalize(rec.c,k);
+    const h=S.splitHash('f=julia&jp=2&c='+rec.c.re+','+rec.c.im+'&rk='+k+'&rs='+R.scale.re+','+R.scale.im+'&m=escape');
+    const q=new URLSearchParams(h.system);
+    assert.equal(+q.get('rk'),k); assert.equal(q.get('rs'),R.scale.re+','+R.scale.im);
+    assert.equal(new URLSearchParams(h.view).get('rk'),null);
+  }
 });

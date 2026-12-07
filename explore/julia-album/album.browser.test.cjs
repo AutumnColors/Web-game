@@ -59,12 +59,13 @@ test('Airplane direct link and Prepare honor the Renormalized checkbox', {timeou
     await checkbox.uncheck();
     assert.doesNotMatch(await direct.getAttribute('href'),/rk=/);
     await checkbox.check();
-    assert.match(await direct.getAttribute('href'),/rk=3&rs=/);
+    assert.match(await direct.getAttribute('href'),/c=-1\.7798180758349913,0/);
+    assert.doesNotMatch(await direct.getAttribute('href'),/rk=/);
     const [popup]=await Promise.all([page.waitForEvent('popup'),page.locator('.prepare').click()]);
-    await popup.waitForFunction(()=>document.querySelector('iframe')?.contentWindow?.FractalLab?.cfg?.returnMap?.period===3);
-    assert.equal(await popup.evaluate(()=>document.querySelector('iframe').contentWindow.eval('eng.name')),'Normalized finite return map');
+    await popup.waitForFunction(()=>Math.abs(document.querySelector('iframe')?.contentWindow?.FractalLab?.cfg?.seed?.re+1.7798180758349913)<1e-13);
+    assert.ok(!await popup.evaluate(()=>document.querySelector('iframe').contentWindow.FractalLab.cfg.returnMap));
     await direct.click();
-    await page.waitForFunction(()=>window.FractalLab?.cfg?.returnMap?.period===3);
-    assert.equal(await page.evaluate(()=>eng.name),'Normalized finite return map');
+    await page.waitForFunction(()=>Math.abs(window.FractalLab?.cfg?.seed?.re+1.7798180758349913)<1e-13);
+    assert.ok(!await page.evaluate(()=>FractalLab.cfg.returnMap));
   }finally{await browser.close();}
 });
