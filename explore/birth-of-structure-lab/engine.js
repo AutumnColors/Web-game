@@ -105,29 +105,31 @@ function centreOf(cr,ci){
   return null;
 }
 // the mathematical universe: what the worker needs, the home frame and how far the camera may wander
+/* Normalized finite return map g(u) = f^k(s u)/s for f(z) = z² + c, computed as the f-orbit of z = s·u read every k steps
+   (no rounding through u in between). g is a global affine conjugate of f^k: its escaping set is s⁻¹ times that of f.
+   This is not a certified polynomial-like restriction of f^k. Escape uses the certified bound |z| > max(2, |c|);
+   T counts returns (g-steps); an orbit that closes on a cycle of g stops early as "no escape". Self-contained (copied into the worker). */
 function sampleReturnMap(x,y,maxIt,p){
-  const {re:sr,im:si}=p.scale, cr=p.c.re,ci=p.c.im,k=p.period;
-  const mod=Math.hypot(sr,si), ur=sr/mod,ui=si/mod;
-  const bound=Math.max(2,Math.hypot(cr,ci));
-  let dr=1,di=0;
-  for(let n=0;n<=maxIt;n++){
-    let zr=sr*x-si*y,zi=sr*y+si*x;
-    if(Math.hypot(zr,zi)>bound)return {esc:true,n,S:Math.log1p(Math.hypot(dr,di)),angle:Math.atan2(di,dr)};
-    if(n===maxIt)break;
+  const sr=p.scale.re,si=p.scale.im,cr=p.c.re,ci=p.c.im,k=p.period, bound2=Math.max(4,cr*cr+ci*ci);
+  let zr=sr*x-si*y, zi=sr*y+si*x, dr=1, di=0, qr=zr, qi=zi, lim=8, cnt=0;
+  const out=(esc,n,cycle)=>({esc,n,cycle:!!cycle,S:Math.log1p(Math.hypot(dr,di)),angle:(dr===0&&di===0)?NaN:Math.atan2(di,dr),zr,zi});
+  if(zr*zr+zi*zi>bound2) return out(true,0);
+  for(let n=0;n<maxIt;n++){
     for(let j=0;j<k;j++){
-      const d=2*(zr*dr-zi*di);di=2*(zr*di+zi*dr);dr=d;
-      const t=zr*zr-zi*zi+cr;zi=2*zr*zi+ci;zr=t;
-      if(Math.hypot(zr,zi)>bound)return {esc:true,n:n+1,S:Math.log1p(Math.hypot(dr,di)),angle:Math.atan2(di,dr)};
+      const d=2*(zr*dr-zi*di); di=2*(zr*di+zi*dr); dr=d;
+      const t=zr*zr-zi*zi+cr; zi=2*zr*zi+ci; zr=t;
+      if(!(zr*zr+zi*zi<=bound2)) return out(true,n+1);
     }
-    x=(zr/mod)*ur+(zi/mod)*ui;y=(zi/mod)*ur-(zr/mod)*ui;
+    if(Math.abs(zr-qr)+Math.abs(zi-qi)<=1e-13) return out(false,n+1,true);
+    if(++cnt===lim){ cnt=0; lim<<=1; qr=zr; qi=zi; }
   }
-  return {esc:false,n:maxIt,S:Math.log1p(Math.hypot(dr,di)),angle:Math.atan2(di,dr)};
+  return out(false,maxIt);
 }
 function engineOf(c){
   const R=c.radius;
   if(isGeometry(c.fractal)){const g=GEOMETRIC[c.fractal];return {kind:2,geometry:c.fractal,geometryDepth:geometryDepth(c),geometryParams:geometryParameters(c),pw:2,kr:0,ki:0,R2:R*R,name:g.name,rule:geometryRule(c),hx:0,hy:0,span:c.fractal==='tree'&&geometryParameters(c).treeRatio>.65?3.4:g.span,bx:2,by:2};}
   if(c.fractal==='julia'&&c.returnMap){
-    return {kind:1,returnMap:c.returnMap,pw:2,kr:c.returnMap.c.re,ki:c.returnMap.c.im,R2:R*R,name:'Normalized finite return map',rule:'u → f^'+c.returnMap.period+'(su)/s',hx:0,hy:0,span:3.6,bx:4,by:4};
+    return {kind:1,returnMap:c.returnMap,pw:2,kr:c.returnMap.c.re,ki:c.returnMap.c.im,R2:Math.max(4,c.returnMap.c.re**2+c.returnMap.c.im**2),name:'Normalized finite return map',rule:'u → f^'+c.returnMap.period+'(su)/s, f = z² + '+cText(c.returnMap.c.re,c.returnMap.c.im,6),hx:0,hy:0,span:3.6,bx:4,by:4};
   }
   if(c.fractal==='julia'){
     const m=Math.hypot(c.seed.re,c.seed.im), rad=(1+Math.sqrt(1+4*m))/2;   // the filled Julia set lies within this radius
@@ -533,7 +535,7 @@ const engMsg=e=>({returnMap:e.returnMap,expo:expoParams(e),coherence:cfg.mode===
 
 // the same orbit on the main thread, for single points (pin, cross-sections)
 function orbit(pr,pq,maxIt,e){
-  if(e.returnMap)return sampleReturnMap(pr,pq,maxIt,e.returnMap);
+  if(e.returnMap){ const q=sampleReturnMap(pr,pq,maxIt,e.returnMap); return q.esc?{esc:true,n:q.n,mu:q.n,absD:Math.expm1(q.S),S:q.S,an:NaN}:{esc:false,n:q.n,cycle:q.cycle}; }
   let zr,zi,cr,ci,dr,di; const pw=e.pw, add=e.kind?0:1, eps=e.kind?1e-13:0;
   if(e.kind){ zr=pr; zi=pq; cr=e.kr; ci=e.ki; dr=1; di=0; } else { cr=pr; ci=pq; zr=0; zi=0; dr=0; di=0; }
   let n=0, qr=zr, qi=zi, lim=8, cnt=0;

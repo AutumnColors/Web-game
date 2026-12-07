@@ -43,7 +43,10 @@ test('imaginary-unit pair is in the dictionary and comparable',()=>{
 test('prepared link: systems once, screens by reference, same entry twice with two representations',()=>{
   const A={...byRef['comb:p3-3-4'],rep:'original'}, B={...byRef['comb:p3-3-4'],rep:'renormalized'};
   const st=S.prepareState([A,B]);
-  assert.equal(st.layout,'1x2'); assert.equal(st.systems.A.system,st.systems.B.system);
+  assert.equal(st.layout,'1x2');
+  // same dictionary entry; B is its normalized return map g = f^3(su)/s, so B's system part adds rk and rs to A's
+  const a=new URLSearchParams(st.systems.A.system), b=new URLSearchParams(st.systems.B.system);
+  assert.equal(a.get('c'),b.get('c')); assert.equal(a.get('rk'),null); assert.equal(b.get('rk'),'3'); assert.ok(b.get('rs'));
   assert.notEqual(st.screens[0].view,st.screens[1].view);
   for(const s of st.screens){ const q=new URLSearchParams(s.view); for(const k of S.SYSTEM_KEYS) assert.equal(q.get(k),null,'view must not repeat '+k); }
   const one=S.prepareState([{...byRef['comb:p2-1-2'],rep:'original'},null]); assert.equal(one.layout,'1x1'); assert.equal(one.screens.length,1);

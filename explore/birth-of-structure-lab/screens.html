@@ -40,7 +40,7 @@ button[aria-pressed=true]{background:#e8edf5;color:#000;border-color:#e8edf5}
    and layer. Systems A and B are stored once (their defining link keys); a screen stores only its view keys and which
    system it shows. Host link: #s=<JSON {v, layout, systems:{A,B}, screens:[{sys, view}]}>. */
 const $=id=>document.getElementById(id), grid=$('grid');
-const SYSTEM_KEYS=['f','c','jp','n','ef','el','en','eA','gd'];
+const SYSTEM_KEYS=['f','c','jp','n','ef','el','en','eA','gd','rk','rs'];   // must match julia-album/systems.js
 const COUNT={'1x1':1,'1x2':2,'2x2':4};
 const LAYERS={polynomial:[['escape','Escape time'],['sens','Orbit sensitivity'],['potential',"Green's potential"],['phase','Rotation phase'],['binary','Black / white'],['ridges','Sensitivity ridges']],
   exponential:[['xclass','Numerical states'],['xchannel','Escape channels'],['xbasin','Attracting basins'],['xfilament','Filaments'],['xperiod','2πi periodicity'],['xnonlin','Nonlinear response'],['xdrift','Return drift'],['escape','Escape step'],['sens','Orbit sensitivity']]};

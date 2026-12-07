@@ -239,6 +239,10 @@ let pin=null, labelBox=null;
 const PIN_LIMIT=200000, PIN_PMAX=1024;
 // escape, inside (an attracting cycle of period p, multiplier |λ| < 1) or undecided. Independent of the zoom and of the frame's limit.
 function classify(pr,pq,e){
+  if(e.returnMap){   // point inspection uses the standalone evaluator (return-map.js), with the same escape rule as the renderer
+    const R=ReturnMap.create(e.returnMap.c,e.returnMap.period,e.returnMap.scale), q=R.inspect({re:pr,im:pq},{limit:PIN_LIMIT/e.returnMap.period|0});
+    return q.kind==='escape'?{kind:'escape',n:q.n,returns:true}:q.kind==='inside'?{kind:'inside',period:q.period,lam:q.lam,n:q.n,returns:true}:{kind:'open',n:q.n,returns:true};
+  }
   if(e.expo){ if(e.field) return {kind:'field',n:0}; const P={...ExponentialMath.workerParams(expoSystem(cfg),{escRe:cfg.expEsc,anchors:[cfg.expAnchor.re,cfg.expAnchor.im]}),maxIt:20000}; const q=ExponentialMath.sampleExponential(pr,pq,P);
     return {kind:'expo',state:q[3],n:q[0]===65535?P.maxIt:q[0],period:q[4]||null}; }
   if(e.geometry){const q=geometrySample(e.geometry,pr,pq,e.geometryDepth,e.geometryParams);return {kind:q[0]?'geometry-member':'geometry-outside',n:q[1]};}
@@ -290,6 +294,8 @@ function orbitText(r){
   if(r.kind==='fixed')return 'fixed observation · '+num(r.n)+' steps';
   if(r.kind==='converged')return 'reaches inner threshold after '+num(r.n)+' steps';
   if(r.kind==='not-converged')return 'inner threshold not reached within limit';
+  if(r.returns&&r.kind==='escape') return 'escapes after '+num(r.n)+' returns';
+  if(r.returns&&r.kind==='inside') return 'cycle of the return map · period '+r.period+' · |multiplier| '+(r.lam<0.995?r.lam.toFixed(2):r.lam.toFixed(4));
   if(r.kind==='escape') return 'escapes after '+num(r.n)+' steps';
   if(r.kind==='inside') return 'inside · period-'+r.period+' cycle · |λ| '+(r.lam<0.995?r.lam.toFixed(2):r.lam.toFixed(4));
   return 'undecided after '+num(r.n)+' steps';

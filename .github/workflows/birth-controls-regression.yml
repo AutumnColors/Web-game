@@ -37,7 +37,7 @@ jobs:
       - name: Julia album regression
         run: node --test explore/julia-album/album.test.cjs
       - name: Exponential dynamics and album systems regression
-        run: node --test explore/birth-of-structure-lab/exponential-math.test.cjs explore/julia-album/systems.test.cjs explore/julia-album/combinatorial.test.cjs
+        run: node --test explore/birth-of-structure-lab/exponential-math.test.cjs explore/julia-album/systems.test.cjs explore/birth-of-structure-lab/return-map.test.cjs explore/julia-album/combinatorial.test.cjs
       - name: Shared universality regression
         run: node --test shared/universality/universality.test.cjs
       - name: Geometry and scalar-field regression
@@ -86,7 +86,7 @@ jobs:
           server=$!
           trap 'kill "$server"' EXIT
           for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
-          node --test --test-concurrency=1 explore/julia-album/album.browser.test.cjs explore/birth-of-structure-lab/mandelbrot-spatial.browser.test.cjs explore/birth-of-structure-lab/controls.browser.test.cjs explore/birth-of-structure-lab/exponential-screens.browser.test.cjs explore/birth-of-structure-lab/basilica-tutorial.browser.test.cjs explore/birth-of-structure-lab/infinite-tutorial.browser.test.cjs explore/birth-of-structure-lab/universality-tutorial.browser.test.cjs explore/birth-of-structure-lab/tutorial-course.browser.test.cjs explore/birth-of-structure-lab/ripples.browser.test.cjs explore/birth-of-structure-lab/isolated-tutorials.browser.test.cjs explore/birth-of-structure-lab/bottcher-ray.browser.test.cjs
+          node --test --test-concurrency=1 explore/julia-album/album.browser.test.cjs explore/birth-of-structure-lab/mandelbrot-spatial.browser.test.cjs explore/birth-of-structure-lab/controls.browser.test.cjs explore/birth-of-structure-lab/exponential-screens.browser.test.cjs explore/birth-of-structure-lab/return-map.browser.test.cjs explore/birth-of-structure-lab/basilica-tutorial.browser.test.cjs explore/birth-of-structure-lab/infinite-tutorial.browser.test.cjs explore/birth-of-structure-lab/universality-tutorial.browser.test.cjs explore/birth-of-structure-lab/tutorial-course.browser.test.cjs explore/birth-of-structure-lab/ripples.browser.test.cjs explore/birth-of-structure-lab/isolated-tutorials.browser.test.cjs explore/birth-of-structure-lab/bottcher-ray.browser.test.cjs
 
       - name: Upload reconstruction viewport screenshots
         if: always()

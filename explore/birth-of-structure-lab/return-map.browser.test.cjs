@@ -1,0 +1,67 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const {chromium}=require('playwright');
+const S=require('../julia-album/systems.js');
+const comb=require('../julia-album/combinatorial.json').records, p8=require('../julia-album/period8.json').records;
+const BASE='http://127.0.0.1:8765/explore/';
+const settle=page=>page.waitForFunction(()=>typeof settled==='function'&&settled(),null,{timeout:90000});
+const sys=S.systems({combinatorial:comb,period8:p8,special:false,bridgeDegrees:[]});
+const rep=ref=>sys.find(s=>s.ref===ref).reps.renormalized;
+const ALLOWED=['escape','binary','sens','waves','ridges','phase'];
+
+for(const [name,ref] of [['Basilica','comb:p2-1-2'],['Airplane','comb:p3-3-4'],['complex period-8 center','p8:p8-078']]){
+  test(name+' renormalized: renderer, point inspection, layers and link agree',async()=>{
+    const browser=await chromium.launch({headless:true});
+    try{
+      const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+      const errors=[];page.on('pageerror',e=>errors.push(e.message));
+      const r=rep(ref); await page.goto(BASE+'birth-of-structure-lab/#'+r.hash,{waitUntil:'load'}); await settle(page);
+      const info=await page.evaluate(()=>({name:eng.name,period:cfg.returnMap&&cfg.returnMap.period,mode:cfg.mode,polar:cfg.polar,bt:cfg.bottcher}));
+      assert.equal(info.name,'Normalized finite return map'); assert.equal(info.period,r.renormalization.returnPeriod); assert.equal(info.mode,'escape');
+      // the final layer against the standalone evaluator, pixel by pixel on a sparse grid
+      const cmp=await page.evaluate(()=>{const L=base,g=gridFor(L,L.W,L.H,L.sx),R=ReturnMap.create(cfg.returnMap.c,cfg.returnMap.period,cfg.returnMap.scale);let n=0,bad=[],esc=0;
+        for(let y=3;y<L.H;y+=37)for(let x=3;x<L.W;x+=29){const i=y*L.W+x,u={re:g.or+x*g.exr+y*g.eyr,im:g.oi+x*g.exi+y*g.eyi},q=R.inspect(u,{limit:L.maxIt});n++;
+          const t=L.T[i]; if(q.kind==='escape'){esc++; if(t!==q.n)bad.push([x,y,t,q.n]);} else if(t!==65535&&!(q.kind==='escape'))bad.push([x,y,t,q.kind]);}
+        return {n,esc,bad:bad.slice(0,5),W:L.W,maxIt:L.maxIt};});
+      assert.ok(cmp.n>200&&cmp.esc>0,'sampled '+cmp.n); assert.deepEqual(cmp.bad,[]);
+      // only compatible layers are offered and accepted
+      const offered=await page.evaluate(()=>[...document.getElementById('qMode').children].filter(b=>!b.hidden).map(b=>b._v));
+      assert.deepEqual(offered.slice().sort(),ALLOWED.slice().sort());
+      for(const m of ['potential','flat','coherence','normphase','stablephase','dld','distance','scalar','sgrad','compare']){ await page.evaluate(m=>setMode(m),m); assert.equal(await page.evaluate(()=>cfg.mode),'escape','refused '+m); }
+      assert.equal(await page.evaluate(()=>setCoord(cfg,'polar')),false); assert.equal(await page.evaluate(()=>setCoord(cfg,'bottcher')),false);
+      assert.equal(await page.evaluate(()=>supportsBottcher(cfg)),false);
+      // point inspection reports returns at a tapped point
+      await page.evaluate(()=>{const [x,y]=toScreen(0,0);placePin(x,y);});
+      assert.match(await page.evaluate(()=>orbitText(pin.r)),/return/);
+      // persistence: an allowed layer and the return map survive reload
+      await page.evaluate(()=>setMode('sens')); await settle(page);
+      await page.waitForFunction(()=>/m=sens/.test(location.hash)&&/rk=/.test(location.hash));
+      await page.reload({waitUntil:'load'}); await settle(page);
+      assert.deepEqual(await page.evaluate(()=>[cfg.mode,cfg.returnMap&&cfg.returnMap.period,eng.name]),['sens',r.renormalization.returnPeriod,'Normalized finite return map']);
+      // a different seed is a different system: the return map is dropped, the ordinary Julia engine returns
+      await page.evaluate(()=>{const F=FractalLab;F.apply({...F.clone(F.cfg),seed:{re:-0.12,im:0.75}});}); await settle(page);
+      assert.deepEqual(await page.evaluate(()=>[cfg.returnMap,eng.name,/rk=/.test(location.hash)]),[null,'Julia set',false]);
+      assert.deepEqual(errors,[]);
+    }finally{await browser.close();}
+  });
+}
+
+test('screens switch between original and renormalized Airplane and restore both',async()=>{
+  const browser=await chromium.launch({headless:true});
+  try{
+    const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+    const page=await ctx.newPage(); const errors=[];page.on('pageerror',e=>errors.push(e.message));
+    const a=sys.find(s=>s.ref==='comb:p3-3-4');
+    await page.goto(BASE+'birth-of-structure-lab/'+S.prepareLink([{...a,rep:'original'},{...a,rep:'renormalized'}],'screens.html').replace(/^screens\.html/,'screens.html'),{waitUntil:'load'});
+    const ready=n=>page.waitForFunction(n=>document.querySelectorAll('iframe').length===n&&[...document.querySelectorAll('iframe')].every(f=>f.contentWindow.FractalLab&&f.contentWindow.settled()),n,{timeout:90000});
+    const kinds=()=>page.evaluate(()=>[...document.querySelectorAll('iframe')].map(f=>f.contentWindow.eval('eng.name')));
+    await ready(2); assert.deepEqual(await kinds(),['Julia set','Normalized finite return map']);
+    await page.locator('.screen .tag').first().click(); await ready(2);
+    assert.deepEqual(await kinds(),['Normalized finite return map','Normalized finite return map']);
+    await page.locator('.screen .tag').first().click(); await ready(2);
+    assert.deepEqual(await kinds(),['Julia set','Normalized finite return map']);
+    await page.waitForTimeout(1500); await page.reload({waitUntil:'load'}); await ready(2);
+    assert.deepEqual(await kinds(),['Julia set','Normalized finite return map']);
+    assert.deepEqual(errors,[]);
+  }finally{await browser.close();}
+});
