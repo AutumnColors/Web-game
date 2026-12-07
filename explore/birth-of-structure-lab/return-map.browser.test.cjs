@@ -40,7 +40,8 @@ for(const [name,ref] of [['Basilica','comb:p2-1-2'],['Airplane','comb:p3-3-4'],[
       assert.deepEqual(await page.evaluate(()=>[cfg.mode,cfg.returnMap&&cfg.returnMap.period,eng.name]),['sens',r.renormalization.returnPeriod,'Normalized finite return map']);
       // a different seed is a different system: the return map is dropped, the ordinary Julia engine returns
       await page.evaluate(()=>{const F=FractalLab;F.apply({...F.clone(F.cfg),seed:{re:-0.12,im:0.75}});}); await settle(page);
-      assert.deepEqual(await page.evaluate(()=>[cfg.returnMap,eng.name,/rk=/.test(location.hash)]),[null,'Julia set',false]);
+      assert.deepEqual(await page.evaluate(()=>[cfg.returnMap,eng.name]),[null,'Julia set']);
+      await page.waitForFunction(()=>/c=-0\.12,0\.75/.test(location.hash)&&!/rk=/.test(location.hash),null,{timeout:10000});   // the link is written 250 ms after a change
       assert.deepEqual(errors,[]);
     }finally{await browser.close();}
   });
