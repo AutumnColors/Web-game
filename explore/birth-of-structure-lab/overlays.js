@@ -287,8 +287,10 @@ function classify(pr,pq,e){
 function placePin(px,py){
   if(cfg.bottcher){toast('Point probes in Böttcher view need inverse screen projection; use Cartesian for probes.',3200);return;}
   if(pin){ const [sx,sy]=toScreen(pin.re,pin.im); if(Math.hypot(sx-px,sy-py)<26*DPR*(cmp()?2:1)){ pin=null; window.JuliaLens?.clear(); needDraw=true; return; } }
-  const [re,im]=toWorld(px,py), pix=view.w/Wd*DPR*(cmp()?2:1);
-  pin={re,im,d:digitsFor(pix),r:classify(re,im,eng)}; window.JuliaLens?.picked(pin); needDraw=true;
+  const project=(re,im)=>{const [x,y]=toScreen(re,im);return [{x:x/DPR,y:y/DPR,x0:0,y0:0,w:Wd/DPR,h:Hd/DPR}];};
+  const snapped=JuliaAlbumMarkers.snap(px/DPR,py/DPR,cfg,project,16*(cmp()?2:1));
+  const [re,im]=snapped?[snapped.re,snapped.im]:toWorld(px,py), pix=view.w/Wd*DPR*(cmp()?2:1);
+  pin={re,im,d:snapped?15:digitsFor(pix),r:classify(re,im,eng)}; window.JuliaLens?.picked(pin); needDraw=true;
 }
 function orbitText(r){
   if(r.kind==='exp-origin')return 'u = 0: no finite logarithm';

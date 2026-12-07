@@ -1,6 +1,6 @@
 'use strict';
 const A = JuliaAlbum, $ = id => document.getElementById(id);
-let seeds = [], captures = [], urls = [];
+let seeds = [], captures = [], examples = [], urls = [];
 function el(tag, text, cls) {
   const x = document.createElement(tag);
   if (text !== undefined) x.textContent = text;
@@ -15,13 +15,14 @@ function image(r) {
   return img;
 }
 const entries = (d,p) => [...captures.slice().sort((a,b)=>String(b.created).localeCompare(String(a.created))),...seeds].filter(r=>r.degree===d&&r.period===p);
+const example = (d,p) => examples.find(r=>r.degree===d&&r.period===p);
 function blankLink(d,p) { return '../birth-of-structure-lab/?albumPeriod='+p+'#f=julia&jp='+d+'&c=0,0&m=escape'; }
 function format(v) { return typeof v === 'object' && v ? v.re + (v.im<0?' − ':' + ')+Math.abs(v.im)+'i' : String(v); }
 function openCell(d,p) {
   $('detailTitle').textContent = 'Degree '+d+' · Cycle '+p;
   const body=$('detailBody'); body.replaceChildren();
-  const list=entries(d,p);
-  if (!list.length) {
+  const list=entries(d,p), specimen=example(d,p);
+  if (!list.length && !specimen) {
     body.append(el('p','No accumulation point saved yet.'),link('Explore degree '+d+' in Universal Lab ↗',blankLink(d,p)),el('p','Starts at c = 0 for exploration, not an accumulation estimate.'));
   }
   for(const r of list) {
@@ -37,6 +38,11 @@ function openCell(d,p) {
     if(r.image instanceof Blob) {const a=link('Download image',URL.createObjectURL(r.image));urls.push(a.href);a.download=r.id+'.png';actions.append(a);}
     article.append(actions);body.append(article);
   }
+  if(!list.length&&specimen){
+    const article=el('article');
+    article.append(el('h3',specimen.title+' · center example'),image(specimen),el('p','Exact period '+p+' center; no accumulation estimate saved for this cell.'),el('p','c = '+format(specimen.c)));
+    const actions=el('div',undefined,'actions');actions.append(link('Open in Universal Lab ↗',A.labLink(specimen)));if(window.AlbumSelect)actions.append(AlbumSelect.button('comb:'+specimen.id));article.append(actions);body.append(article);
+  }
   $('detail').showModal();
 }
 function render() {
@@ -48,11 +54,11 @@ function render() {
   for(const p of A.periods) {
     grid.append(el('span','p='+p,'axis'));
     for(const d of A.degrees) {
-      const list=entries(d,p), r=list[0], cell=el('div',undefined,'cell'), cover=el('button',undefined,'cover'), bar=el('div',undefined,'cellbar');
-      cover.type='button';cover.setAttribute('aria-label','Degree '+d+', cycle '+p+(r?', '+list.length+' records':', empty'));cover.onclick=()=>openCell(d,p);
+      const list=entries(d,p), fallback=!list.length&&example(d,p), r=list[0]||fallback, cell=el('div',undefined,'cell'), cover=el('button',undefined,'cover'), bar=el('div',undefined,'cellbar');
+      cover.type='button';cover.setAttribute('aria-label','Degree '+d+', cycle '+p+(fallback?', center example':r?', '+list.length+' records':', empty'));cover.onclick=()=>openCell(d,p);
       if(r){filled++;cover.append(image(r));}else cover.append(el('span','+','empty'));
-      bar.append(el('span',r?(list.length>1?list.length+' records':(r.title==='Period doubling'?'Doubling':r.title.startsWith('Period tripling')?'Tripling':r.title==='Lab capture'?'Capture':r.title)):'Unlocated'));
-      const a=link('',r?A.labLink(r):blankLink(d,p));a.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg>';a.setAttribute('aria-label',(r?'Open':'Explore')+' degree '+d+', cycle '+p+' in Universal Lab');bar.append(a);if(r&&!(r.image instanceof Blob)&&window.AlbumSelect)bar.append(AlbumSelect.button('acc:'+r.id));cell.append(cover,bar);grid.append(cell);
+      bar.append(el('span',fallback?'Center example':r?(list.length>1?list.length+' records':(r.title==='Period doubling'?'Doubling':r.title.startsWith('Period tripling')?'Tripling':r.title==='Lab capture'?'Capture':r.title)):'Unlocated'));
+      const a=link('',r?A.labLink(r):blankLink(d,p));a.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg>';a.setAttribute('aria-label',(r?'Open':'Explore')+' degree '+d+', cycle '+p+' in Universal Lab');bar.append(a);if(r&&!(r.image instanceof Blob)&&window.AlbumSelect)bar.append(AlbumSelect.button((fallback?'comb:':'acc:')+r.id));cell.append(cover,bar);grid.append(cell);
     }
   }
   $('status').textContent=filled+' of 18 cells populated · '+captures.length+' personal captures';
@@ -83,6 +89,7 @@ $('import').onchange=async()=>{
   }catch(e){$('status').textContent='Import failed: '+e.message;}
 };
 (async()=>{
+  try{const response=await fetch('combinatorial.json');if(response.ok)examples=(await response.json()).records.filter(A.validRecord);}catch(e){examples=[];}
   try{const response=await fetch('records.json');if(!response.ok)throw Error('HTTP '+response.status);const data=await response.json();seeds=data.records.filter(A.validRecord);}
   catch(e){seeds=[];await refresh();$('status').textContent+=' · Dictionary could not load';return;}
   await refresh();

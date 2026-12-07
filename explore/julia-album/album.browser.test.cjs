@@ -14,7 +14,10 @@ test('mobile album opens a Julia set, saves an image and restores the capture', 
     await page.goto('http://127.0.0.1:8765/explore/julia-album/');
     await page.waitForSelector('.cell');
     assert.equal(await page.locator('.cell').count(),18);
-    assert.equal(await page.locator('.cover img').count(),4);
+    assert.equal(await page.locator('.cover img').count(),7);
+    await page.getByRole('button',{name:'Degree 2, cycle 4, center example',exact:true}).click();
+    assert.match(await page.locator('#detailBody').innerText(),/Exact period 4 center/);
+    await page.locator('#close').click();
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
     await page.screenshot({path:'/tmp/julia-album.png',fullPage:true});
     await page.getByRole('button',{name:'Degree 2, cycle 3, 1 records',exact:true}).click();
