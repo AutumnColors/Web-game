@@ -55,3 +55,20 @@ test('prepared link: systems once, screens by reference, same entry twice with t
   const link=S.prepareLink([A,B]); assert.ok(link.startsWith('../birth-of-structure-lab/screens.html#s='));
   assert.deepEqual(JSON.parse(decodeURIComponent(link.split('#s=')[1])),st);
 });
+
+test('Fibonacci pair uses consecutive returns and one shared critical-return scale',()=>{
+  const R=require('../birth-of-structure-lab/return-map.js');
+  const c=S.goldenSiegel();
+  for(const [i,[p,q]] of S.FIBONACCI_PAIRS.entries()){
+    const state=S.prepareState(S.fibonacciPair(i));
+    assert.equal(state.layout,'1x2');
+    const a=new URLSearchParams(state.systems.A.system),b=new URLSearchParams(state.systems.B.system);
+    assert.equal(+a.get('rk'),p); assert.equal(+b.get('rk'),q);
+    assert.equal(a.get('rs'),b.get('rs')); assert.equal(a.get('c'),b.get('c'));
+    const [re,im]=a.get('rs').split(',').map(Number),scale={re,im};
+    const one=R.create(c,p,scale).step({re:0,im:0});
+    assert.ok(Math.hypot(one.re-1,one.im)<1e-12);
+    assert.equal(state.screens[0].view,state.screens[1].view);
+  }
+  assert.throws(()=>S.fibonacciPair(3),RangeError);
+});
