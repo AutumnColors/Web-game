@@ -104,3 +104,26 @@ test('field kernel: series and direct evaluation agree where both are valid',()=
     assert.equal(X.sampleExponential(60,Math.PI,{...P,maxIt:1})[3],6);
   }
 });
+
+test('Explore reproduces the original fourfold expedition rotation coherence',()=>{
+  const P=X.workerParams({family:'centered',lambda:C(0,1)},{maxIt:100,explore:true});
+  function original(x,y){
+    let re=0,im=0,count=0;
+    for(let k=0;k<100;k++){
+      if(x>30||Math.abs(y)>1e12)return NaN;
+      const a=-Math.exp(x)*Math.sin(y),b=Math.expm1(x)*Math.cos(y)-2*Math.sin(y/2)**2;
+      if(!Number.isFinite(a+b))return NaN;
+      const r=Math.hypot(x,y)*Math.hypot(a,b);
+      if(r>1e-25){re+=(a*x+b*y)/r;im+=(b*x-a*y)/r;count++;}
+      x=a;y=b;
+    }
+    return count?Math.min(1,Math.hypot(re,im)/count):0;
+  }
+  let interrupted=0,complete=0;
+  for(let j=0;j<64;j++)for(let i=0;i<64;i++){
+    const x=(i+.5)*4/64-2,y=2-(j+.5)*4/64,q=X.sampleExponential(x,y,P),ref=original(x,y);
+    if(Number.isNaN(ref)){assert.equal(q[3],7);assert.ok(Number.isNaN(q[5]));interrupted++;}
+    else{assert.equal(q[3],5);assert.equal(q[5],ref);complete++;}
+  }
+  assert.ok(interrupted>0&&complete>0);
+});

@@ -23,6 +23,18 @@ test('exponential family renders explicit numerical states and local fields on m
     // reload keeps the configuration
     await page.reload({waitUntil:'load'}); await settle(page);
     assert.deepEqual(await page.evaluate(()=>[cfg.fractal,cfg.mode,cfg.expFamily,cfg.expQ,cfg.expLambda.im]),['exponential','xdrift','centered',4,1]);
+    // Exercise the same quick-layer switch as the mobile toolbar, not just applyConfig.
+    await page.evaluate(()=>setMode('xexplore')); await settle(page);
+    assert.deepEqual(await page.evaluate(()=>[cfg.mode,!!eng.field,eng.explore,base.maxIt]),['xexplore',false,true,100]);
+    assert.ok(await page.evaluate(()=>base.K.some(k=>k===5)&&base.K.some(k=>k===7)));
+    assert.equal(await page.evaluate(()=>classify(.1,.1,eng).kind),'explore');
+    await page.evaluate(()=>setMode('xnonlin'));await settle(page);
+    assert.equal(await page.evaluate(()=>classify(.1,.1,eng).kind),'field');
+    await page.evaluate(()=>setMode('xdrift'));await settle(page);
+    assert.equal(await page.evaluate(()=>expoParams(eng).field),2);
+    await page.evaluate(()=>setMode('xclass'));await settle(page);
+    assert.equal(await page.evaluate(()=>classify(.1,.1,eng).kind),'expo');
+    assert.ok(await page.evaluate(()=>base.K.some(k=>k!==0)));
     assert.deepEqual(errors,[]);
   }finally{await browser.close();}
 });

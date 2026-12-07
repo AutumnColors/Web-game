@@ -213,6 +213,7 @@ function notify(t,ms=5000){
 }
 const logDerivativeAllowed=(c,m=c.mode)=>diffMode(m)&&c.fractal==='julia'&&c.polar&&c.logPolar&&!c.bottcher&&['sensitivity','escape'].includes(scalarSourceFor(c.fractal,c.scalarSource));
 function setMode(m){
+  if(cfg.fractal==='exponential'&&m!==cfg.mode&&allowedFor(cfg,m)&&(expoField(m)||expoField(cfg.mode)||m==='xexplore'||cfg.mode==='xexplore')){applyConfig({...cfg,mode:m},{...view});return;}
   if(m==='compare'&&window.MandelbrotSpatial?.status().active){toast('Stop spatial scaling before using four-panel comparison');return;}
   if((m==='mandelLayers'&&cfg.fractal==='mandelbrot')||cfg.mode==='mandelLayers'&&allowedFor(cfg,m)){applyConfig({...cfg,mode:m},{...view});return;}
   if(!allowedFor(cfg,m)){notify('This measurement is not defined for the selected fractal.');return;}
@@ -273,7 +274,7 @@ function group(el,items,get,set){
     b.onclick=()=>set(it.v); el.append(b); });
 }
 function syncGroups(root){ root.querySelectorAll('.grp').forEach(g=>[...g.children].forEach(b=>b.classList.toggle('on',b._v===g._get()))); }
-group($('qMode'),MODES,()=>cfg.mode,v=>setMode(v));
+group($('qMode'),[MODES.find(m=>m.v==='xexplore'),...MODES.filter(m=>m.v!=='xexplore')],()=>cfg.mode,v=>setMode(v));
 group($('qPal'),Object.keys(PALETTES).map(v=>({v,t:PALETTES[v].t})),()=>cfg.palette,v=>setPalette(v));
 function syncQuick(){for(const b of $('qMode').children)b.hidden=!allowedFor(cfg,b._v);$('qVector').hidden=!!eng.geometry;$('qContours').hidden=!!eng.geometry; $('dldOptions').style.display=cfg.mode==='dld'?'block':'none'; $('dldContrast').value=cfg.dldContrast; $('dldContrastOut').textContent=cfg.dldContrast.toFixed(1)+'×'; $('dldIterations').value=String(cfg.dldIterations); $('qVector').querySelector('b').textContent='Vector arrows: '+(vectorOverlay.enabled?'on':'off'); $('qVector').classList.toggle('on',vectorOverlay.enabled); $('vectorOptions').style.display=vectorOverlay.enabled?'block':'none'; syncPolarButton(); syncGroups($('pop')); $('qClean').classList.toggle('on',cfg.clean); $('qContours').classList.toggle('on',cfg.contours); }
 const closePop=()=>{ $('pop').classList.remove('on'); $('bView').classList.remove('on'); };
@@ -303,7 +304,7 @@ function applyConfig(next,cam){
   if(isGeometry(next.fractal)){next={...next,mode:allowedFor(next,next.mode)?next.mode:'construction',bottcher:false};vectorOverlay.enabled=false;}else if(next.mode==='construction')next={...next,mode:'escape'};
   if(next.bottcher&&!supportsBottcher(next))next={...next,bottcher:false};
   const oldDistance=distanceActive(); const mandelChange=(cfg.mode==='mandelLayers')!==(next.mode==='mandelLayers')||next.mode==='mandelLayers'&&JSON.stringify(mandelSelections(cfg))!==JSON.stringify(mandelSelections(next));
-  const world=!started || next.fractal!==cfg.fractal || (isGeometry(next.fractal)&&(next.geometryDepth!==cfg.geometryDepth||JSON.stringify(geometryParameters(next))!==JSON.stringify(geometryParameters(cfg)))) || (next.fractal==='multibrot' && next.power!==cfg.power) || JSON.stringify(next.returnMap||null)!==JSON.stringify(cfg.returnMap||null) || (next.fractal==='expparam'&&next.expParamCoord!==cfg.expParamCoord) || (next.fractal==='exponential' && (JSON.stringify(expoSystem(next))!==JSON.stringify(expoSystem(cfg)) || expoField(next.mode)!==expoField(cfg.mode) || (expoField(next.mode)&&(next.expAnchor.re!==cfg.expAnchor.re||next.expAnchor.im!==cfg.expAnchor.im||next.expQ!==cfg.expQ||next.expR!==cfg.expR||next.expNorm!==cfg.expNorm||next.expMethod!==cfg.expMethod||next.expExp!==cfg.expExp||next.expPeriod!==cfg.expPeriod)))) || (next.fractal==='julia' && (next.seed.re!==cfg.seed.re || next.seed.im!==cfg.seed.im || next.juliaPower!==cfg.juliaPower));
+  const world=!started || next.fractal!==cfg.fractal || (isGeometry(next.fractal)&&(next.geometryDepth!==cfg.geometryDepth||JSON.stringify(geometryParameters(next))!==JSON.stringify(geometryParameters(cfg)))) || (next.fractal==='multibrot' && next.power!==cfg.power) || JSON.stringify(next.returnMap||null)!==JSON.stringify(cfg.returnMap||null) || (next.fractal==='expparam'&&next.expParamCoord!==cfg.expParamCoord) || (next.fractal==='exponential' && (JSON.stringify(expoSystem(next))!==JSON.stringify(expoSystem(cfg)) || (next.mode==='xexplore')!==(cfg.mode==='xexplore') || (expoField(next.mode)||expoField(cfg.mode))&&next.mode!==cfg.mode || expoField(next.mode)!==expoField(cfg.mode) || (expoField(next.mode)&&(next.expAnchor.re!==cfg.expAnchor.re||next.expAnchor.im!==cfg.expAnchor.im||next.expQ!==cfg.expQ||next.expR!==cfg.expR||next.expNorm!==cfg.expNorm||next.expMethod!==cfg.expMethod||next.expExp!==cfg.expExp||next.expPeriod!==cfg.expPeriod)))) || (next.fractal==='julia' && (next.seed.re!==cfg.seed.re || next.seed.im!==cfg.seed.im || next.juliaPower!==cfg.juliaPower));
   const oldCoord=coordOf(cfg),oldDomain=logDomainSpan();const numeric=next.scalarSource!==cfg.scalarSource||next.radius!==cfg.radius || next.iter!==cfg.iter || next.stopMode!==cfg.stopMode || next.bottcher!==cfg.bottcher || next.bottcherGMin!==cfg.bottcherGMin || next.bottcherGMax!==cfg.bottcherGMax || next.polar!==cfg.polar || next.logPolar!==cfg.logPolar;
   cfg=clone(next); window.JuliaLens?.sync(); if(cfg.bottcher)vectorOverlay.enabled=false; if(scalarMode(cfg.mode)&&cfg.mode!=='distance'&&activeScalarSource()!=='sensitivity')vectorOverlay.enabled=false;eng=engineOf(cfg); started=true; syncContourSettings(cfg); syncCoordPickers();
   if(cfg.mode==='coherence'&&cfg.fractal!=='julia')cfg.mode='escape';
@@ -320,12 +321,12 @@ function applyConfig(next,cam){
 /* ---------- configuration screen: edits a draft, nothing changes until "Use this configuration" ---------- */
 let draft=clone(cfg);
 const FR=FRACTALS.map(f=>({...f,thumb:true}));
-group($('gFractal'),FR,()=>draft.fractal,v=>{ if(v!==draft.fractal){draft.fractal=v;draft.geometryDepth=0;draft.polar=false;draft.logPolar=false;draft.bottcher=false;if(v==='expparam')draft.mode='xperiodic';}if(isGeometry(v)){draft.mode='construction';draft.bottcher=false;window.chooseGeometryExplore?.();}else if(draft.mode==='construction')draft.mode='escape';syncCfg(); });
+group($('gFractal'),FR,()=>draft.fractal,v=>{ if(v!==draft.fractal){draft.fractal=v;draft.geometryDepth=0;draft.polar=false;draft.logPolar=false;draft.bottcher=false;if(v==='expparam')draft.mode='xperiodic';if(v==='exponential'){draft.mode='xexplore';draft.iter=0;}}if(isGeometry(v)){draft.mode='construction';draft.bottcher=false;window.chooseGeometryExplore?.();}else if(draft.mode==='construction')draft.mode='escape';syncCfg(); });
 const JULIA_EXPONENTS=[2,3,4,5,6,7,8,9,10,-1,-2,-3,-4,-5,-6,-7,-8,0.5,0.75,0.9,1,1.001,1.01,1.1,1.25,1.5,Math.E,Math.PI];
 const juliaPowerLabel=p=>p===Math.PI?'π':p===Math.E?'e':String(p);
 group($('gJuliaPower'),JULIA_EXPONENTS.map(v=>({v,t:juliaPowerLabel(v)})),()=>draft.juliaPower,v=>{draft.juliaPower=v;syncCfg();thumbs();});
 group($('gPower'),[3,4,5,6,7,8].map(v=>({v,t:'n = '+v})),()=>draft.power,v=>{ draft.power=v; syncCfg(); thumbs(); });
-const CONTROL_LAYER_IDS=['xclass','xbasin','xchannel','xfilament','xperiod','xnonlin','xdrift','mandelLayers','construction','binary','escape','potential','sens','waves','ridges','distance','scalar','sgrad','sdiv','shess','scurl','vdiv','vcurl','phase','coherence'];
+const CONTROL_LAYER_IDS=['xexplore','xperiodic','xclass','xbasin','xchannel','xfilament','xperiod','xnonlin','xdrift','mandelLayers','construction','binary','escape','potential','sens','waves','ridges','distance','scalar','sgrad','sdiv','shess','scurl','vdiv','vcurl','phase','coherence'];
 const CONTROL_LAYERS=CONTROL_LAYER_IDS.map(v=>MODES.find(m=>m.v===v)).filter(Boolean).map(m=>m.v==='waves'?{...m,t:'Orbit sensitivity — full field'}:m);
 group($('gMode'),CONTROL_LAYERS,()=>draft.mode,v=>{ draft.mode=v; syncCfg(); });
 group($('gPal'),Object.keys(PALETTES).map(v=>({v,t:PALETTES[v].t})),()=>draft.palette,v=>{ draft.palette=v; syncCfg(); thumbs(); });
@@ -381,7 +382,7 @@ function parseC(s){ // "−0.8 + 0.156i", "-0.8, 0.156", "i", "-0.5i", "0.25"
 }
 $('cin').addEventListener('input',()=>{ const c=parseC($('cin').value); $('cin').classList.toggle('bad',!c); if(c){ draft.seed=c; syncSeedPicker(); thumbs(); } });
 function syncCfg(){ $('cin').value=cText(draft.seed.re,draft.seed.im,15).replace(/−/g,'-'); syncSeedPicker(); syncCoordPickers();
-  const geo=isGeometry(draft.fractal);if(!allowedFor(draft,draft.mode))draft.mode=geo?'construction':'escape';$('pGeometry').classList.toggle('on',geo);if(geo){const g=GEOMETRIC[draft.fractal];$('geometryDepth').max=g.max;$('geometryDepth').value=draft.geometryDepth||0;$('geometryDepthOut').textContent=draft.geometryDepth||'Auto';}for(const b of $('gMode').children)b.hidden=!allowedFor(draft,b._v)||(!geo&&b._v==='binary');
+  const geo=isGeometry(draft.fractal);if(!allowedFor(draft,draft.mode))draft.mode=geo?'construction':draft.fractal==='exponential'?'xexplore':draft.fractal==='expparam'?'xperiodic':'escape';$('pGeometry').classList.toggle('on',geo);if(geo){const g=GEOMETRIC[draft.fractal];$('geometryDepth').max=g.max;$('geometryDepth').value=draft.geometryDepth||0;$('geometryDepthOut').textContent=draft.geometryDepth||'Auto';}for(const b of $('gMode').children)b.hidden=!allowedFor(draft,b._v)||(!geo&&b._v==='binary');
   syncGroups($('cfg')); $('gClean').classList.toggle('on',draft.clean);
   $('pJulia').classList.toggle('on',draft.fractal==='julia'); $('juliaPowerNote').textContent=Number.isInteger(draft.juliaPower)&&draft.juliaPower>=2?'Polynomial Julia set (degree '+draft.juliaPower+').':Number.isInteger(draft.juliaPower)&&draft.juliaPower<0?'Rational map with a pole at zero. First-threshold stopping is an experiment, not a reliable Julia membership test.':'Principal-branch complex power; cut on the negative real axis. First-threshold stopping is a finite-orbit diagnostic, not a classical polynomial Julia set.'; $('pMulti').classList.toggle('on',draft.fractal==='multibrot');
   const g=$('palPrev').getContext('2d'), lut=PALETTES[draft.palette].cyc, img=g.createImageData(600,1), o=new Uint32Array(img.data.buffer);
@@ -481,7 +482,7 @@ function readHash(){
   if(q.c){ const s=parseC(q.c); if(s) c.seed=s; }
   if(q.jp!==undefined && JULIA_EXPONENTS.includes(+q.jp))c.juliaPower=+q.jp;
   if(c.fractal==='julia'&&c.juliaPower===2&&Number.isInteger(+q.rk)&&+q.rk>=1&&+q.rk<=12&&q.rs){const scale=parseC(q.rs);if(scale&&Math.hypot(scale.re,scale.im)>0&&Number.isFinite(1/Math.hypot(scale.re,scale.im))){c.returnMap={c:{...c.seed},period:+q.rk,scale};if(!RETURN_MAP_LAYERS.includes(c.mode))c.mode='escape';c.stopMode='outward';c.bottcher=false;c.polar=false;c.logPolar=false;}}
-  if(c.fractal==='exponential')Object.assign(c,expoFromHash(q));
+  if(c.fractal==='exponential'){Object.assign(c,expoFromHash(q));if(!q.m)c.mode='xexplore';}
   if(c.fractal==='expparam'){c.expParamCoord=q.ec==='add'?'additive':'multiplicative';c.expBoundary=q.eb!=='0';if(!q.m)c.mode='xperiodic';}
   if(!supportsBottcher(c))c.bottcher=false;
   if(q.ps){ const ps=q.ps.split('.'); if(ps.length===4 && ps.every(p=>MODES.some(m=>m.v===p&&p!=='compare'))) c.panels=ps; }

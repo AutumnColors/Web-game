@@ -37,7 +37,7 @@ function setDraft(patch){ Object.assign(D(),patch); syncSheet(); }
 function lamOk(z){ return z&&Number.isFinite(z.re)&&Number.isFinite(z.im); }
 function famButtons(){
   const el=$('expFam'); el.replaceChildren();
-  for(const it of famItems){ const b=document.createElement('button'); b.type='button'; b.className='opt'; b.dataset.v=it.v; b.innerHTML='<b></b><small></small>'; b.firstChild.textContent=it.t; b.lastChild.textContent=it.s; b.onclick=()=>setDraft({expFamily:it.v}); el.append(b); }
+  for(const it of famItems){ const b=document.createElement('button'); b.type='button'; b.className='opt'; b.dataset.v=it.v; b.innerHTML='<b></b><small></small>'; b.firstChild.textContent=it.t; b.lastChild.textContent=it.s; b.onclick=()=>{setDraft({expFamily:it.v,mode:'xexplore',iter:0});syncCfg();}; el.append(b); }
 }
 function named(){
   const el=$('expNamed'); el.replaceChildren();
@@ -45,14 +45,14 @@ function named(){
     b.onclick=()=>applyNamed(e,true); el.append(b); }
 }
 function namedConfig(e,base){
-  const c={...base,fractal:'exponential',expFamily:e.family,expLambda:{re:e.system.lambda.re,im:e.system.lambda.im},expAnchor:e.anchorPoint?{re:e.anchorPoint.re,im:e.anchorPoint.im}:{re:0,im:0},expPeriod:1,mode:e.layer};
+  const c={...base,fractal:'exponential',expFamily:e.family,expLambda:{re:e.system.lambda.re,im:e.system.lambda.im},expAnchor:e.anchorPoint?{re:e.anchorPoint.re,im:e.anchorPoint.im}:{re:0,im:0},expPeriod:1,mode:'xexplore',iter:0};
   if(e.returnPeriod) c.expQ=e.returnPeriod; else if(e.q) c.expQ=e.q;
   if(expoField(e.layer)){ c.expNorm='normalized'; c.expMethod='series'; c.expExp='auto'; }
   return c;
 }
 function applyNamed(e,fromSheet){
-  if(fromSheet){ Object.assign(D(),namedConfig(e,D())); syncSheet(); $('expSel').textContent=e.name+(e.nameKind==='descriptive'?' (descriptive catalog name)':'')+' · '+e.classification.label+' ['+e.classification.status+']'; return; }
-  applyConfig(namedConfig(e,clone(cfg)),e.camera?{cx:e.camera.cx,cy:e.camera.cy,w:e.camera.w,a:0}:null);
+  if(fromSheet){ Object.assign(D(),namedConfig(e,D())); syncCfg();syncSheet(); $('expSel').textContent=e.name+(e.nameKind==='descriptive'?' (descriptive catalog name)':'')+' · '+e.classification.label+' ['+e.classification.status+']'; return; }
+  applyConfig(namedConfig(e,clone(cfg)),{cx:0,cy:0,w:4,a:0});
 }
 const RES=['1/2','1/3','1/4','1/5','1/6','1/7','1/8','golden'];
 function resChips(){
@@ -61,10 +61,10 @@ function resChips(){
 }
 function rotation(text){
   const r=X.parseRotation(text); if(!r){ $('expRotNote').textContent='Not a rotation number.'; return; }
-  const lam=X.lambdaFromRotation(r.theta), patch={expLambda:{re:lam.re,im:lam.im}};
+  const lam=X.lambdaFromRotation(r.theta), patch={expLambda:{re:lam.re,im:lam.im},mode:'xexplore',iter:0};
   if(D().expFamily==='classical') patch.expFamily='centered';
   if(r.rational) patch.expQ=r.q;
-  setDraft(patch);
+  setDraft(patch);syncCfg();
   $('expRotNote').textContent=r.rational?'θ = '+r.exact+' → λ = e^{2πi·'+r.exact+'}, return period '+r.q+' offered. The multiplicity is measured in the viewer.':'θ = '+(r.exact||fmt(r.theta,12))+': no finite return period is exact. '+(r.note||'');
 }
 function syncSheet(){
@@ -89,7 +89,7 @@ const sync0=syncCfg; syncCfg=function(){ sync0(); syncSheet(); };
 /* ---------- viewer popover ---------- */
 const box=document.createElement('div'); box.id='expOptions';
 box.innerHTML=`<div class="lbl">Exponential system</div><div class="note" id="expSys"></div>
-<div class="chips" style="margin-top:6px"><button type="button" class="pill" id="expGlobal">Global view</button><button type="button" class="pill" id="expLocal">Local view · drift</button><button type="button" class="pill" id="expNonlin">Local · nonlinear</button></div>
+<div class="chips" style="margin-top:6px"><button type="button" class="pill" id="expGlobal">Explore</button><button type="button" class="pill" id="expLocal">Local view · drift</button><button type="button" class="pill" id="expNonlin">Local · nonlinear</button></div>
 <div class="lbl" style="margin-top:8px">Anchor (fixed point or cycle start)</div><div class="chips" id="expAnchors"></div>
 <details id="expFieldBox"><summary>Local field settings</summary>
 <div class="row"><label class="note">Return period q <input id="expQ" type="number" min="1" max="64" step="1"></label><label class="note">Anchor period <input id="expP" type="number" min="1" max="64" step="1"></label></div>
@@ -103,7 +103,7 @@ box.innerHTML=`<div class="lbl">Exponential system</div><div class="note" id="ex
 const pop=$('pop'), dld=$('dldOptions'); if(dld) dld.before(box); else pop?.append(box);
 let lastGlobal=null;
 function go(patch,cam){ const c={...clone(cfg),...patch}; applyConfig(c,cam===undefined?{...view}:cam); syncBox(); }
-$('expGlobal').onclick=()=>{ if(expoField(cfg.mode)) go({mode:'xclass'},lastGlobal); };
+$('expGlobal').onclick=()=>{ if(cfg.mode!=='xexplore') go({mode:'xexplore'},lastGlobal||{cx:0,cy:0,w:4,a:0}); };
 $('expLocal').onclick=()=>{ if(!expoField(cfg.mode)) lastGlobal={...view}; go({mode:'xdrift'},null); };
 $('expNonlin').onclick=()=>{ if(!expoField(cfg.mode)) lastGlobal={...view}; go({mode:'xnonlin'},null); };
 $('expQ').onchange=e=>{ const v=Math.round(+e.target.value); if(v>=1&&v<=64) go({expQ:v}); };
