@@ -27,3 +27,6 @@ test('a saved camera and measurement survives the open-in-lab link',()=>{
   assert.throws(()=>A.labLink({...r,period:8}));
   assert.throws(()=>A.labLink({...r,c:{re:NaN,im:0}}));
 });
+
+
+require('./combinatorial.test.cjs');
