@@ -9,7 +9,7 @@ const $=id=>document.getElementById(id), CAT=X.catalog();
 const fmt=(v,d=6)=>Number.isFinite(v)?(Math.abs(v)>=1e5||(Math.abs(v)<1e-4&&v!==0)?v.toExponential(d-2):(+v.toPrecision(d)).toString()):'—';
 const ctext=(z,d=6)=>z?fmt(z.re,d)+(z.im<0?' − ':' + ')+fmt(Math.abs(z.im),d)+'i':'—';
 const css=document.createElement('style');
-css.textContent=`#pExpo{display:none}#pExpo.on{display:block}#pExpo .chips button,#expOptions .chips button{margin:2px}
+css.textContent=`#pExpo{display:none}#pExpo.on{display:block}#pExpo .chips,#expOptions .chips{display:flex;flex-wrap:wrap;gap:4px}#pExpo .chips button,#expOptions .chips button{margin:0}
 #pExpo input[type=text],#pExpo input[type=number],#expOptions input,#expOptions select{width:100%;padding:9px;background:#161c2d;color:#fff;border:1px solid #66738c;border-radius:9px;font-size:15px;box-sizing:border-box}
 #pExpo .row,#expOptions .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #expOptions{display:none;padding:10px 6px;border-top:1px solid #555}#expOptions.on{display:block}
@@ -20,7 +20,7 @@ document.head.append(css);
 
 /* ---------- setup sheet ---------- */
 const sheet=document.createElement('div'); sheet.className='params'; sheet.id='pExpo';
-sheet.innerHTML=`<div class="lbl">Exponential family</div><div class="seg grp" id="expFam"></div><div class="note" id="expFamNote"></div>
+sheet.innerHTML=`<div class="lbl">Exponential family</div><div class="seg" id="expFam"></div><div class="note" id="expFamNote"></div>
 <div class="lbl" style="margin-top:10px">Named exponential sets</div><div class="chips" id="expNamed"></div>
 <div class="lbl" style="margin-top:10px">Parameter λ (editable)</div><input id="expLam" type="text" autocomplete="off" spellcheck="false" aria-label="Parameter lambda">
 <div class="row" style="margin-top:6px"><label class="note">|λ| <input id="expMod" type="number" step="any" min="0"></label><label class="note">arg λ (degrees) <input id="expAng" type="number" step="any"></label></div>

@@ -74,9 +74,36 @@ function expoRepresentations(e){
   return reps;
 }
 
+/* ---------- named special points: exact formulas, each checked by computation ---------- */
+const GOLD=(Math.sqrt(5)-1)/2;
+function goldenSiegel(){ const t=2*Math.PI*GOLD, l=C(Math.cos(t),Math.sin(t)), l2=mul(l,l); return C(l.re/2-l2.re/4,l.im/2-l2.im/4); }   // c = λ/2 − λ²/4: fixed point λ/2 with multiplier λ
+const SPECIAL=[
+  {id:'cauliflower',title:'Cauliflower (parabolic, c = 1/4)',expr:'1/4',c:C(0.25),kind:'parabolic',check:'fixed point 1/2 with multiplier 1'},
+  {id:'parabolic-basilica-root',title:'Period-doubling root (c = −3/4)',expr:'−3/4',c:C(-0.75),kind:'parabolic',check:'fixed point −1/2 with multiplier −1'},
+  {id:'golden-siegel',title:'Golden-mean Siegel disk',expr:'λ/2 − λ²/4, λ = e^{2πi(√5−1)/2}',c:goldenSiegel(),kind:'Siegel',check:'fixed point λ/2 with multiplier λ; Siegel disk by Siegel 1942 (Diophantine)'},
+  {id:'dendrite-i',title:'Dendrite (Misiurewicz, c = i)',expr:'i',c:C(0,1),kind:'Misiurewicz',check:'critical orbit 0 → i → −1 + i → −i → −1 + i: preperiod 2, period 2'},
+  {id:'chebyshev',title:'Chebyshev (Misiurewicz, c = −2)',expr:'−2',c:C(-2),kind:'Misiurewicz',check:'critical orbit 0 → −2 → 2 → 2: preperiod 2, period 1'},
+  {id:'basilica-copy-tip',title:'Tip of the Basilica copy (Misiurewicz)',expr:'real root of c³ + 2c² + 2c + 2 = 0',c:C(-1.5436890126920764),kind:'Misiurewicz',check:'f³(0) = f⁴(0): critical value lands on a fixed point after 3 steps'}
+];
+function verifySpecial(e){
+  const c=e.c, f=z=>add(mul(z,z),c), orbit=[C(0)]; for(let j=0;j<8;j++) orbit.push(f(orbit[j]));
+  if(e.kind==='Misiurewicz'){ // smallest preperiod l and period n with f^{l+n}(0) = f^l(0)
+    for(let l=1;l<=4;l++) for(let n=1;n<=3;n++) if(abs(add(orbit[l+n],C(-orbit[l].re,-orbit[l].im)))<1e-12) return {verified:true,detail:'preperiod '+l+', period '+n+' (|f^{l+n}(0) − f^l(0)| < 1e−12)'};
+    return {verified:false,detail:'no small preperiod found'};
+  }
+  // parabolic / Siegel: the fixed point (1 − √(1 − 4c))/2 and its multiplier
+  const d=C(1-4*c.re,-4*c.im), r=Math.sqrt(abs(d)), t=arg(d)/2, sq=C(r*Math.cos(t),r*Math.sin(t)), z=C((1-sq.re)/2,-sq.im/2), mu=C(2*z.re,2*z.im);
+  return {verified:Math.abs(abs(mu)-1)<1e-12,detail:'fixed point '+z.re.toPrecision(12)+(z.im<0?' − ':' + ')+Math.abs(z.im).toPrecision(12)+'i, |multiplier| = '+abs(mu).toPrecision(15)+', rotation '+((arg(mu)/(2*Math.PI)+1)%1).toPrecision(12)};
+}
+
 /* ---------- the catalog of systems from the dictionaries ---------- */
-function systems({combinatorial=[],accumulation=[],exponential=[],bridgeDegrees=[2,4,8,16,64,512]}={}){
+function systems({combinatorial=[],accumulation=[],exponential=[],period8=[],special=true,bridgeDegrees=[2,4,8,16,64,512]}={}){
   const out=[];
+  if(special) for(const e of SPECIAL){ const v=verifySpecial(e), rec={...e,period:null,view:{cx:0,cy:0,w:3.6,a:0},iterations:e.kind==='Siegel'?4000:1200};
+    out.push({ref:'special:'+e.id,name:e.title,family:'polynomial',degree:2,group:'Special points · '+e.kind,image:null,record:{...rec,verification:v},
+      classification:e.kind+' · '+e.check+(v.verified?' [verified]':' [check failed]'),reps:{original:{label:'Original',hash:polyHash(e.c,2,rec.view,'escape',rec.iterations)},renormalized:{unavailable:'No renormalization is defined for this special point here.'}},defaultRep:'original'}); }
+  for(const r of period8) out.push({ref:'p8:'+r.id,name:r.title,family:'polynomial',degree:2,period:8,group:'Quadratic · period 8 · '+r.ancestryRoute,image:null,record:r,
+    classification:r.ancestryRoute+(r.real?' · real':'')+(r.conjugate?' · conjugate '+r.conjugate:''),reps:polyRepresentations(r,2),defaultRep:'original'});
   for(const r of combinatorial) out.push({ref:'comb:'+r.id,name:r.title,family:'polynomial',degree:2,period:r.period,group:'Quadratic · period '+r.period,image:r.image,record:r,
     classification:r.ancestryRoute==='Primitive '+r.period?'primitive':'tuned · '+r.ancestryRoute,reps:polyRepresentations(r,2),defaultRep:'original'});
   for(const r of accumulation) out.push({ref:'acc:'+r.id,name:r.title+' · d = '+r.degree,family:'polynomial',degree:r.degree,period:r.period,group:'Accumulation · degree '+r.degree,image:r.image,record:r,
@@ -105,6 +132,6 @@ function prepareState(selection){
 }
 const prepareLink=(selection,base='../birth-of-structure-lab/screens.html')=>base+'#s='+encodeURIComponent(JSON.stringify(prepareState(selection)));
 
-const api={C,renormalize,returnSeries,renormalizationPeriod,polyRepresentations,expoRepresentations,systems,reprDefault,splitHash,prepareState,prepareLink,SYSTEM_KEYS};
+const api={C,SPECIAL,verifySpecial,goldenSiegel,renormalize,returnSeries,renormalizationPeriod,polyRepresentations,expoRepresentations,systems,reprDefault,splitHash,prepareState,prepareLink,SYSTEM_KEYS};
 if(typeof module!=='undefined'&&module.exports) module.exports=api; else root.AlbumSystems=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

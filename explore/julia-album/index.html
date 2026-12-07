@@ -25,10 +25,11 @@ body.has-tray main{padding-bottom:140px}
 <h1>Julia Album</h1>
 <p>Choose up to two systems (A and B), then Prepare: the Universal Lab opens in a new tab with them, ready to compare.</p>
 <nav class="family-tabs" aria-label="Dynamical family"><button id="famPoly" aria-pressed="true">Polynomial</button><button id="famExp" aria-pressed="false">Exponential</button><button id="famBridge" aria-pressed="false">Polynomial-to-exponential bridge</button></nav>
-<nav class="collection-tabs" id="polyTabs" aria-label="Collections"><button id="accTab" aria-pressed="true">Renormalization</button><button id="combTab" aria-pressed="false">Combinatorics · 26 specimens</button></nav>
+<nav class="collection-tabs" id="polyTabs" aria-label="Collections"><button id="accTab" aria-pressed="true">Renormalization</button><button id="combTab" aria-pressed="false">Combinatorics · 26 specimens</button><button id="specTab" aria-pressed="false">Special points · period 8</button></nav>
 <section id="accCollection"><p>Degree × cycle length · accumulation geometries</p>
 <div class="grid" id="grid" aria-label="Julia album grid"></div>
 <footer><p id="status" aria-live="polite">Loading collection…</p><button id="export" type="button" disabled>Export my captures</button> <label><span>Import captures</span> <input id="import" type="file" accept=".json,application/json" hidden><button id="importButton" type="button">Choose file</button></label><p>New captures are saved on this device. Export them to carry them to another device. Empty cells are unlocated; no coordinates are assumed.</p></footer></section>
+<section id="specCollection" hidden><p>Parabolic, Siegel and Misiurewicz parameters from exact formulas (each checked), and all 120 exact period-8 centers, recomputed from the period-8 Gleason polynomial.</p><div id="specGrid"></div></section>
 <section id="expCollection" hidden><p>Exponential systems by family and rotation class. Every entry is computed from its exact definition; names marked “catalog name” are descriptive, not established terminology.</p><div id="expGrid"></div></section>
 <section id="bridgeCollection" hidden><p>λ[(1 + z/n)^n − 1] with λ = i: polynomials of degree n with the same fixed point 0 and multiplier i, approaching i(e^z − 1) as n grows.</p><div id="bridgeGrid"></div></section>
 <section id="combCollection" hidden>
