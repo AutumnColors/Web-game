@@ -4,6 +4,7 @@ on:
     branches: [main]
     paths: ['explore/logistic-lab/**', '.github/workflows/logistic-reconstruction.yml']
   workflow_dispatch:
+  workflow_call:
 permissions:
   contents: read
 jobs:

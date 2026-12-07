@@ -1,0 +1,21 @@
+name: Nightly full regression
+on:
+  schedule:
+    # 04:00 Vietnam time (UTC+7)
+    - cron: '0 21 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  universal-lab:
+    uses: ./.github/workflows/birth-controls-regression.yml
+  constants:
+    uses: ./.github/workflows/basilica-constants-regression.yml
+  basilica-logistic:
+    uses: ./.github/workflows/basilica-logistic-course.yml
+  line-circle:
+    uses: ./.github/workflows/line-circle-regression.yml
+  logistic:
+    uses: ./.github/workflows/logistic-reconstruction.yml
+  catalog:
+    uses: ./.github/workflows/public-apps-regression.yml

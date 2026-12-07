@@ -1,20 +1,22 @@
 name: Birth controls regression
 on:
-  push:
-    branches: [main, rotation-coherence-control-design, rotation-coherence, expedition-coherence, expedition-checkpoint, accumulation-first, coherence-render-stability, coherence-angular-calibration, basilica-infinite-geometry, basilica-universality-tutorial]
-    paths: ['explore/birth-of-structure-lab/**', 'shared/universality/**', 'explore/renormalization-atlas/**', 'explore/julia-album/**', '.github/workflows/birth-controls-regression.yml']
   pull_request:
     branches: [main]
-    paths: ['explore/birth-of-structure-lab/**', 'shared/universality/**', 'explore/renormalization-atlas/**', 'explore/julia-album/**', '.github/workflows/birth-controls-regression.yml']
+    paths: ['explore/birth-of-structure-lab/**', 'shared/universality/**', 'explore/renormalization-atlas/**', 'explore/julia-album/**', '.github/workflows/birth-controls-regression.yml', 'scripts/regression-scope.py', 'site-chrome.js', 'shared/studio/**', 'shared/progress.js']
   workflow_dispatch:
+  workflow_call:
+concurrency:
+  group: birth-regression-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 permissions:
   contents: read
 jobs:
   regression:
-    if: github.ref != 'refs/heads/basilica-infinite-geometry' && github.ref != 'refs/heads/basilica-universality-tutorial'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -76,6 +78,20 @@ jobs:
         run: node --test explore/birth-of-structure-lab/coherence-calibration.test.cjs
       - name: From Ripples to Geometry numerical regression
         run: node --test explore/birth-of-structure-lab/ripples-math.test.cjs
+      - name: Select browser regression scope
+        id: scope
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ -n "$BASE" ] && [ -n "$HEAD" ]; then
+            git diff --name-only "$BASE...$HEAD" > /tmp/changed-regression-files
+          else
+            echo .github/workflows/birth-controls-regression.yml > /tmp/changed-regression-files
+          fi
+          suites=$(python3 scripts/regression-scope.py < /tmp/changed-regression-files)
+          echo "suites=$suites" >> "$GITHUB_OUTPUT"
+          echo "Browser suites: $suites"
       - name: Install browser test dependency
         run: |
           npm install --no-save --package-lock=false playwright
@@ -86,7 +102,7 @@ jobs:
           server=$!
           trap 'kill "$server"' EXIT
           for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
-          node --test --test-concurrency=1 explore/julia-album/album.browser.test.cjs explore/birth-of-structure-lab/mandelbrot-spatial.browser.test.cjs explore/birth-of-structure-lab/controls.browser.test.cjs explore/birth-of-structure-lab/exponential-screens.browser.test.cjs explore/birth-of-structure-lab/return-map.browser.test.cjs explore/birth-of-structure-lab/exponential-parameter.browser.test.cjs explore/birth-of-structure-lab/basilica-tutorial.browser.test.cjs explore/birth-of-structure-lab/infinite-tutorial.browser.test.cjs explore/birth-of-structure-lab/universality-tutorial.browser.test.cjs explore/birth-of-structure-lab/tutorial-course.browser.test.cjs explore/birth-of-structure-lab/ripples.browser.test.cjs explore/birth-of-structure-lab/isolated-tutorials.browser.test.cjs explore/birth-of-structure-lab/bottcher-ray.browser.test.cjs
+          node --test --test-concurrency=1 ${{ steps.scope.outputs.suites }}
 
       - name: Upload reconstruction viewport screenshots
         if: always()
@@ -96,51 +112,3 @@ jobs:
           path: test-artifacts/corn-reconstruction/*.png
           if-no-files-found: ignore
           retention-days: 7
-
-  infinite-geometry-preview:
-    if: github.ref == 'refs/heads/basilica-infinite-geometry'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - name: Tutorial syntax and numerical regression
-        run: |
-          node --check explore/birth-of-structure-lab/infinite-tutorial.js
-          node --test explore/birth-of-structure-lab/infinite-geometry.test.cjs
-      - name: Install browser test dependency
-        run: |
-          npm install --no-save --package-lock=false playwright
-          npx playwright install --with-deps chromium
-      - name: Focused tutorial mobile regression
-        run: |
-          python3 -m http.server 8765 > /tmp/birth-http.log 2>&1 &
-          server=$!
-          trap 'kill "$server"' EXIT
-          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
-          node --test explore/birth-of-structure-lab/infinite-tutorial.browser.test.cjs
-
-  universality-tutorial-preview:
-    if: github.ref == 'refs/heads/basilica-universality-tutorial'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - name: Tutorial syntax and numerical regression
-        run: |
-          node --check explore/birth-of-structure-lab/universality-tutorial.js
-          node --test explore/birth-of-structure-lab/basilica-rays.test.cjs explore/birth-of-structure-lab/infinite-geometry.test.cjs explore/birth-of-structure-lab/universality-tutorial-math.test.cjs
-      - name: Install browser test dependency
-        run: |
-          npm install --no-save --package-lock=false playwright
-          npx playwright install --with-deps chromium
-      - name: Focused tutorial mobile regression
-        run: |
-          python3 -m http.server 8765 > /tmp/birth-http.log 2>&1 &
-          server=$!
-          trap 'kill "$server"' EXIT
-          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
-          node --test --test-concurrency=1 explore/birth-of-structure-lab/basilica-tutorial.browser.test.cjs explore/birth-of-structure-lab/infinite-tutorial.browser.test.cjs explore/birth-of-structure-lab/universality-tutorial.browser.test.cjs explore/birth-of-structure-lab/tutorial-course.browser.test.cjs

@@ -1,0 +1,46 @@
+"""Conservative browser-test routing. Unknown or shared Lab files run everything."""
+import sys
+from pathlib import Path
+L = 'explore/birth-of-structure-lab/'
+A = 'explore/julia-album/'
+ALL = (
+    A+'album.browser.test.cjs',
+    *(L+n+'.browser.test.cjs' for n in (
+        'mandelbrot-spatial','controls','exponential-screens','return-map',
+        'exponential-parameter','basilica-tutorial','infinite-tutorial',
+        'universality-tutorial','tutorial-course','ripples','isolated-tutorials','bottcher-ray')),
+)
+def select(paths):
+    selected = set()
+    def add(*names):
+        selected.update(L+n+'.browser.test.cjs' for n in names)
+    for path in paths:
+        if path.startswith(A):
+            selected.add(ALL[0])
+            add('exponential-screens','return-map')
+            if Path(path).name in ('combinatorial.json','records.json'):
+                add('controls')
+        elif path.startswith(L):
+            name = path[len(L):]
+            if name.startswith(('julia-album-markers','julia-lens','julia-album-capture')):
+                selected.add(ALL[0]); add('controls')
+            elif name.startswith('return-map'):
+                add('return-map','exponential-screens')
+            elif name.startswith('exponential-'):
+                add('exponential-screens','exponential-parameter','return-map')
+            elif name == 'screens.html':
+                add('exponential-screens','return-map')
+            elif name.startswith('mandelbrot-spatial'):
+                add('mandelbrot-spatial','controls')
+            elif name.startswith('ripples'):
+                add('ripples','controls')
+            elif name.startswith(('bottcher-ray','bottcher-coordinates')):
+                add('bottcher-ray','controls')
+            else:
+                return ALL
+        elif path.startswith(('shared/','explore/renormalization-atlas/','.github/','scripts/','site-chrome.js')):
+            return ALL
+    return tuple(p for p in ALL if p in selected) or ALL
+
+if __name__ == '__main__':
+    print(' '.join(select(sys.stdin.read().splitlines())))

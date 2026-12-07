@@ -1,11 +1,9 @@
 name: Line and Circle regression
 on:
-  push:
-    branches: [line-and-circle-expedition, main]
-    paths: ['explore/birth-of-structure-lab/line-circle*', '.github/workflows/line-circle-regression.yml']
   pull_request:
     branches: [main]
     paths: ['explore/birth-of-structure-lab/line-circle*', '.github/workflows/line-circle-regression.yml']
+  workflow_call:
 permissions:
   contents: read
 jobs:
