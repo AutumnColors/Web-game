@@ -486,7 +486,8 @@ function principalPower(zr,zi,p){
   const a=p*Math.atan2(zi,zr), r=Math.pow(m,p);
   return [r*Math.cos(a),r*Math.sin(a)];
 }
-const NW=Math.max(2,Math.min(8,(navigator.hardwareConcurrency||4)));
+const EMBEDDED=/(?:^\?|&)embed=1(?:&|$)/.test(location.search);   // one screen of a multi-screen layout: fewer workers each
+const NW=EMBEDDED?2:Math.max(2,Math.min(8,(navigator.hardwareConcurrency||4)));
 const workerURL=URL.createObjectURL(new Blob([geometrySample.toString(),'\n',ExponentialMath.sampleExponential.toString(),'\n',(typeof mandelProbe==='function'?mandelProbe.toString():''),'\n',WORKER_SRC],{type:'text/javascript'}));
 const idle=[]; let queue=[];
 for(let i=0;i<NW;i++){ const w=new Worker(workerURL); w.onmessage=onStrip; idle.push(w); }

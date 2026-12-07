@@ -45,6 +45,7 @@
    const a=el('article'),dl=el('dl');a.append(el('h3',r.title),image(r));
    const fields=[['Parameter c',fmt(r.c)],['Exact period',r.period],['Characteristic rays',r.period===1?'0 (main cardioid root)':r.characteristicRays.numerators.map(n=>n+'/'+r.characteristicRays.denominator).join(', ')],['Binary words',r.binaryWords.join(', ')],['Kneading',r.kneading],['Reflection family',r.reflectionId],['Abstract family',r.abstractFamily],['Planar family',r.planarFamily],['Branch return rotation',r.branchCycles.map(b=>b.rotation+' (period '+b.period+')').join(', ')||'None'],['Branch valencies',r.tree.branchValencies.join(', ')||'None'],['Ancestry route',r.ancestryRoute],['Tuning',r.ancestry.length?r.ancestry.map(a=>'period '+a.parentPeriod+' · '+(a.rotation||'primitive factor '+a.factorId)).join(' → '):'Primitive / main center'],['Return residual',r.residual.toExponential(2)]];
    for(const [k,v] of fields)dl.append(el('dt',k),el('dd',String(v)));
+   if(window.AlbumSelect)a.append(AlbumSelect.button('comb:'+r.id));
    a.append(dl,link('Open in Universal Lab ↗',labLink(r)),el('h3','Abstract Hubbard tree'),treeDiagram(r.tree),el('p','Orange: numbered orbit vertices (0 is critical point). B: branch vertices. Edges are combinatorial, not straight segments in the Julia set. Planar cyclic order is not drawn.','comb-note'));
    const names=i=>r.tree.vertices[i].criticalIndex===null?'B'+(i-r.period+1):String(i);
    a.append(el('p','Vertex action: '+r.tree.vertices.map(v=>names(v.id)+' → '+names(v.image)).join(' · '),'comb-note'));
@@ -61,7 +62,7 @@
    for(const r of records.filter(r=>r.period===p)){const k=mode==='topologicalShape'||mode==='branchValencies'?JSON.stringify(r.tree[mode]):r[mode];if(!groups.has(k))groups.set(k,[]);groups.get(k).push(r);}
    total+=groups.size;grid.append(el('h2','Period '+p+' · '+groups.size+' '+(groups.size===1?'group':'groups')));
    const row=el('div',undefined,'comb-grid');for(const members of groups.values()){
-    const r=members[0],card=el('div',undefined,'comb-card'),button=el('button');button.type='button';button.onclick=()=>detail(members);button.append(image(r),el('span',r.title+(members.length>1?' + '+(members.length-1):'')+' · '+r.kneading,'comb-label'));card.append(button,link('Universal Lab ↗',labLink(r)));row.append(card);
+    const r=members[0],card=el('div',undefined,'comb-card'),button=el('button');button.type='button';button.onclick=()=>detail(members);button.append(image(r),el('span',r.title+(members.length>1?' + '+(members.length-1):'')+' · '+r.kneading,'comb-label'));card.append(button,link('Universal Lab ↗',labLink(r)));if(window.AlbumSelect&&members.length===1)card.append(AlbumSelect.button('comb:'+r.id));row.append(card);
    }grid.append(row);
   }
   $('combStatus').textContent=records.length+' specimens · '+total+' groups within periods';
