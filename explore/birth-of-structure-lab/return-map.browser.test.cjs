@@ -59,7 +59,7 @@ test('screens switch between original and renormalized Airplane and restore both
     const a=sys.find(s=>s.ref==='comb:p3-3-4');
     await page.goto(BASE+'birth-of-structure-lab/'+S.prepareLink([{...a,rep:'original'},{...a,rep:'renormalized'}],'screens.html').replace(/^screens\.html/,'screens.html'),{waitUntil:'load'});
     const ready=n=>page.waitForFunction(n=>document.querySelectorAll('iframe').length===n&&[...document.querySelectorAll('iframe')].every(f=>f.contentWindow.FractalLab&&f.contentWindow.settled()),n,{timeout:90000});
-    const kinds=()=>page.evaluate(()=>[...document.querySelectorAll('iframe')].map(f=>[f.contentWindow.FractalLab.cfg.seed.re,f.contentWindow.FractalLab.cfg.returnMap]));
+    const kinds=()=>page.evaluate(()=>[...document.querySelectorAll('iframe')].map(f=>[f.contentWindow.FractalLab.cfg.seed.re,f.contentWindow.FractalLab.cfg.returnMap??null]));
     const original=[a.record.c.re,null], endpoint=[a.reps.renormalized.renormalization.c.re,null];
     await ready(2); assert.deepEqual(await kinds(),[original,endpoint]);
     await page.locator('.screen .tag').first().click(); await ready(2);
