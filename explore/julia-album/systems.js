@@ -62,6 +62,21 @@ function polyRepresentations(rec,degree){
   } else reps.renormalized={unavailable:d!==2?'Renormalization data are computed for the quadratic family only.':'No nontrivial return period for this record.'};
   return reps;
 }
+// A shared critical-return unit s=f^p(0) gives P(0)=1, without independently
+// rescaling Q. These are finite global return maps, not certified Siegel restrictions.
+const FIBONACCI_PAIRS=[[2,3],[3,5],[5,8]];
+function fibonacciPair(level=0){
+  const pair=FIBONACCI_PAIRS[level];
+  if(!pair) throw new RangeError('Unsupported Fibonacci level');
+  const [p,q]=pair,c=goldenSiegel();
+  let scale=C(0);
+  for(let j=0;j<p;j++) scale=add(mul(scale,scale),c);
+  return pair.map((k,i)=>{
+    const name=i?'Q':'P', hash=polyHash(c,2,{cx:0,cy:0,w:3.6,a:0},'escape',800)+'&rk='+k+'&rs='+fmt(scale.re)+','+fmt(scale.im);
+    return {ref:'special:golden-siegel',name:name+' · Fibonacci',rep:'return',defaultRep:'return',
+      reps:{return:{label:'Return '+k,hash}}};
+  });
+}
 function expoHash(e,rep){
   const X=root.ExponentialMath, sys=e.system, anchor=e.anchorPoint||C(0), q=e.returnPeriod||e.q||1;
   const base='f=exponential&ef='+sys.family+'&el='+fmt(sys.lambda.re)+','+fmt(sys.lambda.im)+(sys.family==='bridge'?'&en='+sys.n:'')+'&ea='+fmt(anchor.re)+','+fmt(anchor.im)+'&eq='+q;
@@ -132,6 +147,6 @@ function prepareState(selection){
 }
 const prepareLink=(selection,base='../birth-of-structure-lab/screens.html')=>base+'#s='+encodeURIComponent(JSON.stringify(prepareState(selection)));
 
-const api={C,SPECIAL,verifySpecial,goldenSiegel,renormalize,returnSeries,renormalizationPeriod,polyRepresentations,expoRepresentations,systems,reprDefault,splitHash,prepareState,prepareLink,SYSTEM_KEYS};
+const api={C,SPECIAL,verifySpecial,goldenSiegel,renormalize,returnSeries,renormalizationPeriod,polyRepresentations,expoRepresentations,FIBONACCI_PAIRS,fibonacciPair,systems,reprDefault,splitHash,prepareState,prepareLink,SYSTEM_KEYS};
 if(typeof module!=='undefined'&&module.exports) module.exports=api; else root.AlbumSystems=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
