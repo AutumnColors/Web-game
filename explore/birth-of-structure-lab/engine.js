@@ -75,10 +75,11 @@ const modeOf=v=>MODES.find(m=>m.v===v)||MODES[0];
 const SEEDS=[['Rabbit',-0.122561166876654,0.744861766619744],['Basilica',-1,0],['Dendrite',0,1],['Siegel disk',-0.390540870218399,-0.586787907346969],
   ['Cauliflower',0.25,0],['Airplane',-1.754877666246693,0],['Spiral',-0.8,0.156],['Galaxy',0.285,0.01],['Seahorse',-0.745,0.113],['Dust',0.3,0.5]];
 const BASILICA_ACCUMULATION=-1.4011551890920506;
-const EXPO_DEFAULTS={expParamCoord:'multiplicative',expBoundary:true,expFamily:'centered',expLambda:{re:0,im:1},expN:8,expA:{re:1,im:0},expAnchor:{re:0,im:0},expPeriod:1,expQ:4,expR:0.25,expNorm:'normalized',expMethod:'series',expExp:'auto',expShow:'complex',expEsc:700};
+const EXPO_DEFAULTS={expCoord:false,expParamCoord:'multiplicative',expBoundary:true,expFamily:'centered',expLambda:{re:0,im:1},expN:8,expA:{re:1,im:0},expAnchor:{re:0,im:0},expPeriod:1,expQ:4,expR:0.25,expNorm:'normalized',expMethod:'series',expExp:'auto',expShow:'complex',expEsc:700};
 const DEFAULTS={...EXPO_DEFAULTS,mandelInterior:'black',mandelExterior:'escape',mandelCommon:'none',scalarSource:'auto',geometryDepth:0,fractal:'julia', power:3, juliaPower:2, seed:{re:BASILICA_ACCUMULATION,im:0}, mode:'escape', panels:['escape','sens','gradt','flat'],
   depth:0, polar:false, bottcher:false, bottcherGMin:0.02, bottcherGMax:0.6, logPolar:false, logDomain:'fundamental', logAngleSpan:2*Math.PI, logOuter:Math.log(2), logSpan:Math.log(10000), palette:'classic', dldIterations:1000, dldContrast:2.5, iter:0, radius:2, stopMode:'outward', clean:false, contours:true, contourLevels:8, contourOpacity:70, contourColor:'white'};
 const clone=c=>({...c, seed:{...c.seed}, panels:[...c.panels], expLambda:{...(c.expLambda||EXPO_DEFAULTS.expLambda)}, expA:{...(c.expA||EXPO_DEFAULTS.expA)}, expAnchor:{...(c.expAnchor||EXPO_DEFAULTS.expAnchor)}});
+const supportsExpCoord=c=>c.fractal==='exponential'&&['classical','centered'].includes(c.expFamily)&&!['xnonlin','xdrift'].includes(c.mode);
 const expoField=m=>m==='xnonlin'||m==='xdrift';
 const expoSystem=c=>({family:c.expFamily,lambda:c.expLambda,n:c.expN,a:c.expA});
 let cfg=clone(DEFAULTS), started=false;
@@ -147,6 +148,7 @@ function engineOf(c){
     const X=ExponentialMath, sys=X.normalize(expoSystem(c)), fam=X.FAMILIES[sys.family], field=expoField(c.mode);
     const lam=cText(sys.lambda.re,sys.lambda.im,6), rule=sys.family==='classical'?'z → λ e^z':sys.family==='centered'?'z → λ(e^z − 1)':sys.family==='bridge'?'z → λ[(1 + z/'+sys.n+')^'+sys.n+' − 1]':'z → λz + '+(sys.a.re===1&&sys.a.im===0?'':'a')+'z²';
     if(field) return {kind:3,expo:true,field:true,pw:2,kr:0,ki:0,R2:4,name:(c.mode==='xnonlin'?'Nonlinear response':'Return drift')+' · '+fam.name,rule:rule+' · λ = '+lam,hx:0,hy:0,span:2.6,bx:4,by:4};
+    if(c.expCoord&&supportsExpCoord(c)) return {kind:3,expo:true,expCoord:true,explore:c.mode==='xexplore',pw:2,kr:0,ki:0,R2:4,name:fam.name,rule:rule+' · λ = '+lam,hx:1,hy:0,span:4,bx:60,by:40};
     if(c.mode==='xexplore') return {kind:3,expo:true,explore:true,pw:2,kr:0,ki:0,R2:4,name:fam.name,rule:rule+' · λ = '+lam,hx:0,hy:0,span:4,bx:60,by:40};
     const poly=!fam.transcendental, half=poly?Math.min(8,X.certifiedEscapeRadius(sys)):6;
     return {kind:3,expo:true,pw:2,kr:0,ki:0,R2:4,name:fam.name,rule:rule+' · λ = '+lam,hx:sys.family==='classical'?1:0,hy:0,span:poly?2*half:12,bx:poly?half+1:60,by:poly?half+1:40};
@@ -448,7 +450,7 @@ onmessage=e=>{
       if(m.returnMap){const q=sampleReturnMap(pr,pq,maxIt,m.returnMap);T[i]=q.esc?q.n:65535;F[i]=0;if(S){S[i]=q.S;A[i]=q.angle;}if(C)C[i]=NaN;if(DLD)DLD[i]=NaN;if(q.esc)minN=Math.min(minN,q.n);continue;}
       if(M){const q=mandelProbe(pr,pq,maxIt,m.mandel.mandelInterior,m.mandel.mandelExterior,m.mandel.mandelCommon);M.set(q.slice(0,4),4*i);T[i]=q[0]===1?q[4]:65535;if(q[0]===1)minN=Math.min(minN,q[4]);continue;}
       if(m.expparam){const q=sampleExponentialParameter(pr,pq,m.expparam);T[i]=q[0];F[i]=0;if(S){S[i]=q[1];A[i]=q[2];}if(C)C[i]=NaN;if(DLD)DLD[i]=NaN;K[i]=q[3];Pd[i]=q[4];X[2*i]=q[5];X[2*i+1]=q[6];if(q[0]!==65535&&q[0]<minN)minN=q[0];continue;}
-      if(m.expo){const q=sampleExponential(pr,pq,m.expo);T[i]=q[0];F[i]=0;if(S){S[i]=q[1];A[i]=q[2];}if(C)C[i]=NaN;if(DLD)DLD[i]=NaN;K[i]=q[3];Pd[i]=q[4];X[2*i]=q[5];X[2*i+1]=q[6];if(q[0]!==65535&&q[0]<minN)minN=q[0];continue;}
+      if(m.expo){if(m.expCoord)[pr,pq]=exponentialLift(pr,pq);const q=Number.isFinite(pr)&&Number.isFinite(pq)?sampleExponential(pr,pq,m.expo):[65535,NaN,NaN,7,0,NaN,NaN];T[i]=q[0];F[i]=0;if(S){S[i]=q[1];A[i]=q[2];}if(C)C[i]=NaN;if(DLD)DLD[i]=NaN;K[i]=q[3];Pd[i]=q[4];X[2*i]=q[5];X[2*i+1]=q[6];if(q[0]!==65535&&q[0]<minN)minN=q[0];continue;}
       if(m.geometry){const q=geometrySample(m.geometry,pr,pq,m.geometryDepth,m.geometryParams);T[i]=q[0]?q[1]:65535;F[i]=q[1];if(q[0])minN=Math.min(minN,q[1]);if(S)S[i]=NaN;if(A)A[i]=NaN;if(C)C[i]=NaN;if(DLD)DLD[i]=NaN;continue;}
       if(m.normalizedPhase){const q=normalizedCentre(pr,pq,Math.min(maxIt,m.centre.cap),Math.max(4,escapeR2),m.centre);A[i]=q[0];S[i]=q[1];T[i]=q[2];continue;}
       if(m.stablePhase){const q=stableCentre(pr,pq,Math.min(maxIt,m.centre.cap),Math.max(4,escapeR2),m.centre);A[i]=q[0];S[i]=Math.max(0,q[1]);T[i]=q[2];continue;}
@@ -523,7 +525,7 @@ function principalPower(zr,zi,p){
 }
 const EMBEDDED=/(?:^\?|&)embed=1(?:&|$)/.test(location.search);   // one screen of a multi-screen layout: fewer workers each
 const NW=EMBEDDED?2:Math.max(2,Math.min(8,(navigator.hardwareConcurrency||4)));
-const workerURL=URL.createObjectURL(new Blob([sampleReturnMap.toString(),'\n',geometrySample.toString(),'\n',ExponentialMath.sampleExponential.toString(),'\n',ExponentialMath.sampleExponentialParameter.toString(),'\n',(typeof mandelProbe==='function'?mandelProbe.toString():''),'\n',WORKER_SRC],{type:'text/javascript'}));
+const workerURL=URL.createObjectURL(new Blob([sampleReturnMap.toString(),'\n',geometrySample.toString(),'\n',ExponentialMath.exponentialLift.toString(),'\n',ExponentialMath.sampleExponential.toString(),'\n',ExponentialMath.sampleExponentialParameter.toString(),'\n',(typeof mandelProbe==='function'?mandelProbe.toString():''),'\n',WORKER_SRC],{type:'text/javascript'}));
 const idle=[]; let queue=[];
 for(let i=0;i<NW;i++){ const w=new Worker(workerURL); w.onmessage=onStrip; idle.push(w); }
 function pump(){ while(idle.length && queue.length){ idle.pop().postMessage(queue.shift()); } }
@@ -542,7 +544,7 @@ function expoParams(e){
   }
   return expoCache.P;
 }
-const engMsg=e=>({expparam:e.expparam?ExponentialMath.parameterParams({coord:e.expparam.coord}):null,returnMap:e.returnMap,expo:expoParams(e),coherence:cfg.mode==='coherence'||(cfg.mode==='compare'&&cfg.panels.includes('coherence')),normalizedPhase:cfg.mode==='normphase'&&!!e.centre,stablePhase:cfg.mode==='stablephase'&&!!e.centre,centre:(cfg.mode==='normphase'||cfg.mode==='stablephase')&&e.centre?e.centre:null,geometry:e.geometry,geometryDepth:e.geometryDepth,geometryParams:e.geometryParams,kind:e.kind,pw:e.pw,kr:e.kr,ki:e.ki,R2:cfg.mode==='potential'?256:distanceActive()&&!e.geometry?Math.max(e.R2,4,(Math.hypot(e.kr,e.ki)+1)**2):e.R2,stopMode:cfg.mode==='potential'||distanceActive()?'outward':cfg.stopMode});
+const engMsg=e=>({expCoord:!!e.expCoord,expparam:e.expparam?ExponentialMath.parameterParams({coord:e.expparam.coord}):null,returnMap:e.returnMap,expo:expoParams(e),coherence:cfg.mode==='coherence'||(cfg.mode==='compare'&&cfg.panels.includes('coherence')),normalizedPhase:cfg.mode==='normphase'&&!!e.centre,stablePhase:cfg.mode==='stablephase'&&!!e.centre,centre:(cfg.mode==='normphase'||cfg.mode==='stablephase')&&e.centre?e.centre:null,geometry:e.geometry,geometryDepth:e.geometryDepth,geometryParams:e.geometryParams,kind:e.kind,pw:e.pw,kr:e.kr,ki:e.ki,R2:cfg.mode==='potential'?256:distanceActive()&&!e.geometry?Math.max(e.R2,4,(Math.hypot(e.kr,e.ki)+1)**2):e.R2,stopMode:cfg.mode==='potential'||distanceActive()?'outward':cfg.stopMode});
 
 // the same orbit on the main thread, for single points (pin, cross-sections)
 function orbit(pr,pq,maxIt,e){

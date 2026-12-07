@@ -521,7 +521,8 @@ function workerParams(sysIn,opt={}){
   return P;
 }
 
-return {TAU,PHI,FAMILIES,C,add,sub,mul,div,abs,arg,cexp,cexpm1,clog1p,normalize,evalF,derivF,singularValues,certifiedEscapeRadius,
+function exponentialLift(x,y){const r=Math.hypot(x,y);return r>0&&Number.isFinite(r)?[Math.log(r),Math.atan2(y,x)]:[NaN,NaN];}
+return {exponentialLift,TAU,PHI,FAMILIES,C,add,sub,mul,div,abs,arg,cexp,cexpm1,clog1p,normalize,evalF,derivF,singularValues,certifiedEscapeRadius,
   taylorAt,seriesCompose,cycleSeries,returnDriftSeries,leadingOrder,evalSeries,seriesRadius,iterate,orbit,refineCycle,cycleOf,multiplier,
   lambertW,classifyMultiplier,rationalApprox,fixedPoints,parseRotation,lambdaFromRotation,localData,measureDrift,signature,catalog,
   sampleExponential,workerParams,sampleExponentialParameter,period1Boundary,inPeriod1,parameterParams};

@@ -51,3 +51,6 @@ The exponential Julia view and Julia Lens now use the same default numerical cut
 
 ### Explore (rotation coherence)
 The default exponential dynamical-plane layer reproduces the original π expedition: 100 iterations in Auto, width 4 about zero, light cyan for coherent successive rotations and navy for interrupted observations. Its historical finite cutoff (Re > 30 or |Im| > 10¹² for exponential maps; radius 4 for the comparison polynomial) is an observation mask, not certified escape. Numerical classification and other orbit layers retain their separate cutoff. Explicit local-field links remain supported. Switching between Explore, nonlinear response, return drift and global orbit layers rebuilds the mathematical engine.
+
+### Exponential coordinates
+The dynamical plane offers Exponential (u = e^z) for the classical and centered families. Every pixel is lifted by the principal logarithm and evaluated with the existing orbit layer. This identifies vertical translates by 2πi; the negative real axis is the branch seam, and u=0 is excluded. Explore still measures the original z-orbit, not rotation in the quotient plane. The centered fixed point z=0 maps to u=1. Local Taylor fields and polynomial families stay in their original coordinates. Links store xc=1.
