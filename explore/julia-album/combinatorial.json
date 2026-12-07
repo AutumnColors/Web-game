@@ -5,7 +5,8 @@
     1,
     2,
     3,
-    4
+    4,
+    5
   ],
   "records": [
     {
@@ -28,6 +29,8 @@
       ],
       "kneading": "*",
       "reflectionId": "p1-0",
+      "planarFamily": "p1-*:",
+      "branchCycles": [],
       "abstractFamily": "p1-*",
       "tree": {
         "vertices": [
@@ -87,6 +90,8 @@
       ],
       "kneading": "1*",
       "reflectionId": "p2-1-2",
+      "planarFamily": "p2-1*:",
+      "branchCycles": [],
       "abstractFamily": "p2-1*",
       "tree": {
         "vertices": [
@@ -176,6 +181,31 @@
       ],
       "kneading": "11*",
       "reflectionId": "p3-1-2",
+      "planarFamily": "p3-11*:1/3",
+      "branchCycles": [
+        {
+          "period": 1,
+          "arms": 3,
+          "rotation": "1/3",
+          "wake": {
+            "numerators": [
+              1,
+              2
+            ],
+            "denominator": 7
+          },
+          "vertices": [
+            {
+              "vertex": 3,
+              "cyclicOrder": [
+                0,
+                1,
+                2
+              ]
+            }
+          ]
+        }
+      ],
       "abstractFamily": "p3-11*",
       "tree": {
         "vertices": [
@@ -293,6 +323,8 @@
       ],
       "kneading": "10*",
       "reflectionId": "p3-3-4",
+      "planarFamily": "p3-10*:",
+      "branchCycles": [],
       "abstractFamily": "p3-10*",
       "tree": {
         "vertices": [
@@ -392,6 +424,31 @@
       ],
       "kneading": "11*",
       "reflectionId": "p3-1-2",
+      "planarFamily": "p3-11*:2/3",
+      "branchCycles": [
+        {
+          "period": 1,
+          "arms": 3,
+          "rotation": "2/3",
+          "wake": {
+            "numerators": [
+              5,
+              6
+            ],
+            "denominator": 7
+          },
+          "vertices": [
+            {
+              "vertex": 3,
+              "cyclicOrder": [
+                0,
+                2,
+                1
+              ]
+            }
+          ]
+        }
+      ],
       "abstractFamily": "p3-11*",
       "tree": {
         "vertices": [
@@ -509,6 +566,32 @@
       ],
       "kneading": "111*",
       "reflectionId": "p4-1-2",
+      "planarFamily": "p4-111*:1/4",
+      "branchCycles": [
+        {
+          "period": 1,
+          "arms": 4,
+          "rotation": "1/4",
+          "wake": {
+            "numerators": [
+              1,
+              2
+            ],
+            "denominator": 15
+          },
+          "vertices": [
+            {
+              "vertex": 4,
+              "cyclicOrder": [
+                0,
+                1,
+                2,
+                3
+              ]
+            }
+          ]
+        }
+      ],
       "abstractFamily": "p4-111*",
       "tree": {
         "vertices": [
@@ -641,6 +724,31 @@
       ],
       "kneading": "110*",
       "reflectionId": "p4-11-12",
+      "planarFamily": "p4-110*:1/3",
+      "branchCycles": [
+        {
+          "period": 1,
+          "arms": 3,
+          "rotation": "1/3",
+          "wake": {
+            "numerators": [
+              1,
+              2
+            ],
+            "denominator": 7
+          },
+          "vertices": [
+            {
+              "vertex": 4,
+              "cyclicOrder": [
+                0,
+                1,
+                2
+              ]
+            }
+          ]
+        }
+      ],
       "abstractFamily": "p4-110*",
       "tree": {
         "vertices": [
@@ -768,6 +876,8 @@
       ],
       "kneading": "101*",
       "reflectionId": "p4-6-9",
+      "planarFamily": "p4-101*:",
+      "branchCycles": [],
       "abstractFamily": "p4-101*",
       "tree": {
         "vertices": [
@@ -891,6 +1001,8 @@
       ],
       "kneading": "100*",
       "reflectionId": "p4-7-8",
+      "planarFamily": "p4-100*:",
+      "branchCycles": [],
       "abstractFamily": "p4-100*",
       "tree": {
         "vertices": [
@@ -1005,6 +1117,31 @@
       ],
       "kneading": "110*",
       "reflectionId": "p4-11-12",
+      "planarFamily": "p4-110*:2/3",
+      "branchCycles": [
+        {
+          "period": 1,
+          "arms": 3,
+          "rotation": "2/3",
+          "wake": {
+            "numerators": [
+              5,
+              6
+            ],
+            "denominator": 7
+          },
+          "vertices": [
+            {
+              "vertex": 4,
+              "cyclicOrder": [
+                0,
+                2,
+                1
+              ]
+            }
+          ]
+        }
+      ],
       "abstractFamily": "p4-110*",
       "tree": {
         "vertices": [
@@ -1132,6 +1269,32 @@
       ],
       "kneading": "111*",
       "reflectionId": "p4-1-2",
+      "planarFamily": "p4-111*:3/4",
+      "branchCycles": [
+        {
+          "period": 1,
+          "arms": 4,
+          "rotation": "3/4",
+          "wake": {
+            "numerators": [
+              13,
+              14
+            ],
+            "denominator": 15
+          },
+          "vertices": [
+            {
+              "vertex": 4,
+              "cyclicOrder": [
+                0,
+                3,
+                2,
+                1
+              ]
+            }
+          ]
+        }
+      ],
       "abstractFamily": "p4-111*",
       "tree": {
         "vertices": [
@@ -1233,6 +1396,2473 @@
       ],
       "rayPotential": 0.00001,
       "image": "combinatorial-images/p4-13-14.png",
+      "view": {
+        "cx": 0,
+        "cy": 0,
+        "w": 4.2,
+        "a": 0
+      },
+      "iterations": 800,
+      "escapeRadius": 4
+    },
+    {
+      "id": "p5-1-2",
+      "title": "One-fifth satellite",
+      "degree": 2,
+      "period": 5,
+      "c": {
+        "re": 0.3795135880159237,
+        "im": 0.3349323055974976
+      },
+      "characteristicRays": {
+        "numerators": [
+          1,
+          2
+        ],
+        "denominator": 31
+      },
+      "binaryWords": [
+        "00001",
+        "00010"
+      ],
+      "kneading": "1111*",
+      "reflectionId": "p5-1-2",
+      "planarFamily": "p5-1111*:1/5",
+      "branchCycles": [
+        {
+          "period": 1,
+          "arms": 5,
+          "rotation": "1/5",
+          "wake": {
+            "numerators": [
+              1,
+              2
+            ],
+            "denominator": 31
+          },
+          "vertices": [
+            {
+              "vertex": 5,
+              "cyclicOrder": [
+                0,
+                1,
+                2,
+                3,
+                4
+              ]
+            }
+          ]
+        }
+      ],
+      "abstractFamily": "p5-1111*",
+      "tree": {
+        "vertices": [
+          {
+            "id": 0,
+            "itinerary": "*1111",
+            "criticalIndex": 0,
+            "image": 1,
+            "valency": 1
+          },
+          {
+            "id": 1,
+            "itinerary": "1111*",
+            "criticalIndex": 1,
+            "image": 2,
+            "valency": 1
+          },
+          {
+            "id": 2,
+            "itinerary": "111*1",
+            "criticalIndex": 2,
+            "image": 3,
+            "valency": 1
+          },
+          {
+            "id": 3,
+            "itinerary": "11*11",
+            "criticalIndex": 3,
+            "image": 4,
+            "valency": 1
+          },
+          {
+            "id": 4,
+            "itinerary": "1*111",
+            "criticalIndex": 4,
+            "image": 0,
+            "valency": 1
+          },
+          {
+            "id": 5,
+            "itinerary": "1",
+            "criticalIndex": null,
+            "image": 5,
+            "valency": 5
+          }
+        ],
+        "edges": [
+          [
+            0,
+            5
+          ],
+          [
+            1,
+            5
+          ],
+          [
+            2,
+            5
+          ],
+          [
+            3,
+            5
+          ],
+          [
+            4,
+            5
+          ]
+        ],
+        "markedShape": "((()()()()))",
+        "topologicalShape": "((()()()()))",
+        "branchValencies": [
+          5
+        ]
+      },
+      "ancestry": [
+        {
+          "parentPeriod": 1,
+          "rotation": "1/5"
+        }
+      ],
+      "orbit": [
+        {
+          "re": 0,
+          "im": 0
+        },
+        {
+          "re": 0.3795135880159237,
+          "im": 0.3349323055974976
+        },
+        {
+          "re": 0.4113645021717885,
+          "im": 0.5891550276770019
+        },
+        {
+          "re": 0.20163069502587824,
+          "im": 0.8196472349222099
+        },
+        {
+          "re": -0.2516530645230819,
+          "im": 0.6654643889043066
+        }
+      ],
+      "residual": 1.2412670766236366e-16,
+      "minimumEarlier": 0.5061721177836407,
+      "raySamples": [
+        {
+          "re": 0.3829580694836867,
+          "im": 0.2983860567867251
+        },
+        {
+          "re": 0.35964169572214566,
+          "im": 0.37229459878242416
+        }
+      ],
+      "rayPotential": 0.00001,
+      "image": "combinatorial-images/p5-1-2.png",
+      "view": {
+        "cx": 0,
+        "cy": 0,
+        "w": 4.2,
+        "a": 0
+      },
+      "iterations": 800,
+      "escapeRadius": 4
+    },
+    {
+      "id": "p5-3-4",
+      "title": "Four-arm primitive (upper)",
+      "degree": 2,
+      "period": 5,
+      "c": {
+        "re": 0.35925922475800737,
+        "im": 0.6425137371385423
+      },
+      "characteristicRays": {
+        "numerators": [
+          3,
+          4
+        ],
+        "denominator": 31
+      },
+      "binaryWords": [
+        "00011",
+        "00100"
+      ],
+      "kneading": "1110*",
+      "reflectionId": "p5-27-28",
+      "planarFamily": "p5-1110*:1/4",
+      "branchCycles": [
+        {
+          "period": 1,
+          "arms": 4,
+          "rotation": "1/4",
+          "wake": {
+            "numerators": [
+              1,
+              2
+            ],
+            "denominator": 15
+          },
+          "vertices": [
+            {
+              "vertex": 5,
+              "cyclicOrder": [
+                0,
+                1,
+                2,
+                3
+              ]
+            }
+          ]
+        }
+      ],
+      "abstractFamily": "p5-1110*",
+      "tree": {
+        "vertices": [
+          {
+            "id": 0,
+            "itinerary": "*1110",
+            "criticalIndex": 0,
+            "image": 1,
+            "valency": 2
+          },
+          {
+            "id": 1,
+            "itinerary": "1110*",
+            "criticalIndex": 1,
+            "image": 2,
+            "valency": 1
+          },
+          {
+            "id": 2,
+            "itinerary": "110*1",
+            "criticalIndex": 2,
+            "image": 3,
+            "valency": 1
+          },
+          {
+            "id": 3,
+            "itinerary": "10*11",
+            "criticalIndex": 3,
+            "image": 4,
+            "valency": 1
+          },
+          {
+            "id": 4,
+            "itinerary": "0*111",
+            "criticalIndex": 4,
+            "image": 0,
+            "valency": 1
+          },
+          {
+            "id": 5,
+            "itinerary": "1",
+            "criticalIndex": null,
+            "image": 5,
+            "valency": 4
+          }
+        ],
+        "edges": [
+          [
+            0,
+            4
+          ],
+          [
+            0,
+            5
+          ],
+          [
+            1,
+            5
+          ],
+          [
+            2,
+            5
+          ],
+          [
+            3,
+            5
+          ]
+        ],
+        "markedShape": "(((()()())))",
+        "topologicalShape": "((()()()))",
+        "branchValencies": [
+          4
+        ]
+      },
+      "ancestry": [],
+      "orbit": [
+        {
+          "re": 0,
+          "im": 0
+        },
+        {
+          "re": 0.35925922475800737,
+          "im": 0.6425137371385423
+        },
+        {
+          "re": 0.07550251291999599,
+          "im": 1.104171711340068
+        },
+        {
+          "re": -0.8542353139084129,
+          "im": 0.8092492149412375
+        },
+        {
+          "re": 0.434092904403203,
+          "im": -0.7400647771723872
+        }
+      ],
+      "residual": 9.883479487474064e-16,
+      "minimumEarlier": 0.7361325240644243,
+      "raySamples": [
+        {
+          "re": 0.36392531514306103,
+          "im": 0.6396867545118688
+        },
+        {
+          "re": 0.3579028171363097,
+          "im": 0.6340657386216424
+        }
+      ],
+      "rayPotential": 0.00001,
+      "image": "combinatorial-images/p5-3-4.png",
+      "view": {
+        "cx": 0,
+        "cy": 0,
+        "w": 4.2,
+        "a": 0
+      },
+      "iterations": 800,
+      "escapeRadius": 4
+    },
+    {
+      "id": "p5-5-6",
+      "title": "Tripod 1101 (upper)",
+      "degree": 2,
+      "period": 5,
+      "c": {
+        "re": -0.044212357704070636,
+        "im": 0.9865809762808927
+      },
+      "characteristicRays": {
+        "numerators": [
+          5,
+          6
+        ],
+        "denominator": 31
+      },
+      "binaryWords": [
+        "00101",
+        "00110"
+      ],
+      "kneading": "1101*",
+      "reflectionId": "p5-25-26",
+      "planarFamily": "p5-1101*:1/3",
+      "branchCycles": [
+        {
+          "period": 1,
+          "arms": 3,
+          "rotation": "1/3",
+          "wake": {
+            "numerators": [
+              1,
+              2
+            ],
+            "denominator": 7
+          },
+          "vertices": [
+            {
+              "vertex": 5,
+              "cyclicOrder": [
+                0,
+                1,
+                4
+              ]
+            }
+          ]
+        }
+      ],
+      "abstractFamily": "p5-1101*",
+      "tree": {
+        "vertices": [
+          {
+            "id": 0,
+            "itinerary": "*1101",
+            "criticalIndex": 0,
+            "image": 1,
+            "valency": 2
+          },
+          {
+            "id": 1,
+            "itinerary": "1101*",
+            "criticalIndex": 1,
+            "image": 2,
+            "valency": 1
+          },
+          {
+            "id": 2,
+            "itinerary": "101*1",
+            "criticalIndex": 2,
+            "image": 3,
+            "valency": 1
+          },
+          {
+            "id": 3,
+            "itinerary": "01*11",
+            "criticalIndex": 3,
+            "image": 4,
+            "valency": 1
+          },
+          {
+            "id": 4,
+            "itinerary": "1*110",
+            "criticalIndex": 4,
+            "image": 0,
+            "valency": 2
+          },
+          {
+            "id": 5,
+            "itinerary": "1",
+            "criticalIndex": null,
+            "image": 5,
+            "valency": 3
+          }
+        ],
+        "edges": [
+          [
+            0,
+            3
+          ],
+          [
+            0,
+            5
+          ],
+          [
+            1,
+            5
+          ],
+          [
+            2,
+            4
+          ],
+          [
+            4,
+            5
+          ]
+        ],
+        "markedShape": "((((())())))",
+        "topologicalShape": "((()()))",
+        "branchValencies": [
+          3
+        ]
+      },
+      "ancestry": [],
+      "orbit": [
+        {
+          "re": 0,
+          "im": 0
+        },
+        {
+          "re": -0.044212357704070636,
+          "im": 0.9865809762808927
+        },
+        {
+          "re": -1.0155996478896774,
+          "im": 0.8993428342261686
+        },
+        {
+          "re": 0.17841275361560835,
+          "im": -0.8401635552635099
+        },
+        {
+          "re": -0.7182560466443878,
+          "im": 0.6867891895168083
+        }
+      ],
+      "residual": 7.882595691191651e-16,
+      "minimumEarlier": 0.8588980790790748,
+      "raySamples": [
+        {
+          "re": -0.04937439409181148,
+          "im": 0.9837982267705255
+        },
+        {
+          "re": -0.04783539839498448,
+          "im": 0.9893847726785996
+        }
+      ],
+      "rayPotential": 0.00001,
+      "image": "combinatorial-images/p5-5-6.png",
+      "view": {
+        "cx": 0,
+        "cy": 0,
+        "w": 4.2,
+        "a": 0
+      },
+      "iterations": 800,
+      "escapeRadius": 4
+    },
+    {
+      "id": "p5-7-8",
+      "title": "Tripod 1100 (upper)",
+      "degree": 2,
+      "period": 5,
+      "c": {
+        "re": -0.1980420993642538,
+        "im": 1.1002695372926985
+      },
+      "characteristicRays": {
+        "numerators": [
+          7,
+          8
+        ],
+        "denominator": 31
+      },
+      "binaryWords": [
+        "00111",
+        "01000"
+      ],
+      "kneading": "1100*",
+      "reflectionId": "p5-23-24",
+      "planarFamily": "p5-1100*:1/3",
+      "branchCycles": [
+        {
+          "period": 1,
+          "arms": 3,
+          "rotation": "1/3",
+          "wake": {
+            "numerators": [
+              1,
+              2
+            ],
+            "denominator": 7
+          },
+          "vertices": [
+            {
+              "vertex": 5,
+              "cyclicOrder": [
+                0,
+                1,
+                2
+              ]
+            }
+          ]
+        }
+      ],
+      "abstractFamily": "p5-1100*",
+      "tree": {
+        "vertices": [
+          {
+            "id": 0,
+            "itinerary": "*1100",
+            "criticalIndex": 0,
+            "image": 1,
+            "valency": 2
+          },
+          {
+            "id": 1,
+            "itinerary": "1100*",
+            "criticalIndex": 1,
+            "image": 2,
+            "valency": 1
+          },
+          {
+            "id": 2,
+            "itinerary": "100*1",
+            "criticalIndex": 2,
+            "image": 3,
+            "valency": 1
+          },
+          {
+            "id": 3,
+            "itinerary": "00*11",
+            "criticalIndex": 3,
+            "image": 4,
+            "valency": 1
+          },
+          {
+            "id": 4,
+            "itinerary": "0*110",
+            "criticalIndex": 4,
+            "image": 0,
+            "valency": 2
+          },
+          {
+            "id": 5,
+            "itinerary": "1",
+            "criticalIndex": null,
+            "image": 5,
+            "valency": 3
+          }
+        ],
+        "edges": [
+          [
+            0,
+            4
+          ],
+          [
+            0,
+            5
+          ],
+          [
+            1,
+            5
+          ],
+          [
+            2,
+            5
+          ],
+          [
+            3,
+            4
+          ]
+        ],
+        "markedShape": "((((()()))))",
+        "topologicalShape": "((()()))",
+        "branchValencies": [
+          3
+        ]
+      },
+      "ancestry": [],
+      "orbit": [
+        {
+          "re": 0,
+          "im": 0
+        },
+        {
+          "re": -0.1980420993642538,
+          "im": 1.1002695372926985
+        },
+        {
+          "re": -1.3694144809379416,
+          "im": 0.6644701592287342
+        },
+        {
+          "re": 1.235733328732819,
+          "im": -0.7196005791052384
+        },
+        {
+          "re": 0.8111697669282447,
+          "im": -0.6781993006588625
+        }
+      ],
+      "residual": 2.6716093228425255e-15,
+      "minimumEarlier": 1.0573318694679514,
+      "raySamples": [
+        {
+          "re": -0.19704245715843316,
+          "im": 1.1007492902214173
+        },
+        {
+          "re": -0.19686575189849312,
+          "im": 1.0996382781637857
+        }
+      ],
+      "rayPotential": 0.00001,
+      "image": "combinatorial-images/p5-7-8.png",
+      "view": {
+        "cx": 0,
+        "cy": 0,
+        "w": 4.2,
+        "a": 0
+      },
+      "iterations": 800,
+      "escapeRadius": 4
+    },
+    {
+      "id": "p5-9-10",
+      "title": "Two-fifths satellite",
+      "degree": 2,
+      "period": 5,
+      "c": {
+        "re": -0.504340175446244,
+        "im": 0.562765761452982
+      },
+      "characteristicRays": {
+        "numerators": [
+          9,
+          10
+        ],
+        "denominator": 31
+      },
+      "binaryWords": [
+        "01001",
+        "01010"
+      ],
+      "kneading": "1111*",
+      "reflectionId": "p5-21-22",
+      "planarFamily": "p5-1111*:2/5",
+      "branchCycles": [
+        {
+          "period": 1,
+          "arms": 5,
+          "rotation": "2/5",
+          "wake": {
+            "numerators": [
+              9,
+              10
+            ],
+            "denominator": 31
+          },
+          "vertices": [
+            {
+              "vertex": 5,
+              "cyclicOrder": [
+                0,
+                3,
+                1,
+                4,
+                2
+              ]
+            }
+          ]
+        }
+      ],
+      "abstractFamily": "p5-1111*",
+      "tree": {
+        "vertices": [
+          {
+            "id": 0,
+            "itinerary": "*1111",
+            "criticalIndex": 0,
+            "image": 1,
+            "valency": 1
+          },
+          {
+            "id": 1,
+            "itinerary": "1111*",
+            "criticalIndex": 1,
+            "image": 2,
+            "valency": 1
+          },
+          {
+            "id": 2,
+            "itinerary": "111*1",
+            "criticalIndex": 2,
+            "image": 3,
+            "valency": 1
+          },
+          {
+            "id": 3,
+            "itinerary": "11*11",
+            "criticalIndex": 3,
+            "image": 4,
+            "valency": 1
+          },
+          {
+            "id": 4,
+            "itinerary": "1*111",
+            "criticalIndex": 4,
+            "image": 0,
+            "valency": 1
+          },
+          {
+            "id": 5,
+            "itinerary": "1",
+            "criticalIndex": null,
+            "image": 5,
+            "valency": 5
+          }
+        ],
+        "edges": [
+          [
+            0,
+            5
+          ],
+          [
+            1,
+            5
+          ],
+          [
+            2,
+            5
+          ],
+          [
+            3,
+            5
+          ],
+          [
+            4,
+            5
+          ]
+        ],
+        "markedShape": "((()()()()))",
+        "topologicalShape": "((()()()()))",
+        "branchValencies": [
+          5
+        ]
+      },
+      "ancestry": [
+        {
+          "parentPeriod": 1,
+          "rotation": "2/5"
+        }
+      ],
+      "orbit": [
+        {
+          "re": 0,
+          "im": 0
+        },
+        {
+          "re": -0.504340175446244,
+          "im": 0.562765761452982
+        },
+        {
+          "re": -0.5666864651408504,
+          "im": -0.004885004279690075
+        },
+        {
+          "re": -0.18323048893922428,
+          "im": 0.5683022930678929
+        },
+        {
+          "re": -0.7937342596755621,
+          "im": 0.35450514740475725
+        }
+      ],
+      "residual": 1.1102230246251565e-16,
+      "minimumEarlier": 0.5667075198377421,
+      "raySamples": [
+        {
+          "re": -0.44615139752299326,
+          "im": 0.588658343452051
+        },
+        {
+          "re": -0.5475436506020394,
+          "im": 0.5156225413275993
+        }
+      ],
+      "rayPotential": 0.00001,
+      "image": "combinatorial-images/p5-9-10.png",
+      "view": {
+        "cx": 0,
+        "cy": 0,
+        "w": 4.2,
+        "a": 0
+      },
+      "iterations": 800,
+      "escapeRadius": 4
+    },
+    {
+      "id": "p5-11-12",
+      "title": "Double tripod (upper)",
+      "degree": 2,
+      "period": 5,
+      "c": {
+        "re": -1.2563679300681807,
+        "im": 0.38032096347272243
+      },
+      "characteristicRays": {
+        "numerators": [
+          11,
+          12
+        ],
+        "denominator": 31
+      },
+      "binaryWords": [
+        "01011",
+        "01100"
+      ],
+      "kneading": "1010*",
+      "reflectionId": "p5-11-12",
+      "planarFamily": "p5-1010*:1/3",
+      "branchCycles": [
+        {
+          "period": 2,
+          "arms": 3,
+          "rotation": "1/3",
+          "wake": {
+            "numerators": [
+              22,
+              25
+            ],
+            "denominator": 63
+          },
+          "vertices": [
+            {
+              "vertex": 5,
+              "cyclicOrder": [
+                0,
+                1,
+                3
+              ]
+            },
+            {
+              "vertex": 6,
+              "cyclicOrder": [
+                0,
+                2,
+                4
+              ]
+            }
+          ]
+        }
+      ],
+      "abstractFamily": "p5-1010*",
+      "tree": {
+        "vertices": [
+          {
+            "id": 0,
+            "itinerary": "*1010",
+            "criticalIndex": 0,
+            "image": 1,
+            "valency": 2
+          },
+          {
+            "id": 1,
+            "itinerary": "1010*",
+            "criticalIndex": 1,
+            "image": 2,
+            "valency": 1
+          },
+          {
+            "id": 2,
+            "itinerary": "010*1",
+            "criticalIndex": 2,
+            "image": 3,
+            "valency": 1
+          },
+          {
+            "id": 3,
+            "itinerary": "10*10",
+            "criticalIndex": 3,
+            "image": 4,
+            "valency": 1
+          },
+          {
+            "id": 4,
+            "itinerary": "0*101",
+            "criticalIndex": 4,
+            "image": 0,
+            "valency": 1
+          },
+          {
+            "id": 5,
+            "itinerary": "10",
+            "criticalIndex": null,
+            "image": 6,
+            "valency": 3
+          },
+          {
+            "id": 6,
+            "itinerary": "01",
+            "criticalIndex": null,
+            "image": 5,
+            "valency": 3
+          }
+        ],
+        "edges": [
+          [
+            0,
+            5
+          ],
+          [
+            0,
+            6
+          ],
+          [
+            1,
+            5
+          ],
+          [
+            2,
+            6
+          ],
+          [
+            3,
+            5
+          ],
+          [
+            4,
+            6
+          ]
+        ],
+        "markedShape": "((((()()))()))",
+        "topologicalShape": "(((()())()))",
+        "branchValencies": [
+          3,
+          3
+        ]
+      },
+      "ancestry": [],
+      "orbit": [
+        {
+          "re": 0,
+          "im": 0
+        },
+        {
+          "re": -1.2563679300681807,
+          "im": 0.38032096347272243
+        },
+        {
+          "re": 0.17744841037880432,
+          "im": -0.5753251598067985
+        },
+        {
+          "re": -1.5558790312289346,
+          "im": 0.17613989335542649
+        },
+        {
+          "re": 1.133366367718446,
+          "im": -0.16778376979649517
+        }
+      ],
+      "residual": 9.155133597044475e-16,
+      "minimumEarlier": 0.6020689145377652,
+      "raySamples": [
+        {
+          "re": -1.255993116040367,
+          "im": 0.3752665324123962
+        },
+        {
+          "re": -1.2597319895365695,
+          "im": 0.37807188243119944
+        }
+      ],
+      "rayPotential": 0.00001,
+      "image": "combinatorial-images/p5-11-12.png",
+      "view": {
+        "cx": 0,
+        "cy": 0,
+        "w": 4.2,
+        "a": 0
+      },
+      "iterations": 800,
+      "escapeRadius": 4
+    },
+    {
+      "id": "p5-13-18",
+      "title": "Real period 5 · 1011",
+      "degree": 2,
+      "period": 5,
+      "c": {
+        "re": -1.6254137251233038,
+        "im": 0
+      },
+      "characteristicRays": {
+        "numerators": [
+          13,
+          18
+        ],
+        "denominator": 31
+      },
+      "binaryWords": [
+        "01101",
+        "10010"
+      ],
+      "kneading": "1011*",
+      "reflectionId": "p5-13-18",
+      "planarFamily": "p5-1011*:",
+      "branchCycles": [],
+      "abstractFamily": "p5-1011*",
+      "tree": {
+        "vertices": [
+          {
+            "id": 0,
+            "itinerary": "*1011",
+            "criticalIndex": 0,
+            "image": 1,
+            "valency": 2
+          },
+          {
+            "id": 1,
+            "itinerary": "1011*",
+            "criticalIndex": 1,
+            "image": 2,
+            "valency": 1
+          },
+          {
+            "id": 2,
+            "itinerary": "011*1",
+            "criticalIndex": 2,
+            "image": 3,
+            "valency": 1
+          },
+          {
+            "id": 3,
+            "itinerary": "11*10",
+            "criticalIndex": 3,
+            "image": 4,
+            "valency": 2
+          },
+          {
+            "id": 4,
+            "itinerary": "1*101",
+            "criticalIndex": 4,
+            "image": 0,
+            "valency": 2
+          }
+        ],
+        "edges": [
+          [
+            0,
+            2
+          ],
+          [
+            0,
+            3
+          ],
+          [
+            1,
+            4
+          ],
+          [
+            3,
+            4
+          ]
+        ],
+        "markedShape": "((((()))))",
+        "topologicalShape": "(())",
+        "branchValencies": []
+      },
+      "ancestry": [],
+      "orbit": [
+        {
+          "re": 0,
+          "im": 0
+        },
+        {
+          "re": -1.6254137251233038,
+          "im": 0
+        },
+        {
+          "re": 1.0165560526959114,
+          "im": 0
+        },
+        {
+          "re": -0.5920275168506113,
+          "im": 0
+        },
+        {
+          "re": -1.274917144415003,
+          "im": 0
+        }
+      ],
+      "residual": 1.5543122344752192e-15,
+      "minimumEarlier": 0.5920275168506113,
+      "raySamples": [
+        {
+          "re": -1.6199696801526264,
+          "im": 0.0018494540055493493
+        },
+        {
+          "re": -1.6199696801526389,
+          "im": -0.0018494540055677482
+        }
+      ],
+      "rayPotential": 0.00001,
+      "image": "combinatorial-images/p5-13-18.png",
+      "view": {
+        "cx": 0,
+        "cy": 0,
+        "w": 4.2,
+        "a": 0
+      },
+      "iterations": 800,
+      "escapeRadius": 4
+    },
+    {
+      "id": "p5-14-17",
+      "title": "Real period 5 · 1001",
+      "degree": 2,
+      "period": 5,
+      "c": {
+        "re": -1.8607825222048548,
+        "im": 0
+      },
+      "characteristicRays": {
+        "numerators": [
+          14,
+          17
+        ],
+        "denominator": 31
+      },
+      "binaryWords": [
+        "01110",
+        "10001"
+      ],
+      "kneading": "1001*",
+      "reflectionId": "p5-14-17",
+      "planarFamily": "p5-1001*:",
+      "branchCycles": [],
+      "abstractFamily": "p5-1001*",
+      "tree": {
+        "vertices": [
+          {
+            "id": 0,
+            "itinerary": "*1001",
+            "criticalIndex": 0,
+            "image": 1,
+            "valency": 2
+          },
+          {
+            "id": 1,
+            "itinerary": "1001*",
+            "criticalIndex": 1,
+            "image": 2,
+            "valency": 1
+          },
+          {
+            "id": 2,
+            "itinerary": "001*1",
+            "criticalIndex": 2,
+            "image": 3,
+            "valency": 1
+          },
+          {
+            "id": 3,
+            "itinerary": "01*10",
+            "criticalIndex": 3,
+            "image": 4,
+            "valency": 2
+          },
+          {
+            "id": 4,
+            "itinerary": "1*100",
+            "criticalIndex": 4,
+            "image": 0,
+            "valency": 2
+          }
+        ],
+        "edges": [
+          [
+            0,
+            3
+          ],
+          [
+            0,
+            4
+          ],
+          [
+            1,
+            4
+          ],
+          [
+            2,
+            3
+          ]
+        ],
+        "markedShape": "((((()))))",
+        "topologicalShape": "(())",
+        "branchValencies": []
+      },
+      "ancestry": [],
+      "orbit": [
+        {
+          "re": 0,
+          "im": 0
+        },
+        {
+          "re": -1.8607825222048548,
+          "im": 0
+        },
+        {
+          "re": 1.6017290727382063,
+          "im": 0
+        },
+        {
+          "re": 0.7047535002499394,
+          "im": 0
+        },
+        {
+          "re": -1.3641050260903134,
+          "im": 0
+        }
+      ],
+      "residual": 4.440892098500626e-16,
+      "minimumEarlier": 0.7047535002499394,
+      "raySamples": [
+        {
+          "re": -1.8595088015608217,
+          "im": 0.0004640320692731852
+        },
+        {
+          "re": -1.8595088015608217,
+          "im": -0.00046403206927318356
+        }
+      ],
+      "rayPotential": 0.00001,
+      "image": "combinatorial-images/p5-14-17.png",
+      "view": {
+        "cx": 0,
+        "cy": 0,
+        "w": 4.2,
+        "a": 0
+      },
+      "iterations": 800,
+      "escapeRadius": 4
+    },
+    {
+      "id": "p5-15-16",
+      "title": "Real period 5 · 1000",
+      "degree": 2,
+      "period": 5,
+      "c": {
+        "re": -1.9854242530542052,
+        "im": 0
+      },
+      "characteristicRays": {
+        "numerators": [
+          15,
+          16
+        ],
+        "denominator": 31
+      },
+      "binaryWords": [
+        "01111",
+        "10000"
+      ],
+      "kneading": "1000*",
+      "reflectionId": "p5-15-16",
+      "planarFamily": "p5-1000*:",
+      "branchCycles": [],
+      "abstractFamily": "p5-1000*",
+      "tree": {
+        "vertices": [
+          {
+            "id": 0,
+            "itinerary": "*1000",
+            "criticalIndex": 0,
+            "image": 1,
+            "valency": 2
+          },
+          {
+            "id": 1,
+            "itinerary": "1000*",
+            "criticalIndex": 1,
+            "image": 2,
+            "valency": 1
+          },
+          {
+            "id": 2,
+            "itinerary": "000*1",
+            "criticalIndex": 2,
+            "image": 3,
+            "valency": 1
+          },
+          {
+            "id": 3,
+            "itinerary": "00*10",
+            "criticalIndex": 3,
+            "image": 4,
+            "valency": 2
+          },
+          {
+            "id": 4,
+            "itinerary": "0*100",
+            "criticalIndex": 4,
+            "image": 0,
+            "valency": 2
+          }
+        ],
+        "edges": [
+          [
+            0,
+            1
+          ],
+          [
+            0,
+            4
+          ],
+          [
+            2,
+            3
+          ],
+          [
+            3,
+            4
+          ]
+        ],
+        "markedShape": "((((()))))",
+        "topologicalShape": "(())",
+        "branchValencies": []
+      },
+      "ancestry": [],
+      "orbit": [
+        {
+          "re": 0,
+          "im": 0
+        },
+        {
+          "re": -1.9854242530542052,
+          "im": 0
+        },
+        {
+          "re": 1.9564852115616436,
+          "im": 0
+        },
+        {
+          "re": 1.842410130005204,
+          "im": 0
+        },
+        {
+          "re": 1.4090508340915875,
+          "im": 0
+        }
+      ],
+      "residual": 6.8833827526759706e-15,
+      "minimumEarlier": 1.4090508340915875,
+      "raySamples": [
+        {
+          "re": -1.9852999171690349,
+          "im": 0.00005388052937143158
+        },
+        {
+          "re": -1.9852999171690373,
+          "im": -0.00005388052937454728
+        }
+      ],
+      "rayPotential": 0.00001,
+      "image": "combinatorial-images/p5-15-16.png",
+      "view": {
+        "cx": 0,
+        "cy": 0,
+        "w": 4.2,
+        "a": 0
+      },
+      "iterations": 800,
+      "escapeRadius": 4
+    },
+    {
+      "id": "p5-19-20",
+      "title": "Double tripod (lower)",
+      "degree": 2,
+      "period": 5,
+      "c": {
+        "re": -1.2563679300681807,
+        "im": -0.3803209634727225
+      },
+      "characteristicRays": {
+        "numerators": [
+          19,
+          20
+        ],
+        "denominator": 31
+      },
+      "binaryWords": [
+        "10011",
+        "10100"
+      ],
+      "kneading": "1010*",
+      "reflectionId": "p5-11-12",
+      "planarFamily": "p5-1010*:2/3",
+      "branchCycles": [
+        {
+          "period": 2,
+          "arms": 3,
+          "rotation": "2/3",
+          "wake": {
+            "numerators": [
+              38,
+              41
+            ],
+            "denominator": 63
+          },
+          "vertices": [
+            {
+              "vertex": 5,
+              "cyclicOrder": [
+                0,
+                3,
+                1
+              ]
+            },
+            {
+              "vertex": 6,
+              "cyclicOrder": [
+                0,
+                4,
+                2
+              ]
+            }
+          ]
+        }
+      ],
+      "abstractFamily": "p5-1010*",
+      "tree": {
+        "vertices": [
+          {
+            "id": 0,
+            "itinerary": "*1010",
+            "criticalIndex": 0,
+            "image": 1,
+            "valency": 2
+          },
+          {
+            "id": 1,
+            "itinerary": "1010*",
+            "criticalIndex": 1,
+            "image": 2,
+            "valency": 1
+          },
+          {
+            "id": 2,
+            "itinerary": "010*1",
+            "criticalIndex": 2,
+            "image": 3,
+            "valency": 1
+          },
+          {
+            "id": 3,
+            "itinerary": "10*10",
+            "criticalIndex": 3,
+            "image": 4,
+            "valency": 1
+          },
+          {
+            "id": 4,
+            "itinerary": "0*101",
+            "criticalIndex": 4,
+            "image": 0,
+            "valency": 1
+          },
+          {
+            "id": 5,
+            "itinerary": "10",
+            "criticalIndex": null,
+            "image": 6,
+            "valency": 3
+          },
+          {
+            "id": 6,
+            "itinerary": "01",
+            "criticalIndex": null,
+            "image": 5,
+            "valency": 3
+          }
+        ],
+        "edges": [
+          [
+            0,
+            5
+          ],
+          [
+            0,
+            6
+          ],
+          [
+            1,
+            5
+          ],
+          [
+            2,
+            6
+          ],
+          [
+            3,
+            5
+          ],
+          [
+            4,
+            6
+          ]
+        ],
+        "markedShape": "((((()()))()))",
+        "topologicalShape": "(((()())()))",
+        "branchValencies": [
+          3,
+          3
+        ]
+      },
+      "ancestry": [],
+      "orbit": [
+        {
+          "re": 0,
+          "im": 0
+        },
+        {
+          "re": -1.2563679300681807,
+          "im": -0.3803209634727225
+        },
+        {
+          "re": 0.17744841037880432,
+          "im": 0.5753251598067985
+        },
+        {
+          "re": -1.5558790312289346,
+          "im": -0.17613989335542654
+        },
+        {
+          "re": 1.133366367718446,
+          "im": 0.16778376979649534
+        }
+      ],
+      "residual": 1.186692873213599e-15,
+      "minimumEarlier": 0.6020689145377652,
+      "raySamples": [
+        {
+          "re": -1.2597319895365695,
+          "im": -0.37807188243119944
+        },
+        {
+          "re": -1.2559931160402733,
+          "im": -0.3752665324124542
+        }
+      ],
+      "rayPotential": 0.00001,
+      "image": "combinatorial-images/p5-19-20.png",
+      "view": {
+        "cx": 0,
+        "cy": 0,
+        "w": 4.2,
+        "a": 0
+      },
+      "iterations": 800,
+      "escapeRadius": 4
+    },
+    {
+      "id": "p5-21-22",
+      "title": "Three-fifths satellite",
+      "degree": 2,
+      "period": 5,
+      "c": {
+        "re": -0.504340175446244,
+        "im": -0.562765761452982
+      },
+      "characteristicRays": {
+        "numerators": [
+          21,
+          22
+        ],
+        "denominator": 31
+      },
+      "binaryWords": [
+        "10101",
+        "10110"
+      ],
+      "kneading": "1111*",
+      "reflectionId": "p5-21-22",
+      "planarFamily": "p5-1111*:3/5",
+      "branchCycles": [
+        {
+          "period": 1,
+          "arms": 5,
+          "rotation": "3/5",
+          "wake": {
+            "numerators": [
+              21,
+              22
+            ],
+            "denominator": 31
+          },
+          "vertices": [
+            {
+              "vertex": 5,
+              "cyclicOrder": [
+                0,
+                2,
+                4,
+                1,
+                3
+              ]
+            }
+          ]
+        }
+      ],
+      "abstractFamily": "p5-1111*",
+      "tree": {
+        "vertices": [
+          {
+            "id": 0,
+            "itinerary": "*1111",
+            "criticalIndex": 0,
+            "image": 1,
+            "valency": 1
+          },
+          {
+            "id": 1,
+            "itinerary": "1111*",
+            "criticalIndex": 1,
+            "image": 2,
+            "valency": 1
+          },
+          {
+            "id": 2,
+            "itinerary": "111*1",
+            "criticalIndex": 2,
+            "image": 3,
+            "valency": 1
+          },
+          {
+            "id": 3,
+            "itinerary": "11*11",
+            "criticalIndex": 3,
+            "image": 4,
+            "valency": 1
+          },
+          {
+            "id": 4,
+            "itinerary": "1*111",
+            "criticalIndex": 4,
+            "image": 0,
+            "valency": 1
+          },
+          {
+            "id": 5,
+            "itinerary": "1",
+            "criticalIndex": null,
+            "image": 5,
+            "valency": 5
+          }
+        ],
+        "edges": [
+          [
+            0,
+            5
+          ],
+          [
+            1,
+            5
+          ],
+          [
+            2,
+            5
+          ],
+          [
+            3,
+            5
+          ],
+          [
+            4,
+            5
+          ]
+        ],
+        "markedShape": "((()()()()))",
+        "topologicalShape": "((()()()()))",
+        "branchValencies": [
+          5
+        ]
+      },
+      "ancestry": [
+        {
+          "parentPeriod": 1,
+          "rotation": "3/5"
+        }
+      ],
+      "orbit": [
+        {
+          "re": 0,
+          "im": 0
+        },
+        {
+          "re": -0.504340175446244,
+          "im": -0.562765761452982
+        },
+        {
+          "re": -0.5666864651408504,
+          "im": 0.004885004279690075
+        },
+        {
+          "re": -0.18323048893922428,
+          "im": -0.5683022930678929
+        },
+        {
+          "re": -0.7937342596755621,
+          "im": -0.35450514740475725
+        }
+      ],
+      "residual": 1.1102230246251565e-16,
+      "minimumEarlier": 0.5667075198377421,
+      "raySamples": [
+        {
+          "re": -0.5475436506020394,
+          "im": -0.5156225413275993
+        },
+        {
+          "re": -0.44615139752345245,
+          "im": -0.5886583434521986
+        }
+      ],
+      "rayPotential": 0.00001,
+      "image": "combinatorial-images/p5-21-22.png",
+      "view": {
+        "cx": 0,
+        "cy": 0,
+        "w": 4.2,
+        "a": 0
+      },
+      "iterations": 800,
+      "escapeRadius": 4
+    },
+    {
+      "id": "p5-23-24",
+      "title": "Tripod 1100 (lower)",
+      "degree": 2,
+      "period": 5,
+      "c": {
+        "re": -0.19804209936425385,
+        "im": -1.1002695372926985
+      },
+      "characteristicRays": {
+        "numerators": [
+          23,
+          24
+        ],
+        "denominator": 31
+      },
+      "binaryWords": [
+        "10111",
+        "11000"
+      ],
+      "kneading": "1100*",
+      "reflectionId": "p5-23-24",
+      "planarFamily": "p5-1100*:2/3",
+      "branchCycles": [
+        {
+          "period": 1,
+          "arms": 3,
+          "rotation": "2/3",
+          "wake": {
+            "numerators": [
+              5,
+              6
+            ],
+            "denominator": 7
+          },
+          "vertices": [
+            {
+              "vertex": 5,
+              "cyclicOrder": [
+                0,
+                2,
+                1
+              ]
+            }
+          ]
+        }
+      ],
+      "abstractFamily": "p5-1100*",
+      "tree": {
+        "vertices": [
+          {
+            "id": 0,
+            "itinerary": "*1100",
+            "criticalIndex": 0,
+            "image": 1,
+            "valency": 2
+          },
+          {
+            "id": 1,
+            "itinerary": "1100*",
+            "criticalIndex": 1,
+            "image": 2,
+            "valency": 1
+          },
+          {
+            "id": 2,
+            "itinerary": "100*1",
+            "criticalIndex": 2,
+            "image": 3,
+            "valency": 1
+          },
+          {
+            "id": 3,
+            "itinerary": "00*11",
+            "criticalIndex": 3,
+            "image": 4,
+            "valency": 1
+          },
+          {
+            "id": 4,
+            "itinerary": "0*110",
+            "criticalIndex": 4,
+            "image": 0,
+            "valency": 2
+          },
+          {
+            "id": 5,
+            "itinerary": "1",
+            "criticalIndex": null,
+            "image": 5,
+            "valency": 3
+          }
+        ],
+        "edges": [
+          [
+            0,
+            4
+          ],
+          [
+            0,
+            5
+          ],
+          [
+            1,
+            5
+          ],
+          [
+            2,
+            5
+          ],
+          [
+            3,
+            4
+          ]
+        ],
+        "markedShape": "((((()()))))",
+        "topologicalShape": "((()()))",
+        "branchValencies": [
+          3
+        ]
+      },
+      "ancestry": [],
+      "orbit": [
+        {
+          "re": 0,
+          "im": 0
+        },
+        {
+          "re": -0.19804209936425385,
+          "im": -1.1002695372926985
+        },
+        {
+          "re": -1.3694144809379416,
+          "im": -0.6644701592287341
+        },
+        {
+          "re": 1.235733328732819,
+          "im": 0.719600579105238
+        },
+        {
+          "re": 0.8111697669282453,
+          "im": 0.6781993006588614
+        }
+      ],
+      "residual": 3.7846434683331464e-15,
+      "minimumEarlier": 1.057331869467951,
+      "raySamples": [
+        {
+          "re": -0.1968657518984529,
+          "im": -1.0996382781638152
+        },
+        {
+          "re": -0.19704245715842966,
+          "im": -1.1007492902214115
+        }
+      ],
+      "rayPotential": 0.00001,
+      "image": "combinatorial-images/p5-23-24.png",
+      "view": {
+        "cx": 0,
+        "cy": 0,
+        "w": 4.2,
+        "a": 0
+      },
+      "iterations": 800,
+      "escapeRadius": 4
+    },
+    {
+      "id": "p5-25-26",
+      "title": "Tripod 1101 (lower)",
+      "degree": 2,
+      "period": 5,
+      "c": {
+        "re": -0.04421235770407064,
+        "im": -0.9865809762808927
+      },
+      "characteristicRays": {
+        "numerators": [
+          25,
+          26
+        ],
+        "denominator": 31
+      },
+      "binaryWords": [
+        "11001",
+        "11010"
+      ],
+      "kneading": "1101*",
+      "reflectionId": "p5-25-26",
+      "planarFamily": "p5-1101*:2/3",
+      "branchCycles": [
+        {
+          "period": 1,
+          "arms": 3,
+          "rotation": "2/3",
+          "wake": {
+            "numerators": [
+              5,
+              6
+            ],
+            "denominator": 7
+          },
+          "vertices": [
+            {
+              "vertex": 5,
+              "cyclicOrder": [
+                0,
+                4,
+                1
+              ]
+            }
+          ]
+        }
+      ],
+      "abstractFamily": "p5-1101*",
+      "tree": {
+        "vertices": [
+          {
+            "id": 0,
+            "itinerary": "*1101",
+            "criticalIndex": 0,
+            "image": 1,
+            "valency": 2
+          },
+          {
+            "id": 1,
+            "itinerary": "1101*",
+            "criticalIndex": 1,
+            "image": 2,
+            "valency": 1
+          },
+          {
+            "id": 2,
+            "itinerary": "101*1",
+            "criticalIndex": 2,
+            "image": 3,
+            "valency": 1
+          },
+          {
+            "id": 3,
+            "itinerary": "01*11",
+            "criticalIndex": 3,
+            "image": 4,
+            "valency": 1
+          },
+          {
+            "id": 4,
+            "itinerary": "1*110",
+            "criticalIndex": 4,
+            "image": 0,
+            "valency": 2
+          },
+          {
+            "id": 5,
+            "itinerary": "1",
+            "criticalIndex": null,
+            "image": 5,
+            "valency": 3
+          }
+        ],
+        "edges": [
+          [
+            0,
+            3
+          ],
+          [
+            0,
+            5
+          ],
+          [
+            1,
+            5
+          ],
+          [
+            2,
+            4
+          ],
+          [
+            4,
+            5
+          ]
+        ],
+        "markedShape": "((((())())))",
+        "topologicalShape": "((()()))",
+        "branchValencies": [
+          3
+        ]
+      },
+      "ancestry": [],
+      "orbit": [
+        {
+          "re": 0,
+          "im": 0
+        },
+        {
+          "re": -0.04421235770407064,
+          "im": -0.9865809762808927
+        },
+        {
+          "re": -1.0155996478896774,
+          "im": -0.8993428342261686
+        },
+        {
+          "re": 0.17841275361560835,
+          "im": 0.8401635552635099
+        },
+        {
+          "re": -0.7182560466443878,
+          "im": -0.6867891895168083
+        }
+      ],
+      "residual": 7.894497640785699e-16,
+      "minimumEarlier": 0.8588980790790748,
+      "raySamples": [
+        {
+          "re": -0.04783539839498448,
+          "im": -0.9893847726785996
+        },
+        {
+          "re": -0.0493743940917496,
+          "im": -0.983798226770491
+        }
+      ],
+      "rayPotential": 0.00001,
+      "image": "combinatorial-images/p5-25-26.png",
+      "view": {
+        "cx": 0,
+        "cy": 0,
+        "w": 4.2,
+        "a": 0
+      },
+      "iterations": 800,
+      "escapeRadius": 4
+    },
+    {
+      "id": "p5-27-28",
+      "title": "Four-arm primitive (lower)",
+      "degree": 2,
+      "period": 5,
+      "c": {
+        "re": 0.3592592247580075,
+        "im": -0.6425137371385424
+      },
+      "characteristicRays": {
+        "numerators": [
+          27,
+          28
+        ],
+        "denominator": 31
+      },
+      "binaryWords": [
+        "11011",
+        "11100"
+      ],
+      "kneading": "1110*",
+      "reflectionId": "p5-27-28",
+      "planarFamily": "p5-1110*:3/4",
+      "branchCycles": [
+        {
+          "period": 1,
+          "arms": 4,
+          "rotation": "3/4",
+          "wake": {
+            "numerators": [
+              13,
+              14
+            ],
+            "denominator": 15
+          },
+          "vertices": [
+            {
+              "vertex": 5,
+              "cyclicOrder": [
+                0,
+                3,
+                2,
+                1
+              ]
+            }
+          ]
+        }
+      ],
+      "abstractFamily": "p5-1110*",
+      "tree": {
+        "vertices": [
+          {
+            "id": 0,
+            "itinerary": "*1110",
+            "criticalIndex": 0,
+            "image": 1,
+            "valency": 2
+          },
+          {
+            "id": 1,
+            "itinerary": "1110*",
+            "criticalIndex": 1,
+            "image": 2,
+            "valency": 1
+          },
+          {
+            "id": 2,
+            "itinerary": "110*1",
+            "criticalIndex": 2,
+            "image": 3,
+            "valency": 1
+          },
+          {
+            "id": 3,
+            "itinerary": "10*11",
+            "criticalIndex": 3,
+            "image": 4,
+            "valency": 1
+          },
+          {
+            "id": 4,
+            "itinerary": "0*111",
+            "criticalIndex": 4,
+            "image": 0,
+            "valency": 1
+          },
+          {
+            "id": 5,
+            "itinerary": "1",
+            "criticalIndex": null,
+            "image": 5,
+            "valency": 4
+          }
+        ],
+        "edges": [
+          [
+            0,
+            4
+          ],
+          [
+            0,
+            5
+          ],
+          [
+            1,
+            5
+          ],
+          [
+            2,
+            5
+          ],
+          [
+            3,
+            5
+          ]
+        ],
+        "markedShape": "(((()()())))",
+        "topologicalShape": "((()()()))",
+        "branchValencies": [
+          4
+        ]
+      },
+      "ancestry": [],
+      "orbit": [
+        {
+          "re": 0,
+          "im": 0
+        },
+        {
+          "re": 0.3592592247580075,
+          "im": -0.6425137371385424
+        },
+        {
+          "re": 0.07550251291999605,
+          "im": -1.1041717113400682
+        },
+        {
+          "re": -0.8542353139084131,
+          "im": -0.8092492149412377
+        },
+        {
+          "re": 0.434092904403203,
+          "im": 0.7400647771723877
+        }
+      ],
+      "residual": 4.742874840267547e-16,
+      "minimumEarlier": 0.7361325240644244,
+      "raySamples": [
+        {
+          "re": 0.3579028171363097,
+          "im": -0.6340657386216424
+        },
+        {
+          "re": 0.36392531514307064,
+          "im": -0.6396867545119201
+        }
+      ],
+      "rayPotential": 0.00001,
+      "image": "combinatorial-images/p5-27-28.png",
+      "view": {
+        "cx": 0,
+        "cy": 0,
+        "w": 4.2,
+        "a": 0
+      },
+      "iterations": 800,
+      "escapeRadius": 4
+    },
+    {
+      "id": "p5-29-30",
+      "title": "Four-fifths satellite",
+      "degree": 2,
+      "period": 5,
+      "c": {
+        "re": 0.3795135880159237,
+        "im": -0.3349323055974976
+      },
+      "characteristicRays": {
+        "numerators": [
+          29,
+          30
+        ],
+        "denominator": 31
+      },
+      "binaryWords": [
+        "11101",
+        "11110"
+      ],
+      "kneading": "1111*",
+      "reflectionId": "p5-1-2",
+      "planarFamily": "p5-1111*:4/5",
+      "branchCycles": [
+        {
+          "period": 1,
+          "arms": 5,
+          "rotation": "4/5",
+          "wake": {
+            "numerators": [
+              29,
+              30
+            ],
+            "denominator": 31
+          },
+          "vertices": [
+            {
+              "vertex": 5,
+              "cyclicOrder": [
+                0,
+                4,
+                3,
+                2,
+                1
+              ]
+            }
+          ]
+        }
+      ],
+      "abstractFamily": "p5-1111*",
+      "tree": {
+        "vertices": [
+          {
+            "id": 0,
+            "itinerary": "*1111",
+            "criticalIndex": 0,
+            "image": 1,
+            "valency": 1
+          },
+          {
+            "id": 1,
+            "itinerary": "1111*",
+            "criticalIndex": 1,
+            "image": 2,
+            "valency": 1
+          },
+          {
+            "id": 2,
+            "itinerary": "111*1",
+            "criticalIndex": 2,
+            "image": 3,
+            "valency": 1
+          },
+          {
+            "id": 3,
+            "itinerary": "11*11",
+            "criticalIndex": 3,
+            "image": 4,
+            "valency": 1
+          },
+          {
+            "id": 4,
+            "itinerary": "1*111",
+            "criticalIndex": 4,
+            "image": 0,
+            "valency": 1
+          },
+          {
+            "id": 5,
+            "itinerary": "1",
+            "criticalIndex": null,
+            "image": 5,
+            "valency": 5
+          }
+        ],
+        "edges": [
+          [
+            0,
+            5
+          ],
+          [
+            1,
+            5
+          ],
+          [
+            2,
+            5
+          ],
+          [
+            3,
+            5
+          ],
+          [
+            4,
+            5
+          ]
+        ],
+        "markedShape": "((()()()()))",
+        "topologicalShape": "((()()()()))",
+        "branchValencies": [
+          5
+        ]
+      },
+      "ancestry": [
+        {
+          "parentPeriod": 1,
+          "rotation": "4/5"
+        }
+      ],
+      "orbit": [
+        {
+          "re": 0,
+          "im": 0
+        },
+        {
+          "re": 0.3795135880159237,
+          "im": -0.3349323055974976
+        },
+        {
+          "re": 0.4113645021717885,
+          "im": -0.5891550276770019
+        },
+        {
+          "re": 0.20163069502587824,
+          "im": -0.8196472349222099
+        },
+        {
+          "re": -0.2516530645230819,
+          "im": -0.6654643889043066
+        }
+      ],
+      "residual": 1.2412670766236366e-16,
+      "minimumEarlier": 0.5061721177836407,
+      "raySamples": [
+        {
+          "re": 0.35964169572214566,
+          "im": -0.37229459878242416
+        },
+        {
+          "re": 0.3829580694838692,
+          "im": -0.29838605678705693
+        }
+      ],
+      "rayPotential": 0.00001,
+      "image": "combinatorial-images/p5-29-30.png",
       "view": {
         "cx": 0,
         "cy": 0,
