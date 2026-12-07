@@ -80,7 +80,7 @@ function goldenSiegel(){ const t=2*Math.PI*GOLD, l=C(Math.cos(t),Math.sin(t)), l
 const SPECIAL=[
   {id:'cauliflower',title:'Cauliflower (parabolic, c = 1/4)',expr:'1/4',c:C(0.25),kind:'parabolic',check:'fixed point 1/2 with multiplier 1'},
   {id:'parabolic-basilica-root',title:'Period-doubling root (c = −3/4)',expr:'−3/4',c:C(-0.75),kind:'parabolic',check:'fixed point −1/2 with multiplier −1'},
-  {id:'golden-siegel',title:'Golden-mean Siegel disk',expr:'λ/2 − λ²/4, λ = e^{2πi(√5−1)/2}',c:goldenSiegel(),kind:'Siegel',check:'fixed point λ/2 with multiplier λ; Siegel disk by Siegel 1942 (Diophantine)'},
+  {id:'golden-siegel',title:'Fibonacci point · Golden-mean Siegel disk',expr:'λ/2 − λ²/4, λ = e^{2πi(√5−1)/2}',c:goldenSiegel(),kind:'Siegel',check:'fixed point λ/2 with multiplier λ; Siegel disk by Siegel 1942 (Diophantine); Fibonacci closest-return denominators 1, 2, 3, 5, 8, 13, 21, …'},
   {id:'dendrite-i',title:'Dendrite (Misiurewicz, c = i)',expr:'i',c:C(0,1),kind:'Misiurewicz',check:'critical orbit 0 → i → −1 + i → −i → −1 + i: preperiod 2, period 2'},
   {id:'chebyshev',title:'Chebyshev (Misiurewicz, c = −2)',expr:'−2',c:C(-2),kind:'Misiurewicz',check:'critical orbit 0 → −2 → 2 → 2: preperiod 2, period 1'},
   {id:'basilica-copy-tip',title:'Tip of the Basilica copy (Misiurewicz)',expr:'real root of c³ + 2c² + 2c + 2 = 0',c:C(-1.5436890126920764),kind:'Misiurewicz',check:'f³(0) = f⁴(0): critical value lands on a fixed point after 3 steps'}
