@@ -5,8 +5,12 @@ const S=require('../julia-album/systems.js');
 const comb=require('../julia-album/combinatorial.json').records, p8=require('../julia-album/period8.json').records;
 const BASE='http://127.0.0.1:8765/explore/';
 const settle=page=>page.waitForFunction(()=>typeof settled==='function'&&settled(),null,{timeout:90000});
-const sys=S.systems({combinatorial:comb,period8:p8,special:false,bridgeDegrees:[]});
-const rep=ref=>sys.find(s=>s.ref===ref).reps.renormalized;
+const sys=S.systems({combinatorial:comb,period8:p8,special:false,bridgeDegrees:[],dictionary:require('../../shared/universality/classes.json')});
+// Test the retained backend using explicit legacy links, not the Album checkbox.
+const rep=ref=>{
+  const s=sys.find(s=>s.ref===ref), k=S.renormalizationPeriod(s.record), R=S.renormalize(s.record.c,k);
+  return {hash:s.reps.original.hash+'&rk='+k+'&rs='+R.scale.re+','+R.scale.im,renormalization:R};
+};
 const ALLOWED=['escape','binary','sens','waves','ridges','phase'];
 
 for(const [name,ref] of [['Basilica','comb:p2-1-2'],['Airplane','comb:p3-3-4'],['complex period-8 center','p8:p8-078']]){
@@ -55,14 +59,15 @@ test('screens switch between original and renormalized Airplane and restore both
     const a=sys.find(s=>s.ref==='comb:p3-3-4');
     await page.goto(BASE+'birth-of-structure-lab/'+S.prepareLink([{...a,rep:'original'},{...a,rep:'renormalized'}],'screens.html').replace(/^screens\.html/,'screens.html'),{waitUntil:'load'});
     const ready=n=>page.waitForFunction(n=>document.querySelectorAll('iframe').length===n&&[...document.querySelectorAll('iframe')].every(f=>f.contentWindow.FractalLab&&f.contentWindow.settled()),n,{timeout:90000});
-    const kinds=()=>page.evaluate(()=>[...document.querySelectorAll('iframe')].map(f=>f.contentWindow.eval('eng.name')));
-    await ready(2); assert.deepEqual(await kinds(),['Julia set','Normalized finite return map']);
+    const kinds=()=>page.evaluate(()=>[...document.querySelectorAll('iframe')].map(f=>[f.contentWindow.FractalLab.cfg.seed.re,f.contentWindow.FractalLab.cfg.returnMap]));
+    const original=[a.record.c.re,null], endpoint=[a.reps.renormalized.renormalization.c.re,null];
+    await ready(2); assert.deepEqual(await kinds(),[original,endpoint]);
     await page.locator('.screen .tag').first().click(); await ready(2);
-    assert.deepEqual(await kinds(),['Normalized finite return map','Normalized finite return map']);
+    assert.deepEqual(await kinds(),[endpoint,endpoint]);
     await page.locator('.screen .tag').first().click(); await ready(2);
-    assert.deepEqual(await kinds(),['Julia set','Normalized finite return map']);
+    assert.deepEqual(await kinds(),[original,endpoint]);
     await page.waitForTimeout(1500); await page.reload({waitUntil:'load'}); await ready(2);
-    assert.deepEqual(await kinds(),['Julia set','Normalized finite return map']);
+    assert.deepEqual(await kinds(),[original,endpoint]);
     assert.deepEqual(errors,[]);
   }finally{await browser.close();}
 });
