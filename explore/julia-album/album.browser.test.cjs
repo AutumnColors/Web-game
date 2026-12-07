@@ -45,3 +45,26 @@ test('mobile album opens a Julia set, saves an image and restores the capture', 
     assert.deepEqual(errors,[]);
   }finally{await browser.close();}
 });
+
+test('Airplane direct link and Prepare honor the Renormalized checkbox', {timeout:120000}, async()=>{
+  const browser=await chromium.launch({headless:true});
+  try{
+    const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+    await page.goto('http://127.0.0.1:8765/explore/julia-album/?collection=combinatorics');
+    await page.evaluate(()=>AlbumSelect.ready);
+    await page.evaluate(()=>AlbumSelect.select('comb:p3-3-4'));
+    const checkbox=page.locator('.tray .slot.A input');
+    const card=page.locator('.comb-card').filter({has:page.locator('.pick[data-ref="comb:p3-3-4"]')});
+    const direct=card.locator('a');
+    await checkbox.uncheck();
+    assert.doesNotMatch(await direct.getAttribute('href'),/rk=/);
+    await checkbox.check();
+    assert.match(await direct.getAttribute('href'),/rk=3&rs=/);
+    const [popup]=await Promise.all([page.waitForEvent('popup'),page.locator('.prepare').click()]);
+    await popup.waitForFunction(()=>document.querySelector('iframe')?.contentWindow?.FractalLab?.cfg?.returnMap?.period===3);
+    assert.equal(await popup.evaluate(()=>document.querySelector('iframe').contentWindow.eval('eng.name')),'Normalized finite return map');
+    await direct.click();
+    await page.waitForFunction(()=>window.FractalLab?.cfg?.returnMap?.period===3);
+    assert.equal(await page.evaluate(()=>eng.name),'Normalized finite return map');
+  }finally{await browser.close();}
+});
