@@ -137,7 +137,7 @@ function draw(overlays=!cfg.clean){
   ctx.save(); ctx.scale(DPR,DPR);
   if(cfg.bottcher){drawBottcherAxes();ctx.restore();return;}
   if(cfg.logPolar&&cfg.fractal==='julia'){if(circularLog()){if(!four)drawCircularLogAxes();}else drawLogAxes();ctx.restore();return;}
-  drawSections(); drawPin(); if(four) drawTags(); if(!window.birthHideCompass) drawCompass(); if(!window.birthHideScale) drawScale();
+  JuliaAlbumMarkers.draw(ctx,cfg,spots); drawSections(); drawPin(); if(four) drawTags(); if(!window.birthHideCompass) drawCompass(); if(!window.birthHideScale) drawScale();
   ctx.restore();
 }
 // where a point of the plane appears, in CSS pixels: once, or once per panel in the comparison
