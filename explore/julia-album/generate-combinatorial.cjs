@@ -1,5 +1,5 @@
-// Rebuild the periods 1–5 with the actual Universal Lab center and worker code.
-// No dependencies except Node. Pairs are the finite, exact characteristic-ray catalog for n<=5.
+// Rebuild the periods 1–6 with the actual Universal Lab center and worker code.
+// No dependencies except Node. Pairs are the finite, exact characteristic-ray catalog for n<=6.
 const fs=require('node:fs'),vm=require('node:vm'),zlib=require('node:zlib'),path=require('node:path');
 const {kneading,tree,planarEmbedding}=require('./combinatorial-math.cjs');
 const here=__dirname, source=fs.readFileSync(path.join(here,'../birth-of-structure-lab/engine.js'),'utf8');
@@ -34,7 +34,34 @@ const catalog=[
  [5,[23,24],'Tripod 1100 (lower)',[]],
  [5,[25,26],'Tripod 1101 (lower)',[]],
  [5,[27,28],'Four-arm primitive (lower)',[]],
- [5,[29,30],'Four-fifths satellite',[{parentPeriod:1,rotation:'4/5'}]]
+ [5,[29,30],'Four-fifths satellite',[{parentPeriod:1,rotation:'4/5'}]],
+ [6,[1,2],"One-sixth satellite",[{"parentPeriod":1,"rotation":"1/6"}]],
+ [6,[3,4],"Primitive period 6 \u00b7 3/63",[]],
+ [6,[5,6],"Primitive period 6 \u00b7 5/63",[]],
+ [6,[7,8],"Primitive period 6 \u00b7 7/63",[]],
+ [6,[10,17],"Doubled Rabbit",[{"parentPeriod":1,"rotation":"1/3"},{"parentPeriod":3,"rotation":"1/2","parentId":"p3-1-2"}]],
+ [6,[11,12],"Primitive period 6 \u00b7 11/63",[]],
+ [6,[13,14],"Primitive period 6 \u00b7 13/63",[]],
+ [6,[15,16],"Primitive period 6 \u00b7 15/63",[]],
+ [6,[19,20],"Primitive period 6 \u00b7 19/63",[]],
+ [6,[22,25],"Tripled Basilica (Rabbit)",[{"parentPeriod":1,"rotation":"1/2"},{"parentPeriod":2,"rotation":"1/3","parentId":"p2-1-2"}]],
+ [6,[23,24],"Primitive period 6 \u00b7 23/63",[]],
+ [6,[26,37],"Basilica tuned by Airplane",[{"parentPeriod":1,"rotation":"1/2"},{"parentPeriod":2,"rotation":null,"parentId":"p2-1-2","factorId":"p3-3-4"}]],
+ [6,[28,35],"Doubled Airplane",[{"parentPeriod":3,"rotation":"1/2","parentId":"p3-3-4"}]],
+ [6,[29,34],"Primitive period 6 \u00b7 29/63",[]],
+ [6,[30,33],"Primitive period 6 \u00b7 30/63",[]],
+ [6,[31,32],"Primitive period 6 \u00b7 31/63",[]],
+ [6,[38,41],"Tripled Basilica (Anti-Rabbit)",[{"parentPeriod":1,"rotation":"1/2"},{"parentPeriod":2,"rotation":"2/3","parentId":"p2-1-2"}]],
+ [6,[39,40],"Primitive period 6 \u00b7 39/63",[]],
+ [6,[43,44],"Primitive period 6 \u00b7 43/63",[]],
+ [6,[46,53],"Doubled Anti-Rabbit",[{"parentPeriod":1,"rotation":"2/3"},{"parentPeriod":3,"rotation":"1/2","parentId":"p3-5-6"}]],
+ [6,[47,48],"Primitive period 6 \u00b7 47/63",[]],
+ [6,[49,50],"Primitive period 6 \u00b7 49/63",[]],
+ [6,[51,52],"Primitive period 6 \u00b7 51/63",[]],
+ [6,[55,56],"Primitive period 6 \u00b7 55/63",[]],
+ [6,[57,58],"Primitive period 6 \u00b7 57/63",[]],
+ [6,[59,60],"Primitive period 6 \u00b7 59/63",[]],
+ [6,[61,62],"Five-sixths satellite",[{"parentPeriod":1,"rotation":"5/6"}]]
 ];
 function enumerate(p){
  const roots=[];
@@ -53,7 +80,7 @@ function enumerate(p){
    }
   }
  }
- if(roots.length!==[0,1,1,3,6,15][p])throw Error('Enumeration incomplete '+p+' '+roots.length);
+ if(roots.length!==[0,1,1,3,6,15,27][p])throw Error('Enumeration incomplete '+p+' '+roots.length);
  return roots;
 }
 function crc32(buf){let c=0xffffffff;for(const b of buf){c^=b;for(let i=0;i<8;i++)c=(c>>>1)^((c&1)?0xedb88320:0);}return(c^0xffffffff)>>>0;}
@@ -68,7 +95,7 @@ function picture(c,file){
  const ihdr=Buffer.alloc(13);ihdr.writeUInt32BE(W,0);ihdr.writeUInt32BE(W,4);ihdr[8]=8;ihdr[9]=2;
  fs.writeFileSync(file,Buffer.concat([Buffer.from([137,80,78,71,13,10,26,10]),chunk('IHDR',ihdr),chunk('IDAT',zlib.deflateSync(raw)),chunk('IEND',Buffer.alloc(0))]));
 }
-const roots=Object.fromEntries([1,2,3,4,5].map(p=>[p,enumerate(p)]));
+const roots=Object.fromEntries([1,2,3,4,5,6].map(p=>[p,enumerate(p)]));
 const records=[],used=new Set();fs.mkdirSync(path.join(here,'combinatorial-images'),{recursive:true});
 for(const [period,rays,title,ancestry] of catalog){
  const denominator=2**period-1;
@@ -87,8 +114,8 @@ for(const [period,rays,title,ancestry] of catalog){
  const reflectionId='p'+period+'-'+[rays.join('-'),mirror.join('-')].sort()[0];
  const h=tree(nu),branchCycles=planarEmbedding(h,rays,denominator);
  const planarFamily='p'+period+'-'+nu+':'+branchCycles.map(b=>b.rotation).join(',');
- if(period===5){const check=rays.map(a=>ctx.parameterInverse(5e-6,2*Math.PI*a/denominator));if(check.some(q=>!q.every(Number.isFinite)||nearest(q)!==c))throw Error('Ray refinement mismatch');}
- records.push({id,title,degree:2,period,c,characteristicRays:{numerators:rays,denominator},binaryWords:period===1?['0']:rays.map(a=>a.toString(2).padStart(period,'0')),kneading:nu,reflectionId,planarFamily,branchCycles,abstractFamily:'p'+period+'-'+nu,tree:h,ancestry,orbit,residual,minimumEarlier,raySamples:raySamples.map(q=>({re:q[0],im:q[1]})),rayPotential:period===1?null:1e-5,image,view:{cx:0,cy:0,w:4.2,a:0},iterations:800,escapeRadius:4});
+ if(period>=5){const check=rays.map(a=>ctx.parameterInverse(5e-6,2*Math.PI*a/denominator));if(check.some(q=>!q.every(Number.isFinite)||nearest(q)!==c))throw Error('Ray refinement mismatch');}
+ records.push({id,title,degree:2,period,c,characteristicRays:{numerators:rays,denominator},binaryWords:period===1?['0']:rays.map(a=>a.toString(2).padStart(period,'0')),kneading:nu,reflectionId,planarFamily,branchCycles,abstractFamily:'p'+period+'-'+nu,tree:h,ancestry,ancestryRoute:period===1?"1":ancestry.length?ancestry.map(a=>a.parentPeriod).join(" → ")+" → "+period:"Primitive "+period,orbit,residual,minimumEarlier,raySamples:raySamples.map(q=>({re:q[0],im:q[1]})),rayPotential:period===1?null:1e-5,image,view:{cx:0,cy:0,w:4.2,a:0},iterations:800,escapeRadius:4});
  picture(c,path.join(here,image));console.log(id,c,nu,residual);
 }
-fs.writeFileSync(path.join(here,'combinatorial.json'),JSON.stringify({schemaVersion:1,degree:2,periods:[1,2,3,4,5],records},null,2)+'\n');
+fs.writeFileSync(path.join(here,'combinatorial.json'),JSON.stringify({schemaVersion:1,degree:2,periods:[1,2,3,4,5,6],records},null,2)+'\n');
