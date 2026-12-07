@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>Universal Lab · screens</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;height:100%;background:#000;color:#e8edf5;font:13px system-ui,-apple-system,sans-serif;overflow:hidden}
+#bar{position:fixed;left:0;right:0;top:0;height:calc(44px + env(safe-area-inset-top));padding:env(safe-area-inset-top) 8px 0;display:flex;align-items:center;gap:6px;background:#0d131d;border-bottom:1px solid #263345;z-index:3;overflow-x:auto;white-space:nowrap}
+#bar a{color:#9edbd2;text-decoration:none;padding:6px 4px}
+button,select{font:inherit;color:inherit;background:#18222f;border:1px solid #3a4a5c;border-radius:8px;padding:6px 8px;cursor:pointer}
+button[aria-pressed=true]{background:#e8edf5;color:#000;border-color:#e8edf5}
+.slot{display:inline-flex;align-items:center;gap:4px;padding:3px 8px;border-radius:12px;border:1px solid #3a4a5c;max-width:42vw;overflow:hidden;text-overflow:ellipsis}
+.slot b{font-size:12px;padding:1px 6px;border-radius:7px;background:#e6b777;color:#000}.slot.B b{background:#77c4e6}
+#grid{position:fixed;left:0;right:0;bottom:0;top:calc(44px + env(safe-area-inset-top));display:grid;gap:2px;background:#263345}
+#grid[data-layout="1x1"]{grid-template:1fr/1fr}
+#grid[data-layout="1x2"]{grid-template:1fr/1fr 1fr}
+#grid[data-layout="2x2"]{grid-template:1fr 1fr/1fr 1fr}
+@media (orientation:portrait){#grid[data-layout="1x2"]{grid-template:1fr 1fr/1fr}}
+.screen{position:relative;min-width:0;min-height:0;background:#000}
+.screen iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.screen .head{position:absolute;right:6px;top:6px;z-index:2;display:flex;gap:4px;align-items:center}
+.screen .head select{padding:4px 6px;font-size:12px;background:#000a;backdrop-filter:blur(4px);max-width:44vw}
+.screen .tag{font-weight:700;font-size:12px;padding:3px 7px;border-radius:8px;background:#e6b777;color:#000;cursor:pointer;border:0}
+.screen .tag.B{background:#77c4e6}
+#empty{position:fixed;inset:60px 16px auto;color:#aab7c9;line-height:1.5}
+#empty a{color:#9edbd2}
+</style>
+</head>
+<body>
+<div id="bar"><a href="../julia-album/" title="Back to the Julia Album">← Album</a>
+<span role="group" aria-label="Arrangement"><button type="button" data-layout="1x1">1×1</button> <button type="button" data-layout="1x2">1×2</button> <button type="button" data-layout="2x2">2×2</button></span>
+<span id="slots"></span></div>
+<div id="grid"></div>
+<div id="empty" hidden>No systems prepared. Choose one or two systems in the <a href="../julia-album/">Julia Album</a> and press Prepare. A single system opens in the <a href="./">Universal Lab</a> directly.</div>
+<script>
+'use strict';
+/* Screens arrange the existing Universal Lab: every screen is the Lab itself (index.html?embed=1) with its own camera
+   and layer. Systems A and B are stored once (their defining link keys); a screen stores only its view keys and which
+   system it shows. Host link: #s=<JSON {v, layout, systems:{A,B}, screens:[{sys, view}]}>. */
+const $=id=>document.getElementById(id), grid=$('grid');
+const SYSTEM_KEYS=['f','c','jp','n','ef','el','en','eA','gd','rk','rs'];   // must match julia-album/systems.js
+const COUNT={'1x1':1,'1x2':2,'2x2':4};
+const LAYERS={polynomial:[['escape','Escape time'],['sens','Orbit sensitivity'],['potential',"Green's potential"],['phase','Rotation phase'],['binary','Black / white'],['ridges','Sensitivity ridges']],
+  expparam:[['xperiodic','Attracting period'],['xclass','Numerical states'],['waves','Parameter sensitivity'],['phase','Derivative phase'],['escape','Overflow step']],
+  exponential:[['xclass','Numerical states'],['xchannel','Escape channels'],['xbasin','Attracting basins'],['xfilament','Filaments'],['xperiod','2πi periodicity'],['xnonlin','Nonlinear response'],['xdrift','Return drift'],['escape','Escape step'],['sens','Orbit sensitivity']]};
+let state=null, frames=[];
+function read(){ try{ const m=location.hash.match(/(?:^#|&)s=([^&]*)/); if(!m) return null; const s=JSON.parse(decodeURIComponent(m[1])); return s&&s.v===1&&s.systems&&Array.isArray(s.screens)?s:null; }catch(e){ return null; } }
+function write(){ try{ history.replaceState(null,'','#s='+encodeURIComponent(JSON.stringify(state))); }catch(e){} }
+const familyOf=sys=>/(?:^|&)f=exponential(?:&|$)/.test(sys||'')?'exponential':'polynomial';
+const modeOf=view=>new URLSearchParams(view).get('m')||'escape';
+function altView(view,fam){ // a second representation of the same system for the extra screens of 2×2
+  const q=new URLSearchParams(view), m=q.get('m');
+  if(fam==='expparam'){ q.set('m',m==='waves'?'xperiodic':'waves'); return q.toString(); }
+  if(fam==='exponential'){ if(m==='xdrift'||m==='xnonlin'){ q.set('m','xclass'); q.set('w','12'); q.set('x','0'); q.set('y','0'); } else { q.set('m','xdrift'); q.set('w','2.6'); q.set('x','0'); q.set('y','0'); } }
+  else q.set('m',m==='sens'?'escape':'sens');
+  return q.toString();
+}
+function fill(){
+  const n=COUNT[state.layout]||1, slots=Object.keys(state.systems);
+  while(state.screens.length<n){
+    const i=state.screens.length, base=state.screens.find(s=>s.sys===slots[i%slots.length])||state.screens[0];
+    const sys=slots[i%slots.length], first=state.screens.find(s=>s.sys===sys);
+    state.screens.push(first&&i>=2?{sys,view:altView(first.view,/(?:^|&)f=expparam(?:&|$)/.test(state.systems[sys].system)?'expparam':familyOf(state.systems[sys].system))}:{sys,view:first?first.view:state.systems[sys].view||base.view});
+  }
+}
+function src(s){ const sys=s.override||state.systems[s.sys]?.system||''; return 'index.html?embed=1#'+sys+'&'+s.view; }
+function head(i,s){
+  const head=document.createElement('div'); head.className='head';
+  const tag=document.createElement('button'); tag.type='button'; tag.className='tag '+s.sys; tag.textContent=s.sys; tag.title='Show the other system on this screen';
+  tag.onclick=()=>{ poll(); const keys=Object.keys(state.systems); if(keys.length<2) return; const next=keys[(keys.indexOf(s.sys)+1)%keys.length]; state.screens[i]={sys:next,view:state.systems[next].view}; write(); build(); };
+  const sel=document.createElement('select'); sel.setAttribute('aria-label','Layer of screen '+(i+1));
+  const sys=state.systems[s.sys]?.system||'', fam=familyOf(sys), list=/(?:^|&)f=expparam(?:&|$)/.test(sys)?LAYERS.expparam:LAYERS[fam], cur=modeOf(s.view);
+  for(const [v,t] of list.some(l=>l[0]===cur)?list:[[cur,cur],...list]){ const o=document.createElement('option'); o.value=v; o.textContent=t; o.selected=v===cur; sel.append(o); }
+  sel.onchange=()=>setLayer(i,sel.value);
+  head.append(tag,sel); return head;
+}
+// screens are kept when their content does not change, so an arrangement change never reloads a screen (or loses its pin)
+function build(){
+  fill(); grid.dataset.layout=state.layout;
+  for(const b of document.querySelectorAll('[data-layout]')) b.setAttribute('aria-pressed',String(b.dataset.layout===state.layout));
+  const slots=$('slots'); slots.replaceChildren();
+  for(const [k,s] of Object.entries(state.systems)){ const e=document.createElement('span'); e.className='slot '+k; e.title=s.ref+' · '+s.label; e.innerHTML='<b></b><span></span>'; e.firstChild.textContent=k; e.lastChild.textContent=s.name+' · '+s.label; slots.append(' ',e); }
+  const n=COUNT[state.layout];
+  while(grid.children.length>n) grid.lastElementChild.remove();
+  frames=[];
+  state.screens.slice(0,n).forEach((s,i)=>{
+    let box=grid.children[i]; if(!box){ box=document.createElement('div'); box.className='screen'; grid.append(box); }
+    const url=src(s); let f=box.querySelector('iframe');
+    if(!f||f.dataset.key!==s.sys+'|'+(s.override||state.systems[s.sys]?.system||'')){ box.replaceChildren(); f=document.createElement('iframe'); f.allow='fullscreen'; f.src=url; f.dataset.key=s.sys+'|'+(s.override||state.systems[s.sys]?.system||''); box.append(f); }
+    f.title='Universal Lab screen '+(i+1)+' · system '+s.sys;
+    box.querySelector('.head')?.remove(); box.append(head(i,s)); frames.push(f);
+  });
+  write();
+}
+// a screen may put a system into a slot and show it on screen i (the parameter plane opens a Julia set this way)
+window.LabScreens={assign(slot,sys,i=1){ poll(); state.systems[slot]=sys; if(COUNT[state.layout]<=i) state.layout=i<2?'1x2':'2x2';
+  fill(); state.screens[i]={sys:slot,view:sys.view}; build(); }};
+function setLayer(i,mode){
+  const f=frames[i], FL=f&&f.contentWindow&&f.contentWindow.FractalLab;
+  if(FL){ try{ const c=FL.clone(FL.cfg); c.mode=mode; FL.apply(c); return; }catch(e){} }
+  const q=new URLSearchParams(state.screens[i].view); q.set('m',mode); state.screens[i].view=q.toString(); write(); build(); if(frames[i]) frames[i].src=src(state.screens[i]);
+}
+// follow each screen's own link (camera, layer) so the arrangement can be reloaded or shared
+function poll(){
+  frames.forEach((f,i)=>{ let h; try{ h=f.contentWindow.location.hash; }catch(e){ return; } if(!h||h.length<3) return;
+    const q=new URLSearchParams(h.slice(1)), sys=new URLSearchParams(), view=new URLSearchParams();
+    for(const [k,v] of q) (SYSTEM_KEYS.includes(k)?sys:view).set(k,v);
+    const s=state.screens[i], assigned=new URLSearchParams(state.systems[s.sys]?.system||'');
+    const same=SYSTEM_KEYS.every(k=>(sys.get(k)||'')===(assigned.get(k)||''));
+    const v=view.toString(); let changed=false;
+    if(v!==s.view){ s.view=v; changed=true; }
+    if(!same&&s.override!==sys.toString()){ s.override=sys.toString(); changed=true; }   // the screen was turned into another system from inside
+    if(same&&s.override){ delete s.override; changed=true; }
+    if(changed){ write(); const sel=grid.children[i]?.querySelector('select'); if(sel&&sel.value!==modeOf(v)&&[...sel.options].some(o=>o.value===modeOf(v))) sel.value=modeOf(v); }
+  });
+}
+for(const b of document.querySelectorAll('[data-layout]')) b.onclick=()=>{ if(state.layout===b.dataset.layout) return; poll(); state.layout=b.dataset.layout; build(); };
+state=read();
+if(!state||!Object.keys(state.systems).length){ $('empty').hidden=false; document.querySelectorAll('[data-layout]').forEach(b=>b.disabled=true); }
+else{ for(const s of Object.values(state.systems)) if(!s.view) s.view=state.screens.find(x=>state.systems[x.sys]===s)?.view||'';
+  for(const [k,s] of Object.entries(state.systems)) if(!s.view){ const first=state.screens.find(x=>x.sys===k); s.view=first?first.view:''; }
+  build(); setInterval(poll,1000); }
+</script>
+</body>
+</html>

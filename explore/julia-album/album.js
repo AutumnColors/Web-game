@@ -32,6 +32,7 @@ function openCell(d,p) {
     article.append(el('h3',r.title),image(r),fields);
     if(r.note) article.append(el('p',r.note));
     const actions=el('div',undefined,'actions'); actions.append(link('Open in Universal Lab ↗',A.labLink(r)));
+    if(!(r.image instanceof Blob)&&window.AlbumSelect) actions.prepend(AlbumSelect.button('acc:'+r.id));
     if(r.reference&&(/^(https?:\/\/)/i.test(r.reference)||r.reference==='../../shared/universality/classes.json')) actions.append(link('Reference ↗',r.reference));
     if(r.image instanceof Blob) {const a=link('Download image',URL.createObjectURL(r.image));urls.push(a.href);a.download=r.id+'.png';actions.append(a);}
     article.append(actions);body.append(article);
@@ -51,7 +52,7 @@ function render() {
       cover.type='button';cover.setAttribute('aria-label','Degree '+d+', cycle '+p+(r?', '+list.length+' records':', empty'));cover.onclick=()=>openCell(d,p);
       if(r){filled++;cover.append(image(r));}else cover.append(el('span','+','empty'));
       bar.append(el('span',r?(list.length>1?list.length+' records':(r.title==='Period doubling'?'Doubling':r.title.startsWith('Period tripling')?'Tripling':r.title==='Lab capture'?'Capture':r.title)):'Unlocated'));
-      const a=link('',r?A.labLink(r):blankLink(d,p));a.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg>';a.setAttribute('aria-label',(r?'Open':'Explore')+' degree '+d+', cycle '+p+' in Universal Lab');bar.append(a);cell.append(cover,bar);grid.append(cell);
+      const a=link('',r?A.labLink(r):blankLink(d,p));a.innerHTML='<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M7 17 17 7M7 7h10v10"/></svg>';a.setAttribute('aria-label',(r?'Open':'Explore')+' degree '+d+', cycle '+p+' in Universal Lab');bar.append(a);if(r&&!(r.image instanceof Blob)&&window.AlbumSelect)bar.append(AlbumSelect.button('acc:'+r.id));cell.append(cover,bar);grid.append(cell);
     }
   }
   $('status').textContent=filled+' of 18 cells populated · '+captures.length+' personal captures';

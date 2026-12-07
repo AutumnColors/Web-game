@@ -20,3 +20,15 @@ Rebuild using `node explore/julia-album/generate-combinatorial.cjs`: Newton enum
 Abstract Hubbard tree reconstruction: Bruin, Kaffl and Schleicher, *Existence of quadratic Hubbard trees*, triod algorithm, and Bruin–Schleicher, *Admissibility of kneading sequences and structure of Hubbard trees for quadratic polynomials*, https://arxiv.org/abs/0801.4662. The exact kneading sequence identifies the abstract dynamical equivalence class, not the embedded orientation.
 
 Tests: `node --test explore/julia-album/combinatorial.test.cjs`.
+
+## Systems, selection and Prepare
+
+`systems.js` turns the dictionaries into systems (references `comb:`, `acc:`, `p8:`, `special:`, `exp:`, `bridge:`) and their representations. Select up to two (A and B, the same entry twice with different representations is allowed), then Prepare: `../birth-of-structure-lab/screens.html#s=…` opens in a new tab. Systems are stored once by their defining link keys; each screen stores only its view and which system it shows. 1 × 1, 1 × 2 and 2 × 2 arrangements embed the Universal Lab itself (`index.html?embed=1`).
+
+Renormalized (quadratic family): the Lab renders the normalized finite return map g(u) = f^k(s u)/s itself (link keys `rk`, `rs`; engine `sampleReturnMap`, standalone evaluator and point inspection `return-map.js`). s = 1/(f^{k−1})′(c), so g(u) = u² + c′ + O(u⁴). g is a global affine conjugate of f^k: its escaping set is s⁻¹ times that of f, and the picture shows the whole of it. This is a finite return-map normalization, not a certified polynomial-like renormalization: no domain U with g: U → V proper of degree 2 is verified. c′ is the quadratic truncation; it is not the straightened parameter and not a renormalization fixed point. Only layers that keep their meaning in the u-plane are offered (escape step, black/white, sensitivity, unmasked sensitivity, ridges, rotation phase); Cartesian coordinates only. Degrees 4 and 6 are marked unavailable.
+
+`period8.json`: all 120 exact period-8 centers, recomputed as roots of G₈/G₄ (degree 120, mpmath at 120 digits) and refined in double; 16 real; conjugate pairs; 6 centers in period-4 copies (constructed by tuning) and 6 in the Basilica copy (separation test, count required by theory). Rays and Hubbard trees are not computed for period 8.
+
+Special points (exact formulas, checked by computation): c = 1/4, c = −3/4, golden-mean Siegel c = λ/2 − λ²/4, c = i, c = −2, tip of the Basilica copy.
+
+Tests: `node --test explore/julia-album/systems.test.cjs`

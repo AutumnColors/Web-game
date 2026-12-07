@@ -1,0 +1,3834 @@
+{
+ "schemaVersion": 1,
+ "degree": 2,
+ "period": 8,
+ "count": 120,
+ "source": "Roots of G8/G4, the degree-120 integer polynomial whose roots are the exact period-8 centers of z²+c (mpmath polyroots at 120 digits), each refined by Newton on f⁸(0) in double precision.",
+ "verification": "120 distinct roots (minimum separation 1.8e−3); |f⁸(0)| ≤ 3.4e−13; min_{k<8}|fᵏ(0)| ≥ 0.025 (exact period 8); 16 real, matching the known count. Characteristic rays and Hubbard trees are not computed for period 8. Tuning: the 6 period-8 centers in period-4 small copies were constructed by tuning (Newton from the linear tuning estimate) and match the separation test; the 6 in the Basilica copy were found by the separation test (count required by theory).",
+ "records": [
+  {
+   "id": "p8-001",
+   "title": "Period 8 · 001",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -1.6279290652043379,
+    "im": -0.022145736517251307
+   },
+   "residual": 8.802987898884216e-15,
+   "minimumEarlier": 0.278002999508818,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-104",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-002",
+   "title": "Period 8 · 002",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -1.7664951479936446,
+    "im": -0.041726706146453206
+   },
+   "residual": 1.4351647348256165e-14,
+   "minimumEarlier": 0.24938802334714597,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-103",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-003",
+   "title": "Period 8 · 003",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -1.7707132012969482,
+    "im": -0.0639043317148881
+   },
+   "residual": 4.869103482824914e-14,
+   "minimumEarlier": 0.38191821435520756,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-102",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-004",
+   "title": "Period 8 · 004",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -1.4234544585331474,
+    "im": -0.1564428438761527
+   },
+   "residual": 2.7342961257321227e-14,
+   "minimumEarlier": 0.5788308692484037,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-101",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-005",
+   "title": "Period 8 · 005",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -1.1856111930442303,
+    "im": -0.3030408865645093
+   },
+   "residual": 2.3914935841127266e-15,
+   "minimumEarlier": 0.4324455078591329,
+   "real": false,
+   "renormalization": {
+    "period": 2,
+    "status": "2-tuned: Basilica-copy separation test (6 found, as tuning theory requires)"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-100",
+   "tuning": {
+    "2": true,
+    "4": false
+   },
+   "ancestryRoute": "2 → 8"
+  },
+  {
+   "id": "p8-006",
+   "title": "Period 8 · 006",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -1.2856773302137317,
+    "im": -0.3527071237233606
+   },
+   "residual": 2.5563352251105482e-14,
+   "minimumEarlier": 0.5832741114505051,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-099",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-007",
+   "title": "Period 8 · 007",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -0.9994423872065674,
+    "im": -0.2653875324684073
+   },
+   "residual": 2.0014830212433605e-16,
+   "minimumEarlier": 0.27443179868883755,
+   "real": false,
+   "renormalization": {
+    "period": 2,
+    "status": "2-tuned: Basilica-copy separation test (6 found, as tuning theory requires)"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-098",
+   "tuning": {
+    "2": true,
+    "4": false
+   },
+   "ancestryRoute": "2 → 8"
+  },
+  {
+   "id": "p8-008",
+   "title": "Period 8 · 008",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -1.2815331053194878,
+    "im": -0.41831605983395825
+   },
+   "residual": 3.4187839426464575e-15,
+   "minimumEarlier": 0.5212930791706102,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-097",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-009",
+   "title": "Period 8 · 009",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -1.2425780281875092,
+    "im": -0.4132250097756801
+   },
+   "residual": 2.0658801409477063e-15,
+   "minimumEarlier": 0.6168032227981829,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-096",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-010",
+   "title": "Period 8 · 010",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -1.2864812003132926,
+    "im": -0.43394387232756604
+   },
+   "residual": 1.1488528635329702e-14,
+   "minimumEarlier": 0.529857859452652,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-095",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-011",
+   "title": "Period 8 · 011",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -1.2951891635853976,
+    "im": -0.4409374356744428
+   },
+   "residual": 6.230319969113257e-14,
+   "minimumEarlier": 0.7259946712285434,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-094",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-012",
+   "title": "Period 8 · 012",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -1.0289695190244004,
+    "im": -0.3863120832165416
+   },
+   "residual": 2.212277824929962e-14,
+   "minimumEarlier": 0.42578682007534363,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-093",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-013",
+   "title": "Period 8 · 013",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -0.6909428976520054,
+    "im": -0.46534953858101147
+   },
+   "residual": 7.550332863779066e-16,
+   "minimumEarlier": 0.46535926921565984,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-092",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-014",
+   "title": "Period 8 · 014",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -0.632384121969239,
+    "im": -0.6847017576232178
+   },
+   "residual": 1.3038859268615952e-14,
+   "minimumEarlier": 0.7243438843113855,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-091",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-015",
+   "title": "Period 8 · 015",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -0.5924659027467536,
+    "im": -0.6213486892613531
+   },
+   "residual": 3.1401849173675502e-15,
+   "minimumEarlier": 0.6039908959906781,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-090",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-016",
+   "title": "Period 8 · 016",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -0.6061855588948263,
+    "im": -0.6840316164760132
+   },
+   "residual": 4.285518399176076e-15,
+   "minimumEarlier": 0.6281367909774411,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-089",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-017",
+   "title": "Period 8 · 017",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -0.5259710825306932,
+    "im": -0.6969436485520841
+   },
+   "residual": 4.399061727369025e-15,
+   "minimumEarlier": 0.7359468377079568,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-088",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-018",
+   "title": "Period 8 · 018",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -0.35910239011244915,
+    "im": -0.6173534533988269
+   },
+   "residual": 1.5700924586837752e-16,
+   "minimumEarlier": 0.4049753454955436,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-087",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-019",
+   "title": "Period 8 · 019",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -0.296350364863718,
+    "im": -0.8451545288845875
+   },
+   "residual": 6.2204697329601106e-15,
+   "minimumEarlier": 0.4845312967086451,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-086",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-020",
+   "title": "Period 8 · 020",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -0.2404161947377429,
+    "im": -0.8704874213145614
+   },
+   "residual": 2.286089127109703e-15,
+   "minimumEarlier": 0.44010884837553726,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-085",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-021",
+   "title": "Period 8 · 021",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -0.22733132304700396,
+    "im": -1.1158835985940232
+   },
+   "residual": 1.482790057106182e-13,
+   "minimumEarlier": 1.0671478438158075,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-084",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-022",
+   "title": "Period 8 · 022",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -0.22223565417970884,
+    "im": -1.118375889201622
+   },
+   "residual": 4.5301801621829016e-14,
+   "minimumEarlier": 0.8643450291413082,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-083",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-023",
+   "title": "Period 8 · 023",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -0.2079914317766353,
+    "im": -1.1091329444186515
+   },
+   "residual": 6.954696587439386e-15,
+   "minimumEarlier": 0.5392370664069908,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-082",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-024",
+   "title": "Period 8 · 024",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -0.2065986098698055,
+    "im": -1.1213833031009153
+   },
+   "residual": 4.148135544450461e-15,
+   "minimumEarlier": 1.0547117867426807,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-081",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-025",
+   "title": "Period 8 · 025",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -0.1831734499823204,
+    "im": -1.0915604291868615
+   },
+   "residual": 8.489441067284914e-15,
+   "minimumEarlier": 0.5232308655451527,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-080",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-026",
+   "title": "Period 8 · 026",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -0.15778185589104604,
+    "im": -1.112590613593092
+   },
+   "residual": 3.8543811192529747e-14,
+   "minimumEarlier": 1.0600579347538615,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-079",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-027",
+   "title": "Period 8 · 027",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -0.16286770706725515,
+    "im": -1.0373132408104249
+   },
+   "residual": 2.618455766672135e-16,
+   "minimumEarlier": 0.08237984685168946,
+   "real": false,
+   "renormalization": {
+    "period": 4,
+    "status": "4-tuned: constructed by tuning a period-4 center with the Basilica and Newton-refined"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-078",
+   "tuning": {
+    "2": false,
+    "4": true
+   },
+   "ancestryRoute": "4 → 8"
+  },
+  {
+   "id": "p8-028",
+   "title": "Period 8 · 028",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -0.1544546176436161,
+    "im": -1.1043954610777078
+   },
+   "residual": 4.006237323008367e-14,
+   "minimumEarlier": 0.873331624148416,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-077",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-029",
+   "title": "Period 8 · 029",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -0.07447045138003167,
+    "im": -0.9705421368992099
+   },
+   "residual": 1.2815744444133687e-15,
+   "minimumEarlier": 0.42415641519447683,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-076",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-030",
+   "title": "Period 8 · 030",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -0.015608533223847193,
+    "im": -1.0366456658478622
+   },
+   "residual": 6.308971641406939e-14,
+   "minimumEarlier": 1.018215677653846,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-075",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-031",
+   "title": "Period 8 · 031",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -0.023242291961162766,
+    "im": -0.9989926446849297
+   },
+   "residual": 2.3430971059089428e-15,
+   "minimumEarlier": 0.46223140238879673,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-074",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-032",
+   "title": "Period 8 · 032",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -0.009862436986086217,
+    "im": -1.0296301183616003
+   },
+   "residual": 2.0885704180007374e-14,
+   "minimumEarlier": 0.8820196240835569,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-073",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-033",
+   "title": "Period 8 · 033",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": 0.00046421744754056337,
+    "im": -1.004501022924267
+   },
+   "residual": 2.747750661281838e-14,
+   "minimumEarlier": 1.0022480382571743,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-072",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-034",
+   "title": "Period 8 · 034",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": 0.025970522960208065,
+    "im": -0.8646977200385081
+   },
+   "residual": 1.757224191573708e-14,
+   "minimumEarlier": 0.5283073996502089,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-071",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-035",
+   "title": "Period 8 · 035",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": 0.02286053325955166,
+    "im": -0.8136699182346322
+   },
+   "residual": 9.829745943304315e-16,
+   "minimumEarlier": 0.4007610482182599,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-070",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-036",
+   "title": "Period 8 · 036",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": 0.13578223883975232,
+    "im": -0.67085591009468
+   },
+   "residual": 4.331292925015253e-15,
+   "minimumEarlier": 0.5310364787502976,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-069",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-037",
+   "title": "Period 8 · 037",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": 0.34735860765125975,
+    "im": -0.7015597670607882
+   },
+   "residual": 3.416768853103031e-14,
+   "minimumEarlier": 0.7828436044752548,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-068",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-038",
+   "title": "Period 8 · 038",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": 0.3593256578334469,
+    "im": -0.6992157664416568
+   },
+   "residual": 3.242179149347786e-14,
+   "minimumEarlier": 0.7861409647245416,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-067",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-039",
+   "title": "Period 8 · 039",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": 0.3807223698499156,
+    "im": -0.683831461840431
+   },
+   "residual": 3.411132013207106e-14,
+   "minimumEarlier": 0.7826717007193736,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-066",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-040",
+   "title": "Period 8 · 040",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": 0.37714928656817376,
+    "im": -0.6668787779162131
+   },
+   "residual": 5.284066801408588e-15,
+   "minimumEarlier": 0.6369958928407382,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-065",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-041",
+   "title": "Period 8 · 041",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": 0.32481970146545974,
+    "im": -0.5638156221403335
+   },
+   "residual": 2.9893669801409083e-16,
+   "minimumEarlier": 0.25190588605460457,
+   "real": false,
+   "renormalization": {
+    "period": 4,
+    "status": "4-tuned: constructed by tuning a period-4 center with the Basilica and Newton-refined"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-064",
+   "tuning": {
+    "2": false,
+    "4": true
+   },
+   "ancestryRoute": "4 → 8"
+  },
+  {
+   "id": "p8-042",
+   "title": "Period 8 · 042",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": 0.41497878474855215,
+    "im": -0.6210078074037942
+   },
+   "residual": 3.5751982699968287e-14,
+   "minimumEarlier": 0.7468989815549711,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-063",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-043",
+   "title": "Period 8 · 043",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": 0.41614691322519326,
+    "im": -0.6073949094159161
+   },
+   "residual": 7.455253010532917e-15,
+   "minimumEarlier": 0.7362790431427649,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-062",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-044",
+   "title": "Period 8 · 044",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": 0.4030334586862886,
+    "im": -0.5653978567979515
+   },
+   "residual": 4.491946442396235e-15,
+   "minimumEarlier": 0.6943419224649691,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-061",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-045",
+   "title": "Period 8 · 045",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": 0.4511458035916714,
+    "im": -0.40652099228810734
+   },
+   "residual": 1.7485572067603693e-14,
+   "minimumEarlier": 0.6072823505333268,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-060",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-046",
+   "title": "Period 8 · 046",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": 0.4617031682021251,
+    "im": -0.39011023794980254
+   },
+   "residual": 4.030965858799381e-15,
+   "minimumEarlier": 0.6044467001160081,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-059",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-047",
+   "title": "Period 8 · 047",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": 0.4669592056470305,
+    "im": -0.35154672457402736
+   },
+   "residual": 5.347830335956134e-15,
+   "minimumEarlier": 0.584496363801549,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-058",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-048",
+   "title": "Period 8 · 048",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": 0.450528859613642,
+    "im": -0.33193138772614256
+   },
+   "residual": 3.510833468576701e-15,
+   "minimumEarlier": 0.5596022690291486,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-057",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-049",
+   "title": "Period 8 · 049",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": 0.44207453001548697,
+    "im": -0.2394260402865963
+   },
+   "residual": 3.2307537706549324e-15,
+   "minimumEarlier": 0.5027471719022719,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-056",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-050",
+   "title": "Period 8 · 050",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": 0.43728392949717315,
+    "im": -0.21038120059847948
+   },
+   "residual": 2.6927200104409418e-15,
+   "minimumEarlier": 0.48526022355200965,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-055",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-051",
+   "title": "Period 8 · 051",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": 0.40489966517512216,
+    "im": -0.14582036376658933
+   },
+   "residual": 2.237726045655905e-15,
+   "minimumEarlier": 0.4303571973929871,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-054",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-052",
+   "title": "Period 8 · 052",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": 0.35903106283661446,
+    "im": -0.10093487686429756
+   },
+   "residual": 1.1188630228279524e-16,
+   "minimumEarlier": 0.37294926390757216,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-053",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-053",
+   "title": "Period 8 · 053",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": 0.35903106283661446,
+    "im": 0.10093487686429756
+   },
+   "residual": 1.1188630228279524e-16,
+   "minimumEarlier": 0.37294926390757216,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-052",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-054",
+   "title": "Period 8 · 054",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": 0.40489966517512216,
+    "im": 0.14582036376658933
+   },
+   "residual": 2.237726045655905e-15,
+   "minimumEarlier": 0.4303571973929871,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-051",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-055",
+   "title": "Period 8 · 055",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": 0.43728392949717315,
+    "im": 0.21038120059847948
+   },
+   "residual": 2.6927200104409418e-15,
+   "minimumEarlier": 0.48526022355200965,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-050",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-056",
+   "title": "Period 8 · 056",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": 0.44207453001548697,
+    "im": 0.2394260402865963
+   },
+   "residual": 3.2307537706549324e-15,
+   "minimumEarlier": 0.5027471719022719,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-049",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-057",
+   "title": "Period 8 · 057",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": 0.450528859613642,
+    "im": 0.33193138772614256
+   },
+   "residual": 3.510833468576701e-15,
+   "minimumEarlier": 0.5596022690291486,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-048",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-058",
+   "title": "Period 8 · 058",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": 0.4669592056470305,
+    "im": 0.35154672457402736
+   },
+   "residual": 5.347830335956134e-15,
+   "minimumEarlier": 0.584496363801549,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-047",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-059",
+   "title": "Period 8 · 059",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": 0.4617031682021251,
+    "im": 0.39011023794980254
+   },
+   "residual": 4.030965858799381e-15,
+   "minimumEarlier": 0.6044467001160081,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-046",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-060",
+   "title": "Period 8 · 060",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": 0.4511458035916714,
+    "im": 0.40652099228810734
+   },
+   "residual": 1.7485572067603693e-14,
+   "minimumEarlier": 0.6072823505333268,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-045",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-061",
+   "title": "Period 8 · 061",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": 0.4030334586862886,
+    "im": 0.5653978567979515
+   },
+   "residual": 4.491946442396235e-15,
+   "minimumEarlier": 0.6943419224649691,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-044",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-062",
+   "title": "Period 8 · 062",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": 0.41614691322519326,
+    "im": 0.6073949094159161
+   },
+   "residual": 7.455253010532917e-15,
+   "minimumEarlier": 0.7362790431427649,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-043",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-063",
+   "title": "Period 8 · 063",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": 0.41497878474855215,
+    "im": 0.6210078074037942
+   },
+   "residual": 3.5751982699968287e-14,
+   "minimumEarlier": 0.7468989815549711,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-042",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-064",
+   "title": "Period 8 · 064",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": 0.32481970146545974,
+    "im": 0.5638156221403335
+   },
+   "residual": 2.9893669801409083e-16,
+   "minimumEarlier": 0.25190588605460457,
+   "real": false,
+   "renormalization": {
+    "period": 4,
+    "status": "4-tuned: constructed by tuning a period-4 center with the Basilica and Newton-refined"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-041",
+   "tuning": {
+    "2": false,
+    "4": true
+   },
+   "ancestryRoute": "4 → 8"
+  },
+  {
+   "id": "p8-065",
+   "title": "Period 8 · 065",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": 0.37714928656817376,
+    "im": 0.6668787779162131
+   },
+   "residual": 5.284066801408588e-15,
+   "minimumEarlier": 0.6369958928407382,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-040",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-066",
+   "title": "Period 8 · 066",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": 0.3807223698499156,
+    "im": 0.683831461840431
+   },
+   "residual": 3.411132013207106e-14,
+   "minimumEarlier": 0.7826717007193736,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-039",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-067",
+   "title": "Period 8 · 067",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": 0.3593256578334469,
+    "im": 0.6992157664416568
+   },
+   "residual": 3.242179149347786e-14,
+   "minimumEarlier": 0.7861409647245416,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-038",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-068",
+   "title": "Period 8 · 068",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": 0.34735860765125975,
+    "im": 0.7015597670607882
+   },
+   "residual": 3.416768853103031e-14,
+   "minimumEarlier": 0.7828436044752548,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-037",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-069",
+   "title": "Period 8 · 069",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": 0.13578223883975232,
+    "im": 0.67085591009468
+   },
+   "residual": 4.331292925015253e-15,
+   "minimumEarlier": 0.5310364787502976,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-036",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-070",
+   "title": "Period 8 · 070",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": 0.02286053325955166,
+    "im": 0.8136699182346322
+   },
+   "residual": 9.829745943304315e-16,
+   "minimumEarlier": 0.4007610482182599,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-035",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-071",
+   "title": "Period 8 · 071",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": 0.025970522960208065,
+    "im": 0.8646977200385081
+   },
+   "residual": 1.757224191573708e-14,
+   "minimumEarlier": 0.5283073996502089,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-034",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-072",
+   "title": "Period 8 · 072",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": 0.00046421744754056337,
+    "im": 1.004501022924267
+   },
+   "residual": 2.747750661281838e-14,
+   "minimumEarlier": 1.0022480382571743,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-033",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-073",
+   "title": "Period 8 · 073",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -0.009862436986086217,
+    "im": 1.0296301183616003
+   },
+   "residual": 2.0885704180007374e-14,
+   "minimumEarlier": 0.8820196240835569,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-032",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-074",
+   "title": "Period 8 · 074",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -0.023242291961162766,
+    "im": 0.9989926446849297
+   },
+   "residual": 2.3430971059089428e-15,
+   "minimumEarlier": 0.46223140238879673,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-031",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-075",
+   "title": "Period 8 · 075",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -0.015608533223847193,
+    "im": 1.0366456658478622
+   },
+   "residual": 6.308971641406939e-14,
+   "minimumEarlier": 1.018215677653846,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-030",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-076",
+   "title": "Period 8 · 076",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -0.07447045138003167,
+    "im": 0.9705421368992099
+   },
+   "residual": 1.2815744444133687e-15,
+   "minimumEarlier": 0.42415641519447683,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-029",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-077",
+   "title": "Period 8 · 077",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -0.1544546176436161,
+    "im": 1.1043954610777078
+   },
+   "residual": 4.006237323008367e-14,
+   "minimumEarlier": 0.873331624148416,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-028",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-078",
+   "title": "Period 8 · 078",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -0.16286770706725515,
+    "im": 1.0373132408104249
+   },
+   "residual": 2.618455766672135e-16,
+   "minimumEarlier": 0.08237984685168946,
+   "real": false,
+   "renormalization": {
+    "period": 4,
+    "status": "4-tuned: constructed by tuning a period-4 center with the Basilica and Newton-refined"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-027",
+   "tuning": {
+    "2": false,
+    "4": true
+   },
+   "ancestryRoute": "4 → 8"
+  },
+  {
+   "id": "p8-079",
+   "title": "Period 8 · 079",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -0.15778185589104604,
+    "im": 1.112590613593092
+   },
+   "residual": 3.8543811192529747e-14,
+   "minimumEarlier": 1.0600579347538615,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-026",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-080",
+   "title": "Period 8 · 080",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -0.1831734499823204,
+    "im": 1.0915604291868615
+   },
+   "residual": 8.489441067284914e-15,
+   "minimumEarlier": 0.5232308655451527,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-025",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-081",
+   "title": "Period 8 · 081",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -0.2065986098698055,
+    "im": 1.1213833031009153
+   },
+   "residual": 4.148135544450461e-15,
+   "minimumEarlier": 1.0547117867426807,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-024",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-082",
+   "title": "Period 8 · 082",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -0.2079914317766353,
+    "im": 1.1091329444186515
+   },
+   "residual": 6.954696587439386e-15,
+   "minimumEarlier": 0.5392370664069908,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-023",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-083",
+   "title": "Period 8 · 083",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -0.22223565417970884,
+    "im": 1.118375889201622
+   },
+   "residual": 4.5301801621829016e-14,
+   "minimumEarlier": 0.8643450291413082,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-022",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-084",
+   "title": "Period 8 · 084",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -0.22733132304700396,
+    "im": 1.1158835985940232
+   },
+   "residual": 1.482790057106182e-13,
+   "minimumEarlier": 1.0671478438158075,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-021",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-085",
+   "title": "Period 8 · 085",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -0.2404161947377429,
+    "im": 0.8704874213145614
+   },
+   "residual": 2.286089127109703e-15,
+   "minimumEarlier": 0.44010884837553726,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-020",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-086",
+   "title": "Period 8 · 086",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -0.296350364863718,
+    "im": 0.8451545288845875
+   },
+   "residual": 6.2204697329601106e-15,
+   "minimumEarlier": 0.4845312967086451,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-019",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-087",
+   "title": "Period 8 · 087",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -0.35910239011244915,
+    "im": 0.6173534533988269
+   },
+   "residual": 1.5700924586837752e-16,
+   "minimumEarlier": 0.4049753454955436,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-018",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-088",
+   "title": "Period 8 · 088",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -0.5259710825306932,
+    "im": 0.6969436485520841
+   },
+   "residual": 4.399061727369025e-15,
+   "minimumEarlier": 0.7359468377079568,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-017",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-089",
+   "title": "Period 8 · 089",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -0.6061855588948263,
+    "im": 0.6840316164760132
+   },
+   "residual": 4.285518399176076e-15,
+   "minimumEarlier": 0.6281367909774411,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-016",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-090",
+   "title": "Period 8 · 090",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -0.5924659027467536,
+    "im": 0.6213486892613531
+   },
+   "residual": 3.1401849173675502e-15,
+   "minimumEarlier": 0.6039908959906781,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-015",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-091",
+   "title": "Period 8 · 091",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -0.632384121969239,
+    "im": 0.6847017576232178
+   },
+   "residual": 1.3038859268615952e-14,
+   "minimumEarlier": 0.7243438843113855,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-014",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-092",
+   "title": "Period 8 · 092",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -0.6909428976520054,
+    "im": 0.46534953858101147
+   },
+   "residual": 7.550332863779066e-16,
+   "minimumEarlier": 0.46535926921565984,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-013",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-093",
+   "title": "Period 8 · 093",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -1.0289695190244004,
+    "im": 0.3863120832165416
+   },
+   "residual": 2.212277824929962e-14,
+   "minimumEarlier": 0.42578682007534363,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-012",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-094",
+   "title": "Period 8 · 094",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -1.2951891635853976,
+    "im": 0.4409374356744428
+   },
+   "residual": 6.230319969113257e-14,
+   "minimumEarlier": 0.7259946712285434,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-011",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-095",
+   "title": "Period 8 · 095",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -1.2864812003132926,
+    "im": 0.43394387232756604
+   },
+   "residual": 1.1488528635329702e-14,
+   "minimumEarlier": 0.529857859452652,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-010",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-096",
+   "title": "Period 8 · 096",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -1.2425780281875092,
+    "im": 0.4132250097756801
+   },
+   "residual": 2.0658801409477063e-15,
+   "minimumEarlier": 0.6168032227981829,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-009",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-097",
+   "title": "Period 8 · 097",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -1.2815331053194878,
+    "im": 0.41831605983395825
+   },
+   "residual": 3.4187839426464575e-15,
+   "minimumEarlier": 0.5212930791706102,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-008",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-098",
+   "title": "Period 8 · 098",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -0.9994423872065674,
+    "im": 0.2653875324684073
+   },
+   "residual": 2.0014830212433605e-16,
+   "minimumEarlier": 0.27443179868883755,
+   "real": false,
+   "renormalization": {
+    "period": 2,
+    "status": "2-tuned: Basilica-copy separation test (6 found, as tuning theory requires)"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-007",
+   "tuning": {
+    "2": true,
+    "4": false
+   },
+   "ancestryRoute": "2 → 8"
+  },
+  {
+   "id": "p8-099",
+   "title": "Period 8 · 099",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -1.2856773302137317,
+    "im": 0.3527071237233606
+   },
+   "residual": 2.5563352251105482e-14,
+   "minimumEarlier": 0.5832741114505051,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-006",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-100",
+   "title": "Period 8 · 100",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -1.1856111930442303,
+    "im": 0.3030408865645093
+   },
+   "residual": 2.3914935841127266e-15,
+   "minimumEarlier": 0.4324455078591329,
+   "real": false,
+   "renormalization": {
+    "period": 2,
+    "status": "2-tuned: Basilica-copy separation test (6 found, as tuning theory requires)"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-005",
+   "tuning": {
+    "2": true,
+    "4": false
+   },
+   "ancestryRoute": "2 → 8"
+  },
+  {
+   "id": "p8-101",
+   "title": "Period 8 · 101",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -1.4234544585331474,
+    "im": 0.1564428438761527
+   },
+   "residual": 2.7342961257321227e-14,
+   "minimumEarlier": 0.5788308692484037,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-004",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-102",
+   "title": "Period 8 · 102",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -1.7707132012969482,
+    "im": 0.0639043317148881
+   },
+   "residual": 4.869103482824914e-14,
+   "minimumEarlier": 0.38191821435520756,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-003",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-103",
+   "title": "Period 8 · 103",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -1.7664951479936446,
+    "im": 0.041726706146453206
+   },
+   "residual": 1.4351647348256165e-14,
+   "minimumEarlier": 0.24938802334714597,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-002",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-104",
+   "title": "Period 8 · 104",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -1.6279290652043379,
+    "im": 0.022145736517251307
+   },
+   "residual": 8.802987898884216e-15,
+   "minimumEarlier": 0.278002999508818,
+   "real": false,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "conjugate": "p8-001",
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-105",
+   "title": "Period 8 · 105",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -1.9997740486937274,
+    "im": 0
+   },
+   "residual": 3.3284486278262193e-13,
+   "minimumEarlier": 1.4141336742663546,
+   "real": true,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-106",
+   "title": "Period 8 · 106",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -1.9979629155977143,
+    "im": 0
+   },
+   "residual": 2.036149027162537e-13,
+   "minimumEarlier": 0.7645062163309282,
+   "real": true,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-107",
+   "title": "Period 8 · 107",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -1.994332966715535,
+    "im": 0
+   },
+   "residual": 6.394884621840902e-14,
+   "minimumEarlier": 0.7629707887572026,
+   "real": true,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-108",
+   "title": "Period 8 · 108",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -1.9887932743094714,
+    "im": 0
+   },
+   "residual": 1.0946799022804043e-13,
+   "minimumEarlier": 0.3809789538284085,
+   "real": true,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-109",
+   "title": "Period 8 · 109",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -1.9816557862760444,
+    "im": 0
+   },
+   "residual": 1.4876988529977098e-14,
+   "minimumEarlier": 0.37500927250265814,
+   "real": true,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-110",
+   "title": "Period 8 · 110",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -1.9721998383668757,
+    "im": 0
+   },
+   "residual": 4.196643033083092e-14,
+   "minimumEarlier": 0.7535579024101595,
+   "real": true,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-111",
+   "title": "Period 8 · 111",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -1.9607589871974291,
+    "im": 0
+   },
+   "residual": 6.394884621840902e-14,
+   "minimumEarlier": 0.5610066704278445,
+   "real": true,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-112",
+   "title": "Period 8 · 112",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -1.9417820903181984,
+    "im": 0
+   },
+   "residual": 1.3322676295501878e-15,
+   "minimumEarlier": 0.025201129637349773,
+   "real": true,
+   "renormalization": {
+    "period": 4,
+    "status": "4-tuned: constructed by tuning a period-4 center with the Basilica and Newton-refined"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "tuning": {
+    "2": false,
+    "4": true
+   },
+   "ancestryRoute": "4 → 8"
+  },
+  {
+   "id": "p8-113",
+   "title": "Period 8 · 113",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -1.917098277113422,
+    "im": 0
+   },
+   "residual": 5.10702591327572e-15,
+   "minimumEarlier": 0.5386936603556141,
+   "real": true,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-114",
+   "title": "Period 8 · 114",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -1.8969179946788328,
+    "im": 0
+   },
+   "residual": 1.709743457922741e-14,
+   "minimumEarlier": 0.7208547246379187,
+   "real": true,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-115",
+   "title": "Period 8 · 115",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -1.8700038808287653,
+    "im": 0
+   },
+   "residual": 8.43769498715119e-15,
+   "minimumEarlier": 0.26589979650705975,
+   "real": true,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-116",
+   "title": "Period 8 · 116",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -1.8517300494106412,
+    "im": 0
+   },
+   "residual": 1.0658141036401503e-14,
+   "minimumEarlier": 0.24368342040474866,
+   "real": true,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-117",
+   "title": "Period 8 · 117",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -1.8100013857280122,
+    "im": 0
+   },
+   "residual": 3.9968028886505635e-15,
+   "minimumEarlier": 0.33945846995779383,
+   "real": true,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-118",
+   "title": "Period 8 · 118",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -1.7110794700131522,
+    "im": 0
+   },
+   "residual": 1.1102230246251565e-15,
+   "minimumEarlier": 0.23068777106000216,
+   "real": true,
+   "renormalization": {
+    "period": 8,
+    "status": "not 2- or 4-tuned; renormalized view is the self-return f⁸"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "tuning": {
+    "2": false,
+    "4": false
+   },
+   "ancestryRoute": "Primitive or satellite 8"
+  },
+  {
+   "id": "p8-119",
+   "title": "Period 8 · 119",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -1.521817231671251,
+    "im": 0
+   },
+   "residual": 2.220446049250313e-16,
+   "minimumEarlier": 0.5368404478616547,
+   "real": true,
+   "renormalization": {
+    "period": 2,
+    "status": "2-tuned: Basilica-copy separation test (6 found, as tuning theory requires)"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "tuning": {
+    "2": true,
+    "4": false
+   },
+   "ancestryRoute": "2 → 8"
+  },
+  {
+   "id": "p8-120",
+   "title": "Period 8 · 120",
+   "degree": 2,
+   "period": 8,
+   "c": {
+    "re": -1.3815474844320617,
+    "im": 0
+   },
+   "residual": 2.220446049250313e-16,
+   "minimumEarlier": 0.1634253622082702,
+   "real": true,
+   "renormalization": {
+    "period": 4,
+    "status": "4-tuned: constructed by tuning a period-4 center with the Basilica and Newton-refined"
+   },
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 3.6,
+    "a": 0
+   },
+   "iterations": 1600,
+   "escapeRadius": 4,
+   "image": null,
+   "tuning": {
+    "2": true,
+    "4": true
+   },
+   "ancestryRoute": "1 → 2 → 4 → 8"
+  }
+ ]
+}
