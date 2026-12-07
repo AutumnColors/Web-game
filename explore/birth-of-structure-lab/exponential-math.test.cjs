@@ -127,3 +127,15 @@ test('Explore reproduces the original fourfold expedition rotation coherence',()
   }
   assert.ok(interrupted>0&&complete>0);
 });
+
+test('exponential coordinate lift identifies vertical translates and excludes zero',()=>{
+  for(const z of [C(0,0),C(.4,2),C(-2,-1)]){
+    const u=X.cexp(z), [x,y]=X.exponentialLift(u.re,u.im);
+    close(C(x,y),z,1e-14);
+    for(const family of ['classical','centered']){
+      const sys=X.normalize({family,lambda:C(0,1)});
+      close(X.evalF(sys,C(x,y)),X.evalF(sys,C(z.re,z.im+2*Math.PI)),1e-14);
+    }
+  }
+  assert.ok(X.exponentialLift(0,0).every(Number.isNaN));
+});
