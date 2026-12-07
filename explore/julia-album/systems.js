@@ -3,10 +3,8 @@
      comb:<id>  combinatorial.json (quadratic centers)     acc:<id>  records.json (accumulation estimates)
      exp:<id>   ExponentialMath catalog (exponential, imaginary-unit pair)      bridge:<n>  λ[(1 + z/n)^n − 1] with λ = i
    A representation is how the Lab shows it. Polynomial: original | renormalized. Exponential: global | nonlinear | drift.
-   Renormalized = the finite return map f^k near the critical point 0, in the coordinate u = z/s with s = 1/a, a = (f^{k−1})'(c):
-     g(u) = f^k(s u)/s = u² + c' + O(u⁴),  c' = a·f^k(0).
-   This is the actual normalization of the return map, not a crop. It is not convergence to a renormalization fixed point;
-   the quadratic-like domain of f^k is not verified here. */
+   Album Renormalized selects the saved accumulation parameter. Legacy finite
+   return-map helpers remain available in code for historical experiments. */
 (function(root){
 'use strict';
 const C=(re,im=0)=>({re,im}), add=(a,b)=>C(a.re+b.re,a.im+b.im), mul=(a,b)=>C(a.re*b.re-a.im*b.im,a.re*b.im+a.im*b.re);
@@ -51,15 +49,25 @@ const fmt=v=>String(+(+v).toPrecision(17));
 function polyHash(c,d,view,mode,it){
   return 'f=julia&jp='+d+'&c='+fmt(c.re)+','+fmt(c.im)+'&m='+(mode||'escape')+'&x='+fmt(view.cx)+'&y='+fmt(view.cy)+'&w='+fmt(view.w)+'&r='+fmt((view.a||0)*180/Math.PI)+'&it='+(it||800)+'&R=4';
 }
-function polyRepresentations(rec,degree){
+// Match only documented cascade members, not arbitrary nearby parameters.
+function accumulationFor(rec,d,dictionary){
+  if(!dictionary||d!==2||!rec.c||rec.c.im!==0)return null;
+  const cls=dictionary.classes?.find(x=>x.criticalOrder===2&&x.returnMultiplier===2);
+  const member=cls?.members?.find(x=>x.name==='Quadratic');
+  const branch=cls?.cornValleyBranches?.find(x=>x.startingPeriod===3);
+  const matches=(parameters,periods)=>parameters?.some((c,i)=>(periods?periods[i]:2**i)===rec.period&&Math.abs(c-rec.c.re)<1e-12);
+  const id=matches(member?.superstableParameters,member?.periods)?'doubling':matches(branch?.superstableParameters,branch?.periods)?'doubling-3':null;
+  const point=dictionary.mandelbrotPoints?.find(x=>x.id===id);
+  return point?{c:point.center,alpha:cls.alpha,delta:point.action.re,status:'Period-doubling accumulation · dictionary estimate',reference:point.source}:null;
+}
+function polyRepresentations(rec,degree,dictionary,alreadyAccumulated=false){
   const view=rec.view||{cx:0,cy:0,w:3.5,a:0}, d=degree||rec.degree||2;
-  const reps={original:{label:'Original',hash:polyHash(rec.c,d,view,'escape',rec.iterations)}};
-  const k=d===2?renormalizationPeriod(rec):null, R=k?renormalize(rec.c,k):null;
-  if(R){
-    const w=3.6;
-    reps.renormalized={label:'Renormalized · return period '+k,hash:polyHash(rec.c,d,{cx:0,cy:0,w,a:0},'escape',rec.iterations||800)+'&rk='+k+'&rs='+fmt(R.scale.re)+','+fmt(R.scale.im),
-      renormalization:{...R,defaultView:{cx:0,cy:0,w,a:0},universality:rec.universality||null}};
-  } else reps.renormalized={unavailable:d!==2?'Renormalization data are computed for the quadratic family only.':'No nontrivial return period for this record.'};
+  const reps={original:{label:alreadyAccumulated?'Accumulation point':'Original',hash:polyHash(rec.c,d,view,'escape',rec.iterations)}};
+  const endpoint=accumulationFor(rec,d,dictionary);
+  if(endpoint){
+    reps.renormalized={label:'Accumulation · α = '+endpoint.alpha.toFixed(7)+' · δ = '+endpoint.delta.toFixed(7),
+      hash:polyHash(endpoint.c,d,view,'escape',rec.iterations),renormalization:endpoint};
+  } else reps.renormalized={unavailable:alreadyAccumulated?'Already an accumulation point.':'No verified accumulation parameter saved for this system.'};
   return reps;
 }
 // A shared critical-return unit s=f^p(0) gives P(0)=1, without independently
@@ -112,17 +120,17 @@ function verifySpecial(e){
 }
 
 /* ---------- the catalog of systems from the dictionaries ---------- */
-function systems({combinatorial=[],accumulation=[],exponential=[],period8=[],special=true,bridgeDegrees=[2,4,8,16,64,512]}={}){
+function systems({combinatorial=[],accumulation=[],exponential=[],period8=[],special=true,dictionary=null,bridgeDegrees=[2,4,8,16,64,512]}={}){
   const out=[];
   if(special) for(const e of SPECIAL){ const v=verifySpecial(e), rec={...e,period:null,view:{cx:0,cy:0,w:3.6,a:0},iterations:e.kind==='Siegel'?4000:1200};
     out.push({ref:'special:'+e.id,name:e.title,family:'polynomial',degree:2,group:'Special points · '+e.kind,image:null,record:{...rec,verification:v},
-      classification:e.kind+' · '+e.check+(v.verified?' [verified]':' [check failed]'),reps:{original:{label:'Original',hash:polyHash(e.c,2,rec.view,'escape',rec.iterations)},renormalized:{unavailable:'No renormalization is defined for this special point here.'}},defaultRep:'original'}); }
+      classification:e.kind+' · '+e.check+(v.verified?' [verified]':' [check failed]'),reps:{original:{label:'Original',hash:polyHash(e.c,2,rec.view,'escape',rec.iterations)},renormalized:{unavailable:'No further cascade accumulation parameter is saved for this special point.'}},defaultRep:'original'}); }
   for(const r of period8) out.push({ref:'p8:'+r.id,name:r.title,family:'polynomial',degree:2,period:8,group:'Quadratic · period 8 · '+r.ancestryRoute,image:null,record:r,
-    classification:r.ancestryRoute+(r.real?' · real':'')+(r.conjugate?' · conjugate '+r.conjugate:''),reps:polyRepresentations(r,2),defaultRep:'original'});
+    classification:r.ancestryRoute+(r.real?' · real':'')+(r.conjugate?' · conjugate '+r.conjugate:''),reps:polyRepresentations(r,2,dictionary),defaultRep:'original'});
   for(const r of combinatorial) out.push({ref:'comb:'+r.id,name:r.title,family:'polynomial',degree:2,period:r.period,group:'Quadratic · period '+r.period,image:r.image,record:r,
-    classification:r.ancestryRoute==='Primitive '+r.period?'primitive':'tuned · '+r.ancestryRoute,reps:polyRepresentations(r,2),defaultRep:'original'});
+    classification:r.ancestryRoute==='Primitive '+r.period?'primitive':'tuned · '+r.ancestryRoute,reps:polyRepresentations(r,2,dictionary),defaultRep:'original'});
   for(const r of accumulation) out.push({ref:'acc:'+r.id,name:r.title+' · d = '+r.degree,family:'polynomial',degree:r.degree,period:r.period,group:'Accumulation · degree '+r.degree,image:r.image,record:r,
-    classification:r.status,reps:polyRepresentations({...r,universality:'renormalization class of '+r.title.toLowerCase()+' (degree '+r.degree+')'},r.degree),defaultRep:'original'});
+    classification:r.status,reps:polyRepresentations(r,r.degree,dictionary,true),defaultRep:'original'});
   for(const e of exponential) out.push({ref:'exp:'+e.id,name:e.name,nameKind:e.nameKind,family:e.family==='poly'?'polynomial':'exponential',degree:e.family==='poly'?2:null,
     group:e.family==='poly'?'Comparison polynomials':e.family==='classical'?'Classical λe^z':e.rotation&&e.returnPeriod?'Centered · rational rotation':'Centered · '+(e.rotation?'irrational rotation':'other'),
     image:null,record:e,classification:e.classification.label+' ['+e.classification.status+']',reps:expoRepresentations(e),defaultRep:e.anchorPoint?'global':'global'});
