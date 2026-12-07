@@ -1,11 +1,9 @@
 name: Basilica four constants regression
 on:
-  push:
-    branches: [basilica-four-constants, main]
-    paths: ['explore/birth-of-structure-lab/basilica-constants*', '.github/workflows/basilica-constants-regression.yml']
   pull_request:
     branches: [main]
     paths: ['explore/birth-of-structure-lab/basilica-constants*', '.github/workflows/basilica-constants-regression.yml']
+  workflow_call:
 permissions:
   contents: read
 jobs:

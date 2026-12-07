@@ -32,7 +32,10 @@ test('Universal Lab links to dedicated Logistic Map Lab; reconstruction remains 
  const root='http://127.0.0.1:8765/explore/birth-of-structure-lab/';
  for(const [id,destination] of [['logistic-reconstruction-entry','reconstruction.html']]){
   await page.goto(root,{waitUntil:'load'});
-  const entry=page.locator('#'+id);await entry.waitFor({state:'visible'});
+  const entry=page.locator('#'+id);
+  // Explore is the default; other expeditions live in the expandable list.
+  if(!await entry.isVisible())await page.locator('#expedition-more').click();
+  await entry.waitFor({state:'visible'});
   assert.ok(await entry.isVisible());await entry.click();
   await page.waitForURL(url=>url.pathname.endsWith('/logistic-lab/'+destination));
   await page.waitForFunction(()=>!!document.querySelector('#plot')?.dataset.renderedPeriod);

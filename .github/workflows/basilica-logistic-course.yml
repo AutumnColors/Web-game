@@ -3,9 +3,7 @@ on:
   pull_request:
     branches: [main]
     paths: ['explore/birth-of-structure-lab/course-*', 'explore/birth-of-structure-lab/basilica-logistic*', '.github/workflows/basilica-logistic-course.yml']
-  push:
-    branches: [main]
-    paths: ['explore/birth-of-structure-lab/course-*', 'explore/birth-of-structure-lab/basilica-logistic*', '.github/workflows/basilica-logistic-course.yml']
+  workflow_call:
 permissions:
   contents: read
 jobs:
