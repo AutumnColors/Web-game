@@ -726,6 +726,30 @@ test('Explore selects the actual Mandelbrot parameter plane and clears Julia ren
   await page.waitForFunction(()=>FractalLab.settled()&&base?.kind===0&&base.pw===2);
   const samples=await page.evaluate(()=>[0,-1,.6].map(re=>{const [x,y]=FractalLab.toScreen(re,0);return base.T[Math.floor(y)*base.W+Math.floor(x)]===NO;}));
   assert.deepEqual(samples,[true,true,false]);
+  const layers=page.getByRole('button',{name:'Layers',exact:true});
+  await layers.click();
+  const toggle=page.locator('#juliaAlbumMarkers');
+  assert.equal(await toggle.isChecked(),false);
+  const before=await page.evaluate(()=>({mode:cfg.mode,camera:{...view}}));
+  const response=page.waitForResponse(r=>r.url().endsWith('/julia-album/combinatorial.json')&&r.ok());
+  await toggle.check();
+  const records=(await (await response).json()).records;
+  assert.ok(records.length>=53);
+  assert.equal(await page.locator('#julia-lens').isVisible(),false);
+  const diamond=()=>{draw(true);const [x,y]=toScreen(0,0);return Array.from(ctx.getImageData(Math.round(x),Math.round(y),1,1).data).slice(0,3).join(',');};
+  await page.waitForFunction(diamond=>{draw(true);const [x,y]=toScreen(0,0);return Array.from(ctx.getImageData(Math.round(x),Math.round(y),1,1).data).slice(0,3).join(',')===diamond;},'255,229,163');
+  assert.deepEqual(await page.evaluate(()=>({mode:cfg.mode,camera:{...view}})),before);
+  await toggle.uncheck();
+  assert.notEqual(await page.evaluate(diamond),'255,229,163');
+  await toggle.check();
+  assert.equal(await page.evaluate(diamond),'255,229,163');
+  assert.notEqual(await page.evaluate(()=>{draw(false);const [x,y]=toScreen(0,0);return Array.from(ctx.getImageData(Math.round(x),Math.round(y),1,1).data).slice(0,3).join(',');}),'255,229,163');
+  await layers.click();
+  await page.evaluate(()=>{const F=FractalLab;F.apply({...F.clone(cfg),fractal:'julia',seed:{re:0,im:0},mode:'escape'},{cx:0,cy:0,w:3.5,a:0});});
+  await layers.click();
+  assert.equal(await toggle.count(),0);
+  assert.notEqual(await page.evaluate(diamond),'255,229,163');
+
   assert.deepEqual(errors,[]);
  }finally{await browser.close();}
 });
