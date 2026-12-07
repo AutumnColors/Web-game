@@ -7,10 +7,10 @@ const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefine
 let systems=new Map(), slots=[null,null], target=null, buttons=new Set(), links=new Set();
 const ready=(async()=>{
   const get=async u=>{ try{ const r=await fetch(u); return r.ok?await r.json():null; }catch(e){ return null; } };
-  const [comb,acc,p8]=await Promise.all([get('combinatorial.json'),get('records.json'),get('period8.json')]);
-  const list=S.systems({combinatorial:comb?comb.records:[],accumulation:acc?acc.records:[],period8:p8?p8.records:[],exponential:window.ExponentialMath?ExponentialMath.catalog():[]});
+  const [comb,acc,p8,dictionary]=await Promise.all([get('combinatorial.json'),get('records.json'),get('period8.json'),get('../../shared/universality/classes.json')]);
+  const list=S.systems({combinatorial:comb?comb.records:[],accumulation:acc?acc.records:[],period8:p8?p8.records:[],dictionary,exponential:window.ExponentialMath?ExponentialMath.catalog():[]});
   systems=new Map(list.map(s=>[s.ref,s]));
-  try{ const saved=JSON.parse(localStorage.getItem(KEY)||'null'); if(Array.isArray(saved)) slots=saved.slice(0,2).map(x=>x&&systems.has(x.ref)?x:null); }catch(e){}
+  try{ const saved=JSON.parse(localStorage.getItem(KEY)||'null'); if(Array.isArray(saved)) slots=saved.slice(0,2).map(x=>x&&systems.has(x.ref)?{ref:x.ref,rep:systems.get(x.ref).reps[x.rep]&&!systems.get(x.ref).reps[x.rep].unavailable?x.rep:systems.get(x.ref).defaultRep}:null); }catch(e){}
   while(slots.length<2) slots.push(null);
   tray(); return systems;
 })();
@@ -63,7 +63,7 @@ function tray(){
     if(sys.family==='polynomial'||sys.reps.renormalized){
       const r=sys.reps.renormalized, lab=el('label',undefined,'renorm'), cb=el('input'); cb.type='checkbox'; cb.checked=s.rep==='renormalized'; cb.disabled=!r||!!r.unavailable;
       lab.title=r&&r.unavailable?r.unavailable:r?r.renormalization.status:''; cb.onchange=()=>{ s.rep=cb.checked?'renormalized':'original'; save(); tray(); };
-      lab.append(cb,' Renormalized'); box.append(lab);
+      lab.append(cb,' Renormalized'); box.append(lab); if(cb.checked&&!cb.disabled){const e=r.renormalization;box.append(el('span','α '+e.alpha.toFixed(7)+' · δ '+e.delta.toFixed(7),'muted'));} if(cb.disabled)box.append(el('span',r?.unavailable||'No verified accumulation point','muted'));
     } else {
       const sel=el('select'); sel.setAttribute('aria-label','Representation of '+k);
       for(const [v,r] of Object.entries(sys.reps)){ const o=el('option',r.label); o.value=v; o.selected=v===s.rep; o.disabled=!!r.unavailable; sel.append(o); }
@@ -116,7 +116,7 @@ async function renderFamily(container,family){
       if(s.nameKind) head.append(el('span',s.nameKind==='established'?'established name':'catalog name','kind'));
       card.append(head,el('p',s.classification,'comb-note'));
       if(r.c&&!r.system){ const d=el('details'), dl=el('dl'), f=z=>(+z.re.toPrecision(15))+(z.im<0?' − ':' + ')+Math.abs(+z.im.toPrecision(15))+'i';
-        for(const [k,v] of [['c',f(r.c)],['Exact',r.expr||'numerical root'],['Check',r.verification?r.verification.detail:r.residual!=null?'|f⁸(0)| = '+r.residual.toExponential(1)+' · min earlier |fᵏ(0)| = '+r.minimumEarlier.toPrecision(3):'—'],['Renormalization',s.reps.renormalized.unavailable||s.reps.renormalized.renormalization.status],['Tuning',r.renormalization?r.renormalization.status:'—']]) dl.append(el('dt',k),el('dd',String(v)));
+        for(const [k,v] of [['c',f(r.c)],['Exact',r.expr||'numerical root'],['Check',r.verification?r.verification.detail:r.residual!=null?'|f⁸(0)| = '+r.residual.toExponential(1)+' · min earlier |fᵏ(0)| = '+r.minimumEarlier.toPrecision(3):'—'],['Renormalization',s.reps.renormalized.unavailable||s.reps.renormalized.renormalization.status],['Accumulation parameter',s.reps.renormalized.renormalization?f(s.reps.renormalized.renormalization.c):'—'],['α / δ',s.reps.renormalized.renormalization? s.reps.renormalized.renormalization.alpha+' / '+s.reps.renormalized.renormalization.delta:'—'],['Tuning',r.renormalization?r.renormalization.status:'—']]) dl.append(el('dt',k),el('dd',String(v)));
         d.append(el('summary','Mathematics'),dl); card.append(d); }
       if(r.description) { const d=el('details'); d.append(el('summary','Mathematics'),el('p',r.description,'comb-note'));
         const dl=el('dl'); const f=z=>z?(+z.re.toPrecision(10))+(z.im<0?' − ':' + ')+Math.abs(+z.im.toPrecision(10))+'i':'—';
@@ -126,15 +126,6 @@ async function renderFamily(container,family){
         d.append(dl); card.append(d); }
       const actions=el('div',undefined,'actions'); actions.append(button(s.ref));
       const a=el('a','Universal Lab ↗'); a.href='../birth-of-structure-lab/#'+(s.reps.global||s.reps.original).hash; actions.append(bindLink(a,s.ref)); card.append(actions);
-      if(s.ref==='special:golden-siegel'){
-        const controls=el('div',undefined,'actions'), level=el('select');
-        level.setAttribute('aria-label','Fibonacci return pair');
-        S.FIBONACCI_PAIRS.forEach(([p,q],i)=>{const option=el('option','P: '+p+' · Q: '+q); option.value=String(i); level.append(option);});
-        const pair=el('a','Open normalized pair ↗');
-        const update=()=>{pair.href=S.prepareLink(S.fibonacciPair(+level.value));};
-        level.onchange=update; update(); controls.append(level,pair);
-        card.append(controls,el('p','Shared scale s = fᵖ(0). P(u) = fᵖ(su)/s, Q(u) = fᑫ(su)/s. Finite return maps share the same global Julia set; not certified local Siegel renormalization.','comb-note'));
-      }
       row.append(card);
     }
     container.append(row);
