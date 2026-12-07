@@ -48,10 +48,10 @@ function bottcherBounds(){const critical=bottcherCriticalPotential(),lo=Math.max
 function syncBottcherCamera(){const {lo,hi}=bottcherBounds();if(!Number.isFinite(lo))return;const lower=Math.log(lo),upper=Math.log(hi),span=Math.max(.001,Math.min(upper-lower,Math.log(cfg.bottcherGMax/cfg.bottcherGMin)||1));let top=Math.max(lower+span,Math.min(upper,Math.log(cfg.bottcherGMax)||upper));cfg.bottcherGMax=Math.exp(top);cfg.bottcherGMin=Math.exp(top-span);}
 function shiftBottcher(delta){const f=Math.exp(delta);cfg.bottcherGMin*=f;cfg.bottcherGMax*=f;syncBottcherCamera();dirty=true;needDraw=true;updateZoomLimit();}
 function zeroLog(c=cfg){return c.fractal==='julia'&&c.polar&&c.logPolar&&!c.bottcher;}
-function logFundamentalSpan(c=cfg){const d=c.juliaPower;if(c.fractal!=='julia'||!Number.isInteger(d)||d<2||!['escape','binary','potential','sens','ridges','waves','flat','scalar','sgrad','sdiv','shess','scurl'].includes(c.mode))return TAU;return (c.seed.im===0?Math.PI:TAU)/d;}
+function logFundamentalSpan(c=cfg){if(isReturnMap(c))return TAU;const d=c.juliaPower;if(c.fractal!=='julia'||!Number.isInteger(d)||d<2||!['escape','binary','potential','sens','ridges','waves','flat','scalar','sgrad','sdiv','shess','scurl'].includes(c.mode))return TAU;return (c.seed.im===0?Math.PI:TAU)/d;}
 function logDomainSpan(c=cfg){return c.logDomain==='fundamental'?logFundamentalSpan(c):TAU;}
 function resetLogAngular(){cfg.logAngleSpan=logDomainSpan();view.a=wrap(cfg.logAngleSpan/2);}
-function logInnerFloor(c=cfg){const d=c.juliaPower,a=Math.hypot(c.seed.re,c.seed.im);return Math.max(-32,d>0&&a>0?Math.log(8*Number.EPSILON*a)/d:-32);}
+function logInnerFloor(c=cfg){if(isReturnMap(c))return -16;const d=c.juliaPower,a=Math.hypot(c.seed.re,c.seed.im);return Math.max(-32,d>0&&a>0?Math.log(8*Number.EPSILON*a)/d:-32);}
 function syncLogCamera(){if(!zeroLog())return;view.cx=0;view.cy=0;const maxA=logDomainSpan();cfg.logAngleSpan=circularLog()?TAU:Math.max(Math.min(.001,maxA),Math.min(maxA,cfg.logAngleSpan||maxA));if(maxA<TAU){view.a=Math.max(cfg.logAngleSpan/2,Math.min(maxA-cfg.logAngleSpan/2,wrap(view.a)));}cfg.logSpan=Math.max(.001,Math.min(cfg.logSpan,Math.log(HOME.w*1.1)-logInnerFloor()));cfg.logOuter=Math.max(logInnerFloor()+cfg.logSpan,Math.min(Math.log(HOME.w*1.1),cfg.logOuter));view.w=2*Math.exp(cfg.logOuter);}
 function magnifyLog(px,py,f){if(!(f>0&&Number.isFinite(f)))return;const circular=circularLog(),x=px/Wd-.5,y=circular?Math.max(0,Math.min(1,circularLogUV(px,py,Wd,Hd).t)):py/Hd,oldA=cfg.logAngleSpan||TAU,oldR=cfg.logSpan;const nextA=circular?TAU:Math.max(.001,Math.min(logDomainSpan(),oldA/f)),nextR=Math.max(.001,Math.min(Math.log(HOME.w*1.1)-logInnerFloor(),oldR/f));view.a=wrap(view.a+x*(oldA-nextA));cfg.logOuter+=y*(nextR-oldR);cfg.logAngleSpan=nextA;cfg.logSpan=nextR;syncLogCamera();lastMin=0;boost=1;dirty=true;needDraw=true;updateZoomLimit();}
 function setLogDomain(kind){if(!zeroLog()||!['full','fundamental','circular'].includes(kind))return;if(kind==='fundamental'&&logFundamentalSpan()>=TAU){toast('This layer or polynomial has no supported symmetry reduction');return;}logPlaying=false;const sameFull=cfg.logDomain!=='fundamental'&&kind!=='fundamental'&&Math.abs(cfg.logAngleSpan-TAU)<1e-9;cfg.logDomain=kind;if(!sameFull)resetLogAngular();syncLogCamera();if(!sameFull){base=null;under=null;cur=null;dirty=true;}needDraw=true;syncCoordPickers();writeHash();}
@@ -231,7 +231,7 @@ function setMode(m){
 const coordOf=c=>c.expCoord?'exponential':c.bottcher?'bottcher':c.polar?(c.logPolar?'logpolar':'polar'):'cartesian';
 function setCoord(c,type){
   if(type==='exponential'&&!supportsExpCoord(c)){toast('Exponential coordinates require a classical or centered exponential orbit layer');return false;}
-  if(isReturnMap(c)&&type!=='cartesian'){toast('The normalized return map is shown in Cartesian u coordinates only',2700);return false;}
+  if(isReturnMap(c)&&!['cartesian','polar','logpolar'].includes(type)){toast('The normalized return map supports Cartesian, polar and log-polar coordinates',2700);return false;}
   if(type!=='cartesian'&&type!=='bottcher'&&(diffMode(c.mode)&&!(type==='logpolar'&&c.fractal==='julia'&&['sensitivity','escape'].includes(scalarSourceFor(c.fractal,c.scalarSource)))||c.mode==='distance'||c.mode==='scalar'&&scalarSourceFor(c.fractal,c.scalarSource)==='distance')){toast('Scalar distance and derivatives require Cartesian coordinates',2700);return false;}
   if(type==='bottcher'&&!supportsBottcher(c)){toast('Böttcher coordinates require an integer-degree Julia polynomial or the Mandelbrot set',2700);return false;}
   if(type==='bottcher'&&!bottcherLayerAllowed(c)){c.mode='sens';toast('Showing orbit sensitivity: spatial derivatives require Cartesian coordinates',3200);}
@@ -249,7 +249,7 @@ function syncCoordPickers(){
     el.value=coordOf(c);
     el.querySelector('option[value="exponential"]').disabled=!supportsExpCoord(c);
     el.querySelector('option[value="bottcher"]').disabled=!supportsBottcher(c);
-    for(const v of ['polar','logpolar']) el.querySelector('option[value="'+v+'"]').disabled=isReturnMap(c);
+    for(const v of ['polar','logpolar']) el.querySelector('option[value="'+v+'"]').disabled=false;
   }
   $('coordHelp').textContent=draft.expCoord?'u = exp(z): one vertical period; principal logarithm for orbit measurements. u = 0 excluded.':draft.bottcher?'Exterior only: Julia dynamical plane or Mandelbrot parameter plane. The interior is not represented.':zeroLog(draft)?'Angle horizontally; logarithmic depth downward, centered at zero.':draft.polar?'Angle runs horizontally; radius vertically.':'Original complex-plane view.';
   $('coordHelpQuick').textContent=cfg.expCoord?'u = exp(z): one vertical period; principal logarithm for orbit measurements. u = 0 excluded.':cfg.bottcher?'Exterior only. Drag vertically to approach the boundary, horizontally to change external angle; pinch to magnify potential.':zeroLog()?'Pinch / wheel to magnify. Drag to navigate; vertically to travel in depth. Complete / Fundamental / Circular view in Navigation.':cfg.polar?'Drag to change angle and radial range.':'Original complex-plane view.';
@@ -299,7 +299,7 @@ $('chip').onclick=()=>openInfo(); $('bInfo').onclick=()=>{ closePop(); openInfo(
 function applyConfig(next,cam){
   if(next.returnMap){ const r=next.returnMap;
     if(next.fractal!=='julia'||next.juliaPower!==2||r.c.re!==next.seed.re||r.c.im!==next.seed.im) next={...next,returnMap:null};   // another system: the return map belonged to the old one
-    else next={...next,stopMode:'outward',polar:false,logPolar:false,bottcher:false}; }
+    else next={...next,stopMode:'outward',bottcher:false,expCoord:false,logDomain:next.logDomain==='fundamental'?'full':next.logDomain}; }
   next={...next,...mandelSelections(next)};if(!supportsExpCoord(next))next.expCoord=false;if(next.expCoord){next.polar=false;next.logPolar=false;next.bottcher=false;}if(!allowedFor(next,next.mode))next.mode=isGeometry(next.fractal)?'construction':next.fractal==='expparam'?'xperiodic':'escape';
   if(next.mode==='mandelLayers'){next.bottcher=false;next.stopMode='outward';}
   if(!Object.hasOwn(SCALAR_SOURCES,next.scalarSource))next={...next,scalarSource:'auto'};
@@ -485,7 +485,7 @@ function readHash(){
   if(+q.n>=3 && +q.n<=8) c.power=Math.round(+q.n);
   if(q.c){ const s=parseC(q.c); if(s) c.seed=s; }
   if(q.jp!==undefined && JULIA_EXPONENTS.includes(+q.jp))c.juliaPower=+q.jp;
-  if(c.fractal==='julia'&&c.juliaPower===2&&Number.isInteger(+q.rk)&&+q.rk>=1&&+q.rk<=12&&q.rs){const scale=parseC(q.rs);if(scale&&Math.hypot(scale.re,scale.im)>0&&Number.isFinite(1/Math.hypot(scale.re,scale.im))){c.returnMap={c:{...c.seed},period:+q.rk,scale};if(!RETURN_MAP_LAYERS.includes(c.mode))c.mode='escape';c.stopMode='outward';c.bottcher=false;c.polar=false;c.logPolar=false;}}
+  if(c.fractal==='julia'&&c.juliaPower===2&&Number.isInteger(+q.rk)&&+q.rk>=1&&+q.rk<=12&&q.rs){const scale=parseC(q.rs);if(scale&&Math.hypot(scale.re,scale.im)>0&&Number.isFinite(1/Math.hypot(scale.re,scale.im))){c.returnMap={c:{...c.seed},period:+q.rk,scale};if(!RETURN_MAP_LAYERS.includes(c.mode))c.mode='escape';c.stopMode='outward';c.bottcher=false;if(c.logDomain==='fundamental'){c.logDomain='full';c.logAngleSpan=TAU;}}}
   if(c.fractal==='exponential'){Object.assign(c,expoFromHash(q));if(!q.m)c.mode='xexplore';c.expCoord=q.xc==='1'&&supportsExpCoord(c);}
   if(c.fractal==='expparam'){c.expParamCoord=q.ec==='add'?'additive':'multiplicative';c.expBoundary=q.eb!=='0';if(!q.m)c.mode='xperiodic';}
   if(!supportsBottcher(c))c.bottcher=false;

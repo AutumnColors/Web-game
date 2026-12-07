@@ -69,3 +69,22 @@ test('album prepares A and B; screens keep systems across arrangements and reloa
     assert.deepEqual(errors,[]);
   }finally{await browser.close();}
 });
+
+test('normalized Airplane supports polar and log-polar coordinates across reload',async()=>{
+  const browser=await chromium.launch({headless:true});
+  try{
+    const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+    const errors=[];page.on('pageerror',e=>errors.push(e.message));
+    await page.goto(BASE+'birth-of-structure-lab/#f=julia&m=escape&c=-1.754877666246693,0&jp=2&rk=3&rs=-0.10753992725048665,0&x=0&y=0&w=3.6&r=0&it=100',{waitUntil:'load'});
+    await settle(page);
+    for(const coord of ['polar','logpolar','cartesian']){
+      await page.evaluate(v=>{const p=document.getElementById('coordPickerQuick');if(p.querySelector('option[value="'+v+'"]').disabled)throw Error('disabled '+v);p.value=v;p.dispatchEvent(new Event('change'));},coord);
+      await settle(page);
+      assert.deepEqual(await page.evaluate(()=>[coordOf(cfg),eng.returnMap.period]),[coord,3]);
+      await page.waitForFunction(v=>new URLSearchParams(location.hash.slice(1)).get('polar')===(v==='cartesian'?'0':'1')&&new URLSearchParams(location.hash.slice(1)).get('lp')===(v==='logpolar'?'1':'0'),coord);
+      await page.reload({waitUntil:'load'});await settle(page);
+      assert.deepEqual(await page.evaluate(()=>[coordOf(cfg),eng.returnMap.period]),[coord,3]);
+    }
+    assert.deepEqual(errors,[]);
+  }finally{await browser.close();}
+});
