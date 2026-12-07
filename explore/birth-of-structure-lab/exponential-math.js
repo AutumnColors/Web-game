@@ -172,16 +172,29 @@ function refineCycle(sys,z,p=1,steps=60){
 function cycleOf(sys,z,p){ const pts=[z]; for(let j=1;j<p;j++) pts.push(evalF(sys,pts[j-1])); return pts; }
 function multiplier(sys,cycle){ let d=C(1,0); for(const z of cycle) d=mul(d,derivF(sys,z)); return d; }
 // complex Lambert W, branch k (Halley); classical fixed points are z = −W_k(−λ)
-function lambertW(x,k=0){
-  let w;
-  if(k===0&&abs(x)<0.3) w=sub(x,mul(x,x));
-  else{ const L1=add(clog(x),C(0,TAU*k)); w=sub(L1,clog(L1)); }
+function lambertWFrom(x,w){
   for(let i=0;i<100;i++){
     const ew=cexp(w), f=sub(mul(w,ew),x), wp1=add(w,C(1,0));
     const den=sub(mul(ew,wp1),div(mul(add(w,C(2,0)),f),scale(wp1,2)));
-    const s=div(f,den); w=sub(w,s); if(abs(s)<1e-16*Math.max(1,abs(w))) break;
+    const s=div(f,den); w=sub(w,s); if(!Number.isFinite(w.re)||!Number.isFinite(w.im)) return null; if(abs(s)<1e-16*Math.max(1,abs(w))) break;
   }
-  return w;
+  const r=sub(mul(w,cexp(w)),x); return abs(r)<=1e-12*Math.max(1,abs(x))?w:null;
+}
+// principal branch W₀: |Im w| < π and Re w > −Im w · cot(Im w) (real w ≥ −1)
+function isPrincipalW(w){ const y=w.im; if(Math.abs(y)>=Math.PI) return false; if(Math.abs(y)<1e-14) return w.re>=-1-1e-9; return w.re>-y/Math.tan(y)-1e-9; }
+// complex Lambert W, branch k (Halley from several starting guesses; for k = 0 only a root in the principal region is accepted)
+function lambertW(x,k=0){
+  const bp=add(scale(x,Math.E),C(1,0));                                   // e x + 1: distance to the branch point −1/e
+  if(k===0&&abs(bp)<1e-15) return C(-1,0);
+  const guesses=[];
+  if(k===0){
+    { const r=Math.sqrt(2*abs(bp)), t=arg(bp)/2, q=C(r*Math.cos(t),r*Math.sin(t)); guesses.push(add(C(-1,0),sub(q,scale(mul(q,q),1/3)))); }   // branch-point series
+    { const L=clog(add(C(1,0),x)), q=clog(add(C(1,0),L)); guesses.push(mul(L,sub(C(1,0),div(q,add(C(2,0),L))))); }                       // Winitzki
+    guesses.push(sub(x,mul(x,x)));
+  }
+  { const L1=add(clog(x),C(0,TAU*k)); guesses.push(sub(L1,clog(L1))); }   // asymptotic
+  for(const g of guesses){ if(!Number.isFinite(g.re)||!Number.isFinite(g.im)) continue; const w=lambertWFrom(x,g); if(w&&(k!==0||isPrincipalW(w))) return w; }
+  return C(NaN,NaN);
 }
 function classifyMultiplier(mu){
   const r=abs(mu), dev=r-1;
@@ -308,6 +321,91 @@ function catalog(){
   });
 }
 
+
+/* ---------- the exponential parameter plane ---------- */
+/* One parameter pixel. Multiplicative (coord 0): λ = pixel, z ↦ λe^z from z₀ = 0 (the asymptotic value).
+   Additive (coord 1): c = pixel, w ↦ e^w + c from w₀ = c; conjugate to λ = e^c by w = z + c.
+   A short return |F^p(z) − z| only nominates a period. Acceptance needs: Newton refinement of the p-cycle,
+   the primitive period of the refined cycle, multiplier |μ| < 1 (μ = Π of the cycle points in the multiplicative
+   coordinate, Π e^{w} in the additive one), and convergence: the orbit within 1e−6 of that cycle, or within 1e−3
+   with four successive returns contracting monotonically at a rate no worse than (1 + |μ|)/2. A transient that
+   only nearly repeats (an orbit spiralling at a near-rational rotation) is therefore never reported as a period.
+   Returns [T, S, A, K, period, μre, μim]: K 3 attracting (numerically verified), 2 numerical overflow (Re z > escRe = 700: e^z not representable),
+   5 bounded at the limit, 6 unresolved, 7 precision lost. S = ln(1 + |dz/dλ|) (or dw/dc), A its argument. */
+function sampleExponentialParameter(pr,pq,P){
+  const TAU=6.283185307179586, add=P.coord===1, maxIt=P.maxIt, escRe=P.escRe, pmax=P.pmax||64;
+  let lr=pr, li=pq;                                  // multiplicative λ
+  let x, y, dr, di, dlog=0;                          // orbit point and parameter derivative (scaled by e^dlog)
+  if(add){ x=pr; y=pq; dr=1; di=0; } else { x=0; y=0; dr=0; di=0; }
+  const ilr=add?0:lr/(lr*lr+li*li), ili=add?0:-li/(lr*lr+li*li);   // 1/λ
+  let fx=0, fy=0, ex=0, ey=0;
+  function F(a,b){ // one step; leaves e^a·e^{ib} in ex,ey
+    const yy=b-TAU*Math.round(b/TAU), m=Math.exp(a); ex=m*Math.cos(yy); ey=m*Math.sin(yy);
+    if(add){ fx=ex+pr; fy=ey+pq; } else { fx=lr*ex-li*ey; fy=lr*ey+li*ex; }
+  }
+  // F^p − id and its derivative at (a,b); derivative of one step = e^w (additive) or λe^z = next point (multiplicative)
+  let gx=0, gy=0, gdx=0, gdy=0;
+  function Fp(a,b,p){ let qx=a,qy=b,ddx=1,ddy=0; for(let j=0;j<p;j++){ F(qx,qy); const sx=add?ex:fx, sy=add?ey:fy, t=ddx*sx-ddy*sy; ddy=ddx*sy+ddy*sx; ddx=t; qx=fx; qy=fy; if(!(Math.abs(qx)<1e300&&Math.abs(qy)<1e300)) return false; } gx=qx-a; gy=qy-b; gdx=ddx-1; gdy=ddy; return true; }
+  // the last pmax orbit points, so a candidate period costs no extra evaluations
+  const buf=P._buf&&P._buf.length===2*pmax?P._buf:(P._buf=new Float64Array(2*pmax));
+  function tryCycle(n){
+    // candidate: the smallest p ≤ pmax with a short return to the current point
+    let p=0; const tol=1e-6*(1+Math.hypot(x,y));
+    for(let j=1;j<=pmax&&j<=n;j++){ const h=((n-j)%pmax)*2; if(Math.hypot(buf[h]-x,buf[h+1]-y)<tol){ p=j; break; } }
+    if(!p) return null;
+    let a=x, b=y;                                     // Newton on F^p(z) − z
+    for(let it=0;it<40;it++){ if(!Fp(a,b,p)) return null; const d=gdx*gdx+gdy*gdy; if(!(d>0)) return null;
+      const sx=(gx*gdx+gy*gdy)/d, sy=(gy*gdx-gx*gdy)/d; a-=sx; b-=sy; if(Math.hypot(sx,sy)<=1e-14*(1+Math.hypot(a,b))) break; }
+    if(!Fp(a,b,p)||Math.hypot(gx,gy)>1e-9*(1+Math.hypot(a,b))) return null;
+    // primitive period of the refined cycle
+    let q=p; for(let d=1;d<p;d++) if(p%d===0&&Fp(a,b,d)&&Math.hypot(gx,gy)<=1e-9*(1+Math.hypot(a,b))){ q=d; break; }
+    // multiplier over one primitive cycle and distance from the orbit to the cycle
+    let mr=1, mi=0, ax=a, ay=b, dist=Math.hypot(x-a,y-b);
+    for(let j=0;j<q;j++){ F(ax,ay); const sx=add?ex:fx, sy=add?ey:fy, t=mr*sx-mi*sy; mi=mr*sy+mi*sx; mr=t; ax=fx; ay=fy; dist=Math.min(dist,Math.hypot(x-ax,y-ay)); }
+    const mod=Math.hypot(mr,mi);
+    if(!(mod<1-1e-9)) return null;                    // not attracting: keep iterating
+    const scaleA=1+Math.hypot(a,b);
+    if(dist<=1e-6*scaleA) return [q,mr,mi];           // converged onto the cycle
+    if(dist>1e-3*scaleA) return null;                 // not yet close
+    // close but slow (|μ| near 1): accept only if four successive returns contract monotonically, no faster than linear theory allows
+    let px=x, py=y, prev=dist;
+    for(let r=0;r<4;r++){ for(let j=0;j<q;j++){ F(px,py); px=fx; py=fy; }
+      let d=Infinity, cx=a, cy=b; for(let j=0;j<q;j++){ d=Math.min(d,Math.hypot(px-cx,py-cy)); F(cx,cy); cx=fx; cy=fy; }
+      if(!(d<prev)||d>prev*(0.5+0.5*mod)+1e-12*scaleA) return null; prev=d; }
+    return [q,mr,mi];
+  }
+  const sNow=()=>dlog?dlog+Math.log(Math.hypot(dr,di)):Math.log1p(Math.hypot(dr,di));
+  let sAt50=NaN, aAt50=NaN;   // the sensitivity when the orbit first passes Re z > 50 (the Julia kernel's convention), shown for overflowing parameters
+  const out=(T,K,per,mr,mi)=>[T,K===2&&sAt50===sAt50?sAt50:sNow(),K===2&&aAt50===aAt50?aAt50:Math.atan2(di,dr),K,per,mr,mi];
+  buf[0]=x; buf[1]=y;
+  for(let n=1;n<=maxIt;n++){
+    if(Math.abs(y)>1e12&&x>-40) return out(65535,7,0,0,0);   // the phase of e^z is lost (and e^z is not negligible)
+    F(x,y);
+    // parameter derivative before moving on: multiplicative D' = F(z)(1/λ + D); additive D' = e^w D + 1
+    if(add){ const t=ex*dr-ey*di+(dlog?0:1); di=ex*di+ey*dr; dr=t; }
+    else { const ar=ilr*Math.exp(-dlog)+dr, ai=ili*Math.exp(-dlog)+di; dr=fx*ar-fy*ai; di=fx*ai+fy*ar; }
+    const m=Math.hypot(dr,di); if(m>1e150){ dr/=m; di/=m; dlog+=Math.log(m); }
+    x=fx; y=fy;
+    if(!(Number.isFinite(x)&&Number.isFinite(y))) return out(65535,7,0,0,0);
+    if(x>50&&sAt50!==sAt50){ sAt50=sNow(); aAt50=Math.atan2(di,dr); }
+    if(x>escRe) return out(n,2,0,0,0);              // e^z would overflow: numerical overflow, not proven escape
+    if(n===16||n===32||(n&63)===0||n===maxIt){ const c=tryCycle(n); if(c) return out(65535,3,c[0],c[1],c[2]); }
+    const h=(n%pmax)*2; buf[h]=x; buf[h+1]=y;
+  }
+  return out(65535,Math.hypot(x,y)<1e3?5:6,0,0,0);
+}
+// the exact boundary of the period-1 component: fixed point with multiplier e^{iθ}
+function period1Boundary(theta,coord=0,k=0){
+  const e=C(Math.cos(theta),Math.sin(theta));                       // the fixed point z* = μ = e^{iθ}
+  const c=C(-e.re,theta-e.im+TAU*k);                                // c = log λ = iθ − e^{iθ}
+  return coord===1?c:cexp(c);                                       // λ = e^{iθ − e^{iθ}}
+}
+// exact membership of the period-1 hyperbolic component: an attracting fixed point z = −W₀(−λ) with |z| < 1
+function inPeriod1(lambda){ const z=scale(lambertW(scale(lambda,-1),0),-1); return {inside:abs(z)<1,fixedPoint:z,modulus:abs(z)}; }
+// escRe 700: an orbit is followed until e^z itself is not representable. A point with Re z > 50 is not lost: the next point is
+// huge, and when its real part is very negative the orbit returns to the asymptotic value (strongly attracting tongues).
+function parameterParams(opt={}){ return {coord:opt.coord==='additive'||opt.coord===1?1:0,maxIt:opt.maxIt||512,escRe:opt.escRe||700,pmax:opt.pmax||64}; }
+
 /* ---------- the worker kernel ---------- */
 /* One pixel. P: {fam (0 classical, 1 centered, 2 bridge, 3 poly), lr, li, n, ar, ai, maxIt, escRe, certR2, anchors (flat re,im list),
    field (0 orbit, 1 nonlinear, 2 drift), plus the field parameters}. Returns [T, S, A, K, period, Xr, Xi]:
@@ -410,5 +508,5 @@ function workerParams(sysIn,opt={}){
 return {TAU,PHI,FAMILIES,C,add,sub,mul,div,abs,arg,cexp,cexpm1,clog1p,normalize,evalF,derivF,singularValues,certifiedEscapeRadius,
   taylorAt,seriesCompose,cycleSeries,returnDriftSeries,leadingOrder,evalSeries,seriesRadius,iterate,orbit,refineCycle,cycleOf,multiplier,
   lambertW,classifyMultiplier,rationalApprox,fixedPoints,parseRotation,lambdaFromRotation,localData,measureDrift,signature,catalog,
-  sampleExponential,workerParams};
+  sampleExponential,workerParams,sampleExponentialParameter,period1Boundary,inPeriod1,parameterParams};
 });

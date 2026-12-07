@@ -26,3 +26,25 @@ The signature reports the order from the series together with a direct check (sl
 
 ## Not yet available
 `pi-julia-expedition-v2.html` was not found in the repository, its branches, Google Drive or earlier chats. Without it, the following are not implemented, to avoid substituting a look-alike: the compatibility normalization with the original numerical floor, the four-probe mechanism (Jacobians, matrix B, X′ = BX, circulation, π recovery, CSV), and the five-stage expedition. Also pending: fixed/periodic/singular-orbit markers drawn on the map, Save to Album for exponential portraits, and synchronized cameras between screens.
+
+## Exponential Parameter Plane (`f=expparam`)
+
+Pixel = λ, orbit of the asymptotic value: z₀ = 0, z → λe^z (multiplicative, `ec=mul`, default), or pixel = c, w₀ = c, w → e^w + c with λ = e^c (additive, `ec=add`; conjugate by w = z + c). Both are iterated directly, not mapped onto each other.
+
+Classification (`sampleExponentialParameter`, worker and pin share it):
+- a short return |F^p(z) − z| only nominates p;
+- Newton refines the p-cycle; the primitive period is read from the refined cycle;
+- the multiplier μ = Π cycle points (Π e^w additive) must satisfy |μ| < 1;
+- the orbit must have converged: within 1e−6 of the cycle, or within 1e−3 with four successive returns contracting monotonically.
+An orbit spiralling at a near-rational rotation inside the period-1 component (the prototype's false higher periods) is refined back to period 1 and is not accepted before it converges.
+
+States: attracting period p · numerical overflow (Re z > 700: e^z not representable; never called escape) · bounded at the limit · unresolved · precision lost (|Im z| > 1e12 with Re z > −40). An orbit that passes Re z > 50 is followed further: when the next point has a large negative real part it returns to 0, and these are genuine, strongly attracting tongues.
+
+Benchmark: the exact period-1 boundary λ(θ) = e^{iθ − e^{iθ}} (c(θ) = iθ − e^{iθ} + 2πik), real points 1/e and −e, overlay `eb=1`. Membership is checked independently with the principal Lambert W: period 1 ⇔ |W₀(−λ)| < 1.
+
+Layers: attracting period (default), numerical states, parameter sensitivity (d/dλ or d/dc; attracting and overflowing parameters normalized separately; for overflowing parameters the value when Re z first passes 50), sensitivity ridges, derivative phase, overflow step, black/white. Iterations grow with depth (512 at home); slow convergence near |μ| = 1 shows as grey and resolves with more iterations — accepted periods never change.
+
+Pin: period and |μ| (16384 iterations), Julia preview, “Julia set of the pin” (classical λe^z at that λ, anchor = its attracting fixed point; “← Parameter plane” returns with the same parameter selected), “Julia set in a second screen” (screens.html; inside a screen the plane stays loaded and its pin is kept).
+
+Not yet compared with `exponential.html`, which was not found in the repository, its branches or earlier chats.
+The exponential Julia view still stops at Re z > 50 (“left the computable range”); the parameter plane showed that such orbits can return, so the Julia threshold deserves the same treatment in a follow-up.

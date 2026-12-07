@@ -239,6 +239,8 @@ let pin=null, labelBox=null;
 const PIN_LIMIT=200000, PIN_PMAX=1024;
 // escape, inside (an attracting cycle of period p, multiplier |λ| < 1) or undecided. Independent of the zoom and of the frame's limit.
 function classify(pr,pq,e){
+  if(e.expparam){ const P={...ExponentialMath.parameterParams({coord:e.expparam.coord}),maxIt:16384}, q=ExponentialMath.sampleExponentialParameter(pr,pq,P);
+    return {kind:'expparam',state:q[3],n:q[0]===65535?P.maxIt:q[0],period:q[4]||null,mu:q[3]===3?{re:q[5],im:q[6]}:null}; }
   if(e.returnMap){   // point inspection uses the standalone evaluator (return-map.js), with the same escape rule as the renderer
     const R=ReturnMap.create(e.returnMap.c,e.returnMap.period,e.returnMap.scale), q=R.inspect({re:pr,im:pq},{limit:PIN_LIMIT/e.returnMap.period|0});
     return q.kind==='escape'?{kind:'escape',n:q.n,returns:true}:q.kind==='inside'?{kind:'inside',period:q.period,lam:q.lam,n:q.n,returns:true}:{kind:'open',n:q.n,returns:true};
@@ -288,6 +290,7 @@ function placePin(px,py){
   pin={re,im,d:digitsFor(pix),r:classify(re,im,eng)}; window.JuliaLens?.picked(pin); needDraw=true;
 }
 function orbitText(r){
+  if(r.kind==='expparam') return r.state===3?'attracting period '+r.period+' · |μ| '+Math.hypot(r.mu.re,r.mu.im).toFixed(Math.hypot(r.mu.re,r.mu.im)<0.995?3:5):r.state===2?'numerical overflow after '+num(r.n)+' steps (not proven escape)':r.state===7?'precision lost':'unresolved after '+num(r.n)+' steps';
   if(r.kind==='field')return 'derived field value (not an orbit)';
   if(r.kind==='expo')return EXPO_STATES[r.state]+(r.period?' · period '+r.period:'')+(r.state===1||r.state===2?' · step '+num(r.n):' · '+num(r.n)+' steps');
   if(r.kind==='geometry-member'||r.kind==='geometry-outside')return (r.kind==='geometry-member'?'Construction member':'Outside construction')+' · generation '+r.n;
@@ -312,8 +315,9 @@ function drawPin(){
   const S=spots(pin.re,pin.im), cw=Wd/DPR;
   S.forEach(p=>{ if(inBox(p)){ ctx.save(); clipTo(p); cross(p.x,p.y); ctx.restore(); } });
   const p=S.find(inBox); if(!p){ if(!cmp()) drawOffscreen(S[0].x,S[0].y); return; }
-  if(cfg.fractal==='mandelbrot'&&window.JuliaLens?.live)return;
-  const lens=cfg.fractal==='mandelbrot'&&!!window.JuliaLens;
+  const lensOK=cfg.fractal==='mandelbrot'||cfg.fractal==='expparam';
+  if(lensOK&&window.JuliaLens?.live)return;
+  const lens=lensOK&&!!window.JuliaLens;
   const f1='600 13px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace', f2='11px system-ui,sans-serif';
   const t1=fixed(pin.re,pin.d), t2=(pin.im<0?'− ':'+ ')+Math.abs(pin.im).toFixed(pin.d)+' i', t3=orbitText(pin.r);
   ctx.font=f1; const w1=Math.max(ctx.measureText(t1).width, ctx.measureText(t2).width);

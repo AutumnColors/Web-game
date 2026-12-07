@@ -43,6 +43,7 @@ const $=id=>document.getElementById(id), grid=$('grid');
 const SYSTEM_KEYS=['f','c','jp','n','ef','el','en','eA','gd','rk','rs'];   // must match julia-album/systems.js
 const COUNT={'1x1':1,'1x2':2,'2x2':4};
 const LAYERS={polynomial:[['escape','Escape time'],['sens','Orbit sensitivity'],['potential',"Green's potential"],['phase','Rotation phase'],['binary','Black / white'],['ridges','Sensitivity ridges']],
+  expparam:[['xperiodic','Attracting period'],['xclass','Numerical states'],['waves','Parameter sensitivity'],['phase','Derivative phase'],['escape','Overflow step']],
   exponential:[['xclass','Numerical states'],['xchannel','Escape channels'],['xbasin','Attracting basins'],['xfilament','Filaments'],['xperiod','2πi periodicity'],['xnonlin','Nonlinear response'],['xdrift','Return drift'],['escape','Escape step'],['sens','Orbit sensitivity']]};
 let state=null, frames=[];
 function read(){ try{ const m=location.hash.match(/(?:^#|&)s=([^&]*)/); if(!m) return null; const s=JSON.parse(decodeURIComponent(m[1])); return s&&s.v===1&&s.systems&&Array.isArray(s.screens)?s:null; }catch(e){ return null; } }
@@ -51,6 +52,7 @@ const familyOf=sys=>/(?:^|&)f=exponential(?:&|$)/.test(sys||'')?'exponential':'p
 const modeOf=view=>new URLSearchParams(view).get('m')||'escape';
 function altView(view,fam){ // a second representation of the same system for the extra screens of 2×2
   const q=new URLSearchParams(view), m=q.get('m');
+  if(fam==='expparam'){ q.set('m',m==='waves'?'xperiodic':'waves'); return q.toString(); }
   if(fam==='exponential'){ if(m==='xdrift'||m==='xnonlin'){ q.set('m','xclass'); q.set('w','12'); q.set('x','0'); q.set('y','0'); } else { q.set('m','xdrift'); q.set('w','2.6'); q.set('x','0'); q.set('y','0'); } }
   else q.set('m',m==='sens'?'escape':'sens');
   return q.toString();
@@ -60,35 +62,45 @@ function fill(){
   while(state.screens.length<n){
     const i=state.screens.length, base=state.screens.find(s=>s.sys===slots[i%slots.length])||state.screens[0];
     const sys=slots[i%slots.length], first=state.screens.find(s=>s.sys===sys);
-    state.screens.push(first&&i>=2?{sys,view:altView(first.view,familyOf(state.systems[sys].system))}:{sys,view:first?first.view:state.systems[sys].view||base.view});
+    state.screens.push(first&&i>=2?{sys,view:altView(first.view,/(?:^|&)f=expparam(?:&|$)/.test(state.systems[sys].system)?'expparam':familyOf(state.systems[sys].system))}:{sys,view:first?first.view:state.systems[sys].view||base.view});
   }
 }
 function src(s){ const sys=s.override||state.systems[s.sys]?.system||''; return 'index.html?embed=1#'+sys+'&'+s.view; }
+function head(i,s){
+  const head=document.createElement('div'); head.className='head';
+  const tag=document.createElement('button'); tag.type='button'; tag.className='tag '+s.sys; tag.textContent=s.sys; tag.title='Show the other system on this screen';
+  tag.onclick=()=>{ poll(); const keys=Object.keys(state.systems); if(keys.length<2) return; const next=keys[(keys.indexOf(s.sys)+1)%keys.length]; state.screens[i]={sys:next,view:state.systems[next].view}; write(); build(); };
+  const sel=document.createElement('select'); sel.setAttribute('aria-label','Layer of screen '+(i+1));
+  const sys=state.systems[s.sys]?.system||'', fam=familyOf(sys), list=/(?:^|&)f=expparam(?:&|$)/.test(sys)?LAYERS.expparam:LAYERS[fam], cur=modeOf(s.view);
+  for(const [v,t] of list.some(l=>l[0]===cur)?list:[[cur,cur],...list]){ const o=document.createElement('option'); o.value=v; o.textContent=t; o.selected=v===cur; sel.append(o); }
+  sel.onchange=()=>setLayer(i,sel.value);
+  head.append(tag,sel); return head;
+}
+// screens are kept when their content does not change, so an arrangement change never reloads a screen (or loses its pin)
 function build(){
-  fill(); grid.dataset.layout=state.layout; grid.replaceChildren(); frames=[];
+  fill(); grid.dataset.layout=state.layout;
   for(const b of document.querySelectorAll('[data-layout]')) b.setAttribute('aria-pressed',String(b.dataset.layout===state.layout));
   const slots=$('slots'); slots.replaceChildren();
   for(const [k,s] of Object.entries(state.systems)){ const e=document.createElement('span'); e.className='slot '+k; e.title=s.ref+' · '+s.label; e.innerHTML='<b></b><span></span>'; e.firstChild.textContent=k; e.lastChild.textContent=s.name+' · '+s.label; slots.append(' ',e); }
   const n=COUNT[state.layout];
+  while(grid.children.length>n) grid.lastElementChild.remove();
+  frames=[];
   state.screens.slice(0,n).forEach((s,i)=>{
-    const box=document.createElement('div'); box.className='screen';
-    const head=document.createElement('div'); head.className='head';
-    const tag=document.createElement('button'); tag.type='button'; tag.className='tag '+s.sys; tag.textContent=s.sys; tag.title='Show the other system on this screen';
-    tag.onclick=()=>{ const keys=Object.keys(state.systems); if(keys.length<2) return; const next=keys[(keys.indexOf(s.sys)+1)%keys.length]; state.screens[i]={sys:next,view:state.systems[next].view}; write(); build(); };
-    const sel=document.createElement('select'); sel.setAttribute('aria-label','Layer of screen '+(i+1));
-    const fam=familyOf(state.systems[s.sys]?.system), cur=modeOf(s.view);
-    for(const [v,t] of LAYERS[fam].some(l=>l[0]===cur)?LAYERS[fam]:[[cur,cur],...LAYERS[fam]]){ const o=document.createElement('option'); o.value=v; o.textContent=t; o.selected=v===cur; sel.append(o); }
-    sel.onchange=()=>setLayer(i,sel.value);
-    head.append(tag,sel);
-    const f=document.createElement('iframe'); f.title='Universal Lab screen '+(i+1)+' · system '+s.sys; f.src=src(s); f.allow='fullscreen';
-    box.append(f,head); grid.append(box); frames.push(f);
+    let box=grid.children[i]; if(!box){ box=document.createElement('div'); box.className='screen'; grid.append(box); }
+    const url=src(s); let f=box.querySelector('iframe');
+    if(!f||f.dataset.key!==s.sys+'|'+(s.override||state.systems[s.sys]?.system||'')){ box.replaceChildren(); f=document.createElement('iframe'); f.allow='fullscreen'; f.src=url; f.dataset.key=s.sys+'|'+(s.override||state.systems[s.sys]?.system||''); box.append(f); }
+    f.title='Universal Lab screen '+(i+1)+' · system '+s.sys;
+    box.querySelector('.head')?.remove(); box.append(head(i,s)); frames.push(f);
   });
   write();
 }
+// a screen may put a system into a slot and show it on screen i (the parameter plane opens a Julia set this way)
+window.LabScreens={assign(slot,sys,i=1){ poll(); state.systems[slot]=sys; if(COUNT[state.layout]<=i) state.layout=i<2?'1x2':'2x2';
+  fill(); state.screens[i]={sys:slot,view:sys.view}; build(); }};
 function setLayer(i,mode){
   const f=frames[i], FL=f&&f.contentWindow&&f.contentWindow.FractalLab;
   if(FL){ try{ const c=FL.clone(FL.cfg); c.mode=mode; FL.apply(c); return; }catch(e){} }
-  const q=new URLSearchParams(state.screens[i].view); q.set('m',mode); state.screens[i].view=q.toString(); write(); build();
+  const q=new URLSearchParams(state.screens[i].view); q.set('m',mode); state.screens[i].view=q.toString(); write(); build(); if(frames[i]) frames[i].src=src(state.screens[i]);
 }
 // follow each screen's own link (camera, layer) so the arrangement can be reloaded or shared
 function poll(){

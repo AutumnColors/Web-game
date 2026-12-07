@@ -140,8 +140,97 @@ function signatureText(){
       'Winding counts every fixed point of F^q inside |w| = r; it equals m only where no other one is that close.';
   }catch(e){ return 'Anchor is not a cycle of this map ('+e.message+'). Choose a fixed point above or set the anchor period.'; }
 }
+
+/* ---------- exponential parameter plane ---------- */
+const lamOf=(p,coord)=>coord==='additive'?X.cexp(X.C(p.re,p.im)):X.C(p.re,p.im);
+const coordOfLam=(l,coord)=>coord==='additive'?X.C(Math.log(Math.hypot(l.re,l.im)),Math.atan2(l.im,l.re)):X.C(l.re,l.im);
+const psheet=document.createElement('div'); psheet.className='params'; psheet.id='pExpParam';
+psheet.innerHTML=`<div class="lbl">Parameter coordinate</div><div class="seg" id="epCoord"></div>
+<label class="note" style="display:block;margin-top:8px"><input type="checkbox" id="epBoundary"> Exact period-1 boundary λ(θ) = e^{iθ − e^{iθ}}</label>
+<div class="note">Every pixel is a parameter; the orbit starts at the asymptotic value. Attracting periods are accepted only after Newton refinement, a primitive-period check, |μ| < 1 and convergence of the orbit; overflow is never called escape.</div>`;
+sheet.after(psheet);
+const CO=[['multiplicative','λ · e^z','pixel = λ, z₀ = 0'],['additive','e^z + c','pixel = c, λ = e^c']];
+for(const [v,t,sub] of CO){ const b=document.createElement('button'); b.type='button'; b.className='opt'; b.dataset.v=v; b.innerHTML='<b></b><small></small>'; b.firstChild.textContent=t; b.lastChild.textContent=sub; b.onclick=()=>{ D().expParamCoord=v; syncP(); }; $('epCoord').append(b); }
+$('epBoundary').onchange=e=>{ D().expBoundary=e.target.checked; };
+function syncP(){ const d=D(), on=d.fractal==='expparam'; psheet.style.display=on?'block':'none'; if(!on) return;
+  for(const b of $('epCoord').children) b.classList.toggle('on',b.dataset.v===d.expParamCoord); $('epBoundary').checked=d.expBoundary!==false; }
+const sync1=syncCfg; syncCfg=function(){ sync1(); syncP(); };
+
+const pbox=document.createElement('div'); pbox.id='expParamOptions'; pbox.className='expOpt';
+pbox.innerHTML=`<div class="lbl">Exponential parameter plane</div>
+<div class="chips"><button type="button" class="pill" data-co="multiplicative">λ · e^z</button><button type="button" class="pill" data-co="additive">e^z + c</button><button type="button" class="pill" id="epB">Period-1 boundary</button></div>
+<div class="note" id="epSel">Tap a parameter to inspect it.</div>
+<div class="chips"><button type="button" class="pill" id="epJulia">Open its Julia set</button><button type="button" class="pill" id="epScreen">Julia in a second screen</button><button type="button" class="pill" id="epLens">Julia preview</button></div>`;
+box.after(pbox);
+css.textContent+='#expParamOptions{display:none;padding:10px 6px;border-top:1px solid #555}#expParamOptions.on{display:block}#expParamOptions .chips{display:flex;flex-wrap:wrap;gap:4px;margin:6px 0}#expBack{display:none}#expBack.on{display:inline-block}';
+for(const b of pbox.querySelectorAll('[data-co]')) b.onclick=()=>setCoordinate(b.dataset.co);
+$('epB').onclick=()=>{ cfg.expBoundary=!cfg.expBoundary; needDraw=true; syncParam(); writeHash(); };
+$('epJulia').onclick=()=>pin&&openJulia(pin); $('epScreen').onclick=()=>pin&&openJuliaScreen(pin); $('epLens').onclick=()=>pin&&window.JuliaLens&&window.JuliaLens.show(pin);
+if($('pinJuliaScreen')) $('pinJuliaScreen').onclick=()=>{ if(pin){ closeInfo(); openJuliaScreen(pin); } };
+function placeAt(re,im){ if(!Number.isFinite(re)||!Number.isFinite(im)) return; pin={re,im,d:digitsFor(view.w/Wd*DPR),r:classify(re,im,eng)}; needDraw=true; syncParam(); }
+function setCoordinate(co){
+  if(cfg.fractal!=='expparam'||cfg.expParamCoord===co) return;
+  const keep=pin?lamOf(pin,cfg.expParamCoord):null;
+  applyConfig({...clone(cfg),expParamCoord:co},null);
+  if(keep){ const p=coordOfLam(keep,co); placeAt(p.re,p.im); view.cx=p.re; view.cy=p.im; clampView(); dirty=true; }
+}
+function julias(p){
+  const l=lamOf(p,cfg.expParamCoord), sys=X.normalize({family:'classical',lambda:l}), fp=X.fixedPoints(sys,5), a=fp.find(f=>f.type==='attracting')||fp[0]||{z:X.C(0,0)};
+  return {l,anchor:a.z};
+}
+function juliaConfig(p){ const {l,anchor}=julias(p); return {...clone(cfg),fractal:'exponential',expFamily:'classical',expLambda:{re:l.re,im:l.im},expAnchor:{re:anchor.re,im:anchor.im},expPeriod:1,expQ:1,mode:'xclass'}; }
+const RET='exp-parameter-return';
+function openJulia(p){
+  try{ sessionStorage.setItem(RET,JSON.stringify({hash:currentLinkHash(),pin:{re:p.re,im:p.im}})); }catch(e){}
+  applyConfig(juliaConfig(p),null);
+}
+function splitLink(h){ const q=new URLSearchParams(String(h).replace(/^#/,'')), sys=new URLSearchParams(), v=new URLSearchParams(); for(const [k,x] of q) (['f','c','jp','n','ef','el','en','eA','gd','rk','rs'].includes(k)?sys:v).set(k,x); return {system:sys.toString(),view:v.toString()}; }
+function juliaLink(p){ const {l,anchor}=julias(p); return 'f=exponential&ef=classical&el='+l.re+','+l.im+'&ea='+anchor.re+','+anchor.im+'&eq=1&m=xclass&x=1&y=0&w=12&r=0'; }
+function openJuliaScreen(p){
+  const A=splitLink(currentLinkHash()), B=splitLink(juliaLink(p)), {l}=julias(p), name='λe^z · λ = '+(+l.re.toPrecision(8))+(l.im<0?' − ':' + ')+Math.abs(+l.im.toPrecision(8))+'i';
+  const host=window.parent!==window&&window.parent.LabScreens;
+  if(host){ host.assign('B',{ref:'expparam-pin',name,rep:'global',label:'Julia set of the selected parameter',system:B.system,view:B.view},1); return; }
+  const st={v:1,layout:'1x2',systems:{A:{ref:'expparam',name:'Exponential parameter plane',rep:'plane',label:cfg.expParamCoord==='additive'?'e^z + c':'λ · e^z',system:A.system,view:A.view},
+    B:{ref:'expparam-pin',name,rep:'global',label:'Julia set of the selected parameter',system:B.system,view:B.view}},screens:[{sys:'A',view:A.view},{sys:'B',view:B.view}]};
+  location.href='screens.html#s='+encodeURIComponent(JSON.stringify(st));
+}
+// back from the Julia set to the parameter plane, with the same parameter selected
+const back=document.createElement('button'); back.type='button'; back.className='pill'; back.id='expBack'; back.textContent='← Parameter plane'; box.querySelector('.chips').prepend(back);
+back.onclick=()=>{ let r=null; try{ r=JSON.parse(sessionStorage.getItem(RET)||'null'); }catch(e){} if(!r) return;
+  try{ history.replaceState(null,'',r.hash); }catch(e){} const h=readHash(); if(!h) return; applyConfig(h.c,h.cam); placeAt(r.pin.re,r.pin.im); };
+function syncParam(){
+  const on=cfg.fractal==='expparam'; pbox.classList.toggle('on',on);
+  let r=null; try{ r=JSON.parse(sessionStorage.getItem(RET)||'null'); }catch(e){}
+  back.classList.toggle('on',!!r&&cfg.fractal==='exponential'&&cfg.expFamily==='classical');
+  if(!on) return;
+  for(const b of pbox.querySelectorAll('[data-co]')) b.classList.toggle('on',b.dataset.co===cfg.expParamCoord);
+  $('epB').classList.toggle('on',cfg.expBoundary!==false);
+  for(const id of ['epJulia','epScreen','epLens']) $(id).disabled=!pin;
+  $('epSel').textContent=pin?(cfg.expParamCoord==='additive'?'c = ':'λ = ')+ctext({re:pin.re,im:pin.im},8)+(cfg.expParamCoord==='additive'?' · λ = '+ctext(lamOf(pin,'additive'),8):'')+' · '+orbitText(pin.r):'Tap a parameter to inspect it.';
+}
+// entering the parameter plane from a classical exponential Julia set selects that λ
+let lastFractal=cfg.fractal, lastLambda=null;
+window.FractalLab.onConfig.push(()=>{
+  if(cfg.fractal==='exponential'&&cfg.expFamily==='classical') lastLambda={...cfg.expLambda};
+  if(cfg.fractal==='expparam'&&lastFractal!=='expparam'&&lastLambda){ const p=coordOfLam(X.C(lastLambda.re,lastLambda.im),cfg.expParamCoord); placeAt(p.re,p.im); }
+  lastFractal=cfg.fractal; syncParam();
+});
+// the exact period-1 boundary as an independent benchmark: λ(θ) = e^{iθ − e^{iθ}}, or c(θ) = iθ − e^{iθ} + 2πik
+const draw2=draw;
+draw=function(overlays=!cfg.clean){
+  draw2(overlays);
+  if(cfg.fractal!=='expparam'||cfg.expBoundary===false||!overlays) return;
+  const add=cfg.expParamCoord==='additive', K=add?Math.ceil(view.w/6.3)+2:0, k0=add?Math.round(view.cy/(2*Math.PI)):0;
+  ctx.save(); ctx.setTransform(1,0,0,1,0,0); ctx.lineWidth=1.5*DPR; ctx.strokeStyle='rgba(255,255,255,.85)'; ctx.setLineDash([6*DPR,4*DPR]);
+  for(let k=k0-K;k<=k0+K;k++){ ctx.beginPath(); let first=true;
+    for(let j=0;j<=720;j++){ const z=X.period1Boundary(2*Math.PI*j/720,add?1:0,k), [sx,sy]=toScreen(z.re,z.im);
+      if(!Number.isFinite(sx)||!Number.isFinite(sy)){ first=true; continue; } if(first){ ctx.moveTo(sx,sy); first=false; } else ctx.lineTo(sx,sy); }
+    ctx.stroke(); }
+  ctx.restore();
+};
+const pp=placePin; placePin=function(px,py){ pp(px,py); syncParam(); };
 window.FractalLab.onConfig.push(syncBox);
 const sq=syncQuick; syncQuick=function(){ sq(); syncBox(); };
-window.ExponentialUI={catalog:CAT,applyNamed,namedConfig};
+window.ExponentialUI={catalog:CAT,applyNamed,namedConfig,openJulia,openJuliaScreen,setCoordinate,placeAt};
 syncBox();
 })();
