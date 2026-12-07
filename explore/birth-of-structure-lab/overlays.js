@@ -239,6 +239,8 @@ let pin=null, labelBox=null;
 const PIN_LIMIT=200000, PIN_PMAX=1024;
 // escape, inside (an attracting cycle of period p, multiplier |λ| < 1) or undecided. Independent of the zoom and of the frame's limit.
 function classify(pr,pq,e){
+  if(e.expo){ if(e.field) return {kind:'field',n:0}; const P={...ExponentialMath.workerParams(expoSystem(cfg),{escRe:cfg.expEsc,anchors:[cfg.expAnchor.re,cfg.expAnchor.im]}),maxIt:20000}; const q=ExponentialMath.sampleExponential(pr,pq,P);
+    return {kind:'expo',state:q[3],n:q[0]===65535?P.maxIt:q[0],period:q[4]||null}; }
   if(e.geometry){const q=geometrySample(e.geometry,pr,pq,e.geometryDepth,e.geometryParams);return {kind:q[0]?'geometry-member':'geometry-outside',n:q[1]};}
   if(cfg.stopMode==='fixed') return {kind:'fixed',n:itFor(view.w)};
   if(cfg.stopMode==='inward'){
@@ -282,6 +284,8 @@ function placePin(px,py){
   pin={re,im,d:digitsFor(pix),r:classify(re,im,eng)}; window.JuliaLens?.picked(pin); needDraw=true;
 }
 function orbitText(r){
+  if(r.kind==='field')return 'derived field value (not an orbit)';
+  if(r.kind==='expo')return EXPO_STATES[r.state]+(r.period?' · period '+r.period:'')+(r.state===1||r.state===2?' · step '+num(r.n):' · '+num(r.n)+' steps');
   if(r.kind==='geometry-member'||r.kind==='geometry-outside')return (r.kind==='geometry-member'?'Construction member':'Outside construction')+' · generation '+r.n;
   if(r.kind==='fixed')return 'fixed observation · '+num(r.n)+' steps';
   if(r.kind==='converged')return 'reaches inner threshold after '+num(r.n)+' steps';
