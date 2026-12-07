@@ -9,7 +9,7 @@ function expoHashParts(c){
   if(c.expFamily==='bridge') q.en=c.expN;
   if(c.expFamily==='poly'&&(c.expA.re!==1||c.expA.im!==0)) q.eA=c.expA.re+','+c.expA.im;
   q.ea=c.expAnchor.re+','+c.expAnchor.im; if(c.expPeriod!==1) q.ep=c.expPeriod;
-  q.eq=c.expQ; q.eR=c.expR; q.eN=c.expNorm; q.eM=c.expMethod; q.eE=c.expExp; q.eS=c.expShow; if(c.expEsc!==50) q.ee=c.expEsc;
+  q.eq=c.expQ; q.eR=c.expR; q.eN=c.expNorm; q.eM=c.expMethod; q.eE=c.expExp; q.eS=c.expShow; if(c.expEsc!==700) q.ee=c.expEsc;
   return q;
 }
 function expoFromHash(q){

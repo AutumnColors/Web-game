@@ -70,7 +70,7 @@ test('rotation parsing: rational offers a period, decimals and golden do not',()
 test('worker kernel: states are explicit and escape is not overclaimed',()=>{
   const P=X.workerParams({family:'classical',lambda:C(0.2,0)},{maxIt:300});
   const atr=X.sampleExponential(0.1,0.1,P); assert.equal(atr[3],3); assert.equal(atr[4],1);
-  const esc=X.sampleExponential(60,0,P); assert.equal(esc[3],2);      // numerically left: Re z > 50
+  const esc=X.sampleExponential(701,0,P); assert.equal(esc[3],2);      // numerically left: Re z > 700
   const poly=X.workerParams({family:'poly',lambda:C(0,1)},{maxIt:200}); assert.equal(X.sampleExponential(10,0,poly)[3],1);
   const golden=X.workerParams({family:'centered',lambda:X.lambdaFromRotation(X.PHI-1)},{maxIt:300,anchors:[0,0]});
   const g=X.sampleExponential(0.05,0.02,golden); assert.ok([4,5].includes(g[3]),'Siegel orbit must stay unresolved, got '+g[3]);
@@ -87,4 +87,20 @@ test('field kernel: series and direct evaluation agree where both are valid',()=
   // deep magnification: the stable mode keeps the leading-order shape, the direct mode drowns in cancellation
   const deep=X.workerParams(sys,{field:'drift',q:4,R:1e-4,norm:'coefficient'}), v=X.sampleExponential(1,0,deep);
   assert.ok(Math.abs(v[5]-1)<1e-3&&Math.abs(v[6])<1e-3,'u^5 at u=1 → 1, got '+v[5]+','+v[6]);
+});
+
+ test('large positive real excursions can return to an attracting orbit',()=>{
+  for(const family of ['classical','centered']){
+    const P=X.workerParams({family,lambda:C(0.2,0)},{maxIt:300});
+    assert.equal(P.escRe,700);
+    for(const re of [60,100,600]){
+      const returning=X.sampleExponential(re,Math.PI,P);
+      assert.equal(returning[3],3,family+' returning from '+re);
+      assert.equal(returning[4],1);
+      assert.equal(X.sampleExponential(re,0,P)[3],2);
+    }
+    assert.equal(X.sampleExponential(701,0,P)[3],2);
+    assert.equal(X.sampleExponential(60,Math.PI,{...P,escRe:50})[3],2);
+    assert.equal(X.sampleExponential(60,Math.PI,{...P,maxIt:1})[3],6);
+  }
 });

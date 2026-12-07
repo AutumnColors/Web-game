@@ -4,7 +4,7 @@ Families (`exponential-math.js`, one module shared by the Lab, its worker, the A
 
 | Family | Map | Singular value | Escape |
 |---|---|---|---|
-| classical | λ e^z | 0 (asymptotic) | numerical only: Re z > 50 means “left the computable range”, not proven escape |
+| classical | λ e^z | 0 (asymptotic) | numerical only: Re z > 700 means “left the computable range”, not proven escape |
 | centered | λ (e^z − 1) | −λ (asymptotic) | numerical only |
 | bridge | λ[(1 + z/n)^n − 1] = λ·expm1(n·log1p(z/n)) | −λ (critical value of −n) | certified polynomial bound |
 | poly | λ z + a z² (a = 1) | −λ²/(4a) | certified bound (2 + |λ|)/|a| |
@@ -38,7 +38,7 @@ Classification (`sampleExponentialParameter`, worker and pin share it):
 - the orbit must have converged: within 1e−6 of the cycle, or within 1e−3 with four successive returns contracting monotonically.
 An orbit spiralling at a near-rational rotation inside the period-1 component (the prototype's false higher periods) is refined back to period 1 and is not accepted before it converges.
 
-States: attracting period p · numerical overflow (Re z > 700: e^z not representable; never called escape) · bounded at the limit · unresolved · precision lost (|Im z| > 1e12 with Re z > −40). An orbit that passes Re z > 50 is followed further: when the next point has a large negative real part it returns to 0, and these are genuine, strongly attracting tongues.
+States: attracting period p · numerical overflow (Re z > 700: conservative floating-point cutoff; never called escape) · bounded at the limit · unresolved · precision lost (|Im z| > 1e12 with Re z > −40). An orbit that passes Re z > 50 is followed further: when the next point has a large negative real part it returns to 0, and these are genuine, strongly attracting tongues.
 
 Benchmark: the exact period-1 boundary λ(θ) = e^{iθ − e^{iθ}} (c(θ) = iθ − e^{iθ} + 2πik), real points 1/e and −e, overlay `eb=1`. Membership is checked independently with the principal Lambert W: period 1 ⇔ |W₀(−λ)| < 1.
 
@@ -47,4 +47,4 @@ Layers: attracting period (default), numerical states, parameter sensitivity (d/
 Pin: period and |μ| (16384 iterations), Julia preview, “Julia set of the pin” (classical λe^z at that λ, anchor = its attracting fixed point; “← Parameter plane” returns with the same parameter selected), “Julia set in a second screen” (screens.html; inside a screen the plane stays loaded and its pin is kept).
 
 Not yet compared with `exponential.html`, which was not found in the repository, its branches or earlier chats.
-The exponential Julia view still stops at Re z > 50 (“left the computable range”); the parameter plane showed that such orbits can return, so the Julia threshold deserves the same treatment in a follow-up.
+The exponential Julia view and Julia Lens now use the same default numerical cutoff Re z > 700. Explicit legacy `ee` link values remain reproducible; the cutoff is never a proof of escape. The bridge uses its certified polynomial bound instead of a real-part cutoff.

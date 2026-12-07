@@ -330,7 +330,7 @@ function catalog(){
    coordinate, Π e^{w} in the additive one), and convergence: the orbit within 1e−6 of that cycle, or within 1e−3
    with four successive returns contracting monotonically at a rate no worse than (1 + |μ|)/2. A transient that
    only nearly repeats (an orbit spiralling at a near-rational rotation) is therefore never reported as a period.
-   Returns [T, S, A, K, period, μre, μim]: K 3 attracting (numerically verified), 2 numerical overflow (Re z > escRe = 700: e^z not representable),
+   Returns [T, S, A, K, period, μre, μim]: K 3 attracting (numerically verified), 2 numerical overflow (Re z > escRe = 700: conservative numerical cutoff),
    5 bounded at the limit, 6 unresolved, 7 precision lost. S = ln(1 + |dz/dλ|) (or dw/dc), A its argument. */
 function sampleExponentialParameter(pr,pq,P){
   const TAU=6.283185307179586, add=P.coord===1, maxIt=P.maxIt, escRe=P.escRe, pmax=P.pmax||64;
@@ -375,7 +375,7 @@ function sampleExponentialParameter(pr,pq,P){
     return [q,mr,mi];
   }
   const sNow=()=>dlog?dlog+Math.log(Math.hypot(dr,di)):Math.log1p(Math.hypot(dr,di));
-  let sAt50=NaN, aAt50=NaN;   // the sensitivity when the orbit first passes Re z > 50 (the Julia kernel's convention), shown for overflowing parameters
+  let sAt50=NaN, aAt50=NaN;   // the sensitivity when the orbit first passes Re z > 50 (legacy sensitivity reference), shown for overflowing parameters
   const out=(T,K,per,mr,mi)=>[T,K===2&&sAt50===sAt50?sAt50:sNow(),K===2&&aAt50===aAt50?aAt50:Math.atan2(di,dr),K,per,mr,mi];
   buf[0]=x; buf[1]=y;
   for(let n=1;n<=maxIt;n++){
@@ -388,7 +388,7 @@ function sampleExponentialParameter(pr,pq,P){
     x=fx; y=fy;
     if(!(Number.isFinite(x)&&Number.isFinite(y))) return out(65535,7,0,0,0);
     if(x>50&&sAt50!==sAt50){ sAt50=sNow(); aAt50=Math.atan2(di,dr); }
-    if(x>escRe) return out(n,2,0,0,0);              // e^z would overflow: numerical overflow, not proven escape
+    if(x>escRe) return out(n,2,0,0,0);              // approaching floating-point overflow: numerical cutoff, not proven escape
     if(n===16||n===32||(n&63)===0||n===maxIt){ const c=tryCycle(n); if(c) return out(65535,3,c[0],c[1],c[2]); }
     const h=(n%pmax)*2; buf[h]=x; buf[h+1]=y;
   }
@@ -402,7 +402,7 @@ function period1Boundary(theta,coord=0,k=0){
 }
 // exact membership of the period-1 hyperbolic component: an attracting fixed point z = −W₀(−λ) with |z| < 1
 function inPeriod1(lambda){ const z=scale(lambertW(scale(lambda,-1),0),-1); return {inside:abs(z)<1,fixedPoint:z,modulus:abs(z)}; }
-// escRe 700: an orbit is followed until e^z itself is not representable. A point with Re z > 50 is not lost: the next point is
+// escRe 700: an orbit is followed to a conservative floating-point cutoff. A point with Re z > 50 is not lost: the next point is
 // huge, and when its real part is very negative the orbit returns to the asymptotic value (strongly attracting tongues).
 function parameterParams(opt={}){ return {coord:opt.coord==='additive'||opt.coord===1?1:0,maxIt:opt.maxIt||512,escRe:opt.escRe||700,pmax:opt.pmax||64}; }
 
@@ -457,7 +457,7 @@ function sampleExponential(pr,pq,P){
   const maxIt=P.maxIt, escRe=P.escRe, cert=P.certR2, anchors=P.anchors, half=maxIt>>1; let dHalf=Infinity;
   const finish=(T,K,per)=>[T,logD>30?logD:Math.log1p(Math.exp(logD)),Math.atan2(Math.sin(argD),Math.cos(argD)),K,per,x,y];
   if(cert<Infinity&&x*x+y*y>cert) return finish(0,1,0);
-  if(fam<=2&&x>escRe) return finish(0,2,0);
+  if(fam<=1&&x>escRe) return finish(0,2,0);
   for(n0=1;n0<=maxIt;n0++){
     // beyond |Im z| ≈ 1e12 the phase of e^z is lost; that matters only when e^z is not negligible (Re z > −40)
     if(Math.abs(y)>1e12&&x>-40) return finish(65535,7,0);
@@ -465,7 +465,7 @@ function sampleExponential(pr,pq,P){
     logD+=step(x,y); argD+=dA; x=out0; y=out1;
     if(!(Number.isFinite(x)&&Number.isFinite(y))) return finish(65535,7,0);
     if(cert<Infinity&&x*x+y*y>cert) return finish(n0,1,0);
-    if(fam<=2&&x>escRe) return finish(n0,2,0);
+    if(fam<=1&&x>escRe) return finish(n0,2,0);
     const eps=1e-11*Math.max(1,Math.abs(x)+Math.abs(y));
     if(Math.abs(x-qx)+Math.abs(y-qy)<=eps){
       // the cycle closed numerically: its period and multiplier decide whether it attracts
@@ -485,7 +485,7 @@ function sampleExponential(pr,pq,P){
 function workerParams(sysIn,opt={}){
   const sys=normalize(sysIn), f=FAMILIES[sys.family];
   const cert=certifiedEscapeRadius(sys);
-  const P={fam:f.code,lr:sys.lambda.re,li:sys.lambda.im,n:sys.n,ar:sys.a.re,ai:sys.a.im,maxIt:opt.maxIt||400,escRe:opt.escRe||50,
+  const P={fam:f.code,lr:sys.lambda.re,li:sys.lambda.im,n:sys.n,ar:sys.a.re,ai:sys.a.im,maxIt:opt.maxIt||400,escRe:opt.escRe||700,
     certR2:Number.isFinite(cert)?cert*cert:Infinity,anchors:opt.anchors||null,field:0};
   if(!opt.field) return P;
   const anchor=opt.anchor||C(0,0), period=opt.period||1, q=opt.q||1, R=opt.R||0.1, L=localData(sys,anchor,{q,period,K:opt.K||28});
