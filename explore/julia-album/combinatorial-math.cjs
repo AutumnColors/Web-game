@@ -1,5 +1,6 @@
 // Exact rational angles and finite symbolic triods (Bruin–Kaffl–Schleicher).
 const rotate=(s,k=1)=>s.slice(k)+s.slice(0,k);
+const shift=s=>s.includes('|')?(s.indexOf('|')===1?s.slice(2):s.slice(1)):rotate(s);
 function kneading(a,n){
  const d=2**n-1; let x=a,s='';
  for(let k=0;k<n;k++){let t=(2*x-a+2*d)%(2*d);s+=t===0||t===d?'*':t<d?'1':'0';x=2*x%d;}
@@ -14,10 +15,10 @@ function triod(words,nu){
    if(chopped.size===2)return {middle:[0,1,2].find(i=>!chopped.has(i))};
    if(chopped.size!==3)throw Error('Invalid triod: '+key);
    const pre=bits.slice(0,start).join(''),cycle=bits.slice(start).join('');
-   // All branch points in the pilot are periodic; normalize their periods.
+   // Normalize periodic itineraries; otherwise retain the minimal prefix and cycle.
    const s=pre+cycle;let candidate;
    for(let p=1;p<=cycle.length;p++)if(cycle.length%p===0&&s.split('').every((b,i)=>i<p||b===s[i%p])){candidate=s.slice(0,p);break;}
-   if(!candidate)throw Error('Nonperiodic branch point outside pilot');
+   if(!candidate){let p=cycle.length;for(let i=1;i<=cycle.length;i++)if(cycle.length%i===0&&cycle===cycle.slice(0,i).repeat(cycle.length/i)){p=i;break;}let a=pre,b=cycle.slice(0,p);while(a.length&&a.at(-1)===b.at(-1)){a=a.slice(0,-1);b=b.at(-1)+b.slice(0,-1);}candidate=a?a+'|'+b:b;}
    return {branch:candidate};
   }
   seen.set(key,bits.length);
@@ -27,14 +28,14 @@ function triod(words,nu){
   const majority=z>o?'0':'1';
   const minority=z&&o?a.indexOf(majority==='0'?'1':'0'):a.indexOf('*');
   bits.push(majority);cuts.push(minority);
-  w=w.map((s,i)=>i===minority?nu:rotate(s));
+  w=w.map((s,i)=>i===minority?nu:shift(s));
  }
 }
 function tree(nu){
  const n=nu.length,critical=Array.from({length:n},(_,i)=>rotate(nu,(i+n-1)%n)), vertices=critical.slice();
  for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)for(let k=j+1;k<n;k++){
   const t=triod([vertices[i],vertices[j],vertices[k]],nu);
-  if(t.branch)for(let p=0;p<t.branch.length;p++){let s=rotate(t.branch,p);if(!vertices.includes(s))vertices.push(s);}
+  if(t.branch){let s=t.branch;while(!vertices.includes(s)){vertices.push(s);s=shift(s);}}
  }
  const edges=[];
  for(let i=0;i<vertices.length;i++)for(let j=i+1;j<vertices.length;j++){
@@ -46,7 +47,7 @@ function tree(nu){
  // Suppress degree-2 vertices for unmarked topological shape.
  const reduced=edges.map(e=>e.slice());for(let i=0;i<vertices.length;i++)if(degrees[i]===2){let a=reduced.filter(e=>e.includes(i));reduced.splice(0,reduced.length,...reduced.filter(e=>!e.includes(i)),[a[0].find(x=>x!==i),a[1].find(x=>x!==i)]);}
  const top=(i,parent)=>'('+reduced.filter(e=>e.includes(i)).map(e=>e.find(x=>x!==i)).filter(x=>x!==parent).map(x=>top(x,i)).sort().join('')+')';
- return {vertices:vertices.map((word,i)=>({id:i,itinerary:word,criticalIndex:i<n?i:null,image:vertices.indexOf(rotate(word)),valency:degrees[i]})),edges,markedShape:vertices.map((_,i)=>shape(i,-1)).sort()[0],topologicalShape:vertices.map((_,i)=>i===0&&n===1||degrees[i]!==2?top(i,-1):null).filter(Boolean).sort()[0],branchValencies:degrees.filter(d=>d>=3).sort()};
+ return {vertices:vertices.map((word,i)=>({id:i,itinerary:word,criticalIndex:i<n?i:null,image:vertices.indexOf(shift(word)),valency:degrees[i]})),edges,markedShape:vertices.map((_,i)=>shape(i,-1)).sort()[0],topologicalShape:vertices.map((_,i)=>i===0&&n===1||degrees[i]!==2?top(i,-1):null).filter(Boolean).sort()[0],branchValencies:degrees.filter(d=>d>=3).sort()};
 }
 module.exports={kneading,tree};
 
@@ -82,7 +83,7 @@ function planarEmbedding(h,rays,den){
  }
  const nextArm=(b,a)=>arm(V[b].image,V[a].image);
  const done=new Set(),branchCycles=[];
- for(const v of V.filter(v=>v.valency>=3)){
+ for(const v of V.filter(v=>v.valency>=3&&!v.itinerary.includes('|'))){
   if(done.has(v.id))continue;
   let cycle=[],b=v.id;do{cycle.push(b);done.add(b);b=V[b].image;}while(b!==v.id&&cycle.length<=V.length);
   if(b!==v.id||cycle.some(i=>V[i].valency!==v.valency))throw Error('Invalid branch cycle');
@@ -106,6 +107,14 @@ function planarEmbedding(h,rays,den){
   }while(b!==first);
   if(!o.every((a,i)=>a===order[(i+step)%d]))throw Error('Cyclic action mismatch');
   branchCycles.push({period:q,arms:d,rotation:step+'/'+d,wake,vertices});
+ }
+ for(const v of V.filter(v=>v.valency>=3&&v.itinerary.includes('|')).sort((a,b)=>a.itinerary.indexOf('|')-b.itinerary.indexOf('|'))){
+  const cycle=branchCycles.find(c=>c.vertices.some(w=>w.vertex===v.image));
+  if(!cycle)throw Error('Missing image branch order');
+  const target=cycle.vertices.find(w=>w.vertex===v.image).cyclicOrder;
+  const order=target.map(a=>neighbors(v.id).find(b=>nextArm(v.id,b)===a));
+  if(order.includes(undefined)||new Set(order).size!==v.valency)throw Error('Nonbijective preperiodic arms');
+  cycle.vertices.push({vertex:v.id,cyclicOrder:order,preperiod:v.itinerary.indexOf('|')});
  }
  return branchCycles;
 }
