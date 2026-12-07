@@ -12,7 +12,7 @@
 const C=(re,im=0)=>({re,im}), add=(a,b)=>C(a.re+b.re,a.im+b.im), mul=(a,b)=>C(a.re*b.re-a.im*b.im,a.re*b.im+a.im*b.re);
 const abs=a=>Math.hypot(a.re,a.im), arg=a=>Math.atan2(a.im,a.re);
 const div=(a,b)=>{const d=b.re*b.re+b.im*b.im;return C((a.re*b.re+a.im*b.im)/d,(a.im*b.re-a.re*b.im)/d);};
-const SYSTEM_KEYS=['f','c','jp','n','ef','el','en','eA','gd'];   // what defines the system; everything else in a lab link is the view
+const SYSTEM_KEYS=['f','c','jp','n','ef','el','en','eA','gd','rk','rs'];   // what defines the system; everything else in a lab link is the view
 
 /* ---------- renormalization of z → z² + c ---------- */
 // the polynomial f^k(s u)/s up to order 8, as coefficients in u (k ≤ 12)
@@ -56,9 +56,9 @@ function polyRepresentations(rec,degree){
   const reps={original:{label:'Original',hash:polyHash(rec.c,d,view,'escape',rec.iterations)}};
   const k=d===2?renormalizationPeriod(rec):null, R=k?renormalize(rec.c,k):null;
   if(R){
-    const w=3.6*R.scaleModulus;
-    reps.renormalized={label:'Renormalized · return period '+k,hash:polyHash(rec.c,d,{cx:0,cy:0,w,a:-R.rotation},'escape',Math.max(800,(rec.iterations||800)*k)),
-      renormalization:{...R,defaultView:{cx:0,cy:0,w,a:-R.rotation},universality:rec.universality||null}};
+    const w=3.6;
+    reps.renormalized={label:'Renormalized · return period '+k,hash:polyHash(rec.c,d,{cx:0,cy:0,w,a:0},'escape',rec.iterations||800)+'&rk='+k+'&rs='+fmt(R.scale.re)+','+fmt(R.scale.im),
+      renormalization:{...R,defaultView:{cx:0,cy:0,w,a:0},universality:rec.universality||null}};
   } else reps.renormalized={unavailable:d!==2?'Renormalization data are computed for the quadratic family only.':'No nontrivial return period for this record.'};
   return reps;
 }
