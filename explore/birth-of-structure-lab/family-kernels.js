@@ -31,7 +31,7 @@ const PMAX=512;
 // one evaluation: value F, derivative D = f'(z), parameter derivative G = ∂f/∂θ, distance to the nearest pole
 let FX=0,FY=0,DX=0,DY=0,GX=0,GY=0,PDIST=Infinity;
 // one orbit: results
-let oState=0,oT=65535,oN=0,oPer=0,oConv=0,oDest=0,oMr=0,oMi=0,oX=0,oY=0,oL=-Infinity,oArg=0,oPole=Infinity,oF=0,oLnZ=0,oRoute=0,oColX=0,oColY=0,oMinor=0;
+let oState=0,oT=65535,oN=0,oPer=0,oConv=0,oDest=0,oMr=0,oMi=0,oX=0,oY=0,oL=-Infinity,oArg=0,oPole=Infinity,oF=0,oLnZ=0,oRoute=0,oColX=0,oColY=0,oMinor=0,oAxis=NaN,oAniso=NaN;
 const PW=new Float64Array(56);   // theta-series powers w^k, w^-k (k ≤ 13), re/im
 
 /* ---------- parameter set-up (per pixel in a parameter plane, once in a dynamical plane) ---------- */
@@ -334,6 +334,8 @@ function runOrbit(P,x,y,dr,di,param,maxIt){
     const lo=hi?Math.abs(dr*ei-di*er)/hi:0;
     oL=hi?dl+Math.log(hi):-Infinity;
     oColX=dl+Math.log(Math.hypot(dr,di)); oColY=dl+Math.log(Math.hypot(er,ei)); oMinor=lo?dl+Math.log(lo):-Infinity;
+    oAxis=hi>0&&Math.hypot(a-b,2*c)>1e-10*(a+b)?0.5*Math.atan2(2*c,a-b):NaN;
+    oAniso=hi>0?Math.min(16,Math.log10(hi/Math.max(lo,hi*1e-16))):NaN;
     oArg=NaN; // no single complex derivative phase
   }
   if(state===S_ESCAPE&&(fam===MCM||fam===ANTI||fam===CUBIC)&&Number.isFinite(oLnZ)){ const lg=oLnZ/LN2; oF=1-Math.log(Math.max(1e-300,lg))/Math.log(fam===CUBIC?3:P.n); }
@@ -384,7 +386,12 @@ function sampleFamily(pr,pq,P,out){
   }
   runOrbit(P,P.sx,P.sy,P.sdx,P.sdy,true,maxIt);
   pack(out,P.sx,P.sy,true);
-  if(fam===ANTI) packAnti(out);
+  if(fam===ANTI){
+    packAnti(out); out[17]=oAxis; out[18]=oAniso;
+    // Compare the last available even and odd iterates before the original stopping event.
+    const end=oN;
+    if(end>=1){ const last=out[2]; runOrbit(P,P.sx,P.sy,P.sdx,P.sdy,true,end-1); const prev=softplus(oL); out[19]=(end%2===0?last-prev:prev-last); }
+  }
   if(fam===MCM) out[10]=oRoute?routeCode(P):0;
   if(P.compare&&fam===MCM){
     const a=[out[4],out[5],out[0]];
@@ -533,7 +540,7 @@ const FAMILIES={
     params:[{key:'n',label:'Degree n',type:'int',min:2,max:8,family:true},{key:'c',label:'Parameter c',type:'complex'}],
     distinguished:'critical point 0; real Jacobian tracks both independent perturbation directions',
     spaces:{
-      parameter:{id:'antiparam',title:'Parameter plane',catalogTitle:'Multicorn / Tricorn',description:'pixel = c, orbit of 0',defaultLayer:'escape',layers:antiLayers,view:{cx:0,cy:0,w:4.5},markers:['exceptional']},
+      parameter:{id:'antiparam',title:'Parameter plane',catalogTitle:'Multicorn / Tricorn',description:'pixel = c, orbit of 0',defaultLayer:'escape',layers:[...antiLayers,'fmajor','faxis','faniso','fparity'],view:{cx:0,cy:0,w:4.5},markers:['exceptional']},
       dynamical:{id:'anti',title:'Dynamical plane',catalogTitle:'Antiholomorphic Julia',description:'conj(z)ⁿ + c, c fixed',defaultLayer:'escape',layers:antiLayers,view:{cx:0,cy:0,w:4},markers:['critical-points','critical-values','orbit']}}},
   cubic:{id:'cubic',title:'Symmetric cubic',rule:'z³ + az',album:'../julia-album/?family=cubic',defaults:{lambda:C(-1.5)},
     params:[{key:'lambda',label:'Parameter a',type:'complex'}],
@@ -548,6 +555,10 @@ const paramKey=f=>['elliptic','anti'].includes(f)?'c':'lambda';
 
 /* ---------- layer catalogue (merged into the Lab's MODES) ---------- */
 const MODES=[
+  {v:'fmajor',t:'Maximum sensitivity',s:'ln(1 + σmax) of the real parameter Jacobian',tag:'Maximum sensitivity'},
+  {v:'faxis',t:'Principal sensitivity angle',s:'Strongest input stretching axis modulo 180°; neutral when isotropic',tag:'Principal angle'},
+  {v:'faniso',t:'Sensitivity anisotropy',s:'log₁₀(σmax/σmin), capped at 16',tag:'Anisotropy'},
+  {v:'fparity',t:'Even–odd sensitivity contrast',s:'Last available even minus odd ln(1 + σmax), adjacent steps before stopping',tag:'Parity contrast'},
   {v:'freal',t:'Real-direction sensitivity',s:'ln(1 + |∂zₙ/∂x|), real input direction',tag:'Real sensitivity'},
   {v:'fimag',t:'Imaginary-direction sensitivity',s:'ln(1 + |∂zₙ/∂y|), imaginary input direction',tag:'Imaginary sensitivity'},
   {v:'fminor',t:'Weak sensitivity mode',s:'ln(1 + σmin) of the real orbit Jacobian',tag:'Weak sensitivity'},
@@ -822,7 +833,11 @@ function colorize(L,mode,pal={}){
   const grey=k=>{ const c=STATE_RGB[k]||STATE_RGB[7]; return rgb(c[0],c[1],c[2]); };
   const seqPaint=(get,lo=.01,hi=.99,floor=Q[0])=>{ const r=rangeOf(N,get,lo,hi), k=1023/(r[1]-r[0]); for(let i=0;i<N;i++){ const v=get(i); if(v!==v){ o[i]=floor; continue; } const t=(v-r[0])*k; o[i]=Q[t<0?0:t>1023?1023:t|0]; } return r; };
   let rng=[0,1];
-  if(['freal','fimag','fminor'].includes(mode)){
+  if(mode==='fmajor'){ rng=seqPaint(i=>S[i]); }
+  else if(mode==='faxis'){ rng=[-90,90]; for(let i=0;i<N;i++){ const a=ch(i,9); if(!Number.isFinite(a)){o[i]=rgb(45,45,45);continue;} const c=hsv((a/Math.PI*360+360)%360,.85,.95);o[i]=rgb(...c); } }
+  else if(mode==='faniso'){ rng=seqPaint(i=>ch(i,10)); }
+  else if(mode==='fparity'){ const r=rangeOf(N,i=>Math.abs(ch(i,11)),0,.98), m=Math.max(1e-9,r[1]); rng=[-m,m]; for(let i=0;i<N;i++){const v=ch(i,11);o[i]=Number.isFinite(v)?DIVERGE[Math.round((.5+.5*Math.max(-1,Math.min(1,v/m)))*1023)]:BLACK;} }
+  else if(['freal','fimag','fminor'].includes(mode)){
     rng=seqPaint(i=>ch(i,6+['freal','fimag','fminor'].indexOf(mode)));
   } else if(mode==='waves'||mode==='forbit1'||mode==='forbit2'||mode==='forbit3'||mode===SPH){
     // The quantity is S = ln(1 + |D|) (unchanged); attracted orbits make it span hundreds of decades,
