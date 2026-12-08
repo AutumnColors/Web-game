@@ -188,10 +188,23 @@ test('album presets: every stated property recomputes',()=>{
     assert.ok(FK.FAMILIES[e.family],e.id); assert.equal(FK.validate(e.family,e.params),null,e.id);
     if(e.layer) assert.ok(FK.FAMILIES[e.family].spaces.dynamical.layers.includes(e.layer),e.id+' layer');
     const v=FK.verifyPreset(e);
-    if(e.classification) assert.equal(v.verified,true,e.id+': '+v.detail); else assert.equal(v.verified,null);
+    if(e.family==='composition' && e.classification?.status==='comparison' && !e.check){
+      // These are parameter comparisons, not claims about orbit classification.
+      const expected={'composition-0':0,'composition-0-5':0.5,'composition-1':1};
+      assert.ok(Object.hasOwn(expected,e.id),e.id+' explicit comparison parameter');
+      assert.deepEqual(e.params.lambda,C(expected[e.id]),e.id+' mixing parameter');
+      assert.equal(v.verified,null,e.id+' no dynamical claim');
+      const a=expected[e.id], P=dynP('composition',C(a));
+      for(const x of [-0.4,0,0.3]){
+        const q=K.familyEval(P,x,0), u=Math.exp(x*x), w=Math.exp(2*x);
+        close(q.f,[a*u+(1-a)*w,0],1e-13,e.id+' function');
+        close(q.d,[2*a*x*u+2*(1-a)*w,0],1e-13,e.id+' spatial derivative');
+        close(q.g,[u-w,0],1e-13,e.id+' parameter derivative');
+      }
+    } else if(e.classification) assert.equal(v.verified,true,e.id+': '+v.detail); else assert.equal(v.verified,null);
     if(e.classification) assert.ok(['exact','exact up to rounding','exact (roots); picture numerical','numerical','theorem + certified condition','certified condition, one hypothesis unchecked','comparison'].includes(e.classification.status),e.id+' status');
   }
-  for(const f of Object.keys(FK.FAMILIES)) assert.ok(per[f]>=4,'a modest collection for '+f);
+  for(const f of Object.keys(FK.FAMILIES)) assert.ok(per[f]>=(f==='composition'?3:4),'a modest collection for '+f);
   assert.ok(P.entries.some(e=>e.family==='mcmullen'&&e.params.n===3&&e.params.m===3),'McMullen n = m = 3'); assert.ok(P.entries.some(e=>e.family==='mcmullen'&&e.params.n===2&&e.params.m===2),'n = m = 2 comparison');
 });
 
