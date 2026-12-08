@@ -2,7 +2,7 @@ async function expandLanding(page,section){const d=page.locator('#landing-'+sect
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
-async function selectExpedition(page,choice){await expandLanding(page,'expeditions');const el=page.locator('[data-expedition='+choice+']');if(!await el.isVisible())await expandLanding(page,'expeditions');await page.locator('#expedition-more').click();await el.click();}
+async function selectExpedition(page,choice){await expandLanding(page,'expeditions');const el=page.locator('[data-expedition='+choice+']');if(!await el.isVisible())await page.locator('#expedition-more').click();await el.click();}
 test('mobile toolbar shell and panel lifecycle',async()=>{
  const browser=await chromium.launch({headless:true});
  try{
@@ -719,10 +719,7 @@ test('Explore selects the actual Mandelbrot parameter plane and clears Julia ren
   const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto('http://127.0.0.1:8765/explore/birth-of-structure-lab/',{waitUntil:'load'});
-  await page.locator('[data-expedition=birth]').click();
-  await selectExpedition(page,'birth');await page.locator('#gFractal button').filter({has:page.locator('b',{hasText:/^Mandelbrot$/})}).click();
-  assert.equal(await page.evaluate(()=>draft.fractal),'mandelbrot');
-  await page.locator('#useCfg').click();
+  await page.locator('#familyLanding [data-space=mandelbrot]').click();
   assert.deepEqual(await page.evaluate(()=>({fractal:cfg.fractal,kind:eng.kind,cx:view.cx,polar:cfg.polar})),{fractal:'mandelbrot',kind:0,cx:-.75,polar:false});
   await page.waitForFunction(()=>FractalLab.settled()&&base?.kind===0&&base.pw===2);
   const samples=await page.evaluate(()=>[0,-1,.6].map(re=>{const [x,y]=FractalLab.toScreen(re,0);return base.T[Math.floor(y)*base.W+Math.floor(x)]===NO;}));
