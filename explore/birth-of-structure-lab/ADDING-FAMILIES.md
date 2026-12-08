@@ -16,6 +16,7 @@ Required preflight for ChatGPT, Claude and human contributors. Read this guide b
 | --- | --- |
 | `family-kernels.test.cjs` | Known function values, finite differences for spatial/parameter derivatives, seed and propagated derivatives, sensitivity meaning, symmetries, singularities, classifications, preset checks/counts, worker integration, layers and links. Add family-specific tests where the generic holomorphic tests do not apply. Inspect hard-coded FAMS/PARAM lists; do not assume registry tests cover the new mathematics. |
 | `geometry.test.cjs` | Explicit ordered DYNAMICAL_FAMILIES list, registry/space consistency and layer permissions. Preserve existing order and assertions. |
+| `controls.browser.test.cjs` | Update the explicit ordered family launcher assertion (clean family launcher test); inspect preview counts separately, since they need not equal family counts. |
 | `families.browser.test.cjs` | Inspect explicit family lists; verify both new spaces, controls, navigation, album links and mobile rendering. Add coverage where missing. |
 | `../julia-album/album.test.cjs`, `systems.test.cjs`, `album.browser.test.cjs` (all in Julia Album) | Inspect family/preset counts, links, filters and round trips. |
 | `family-thumbs/generate.cjs` | Generate both new PNGs from the shared kernel; commit them. Do not use placeholders or relax pixel tolerance. |
@@ -49,4 +50,4 @@ Inspect generated PNG changes; commit new thumbnails and only intended updates t
 
 ## 5. Lesson from Composition (2026-12-08)
 
-Three sequential CI failures were avoidable: comparison presets had no dynamical check and the generic minimum expected four; the two generated thumbnails were missing or mismatched; the geometry test still expected nine families instead of ten. Address all three in the initial implementation. Never weaken unrelated tests to accommodate a new family.
+Four sequential CI failures were avoidable: comparison presets had no dynamical check and the generic minimum expected four; the two generated thumbnails were missing or mismatched; the geometry test still expected nine families instead of ten. The mobile launcher browser test also expected nine families. Address all four in the initial implementation. Never weaken unrelated tests to accommodate a new family.
