@@ -32,3 +32,17 @@ Renormalized: select the documented period-doubling accumulation parameter rathe
 Special points (exact formulas, checked by computation): c = 1/4, c = −3/4, golden-mean Siegel c = λ/2 − λ²/4, c = i, c = −2, tip of the Basilica copy.
 
 Tests: `node --test explore/julia-album/systems.test.cjs`
+
+## Kernel families: sine, McMullen, tangent, Newton, elliptic
+
+`family-presets.json` is the single source of named configurations for the five kernel families of the Universal Lab
+(`../birth-of-structure-lab/family-kernels.js`, see `../birth-of-structure-lab/FAMILIES.md`). Each entry stores the family,
+its parameters, an optional cycle length, tags, a recommended layer and camera, and an optional classification with
+`status` (exact · exact up to rounding · theorem + certified condition · certified condition, one hypothesis unchecked ·
+numerical · comparison), the evidence and a reference where one exists. Entries without a classification are allowed.
+A `check` object says how the stated property is recomputed (`FamilyKernels.verifyPreset`): the listed points form a cycle
+with the stated multiplier, or the Lab's distinguished-orbit classifier gives the stated state, period, escape route or root.
+Cards show "[verified]" only when that recomputation succeeds. Names describe configurations; none is presented as
+established terminology unless a reference is given. The album shows one tab per family; the Lab's configuration screen
+derives its named sets, cycle-length filter and parameter-plane presets (e.g. McMullen n = m = 3 and n = m = 2) from the
+same file. Tests: `node --test explore/birth-of-structure-lab/family-kernels.test.cjs` (album presets test).

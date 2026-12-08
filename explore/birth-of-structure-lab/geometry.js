@@ -20,7 +20,7 @@ function geometryMinWidth(c){
 const EXPO_LAYERS=['xexplore','xclass','xbasin','xchannel','xfilament','xperiod','xnonlin','xdrift','escape','binary','sens','waves','ridges','phase'];
 const EXPO_PARAM_LAYERS=['xperiodic','xclass','waves','ridges','phase','escape','binary'];
 // Family descriptors are code-side registrations, not viewer controls.
-const polynomialLayer=m=>!/^x(explore|class|basin|channel|filament|period|periodic|nonlin|drift)$/.test(m)&&m!=='construction'&&m!=='mandelLayers';
+const polynomialLayer=m=>!/^x(explore|class|basin|channel|filament|period|periodic|nonlin|drift)$/.test(m)&&m!=='construction'&&m!=='mandelLayers'&&!FAMILY_KERNELS?.MODE_IDS.has(m);
 const DYNAMICAL_FAMILIES=[
  {id:'polynomial',title:'Polynomial',album:'../julia-album/',rule:'zᵈ + c',spaces:[
   {id:'mandelbrot',title:'Mandelbrot',description:'z → z² + c',space:'parameter',defaultLayer:'escape',allows:m=>m==='mandelLayers'||polynomialLayer(m),julia:'julia'},
@@ -30,6 +30,12 @@ const DYNAMICAL_FAMILIES=[
   {id:'expparam',title:'Parameter plane',catalogTitle:'Exponential Parameter Plane',description:'pixel = λ: orbit of 0 under λe^z',space:'parameter',defaultLayer:'xperiodic',allows:m=>EXPO_PARAM_LAYERS.includes(m),julia:'exponential'},
   {id:'exponential',title:'Julia',picker:'exponential',catalogTitle:'Exponential',description:'λe^z · λ(e^z − 1) · bridge · λz + z²',space:'dynamical',defaultLayer:'xexplore',allows:m=>EXPO_LAYERS.includes(m)}]}
 ];
+// Kernel families (sine, McMullen, tangent, Newton, elliptic) register themselves from family-kernels.js:
+// spaces, default layers and allowed layers come from that registry, not from viewer code.
+const FAMILY_KERNELS=typeof FamilyKernels!=='undefined'?FamilyKernels:typeof require==='function'?require('./family-kernels.js'):null;
+if(FAMILY_KERNELS) for(const f of Object.values(FAMILY_KERNELS.FAMILIES)) DYNAMICAL_FAMILIES.push({id:f.id,title:f.title,album:f.album,rule:f.rule,kernel:true,
+  spaces:['parameter','dynamical'].map(kind=>{const s=f.spaces[kind],own=f.params.some(p=>p.family);return {id:s.id,title:s.title,catalogTitle:s.catalogTitle,description:s.description,space:kind,defaultLayer:s.defaultLayer,
+    allows:m=>s.layers.includes(m),kernel:true,thumbnail:s.thumbnail,picker:kind==='dynamical'||own?'kernel:'+f.id+':'+kind:undefined,julia:kind==='parameter'?f.spaces.dynamical.id:undefined};})});
 const SPACE_REGISTRY=Object.fromEntries(DYNAMICAL_FAMILIES.flatMap(f=>f.spaces.map(s=>[s.id,{...s,family:f.id}])));
 const layerAllowed=(f,m)=>SPACE_REGISTRY[f]?SPACE_REGISTRY[f].allows(m):isGeometry(f)?['construction','binary','scalar','distance','sgrad','sdiv','scurl','shess'].includes(m):polynomialLayer(m);
 

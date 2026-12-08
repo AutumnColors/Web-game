@@ -88,7 +88,15 @@ function polyPreview(cp,size=84){
     g.putImageData(img,0,0); });
   return c;
 }
+function familyPreview(rec,size=84){
+  const F=window.FamilyKernels, c=el('canvas'); c.width=c.height=size; c.className='thumb';
+  (window.requestIdleCallback||setTimeout)(()=>{ const id=F.FAMILIES[rec.family].spaces.dynamical.id, fk=F.defaults(); fk[rec.family]=F.normalized(rec.family,rec.params);
+    const v=rec.view||F.homeView(id,fk), r=F.renderTile(id,fk,{...v,a:0},size,size,rec.layer||F.SPACES[id].defaultLayer,Math.round(F.iterations(id,1,1)/2)), g=c.getContext('2d'), img=g.createImageData(size,size);
+    new Uint32Array(img.data.buffer).set(r.colors.o); g.putImageData(img,0,0); });
+  return c;
+}
 function preview(rec,size=84){
+  if(rec.family&&window.FamilyKernels?.FAMILIES[rec.family]) return familyPreview(rec,size);
   if(rec.c&&!rec.system) return polyPreview(rec.c,size);
   const X=window.ExponentialMath, c=el('canvas'); c.width=c.height=size; c.className='thumb';
   const work=()=>{
@@ -104,7 +112,8 @@ function preview(rec,size=84){
 }
 async function renderFamily(container,family){
   await ready; container.replaceChildren();
-  const list=[...systems.values()].filter(s=>family==='bridge'?s.family==='bridge':family==='special'?s.ref.startsWith('special:')||s.ref.startsWith('p8:'):s.ref.startsWith('exp:'));
+  const kernel=!!window.FamilyKernels?.FAMILIES[family];
+  const list=[...systems.values()].filter(s=>kernel?s.family===family&&s.ref.startsWith('fk:'):family==='bridge'?s.family==='bridge':family==='special'?s.ref.startsWith('special:')||s.ref.startsWith('p8:'):s.ref.startsWith('exp:'));
   const groups=new Map(); for(const s of list){ if(!groups.has(s.group)) groups.set(s.group,[]); groups.get(s.group).push(s); }
   for(const [g,members] of groups){
     container.append(el('h2',g)); const row=el('div',undefined,'comb-grid');
@@ -116,6 +125,12 @@ async function renderFamily(container,family){
       if(r.c&&!r.system){ const d=el('details'), dl=el('dl'), f=z=>(+z.re.toPrecision(15))+(z.im<0?' − ':' + ')+Math.abs(+z.im.toPrecision(15))+'i';
         for(const [k,v] of [['c',f(r.c)],['Exact',r.expr||'numerical root'],['Check',r.verification?r.verification.detail:r.residual!=null?'|f⁸(0)| = '+r.residual.toExponential(1)+' · min earlier |fᵏ(0)| = '+r.minimumEarlier.toPrecision(3):'—'],['Renormalization',s.reps.renormalized.unavailable||s.reps.renormalized.renormalization.status],['Accumulation parameter',s.reps.renormalized.renormalization?f(s.reps.renormalized.renormalization.c):'—'],['α / δ',s.reps.renormalized.renormalization? s.reps.renormalized.renormalization.alpha+' / '+s.reps.renormalized.renormalization.delta:'—'],['Tuning',r.renormalization?r.renormalization.status:'—']]) dl.append(el('dt',k),el('dd',String(v)));
         d.append(el('summary','Mathematics'),dl); card.append(d); }
+      if(kernel){ const d=el('details'), dl=el('dl'), F=window.FamilyKernels, p=F.normalized(family,r.params), f=z=>(+z.re.toPrecision(15))+(z.im<0?' − ':' + ')+Math.abs(+z.im.toPrecision(15))+'i';
+        const rows=[['Family',F.FAMILIES[family].rule],...F.FAMILIES[family].params.map(q=>[q.label,q.type==='complex'?f(p[q.key]):String(p[q.key])]),['Distinguished orbits',F.FAMILIES[family].distinguished],
+          ['Classification',r.classification?r.classification.label:'none claimed'],['Status',r.classification?r.classification.status:'—'],['Evidence',r.classification?.evidence||'—'],['Check',r.verification.detail],['Cycle length',r.period??'—'],['Reference',r.reference||'—'],['Tags',(r.tags||[]).join(', ')||'—']];
+        for(const [k,v] of rows) dl.append(el('dt',k),el('dd',String(v)));
+        d.append(el('summary','Mathematics'),dl); card.append(d);
+        const pa=el('a','Parameter plane ↗'); pa.href='../birth-of-structure-lab/#'+s.reps.parameter.hash; pa.style.marginLeft='8px'; card.dataset.paramLink=pa.href; card._paramLink=pa; }
       if(r.description) { const d=el('details'); d.append(el('summary','Mathematics'),el('p',r.description,'comb-note'));
         const dl=el('dl'); const f=z=>z?(+z.re.toPrecision(10))+(z.im<0?' − ':' + ')+Math.abs(+z.im.toPrecision(10))+'i':'—';
         for(const [k,v] of [['Family',ExponentialMath.FAMILIES[r.system.family].rule],['λ (exact)',r.expr||'—'],['λ',f(r.system.lambda)],['Multiplier at anchor',r.multiplier?f(r.multiplier)+' · '+r.multiplierType:'—'],
@@ -123,7 +138,7 @@ async function renderFamily(container,family){
           ['Same system as',r.sameSystemAs||'—'],['Compare with',r.comparesWith||'—']]) dl.append(el('dt',k),el('dd',String(v)));
         d.append(dl); card.append(d); }
       const actions=el('div',undefined,'actions'); actions.append(button(s.ref));
-      const a=el('a','Universal Lab ↗'); a.href='../birth-of-structure-lab/#'+(s.reps.global||s.reps.original).hash; actions.append(bindLink(a,s.ref)); card.append(actions);
+      const a=el('a','Universal Lab ↗'); a.href='../birth-of-structure-lab/#'+(s.reps.global||s.reps.original).hash; actions.append(bindLink(a,s.ref)); if(card._paramLink) actions.append(card._paramLink); card.append(actions);
       row.append(card);
     }
     container.append(row);

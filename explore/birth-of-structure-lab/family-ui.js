@@ -1,0 +1,170 @@
+'use strict';
+/* Viewer-side glue for the kernel families (family-kernels.js). Everything here is driven by the registry:
+   optional markers, the parameter-plane preview lens, parameter ↔ dynamical navigation, fractal-control
+   fields, configuration-screen descriptors and precomputed thumbnails. No family is selected here. */
+(()=>{
+const FK=window.FamilyKernels;
+const space=()=>SPACE_REGISTRY[cfg.fractal]?.kernel?FK.SPACES[cfg.fractal]:null;
+const el=(tag,text)=>{const x=document.createElement(tag);if(text!==undefined)x.textContent=text;return x;};
+const cText=z=>(+z.re.toPrecision(12))+(z.im<0?' − ':' + ')+Math.abs(+z.im.toPrecision(12))+'i';
+
+/* ---------- optional markers: off by default, one switch per kind and space ---------- */
+const enabled=new Map();   // space id → Set of marker kinds
+const COLORS={'critical-points':'#ffe08a','critical-values':'#ff9f5a','asymptotic-values':'#9fe6ff',poles:'#ff5fb4',roots:'#ffffff','escape-circle':'#7fb2ff',cell:'#d7e3ff',lattice:'#ff5fb4','half-periods':'#ffe08a',orbit:'#ffffff',symmetry:'#d7e3ff',exceptional:'#ffe08a'};
+function on(kind){ return !!enabled.get(cfg.fractal)?.has(kind); }
+function mountMarkers(root){
+  const s=space(); if(!s||!s.markers?.length) return;
+  const box=el('section');box.style.cssText='display:grid;gap:4px;border-top:1px solid #ffffff35;padding-top:8px;margin-top:4px';
+  box.append(el('b','Markers'));
+  for(const kind of s.markers){
+    const label=el('label'),input=el('input');label.style.cssText='display:flex;align-items:center;gap:9px;padding:6px 0';
+    input.type='checkbox';input.checked=on(kind);input.dataset.marker=kind;input.setAttribute('aria-label',FK.MARKERS[kind]);
+    input.onchange=()=>{ if(!enabled.has(cfg.fractal)) enabled.set(cfg.fractal,new Set()); const set=enabled.get(cfg.fractal); input.checked?set.add(kind):set.delete(kind); needDraw=true; };
+    label.append(input,document.createTextNode(FK.MARKERS[kind]+(kind==='orbit'?' (tap to pin)':'')));box.append(label);
+  }
+  root.append(box);
+}
+function worldBox(){
+  const pts=[[0,0],[Wd,0],[0,Hd],[Wd,Hd]].map(([x,y])=>toWorld(x,y)).filter(p=>Number.isFinite(p[0]));
+  if(!pts.length) return null;
+  return {x0:Math.min(...pts.map(p=>p[0])),x1:Math.max(...pts.map(p=>p[0])),y0:Math.min(...pts.map(p=>p[1])),y1:Math.max(...pts.map(p=>p[1]))};
+}
+function draw(g,project){
+  const s=space(); if(!s||cfg.polar||cfg.bottcher) return;
+  const set=enabled.get(cfg.fractal); if(!set||!set.size) return;
+  const box=worldBox(); if(!box) return;
+  g.save();
+  for(const kind of set){
+    const color=COLORS[kind]||'#fff';
+    if(kind==='orbit'){
+      if(!pin) continue;
+      const pts=FK.orbit(cfg,pin.re,pin.im,200); g.strokeStyle=color; g.globalAlpha=.75; g.lineWidth=1;
+      for(const frame of project(pts[0],pts[1]).map((_,k)=>k)){ g.beginPath(); for(let j=0;j<pts.length;j+=2){ const p=project(pts[j],pts[j+1])[frame]; if(!Number.isFinite(p.x)) continue; j?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y); } g.stroke();
+        g.fillStyle=color; for(let j=0;j<pts.length;j+=2){ const p=project(pts[j],pts[j+1])[frame]; g.beginPath(); g.arc(p.x,p.y,1.8,0,2*Math.PI); g.fill(); } }
+      g.globalAlpha=1; continue;
+    }
+    const items=FK.markers(cfg,kind,box);
+    g.strokeStyle=color; g.fillStyle=color; g.lineWidth=1.25;
+    for(const m of items){
+      if(m.segment){ const a=project(m.x,m.y), b=project(m.x2,m.y2); g.setLineDash(kind==='symmetry'?[5,5]:[]); for(let k=0;k<a.length;k++){ g.save(); g.beginPath(); g.rect(a[k].x0,a[k].y0,a[k].w,a[k].h); g.clip(); g.beginPath(); g.moveTo(a[k].x,a[k].y); g.lineTo(b[k].x,b[k].y); g.stroke(); g.restore(); } g.setLineDash([]); continue; }
+      if(m.circle){ if(!(m.r>0)) continue; const a=project(m.x,m.y), b=project(m.x+m.r,m.y); for(let k=0;k<a.length;k++){ g.save(); g.beginPath(); g.rect(a[k].x0,a[k].y0,a[k].w,a[k].h); g.clip(); g.setLineDash([4,4]); g.beginPath(); g.arc(a[k].x,a[k].y,Math.hypot(b[k].x-a[k].x,b[k].y-a[k].y),0,2*Math.PI); g.stroke(); g.restore(); } g.setLineDash([]); continue; }
+      for(const p of project(m.x,m.y)){
+        if(!(p.x>=p.x0&&p.y>=p.y0&&p.x<=p.x0+p.w&&p.y<=p.y0+p.h)) continue;
+        g.beginPath(); if(kind==='poles'||kind==='lattice'){ g.moveTo(p.x-4,p.y-4); g.lineTo(p.x+4,p.y+4); g.moveTo(p.x+4,p.y-4); g.lineTo(p.x-4,p.y+4); g.stroke(); }
+        else { g.arc(p.x,p.y,3.5,0,2*Math.PI); g.globalAlpha=.85; g.fill(); g.globalAlpha=1; g.strokeStyle='#000'; g.stroke(); g.strokeStyle=color; }
+      }
+    }
+  }
+  g.restore();
+}
+
+/* ---------- parameter-plane preview (the Julia Lens mechanism) and navigation ---------- */
+const lensSpace=()=>{ const s=space(); return s&&s.kind==='parameter'?s:null; };
+function lensText(p){ const s=lensSpace(), name=FK.paramKey(s.family)==='c'?'c':'λ'; return name+' = '+cText(p)+' · '+FK.FAMILIES[s.family].rule; }
+let lensToken=0;
+function lensDraw(g,N,p,readout){
+  const s=lensSpace(); if(!s) return;
+  const token=++lensToken, dyn=FK.dynamicalConfig(cfg,p), M=Math.min(N,128);
+  let r;
+  try{ r=FK.renderTile(dyn.fractal,dyn.fk,{...dyn.view,a:0},M,M,FK.SPACES[dyn.fractal].defaultLayer,Math.round(FK.iterations(dyn.fractal,1,1)/2)); }
+  catch(e){ readout.textContent=e.message; return; }
+  if(token!==lensToken) return;
+  const c=el('canvas');c.width=M;c.height=M;const img=c.getContext('2d').createImageData(M,M);new Uint32Array(img.data.buffer).set(r.colors.o);c.getContext('2d').putImageData(img,0,0);
+  g.imageSmoothingEnabled=false;g.drawImage(c,0,0,N,N);
+  const panel=document.getElementById('julia-lens');
+  if(panel&&!panel.querySelector('[data-family-open]')){ const b=el('button','Open dynamical plane ↗');b.type='button';b.dataset.familyOpen='1';b.style.cssText='width:100%;margin-top:5px;min-height:34px;background:#294953;color:#fff;border:0;border-radius:8px';b.onclick=()=>{ const q=window.FamilyUI.lensPoint; if(q) openDynamical(q); }; panel.append(b); }
+  window.FamilyUI.lensPoint={re:p.re,im:p.im};
+  panel?.querySelector('[data-family-open]')?.removeAttribute('hidden');
+}
+// the full dynamical viewer for a probed parameter; the parameter plane stays one tap away
+function openDynamical(p){
+  const s=space(); if(!s||s.kind!=='parameter') return;
+  const d=FK.dynamicalConfig(cfg,p), next={...clone(cfg),fractal:d.fractal,fk:d.fk,mode:d.mode};
+  window.JuliaLens?.clear(); window.FractalLab.apply(next,{...d.view,a:0});
+}
+function openParameter(){
+  const s=space(); if(!s||s.kind!=='dynamical') return;
+  const d=FK.parameterConfig(cfg), next={...clone(cfg),fractal:d.fractal,fk:d.fk,mode:d.mode};
+  window.FractalLab.apply(next,{...d.view,a:0});
+  pin={re:d.probe.re,im:d.probe.im,d:12,r:classify(d.probe.re,d.probe.im,eng)}; needDraw=true;
+}
+function mountNavigation(root,close){
+  const s=space(); if(!s) return;
+  const b=el('button',s.kind==='parameter'?(pin?'Open dynamical plane of the pin':'Pin a parameter to open its dynamical plane'):'Parameter plane at this '+(FK.paramKey(s.family)==='c'?'c':'λ'));
+  b.type='button';b.className='opt';b.disabled=s.kind==='parameter'&&!pin;
+  b.onclick=()=>{ close(); s.kind==='parameter'?openDynamical(pin):openParameter(); };
+  root.prepend(b);
+  if(s.family==='elliptic'&&s.kind==='dynamical'){   // framing only: the camera stays free afterwards
+    const f=el('button','Frame the fundamental cell');f.type='button';f.className='opt';
+    f.onclick=()=>{ close(); const E=FK.ellipticParams(FK.normalized('elliptic',cfg.fk?.elliptic)), w2=E.omega.re*E.tau.re-E.omega.im*E.tau.im, w2i=E.omega.re*E.tau.im+E.omega.im*E.tau.re;
+      const cx=(E.omega.re+w2)/2, cy=(E.omega.im+w2i)/2, span=Math.max(Math.abs(E.omega.re)+Math.abs(w2),Math.abs(E.omega.im)+Math.abs(w2i));
+      if(!enabled.has(cfg.fractal)) enabled.set(cfg.fractal,new Set()); enabled.get(cfg.fractal).add('cell');
+      window.FractalLab.apply({...clone(cfg)},{cx,cy,w:1.25*span*Math.max(1,Wd/Hd),a:0}); };
+    b.after(f);
+  }
+}
+
+/* ---------- fractal controls: the family's own parameters, edited on a copy ---------- */
+function mountControls(root,next,msg){
+  const s=space(); if(!s) return null;
+  const fam=FK.FAMILIES[s.family], p=FK.normalized(s.family,next.fk?.[s.family]), rows=[];
+  for(const def of fam.params){
+    if(s.kind==='parameter'&&!def.family) continue;   // the plane's coordinate is the parameter itself
+    const row=el('label',def.label);row.style.cssText='display:grid;gap:5px;font-size:13px';
+    const input=el(def.type==='select'?'select':'input');input.setAttribute('aria-label',def.label);input.style.cssText='width:100%;box-sizing:border-box;background:#18232d;color:#fff;padding:8px;border:1px solid #66738c;border-radius:8px';
+    if(def.type==='select'){ for(const [v,t] of def.options){ const o=el('option',t);o.value=v;input.append(o);} input.value=p[def.key]; }
+    else if(def.type==='complex'){ input.type='text';input.value=(+p[def.key].re.toPrecision(15))+(p[def.key].im<0?'-':'+')+Math.abs(+p[def.key].im.toPrecision(15))+'i'; }
+    else { input.type='number';input.step='any';if(def.min!==undefined)input.min=def.min;if(def.max!==undefined)input.max=def.max;input.value=p[def.key]; }
+    row.append(input);root.append(row);rows.push({def,row,input});
+  }
+  const sync=()=>{ const cur=read(true); for(const r of rows) r.row.hidden=!!r.def.show&&!r.def.show(cur); };
+  function read(lenient){
+    const q={...p};
+    for(const {def,input} of rows){
+      if(def.type==='complex'){ const z=parseC(input.value); if(z) q[def.key]=z; else if(!lenient) return {error:'Enter a valid complex '+def.label.toLowerCase()}; }
+      else if(def.type==='select') q[def.key]=input.value;
+      else { const v=Number(input.value); if(Number.isFinite(v)) q[def.key]=def.type==='int'?Math.round(v):v; else if(!lenient) return {error:'Enter a number for '+def.label.toLowerCase()}; }
+    }
+    return q;
+  }
+  rows.forEach(r=>r.input.addEventListener('change',sync));sync();
+  return ()=>{ const q=read(false); if(q.error){ msg.textContent=q.error; return false; } const err=FK.validate(s.family,q); if(err){ msg.textContent=err; return false; } next.fk=FK.cloneParams(next.fk); next.fk[s.family]=FK.normalized(s.family,q); return true; };
+}
+
+/* ---------- precomputed thumbnails (generated by scripts/generate-family-thumbnails.cjs) ---------- */
+const images=new Map();
+function thumbnail(id,canvas,lazy){
+  const src=SPACE_REGISTRY[id]?.thumbnail; if(!src||!canvas) return;
+  const go=()=>{
+    let img=images.get(id);
+    const paint=()=>{ const g=canvas.getContext('2d'); g.drawImage(img,0,0,canvas.width,canvas.height); canvas.dataset.ready='true'; };
+    if(!img){ img=new Image(); img.decoding='async'; img.src=src; images.set(id,img); }
+    if(img.complete&&img.naturalWidth) paint(); else img.addEventListener('load',paint,{once:true});
+  };
+  if(lazy&&'IntersectionObserver' in window){ const io=new IntersectionObserver(es=>{ if(es.some(e=>e.isIntersecting)){ io.disconnect(); go(); } }); io.observe(canvas); } else go();
+}
+
+/* ---------- configuration-screen descriptors: named sets come from the Julia Album ---------- */
+function descriptor(famId,kind){
+  const fam=FK.FAMILIES[famId], key=FK.paramKey(famId);
+  const fields=fam.params.filter(d=>kind==='dynamical'||d.family).map(d=>{
+    const get=state=>FK.normalized(famId,state.fk?.[famId])[d.key];
+    const set=(state,v)=>{ state.fk=FK.cloneParams(state.fk); state.fk[famId]={...FK.normalized(famId,state.fk[famId]),[d.key]:v}; };
+    if(d.type==='complex') return {key:'fk.'+famId+'.'+d.key,label:d.label,get,set,format:v=>cText(v).replace(/ /g,'').replace('−','-'),parse:parseC,show:d.show?state=>d.show(FK.normalized(famId,state.fk?.[famId])):undefined};
+    if(d.type==='select') return {key:'fk.'+famId+'.'+d.key,label:d.label,get,set,options:()=>d.options,parse:String};
+    return {key:'fk.'+famId+'.'+d.key,label:d.label,get,set,format:v=>String(v),parse:v=>{const x=Number(v);return Number.isFinite(x)?(d.type==='int'?Math.round(x):x):null;}};
+  });
+  const own=fam.params.filter(d=>d.family);
+  return {catalog:kind==='dynamical'?famId:null,filters:[['period','Cycle length']],fields,
+    validate:state=>FK.validate(famId,FK.normalized(famId,state.fk?.[famId])),albumLink:'../julia-album/?family='+famId,
+    // parameter plane: the distinct family-level settings that album entries use (e.g. n = m = 3 and n = m = 2)
+    planePresets:kind==='parameter'&&own.length?all=>{
+      const seen=new Map();
+      for(const s of all){ if(s.family!==famId||!s.record?.params) continue; const p=FK.normalized(famId,s.record.params), pick=Object.fromEntries(own.map(d=>[d.key,p[d.key]])), k=JSON.stringify(pick);
+        if(!seen.has(k)) seen.set(k,{label:own.map(d=>d.label+' '+(d.type==='complex'?cText(pick[d.key]):d.type==='select'?(d.options.find(o=>o[0]===pick[d.key])||[0,pick[d.key]])[1]:pick[d.key])).join(' · '),apply:st=>{ st.fk=FK.cloneParams(st.fk); st.fk[famId]={...FK.normalized(famId,st.fk[famId]),...pick}; }}); }
+      return [...seen.values()];
+    }:null};
+}
+
+window.FamilyUI={descriptor,space,draw,mountMarkers,lensSpace,lensText,lensDraw,lensPoint:null,openDynamical,openParameter,mountNavigation,mountControls,thumbnail,enabled};
+})();

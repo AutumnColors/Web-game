@@ -1,0 +1,124 @@
+# Kernel families: sine, McMullen, tangent, Newton, elliptic
+
+Five families of complex dynamics extend the Universal Lab next to the polynomial and exponential families.
+They share one registry and one numerical kernel, `family-kernels.js`. The viewer asks the registry what a
+family offers; it does not contain family-specific mathematics.
+
+| Family | Map | Distinguished orbit(s) | Parameter plane default | Dynamical plane default |
+|---|---|---|---|---|
+| Sine | λ sin z | critical values ±λ (odd map: one orbit decides both) | Distinguished-orbit classification | Orbit sensitivity (spatial) |
+| McMullen | zⁿ + λ/zᵐ (n ≥ 2, m ≥ 1; default 3, 3) | free critical points z^(n+m) = mλ/n (rotations of one another) | Distinguished-orbit classification (certified escape) | Escape time |
+| Tangent | λ tan z | asymptotic values ±iλ (odd map: one orbit decides both) | Distinguished-orbit classification | Orbit sensitivity (spatial) |
+| Newton | z − p/p′, p = (z − 1)[(z + ½)² − λ²] | free critical point 0 | Root destination | Root destination |
+| Elliptic | ℘_Λ(z) + c (square, triangular or custom lattice) | critical values e₁ + c, e₂ + c, e₃ + c (three orbits) | Distinguished-orbit classification (three orbits) | Orbit sensitivity (spatial) |
+
+## Architecture
+
+- `family-kernels.js` — registry (families, spaces, layers, parameters, markers, defaults, hash keys), the
+  self-contained worker kernel `familyKernel` (copied into the Lab worker), the colour functions shared by
+  the Lab, the preview lens, the album and the thumbnail generator, and the album-entry verifier.
+- `geometry.js` — appends the registered families to `DYNAMICAL_FAMILIES`; `SPACE_REGISTRY`, `layerAllowed`
+  and the landing page follow automatically. Polynomial layers exclude the kernel layers.
+- `engine.js` — one adapter per registered space (`SPACE_ENGINES[id] = FamilyKernels.engine`), one worker
+  branch (`m.fam` → `sampleFamily`), one extra per-pixel channel block `Y`, and `paintFamily` for the kernel layers.
+  McMullen also fills the Lab's own escape step T and smooth fraction F, so the existing Escape time, Black/white,
+  Orbit sensitivity (masked) and Green potential layers work unchanged.
+- `lab.js`, `overlays.js`, `julia-lens.js`, `fractal-controls.js`, `system-picker.js`, `family-landing.js`,
+  `index.html` — single hooks: link keys, world-change key, pin classification, preview lens, fractal-control
+  fields, configuration-screen descriptor, thumbnails, navigation and marker panels.
+- `family-ui.js` — viewer-side glue (markers, lens drawing, parameter ↔ dynamical navigation, fractal-control
+  fields, configuration descriptors, thumbnails).
+- `../julia-album/family-presets.json` — the single source of named configurations, read by the album and by the
+  configuration screen (named sets, cycle-length filter, parameter-plane presets such as n = m = 3 vs n = m = 2).
+- `family-thumbs/` — precomputed thumbnails (`generate.cjs`; `--check` recomputes them in CI).
+
+There is no family selector in the viewer. Family and space are chosen on the landing page; the viewer's
+navigation panel only switches between the parameter plane and the dynamical plane of the same family.
+
+## Per-pixel numbers
+
+`sampleFamily(pixel, P, out)` returns: escape/excursion step T, smooth escape fraction F (McMullen), sensitivity
+S = ln(1 + |D|) and arg D at the stopping step, state, period, multiplier (or last point), spherical sensitivity,
+steps to a decision, destination (root, escape route, attracted-orbit mask), log₁₀ pole distance, finite-time
+Lyapunov indicator ln|D|/n, orbit agreement, and per-orbit S and state for the elliptic parameter plane.
+
+### States (never merged into "escaped / inside")
+
+1 certified escape (McMullen only) · 2 attracting cycle (numerical: the orbit closes within 10⁻¹¹ relative and
+the product of derivatives over one period has |μ| < 1) · 3 converged to a root (|z − r| ≤ 10⁻¹⁰(1 + |r|)) ·
+4 pole reached (the orbit ends at ∞) · 5 large finite excursion (|Im z| > 64 for sine, |Re z| or |Im z| > 10⁸;
+not escape) · 6 overflow or invalid evaluation · 7 budget exhausted, bounded · 8 budget exhausted, large ·
+9 degenerate parameter (λ = 0 for sine and tangent; λ = 0 in the McMullen parameter plane) ·
+10 strong expansion: |D| > e⁴⁰ ≈ 2·10¹⁷ before any decision (numerical cutoff, unresolved; see below).
+
+### Derivatives and sensitivity
+
+Spatial: D₀ = 1, D_{k+1} = f′(z_k) D_k. Parameter: P_{k+1} = f′(z_k) P_k + ∂f/∂θ(z_k), with P₀ the derivative of
+the seed: sine +λ → 1; tangent +iλ → i; McMullen critical point c = (mλ/n)^(1/(n+m)) → c/((n+m)λ); Newton 0 → 0;
+elliptic e_j + c → 1. D is kept as e^dl·d to avoid overflow. S = ln(1 + |D|) at the stopping step is the same
+quantity as the Lab's existing orbit sensitivity (Orbit sensitivity — full field, `waves`); in parameter planes it is
+the parameter sensitivity. For the kernel families it is displayed on a logarithmic colour scale, because attracted
+orbits make it span hundreds of decades.
+
+Spherical sensitivity: σ = |D|(1 + |z₀|²)/(1 + |zₙ|²) (spatial, spherical metric at both ends) and
+σ = 2|P|/(1 + |zₙ|²) (parameter; spherical output metric, Euclidean parameter metric). Displayed as ln(1 + σ).
+
+Sensitivity regions: the Lab's existing Sensitivity ridges layer (`ridges`, unchanged, computed from S) and a
+separate Linear-response radius r = ε/|D|, ε = 10⁻³, shown as log₁₀ r — a local linear approximation, not a
+guaranteed stability region.
+
+Several orbits (elliptic parameter plane): aggregate S = maximum of the three orbit sensitivities; individual
+orbit sensitivities are separate layers; Orbit agreement is a separate classification (one shared cycle, two or
+three different cycles, mixed fates, none attracted with the same or different states).
+
+Derivative cutoff: for every family without a certified escape test (all but McMullen) the orbit stops when
+|D| > e⁴⁰; past that point the rounding of z₀ is amplified beyond O(1), and continuing would only follow a
+pseudo-orbit. This bounds the cost of chaotic regions (elliptic maps are chaotic on most of the plane).
+
+## Family notes
+
+- **Sine.** sin is evaluated as sin x cosh y + i cos x sinh y with x reduced modulo 2π. λ ↦ −λ: f₋λ = −f_λ and
+  −z commutes with the odd map, so f₋λ² = f_λ² (same fates, periods may differ); λ ↦ λ̄ is a conjugation.
+- **McMullen.** Certified escape radius R: R^(n−1) − |λ|R^−(m+1) ≥ 5/4, so |f(z)| ≥ 1.25|z| for |z| ≥ R.
+  Certified trap disk ρ: |λ|ρ^−m − ρⁿ ≥ R, so the disk around the pole maps beyond R; the disk is connected and
+  contains the pole, hence lies in the trap door T. The step out of the disk is taken in logarithms. Both bounds are
+  checked in floating point, not interval arithmetic. λ = 0 is the polynomial zⁿ (z = 0 a superattracting fixed point,
+  not a pole). Escape route (parameter plane): critical value beyond R · critical value in the trap disk · later entry
+  into the trap disk · later crossing of R; the escape trichotomy (Devaney–Look–Uminsky 2005, 1/n + 1/m < 1) gives
+  the topological interpretation only where its hypotheses are met.
+- **Tangent.** tan(x + iy) = [2e sin 2x + i sgn(y)(1 − e²)] / [(1 − e)² + 4e cos² x], e = exp(−2|y|): no overflow
+  for large |y| and no cancellation at the poles π/2 + kπ. Poles end the orbit (state 4); no asymptotic-value
+  orbit is treated as a critical orbit.
+- **Newton.** N(z) = z − 1/S₁, S₁ = Σ 1/(z − r_j), N′ = 1 − S₂/S₁², ∂N/∂λ = (1/(z − r₂)² − 1/(z − r₃)²)/S₁².
+  Exact with repeated roots (λ = 0, ±3/2: multiplier ½ at the double root). A pole of N is where S₁ cancels
+  (|S₁| ≤ 10⁻¹³ Σ|1/(z − r_j)|). λ and −λ give the same polynomial.
+- **Elliptic.** Λ = ω(Z + τZ), τ reduced to the standard fundamental domain (ω absorbs the factor).
+  ℘_τ(u) = (πθ₂θ₃ θ₄(πu)/θ₁(πu))² − π²(θ₂⁴ + θ₃⁴)/3 with Jacobi theta series in the nome q = e^{iπτ},
+  |q| ≤ e^{−π√3/2}; 4–7 terms (chosen per lattice for 10⁻¹⁸), z reduced to the cell first. ℘′ from the series
+  derivatives. Validated by periodicity, parity, ℘′² = 4℘³ − g₂℘ − g₃, the Laurent expansion, the lemniscatic
+  value g₂(Z + iZ) = 4ϖ⁴, g₂ = 0 for the triangular lattice and a direct lattice sum. Degenerate or
+  ill-conditioned lattices are rejected (Im τ ≤ 0.001|τ|, |τ| ≥ 1000, scale outside [0.001, 1000]).
+  c ↦ c + ω is a conjugacy, so the parameter plane is lattice-periodic.
+
+## Tests and tools
+
+- `node --test explore/birth-of-structure-lab/family-kernels.test.cjs` — mathematics (13 tests).
+- `node --test explore/birth-of-structure-lab/families.browser.test.cjs` — complete workflow per family and an
+  unchanged-existing-families check (needs `python3 -m http.server 8765` at the repository root and Playwright).
+- `node explore/birth-of-structure-lab/family-thumbs/generate.cjs [--check]` — thumbnails.
+- `node explore/birth-of-structure-lab/family-benchmark.cjs [width height]` — single-thread kernel throughput.
+
+## Mathematical review additions
+
+The expansion cutoff is applied to the Euclidean derivative modulus at every step:
+the first step with ln|D| > 40 is marked unresolved, not escaped. The exact
+McMullen pole maps to infinity, so escape is certified but its affine derivative
+is unavailable. The response-rate layer distinguishes spatial finite-time
+Lyapunov indicators from parameter derivatives.
+
+Sensitivity regions use fixed decade bands of the linear-response radius
+(10^-3 / |D|); these are local first-order contours, not certified stable
+neighbourhoods. Calibrated sensitivity uses a fixed S = ln(1 + |D|) scale
+from 0 to 40 across kernel families, while the original adaptive view is
+retained for detailed exploration. A common scale does not imply common
+iteration horizons or parameter units.

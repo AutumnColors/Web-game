@@ -765,7 +765,8 @@ test('clean family launcher opens existing spaces without altering viewer layers
   const url='http://127.0.0.1:8765/explore/birth-of-structure-lab/';
   for(const [id,mode] of [['mandelbrot','escape'],['multibrot','escape'],['julia','escape'],['expparam','xperiodic'],['exponential','xexplore'],['carpet','construction']]){
    await page.goto(url,{waitUntil:'load'});
-   assert.deepEqual(await page.locator('#familyLanding [data-family]').evaluateAll(es=>es.map(e=>e.dataset.family)),['polynomial','exponential']);
+   // the registry now lists the five kernel families after the two original ones (their order is unchanged)
+   assert.deepEqual(await page.locator('#familyLanding [data-family]').evaluateAll(es=>es.map(e=>e.dataset.family)),['polynomial','exponential','sine','mcmullen','tangent','newton','elliptic']);
    assert.equal(await page.locator('#cfg .landing-section[open]').count(),0);
    assert.equal(await page.locator('#coordPicker').isVisible(),false);
    assert.equal(await page.locator('#gMode').isVisible(),false);

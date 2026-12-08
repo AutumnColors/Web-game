@@ -10,7 +10,7 @@
 const C=(re,im=0)=>({re,im}), add=(a,b)=>C(a.re+b.re,a.im+b.im), mul=(a,b)=>C(a.re*b.re-a.im*b.im,a.re*b.im+a.im*b.re);
 const abs=a=>Math.hypot(a.re,a.im), arg=a=>Math.atan2(a.im,a.re);
 const div=(a,b)=>{const d=b.re*b.re+b.im*b.im;return C((a.re*b.re+a.im*b.im)/d,(a.im*b.re-a.re*b.im)/d);};
-const SYSTEM_KEYS=['f','c','jp','n','ef','el','en','eA','gd','rk','rs'];   // what defines the system; everything else in a lab link is the view
+const SYSTEM_KEYS=['f','c','jp','n','ef','el','en','eA','gd','rk','rs','kp','kn','km','kL','kt','ks','ka'];   // what defines the system; everything else in a lab link is the view
 
 /* ---------- renormalization of z → z² + c ---------- */
 // the polynomial f^k(s u)/s up to order 8, as coefficients in u (k ≤ 12)
@@ -120,7 +120,7 @@ function verifySpecial(e){
 }
 
 /* ---------- the catalog of systems from the dictionaries ---------- */
-function systems({combinatorial=[],accumulation=[],exponential=[],period8=[],special=true,dictionary=null,bridgeDegrees=[2,4,8,16,64,512]}={}){
+function systems({combinatorial=[],accumulation=[],exponential=[],period8=[],special=true,dictionary=null,bridgeDegrees=[2,4,8,16,64,512],familyPresets=[]}={}){
   const out=[];
   if(special) for(const e of SPECIAL){ const v=verifySpecial(e), rec={...e,period:null,view:{cx:0,cy:0,w:3.6,a:0},iterations:e.kind==='Siegel'?4000:1200};
     out.push({ref:'special:'+e.id,name:e.title,family:'polynomial',degree:2,group:'Special points · '+e.kind,image:null,record:{...rec,verification:v},
@@ -140,13 +140,26 @@ function systems({combinatorial=[],accumulation=[],exponential=[],period8=[],spe
     out.push({ref:'bridge:'+n,name:'i[(1 + z/'+n+')^'+n+' − 1]',family:'bridge',degree:n,group:'Polynomial-to-exponential bridge · λ = i',image:null,record:e,
       classification:'polynomial of degree '+n+'; fixed point 0 with multiplier i',reps:expoRepresentations(e),defaultRep:'global'});
   }
+  // Kernel families (sine, McMullen, tangent, Newton, elliptic): family-presets.json is the single source of named configurations.
+  const FKS=root.FamilyKernels;
+  if(FKS) for(const e of familyPresets){
+    const fam=FKS.FAMILIES[e.family]; if(!fam) continue;
+    const dyn=fam.spaces.dynamical.id, par=fam.spaces.parameter.id, k=FKS.paramKey(e.family), p=FKS.normalized(e.family,e.params);
+    const v=FKS.verifyPreset(e), home=FKS.homeView(par,{[e.family]:p});
+    const status=e.classification?e.classification.status:null;
+    out.push({ref:'fk:'+e.id,name:e.name,family:e.family,degree:null,period:e.period??null,tags:e.tags||[],group:fam.title+' · '+(status==='exact'||status==='exact up to rounding'?'exact':status==='numerical'?'numerical':status?status:'unclassified'),
+      image:null,record:{...e,verification:v},
+      classification:e.classification?e.classification.label+' ['+e.classification.status+']'+(v.verified===true?' [verified]':v.verified===false?' [check failed]':''):'no classification',
+      reps:{global:{label:'Dynamical plane',hash:FKS.hashFor(dyn,p,{layer:e.layer,view:e.view||undefined})},
+        parameter:{label:'Parameter plane at this '+(k==='c'?'c':'λ'),hash:FKS.hashFor(par,p,{view:{cx:p[k].re,cy:p[k].im,w:home.w/4}})}},defaultRep:'global'});
+  }
   return out;
 }
 // Shared catalog loader for the album and the Universal Lab system picker.
 async function loadCatalog(base='../julia-album/'){
   const get=async u=>{try{const r=await fetch(base+u);return r.ok?await r.json():null;}catch(e){return null;}};
-  const [comb,acc,p8,dictionary]=await Promise.all([get('combinatorial.json'),get('records.json'),get('period8.json'),get('../../shared/universality/classes.json')]);
-  return systems({combinatorial:comb?.records||[],accumulation:acc?.records||[],period8:p8?.records||[],dictionary,exponential:root.ExponentialMath?.catalog()||[]});
+  const [comb,acc,p8,dictionary,fam]=await Promise.all([get('combinatorial.json'),get('records.json'),get('period8.json'),get('../../shared/universality/classes.json'),get('family-presets.json')]);
+  return systems({combinatorial:comb?.records||[],accumulation:acc?.records||[],period8:p8?.records||[],dictionary,exponential:root.ExponentialMath?.catalog()||[],familyPresets:fam?.entries||[]});
 }
 const reprDefault=s=>s.reps.renormalized&&!s.reps.renormalized.unavailable?'renormalized':s.defaultRep;
 

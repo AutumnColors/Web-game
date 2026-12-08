@@ -6,7 +6,8 @@ const {geometryParameters}=require('./geometry.js');for(const [f,key,v1,v2] of [
 const {geometryDepth:adaptiveDepth,geometryMinWidth}=require('./geometry.js');for(const f of ['koch','tree','carpet','gasket','dust']){const c={fractal:f,geometryDepth:0};assert.ok(adaptiveDepth(c,.01,400)>=adaptiveDepth(c,1,400));assert.ok(geometryMinWidth(c)>0);assert.equal(adaptiveDepth({...c,geometryDepth:2},1e-20,400),2);assert.equal(geometryMinWidth({...c,geometryDepth:2}),0);}console.log('Adaptive depth checks passed');
 
 const {DYNAMICAL_FAMILIES,SPACE_REGISTRY}=require('./geometry.js');
-assert.deepEqual(DYNAMICAL_FAMILIES.map(f=>f.id),['polynomial','exponential']);
+// Seven registered families: the two originals keep their place and order; the kernel families follow.
+assert.deepEqual(DYNAMICAL_FAMILIES.map(f=>f.id),['polynomial','exponential','sine','mcmullen','tangent','newton','elliptic']);
 for(const f of DYNAMICAL_FAMILIES){
  assert.ok(f.spaces.some(s=>s.space==='parameter'));
  assert.ok(f.spaces.some(s=>s.space==='dynamical'));
@@ -17,6 +18,9 @@ for(const f of DYNAMICAL_FAMILIES){
  }
 }
 assert.ok(layerAllowed('mandelbrot','mandelLayers'));
+// kernel-family layers belong to their families only
+for(const m of ['fcycle','fbasin','froot','fsph','fradius','fdisagree'])for(const f of ['mandelbrot','multibrot','julia','expparam','exponential','koch'])assert.ok(!layerAllowed(f,m),f+' '+m);
+assert.ok(layerAllowed('sine','waves')&&layerAllowed('newtonparam','froot')&&!layerAllowed('sine','froot'));
 assert.ok(!layerAllowed('julia','mandelLayers'));
 assert.ok(layerAllowed('expparam','xperiodic'));
 assert.ok(!layerAllowed('expparam','xdrift'));

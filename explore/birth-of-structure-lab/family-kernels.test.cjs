@@ -1,0 +1,260 @@
+'use strict';
+/* Mathematical regression for the kernel families (family-kernels.js): evaluation, analytic derivatives against
+   finite differences, propagated orbit derivatives (spatial and parameter, with moving seeds), symmetries, poles,
+   degenerate parameters, numerical stability, the Weierstrass function, classifications and the worker path. */
+const test=require('node:test'), assert=require('node:assert/strict'), fs=require('node:fs'), path=require('node:path'), vm=require('node:vm');
+const FK=require('./family-kernels.js'), K=FK.kernel, C=FK.C;
+const close=(a,b,tol,msg)=>assert.ok(Math.hypot(a[0]-b[0],a[1]-b[1])<=tol*Math.max(1,Math.hypot(b[0],b[1])),msg+': '+JSON.stringify(a)+' vs '+JSON.stringify(b));
+const cm=(a,b)=>[a[0]*b[0]-a[1]*b[1],a[0]*b[1]+a[1]*b[0]];
+const FAMS=['sine','mcmullen','tangent','newton','elliptic'];
+const PARAM={sine:C(0.9,0.4),mcmullen:C(0.05,0.03),tangent:C(0.6,0.5),newton:C(0.35,0.45),elliptic:C(-0.3,0.2)};
+function fkWith(fam,value,extra={}){ const fk=FK.defaults(); fk[fam]={...fk[fam],...extra,[FK.paramKey(fam)]:value}; return fk; }
+const dynP=(fam,value,extra,opt)=>FK.workerParams(FK.FAMILIES[fam].spaces.dynamical.id,fkWith(fam,value,extra),opt);
+const parP=(fam,value,extra,opt)=>{ const P=FK.workerParams(FK.FAMILIES[fam].spaces.parameter.id,fkWith(fam,value,extra),opt); K.familySetParam(P,value.re,value.im); return P; };
+
+test('function values at known points',()=>{
+  close(K.familyEval(dynP('sine',C(2,0)),Math.PI/2,0).f,[2,0],1e-15,'2 sin(π/2)');
+  close(K.familyEval(dynP('sine',C(0,1)),0,1).f,[-Math.sinh(1),0],1e-15,'i·sin(i)');
+  close(K.familyEval(dynP('tangent',C(1,0)),Math.PI/4,0).f,[1,0],1e-15,'tan(π/4)');
+  close(K.familyEval(dynP('tangent',C(1,0)),0,1).f,[0,Math.tanh(1)],1e-15,'tan(i) = i tanh 1');
+  close(K.familyEval(dynP('mcmullen',C(0.25,0),{n:3,m:3}),1,0).f,[1.25,0],1e-15,'1 + λ');
+  close(K.familyEval(dynP('mcmullen',C(0,1),{n:2,m:1}),0,1).f,[0,0],1e-15,'i² + i/i = 0');
+  // Newton for z³ − 1 (λ = i√3/2): N(z) = (2z³ + 1)/(3z²)
+  const z=[0.7,0.4], z2=cm(z,z), z3=cm(z2,z), num=[2*z3[0]+1,2*z3[1]], den=[3*z2[0],3*z2[1]], d=den[0]**2+den[1]**2;
+  close(K.familyEval(dynP('newton',C(0,Math.sqrt(3)/2)),z[0],z[1]).f,[(num[0]*den[0]+num[1]*den[1])/d,(num[1]*den[0]-num[0]*den[1])/d],1e-14,'Newton z³ − 1');
+});
+
+test('analytic spatial and parameter derivatives match finite differences',()=>{
+  for(const fam of FAMS) for(const z of [C(0.37,0.21),C(-1.1,0.6),C(0.05,-0.8)]){
+    const lam=PARAM[fam], P=dynP(fam,lam), h=1e-6, e=K.familyEval(P,z.re,z.im);
+    const a=K.familyEval(P,z.re+h,z.im), b=K.familyEval(P,z.re-h,z.im);
+    close(e.d,[(a.f[0]-b.f[0])/(2*h),(a.f[1]-b.f[1])/(2*h)],1e-7,fam+' f′');
+    const Pa=dynP(fam,C(lam.re+h,lam.im)), Pb=dynP(fam,C(lam.re-h,lam.im)), fa=K.familyEval(Pa,z.re,z.im), fb=K.familyEval(Pb,z.re,z.im);
+    close(e.g,[(fa.f[0]-fb.f[0])/(2*h),(fa.f[1]-fb.f[1])/(2*h)],1e-7,fam+' ∂f/∂θ');
+  }
+});
+
+test('seed derivatives of the distinguished orbits',()=>{
+  const h=1e-7;
+  for(const fam of ['sine','tangent','mcmullen']){
+    const lam=PARAM[fam], P=parP(fam,lam), Pa=parP(fam,C(lam.re+h,lam.im)), Pb=parP(fam,C(lam.re-h,lam.im));
+    close([P.sdx,P.sdy],[(Pa.sx-Pb.sx)/(2*h),(Pa.sy-Pb.sy)/(2*h)],1e-7,fam+' seed derivative');
+  }
+  assert.deepEqual([parP('sine',C(0.3,0.2)).sdx,parP('sine',C(0.3,0.2)).sdy],[1,0]);
+  assert.deepEqual([parP('tangent',C(0.3,0.2)).sdx,parP('tangent',C(0.3,0.2)).sdy],[0,1]);
+  // McMullen: the moving critical point satisfies f′(c) = 0 and z^(n+m) = mλ/n
+  for(const [n,m] of [[3,3],[2,2],[4,2],[2,5]]){ const lam=C(0.07,-0.03), P=parP('mcmullen',lam,{n,m}); const e=K.familyEval(P,P.sx,P.sy); assert.ok(Math.hypot(...e.d)<1e-12,'critical point n='+n+' m='+m); }
+  // Newton: fixed seed 0 (P₀ = 0); elliptic: e_j + c moves with c (P₀ = 1, checked through the orbit derivative below)
+  const N=parP('newton',C(0.2,0.1)); assert.deepEqual([N.sx,N.sy,N.sdx,N.sdy],[0,0,0,0]);
+});
+
+test('propagated orbit derivatives match finite differences (spatial D and parameter P with moving seeds)',()=>{
+  const n=3, h=1e-8;
+  for(const fam of FAMS){
+    const lam=PARAM[fam], seed=(P,fam)=>fam==='elliptic'?[P.e[0]+P.cr,P.e[1]+P.ci,1,0]:[P.sx,P.sy,P.sdx,P.sdy];
+    const run=l=>{ const P=parP(fam,l,{},{maxIt:n}); const s=seed(P,fam); return K.familyRunOrbit(P,s[0],s[1],s[2],s[3],true,n); };
+    const r=run(lam), a=run(C(lam.re+h,lam.im)), b=run(C(lam.re-h,lam.im));
+    assert.equal(r.n,n,fam+' runs the full fixed number of steps');
+    close([Math.exp(r.L)*Math.cos(r.arg),Math.exp(r.L)*Math.sin(r.arg)],[(a.z[0]-b.z[0])/(2*h),(a.z[1]-b.z[1])/(2*h)],2e-5,fam+' ∂zₙ/∂θ');
+    const P=dynP(fam,lam,{},{maxIt:n}), z=C(0.31,0.17), s=K.familyRunOrbit(P,z.re,z.im,1,0,false,n), sa=K.familyRunOrbit(P,z.re+h,z.im,1,0,false,n), sb=K.familyRunOrbit(P,z.re-h,z.im,1,0,false,n);
+    close([Math.exp(s.L)*Math.cos(s.arg),Math.exp(s.L)*Math.sin(s.arg)],[(sa.z[0]-sb.z[0])/(2*h),(sa.z[1]-sb.z[1])/(2*h)],2e-5,fam+' ∂zₙ/∂z₀');
+  }
+  // the McMullen trap-disk step is taken in logarithms; its derivative must still be the derivative of the orbit
+  const P=dynP('mcmullen',C(-0.01,0)); K.familySetParam(P,-0.01,0); const z=C(P.rho*0.5,P.rho*0.3), r=K.familyRunOrbit(P,z.re,z.im,1,0,false,10);
+  assert.equal(r.state,1); assert.equal(r.route,2); assert.equal(r.T,1);
+  const fa=K.familyEval(P,z.re+1e-9,z.im), fb=K.familyEval(P,z.re-1e-9,z.im);
+  close([Math.exp(r.L)*Math.cos(r.arg),Math.exp(r.L)*Math.sin(r.arg)],[(fa.f[0]-fb.f[0])/2e-9,(fa.f[1]-fb.f[1])/2e-9],1e-6,'trap-disk derivative');
+});
+
+test('sensitivity outputs keep the documented meaning',()=>{
+  const out=new Float64Array(20);
+  for(const fam of FAMS){
+    const P=dynP(fam,PARAM[fam],{},{maxIt:60}), z=C(0.21,0.13);
+    K.sampleFamily(z.re,z.im,P,out); const r=K.familyRunOrbit(dynP(fam,PARAM[fam],{},{maxIt:60}),z.re,z.im,1,0,false,60);
+    const S=r.L>30?r.L:Math.log1p(Math.exp(r.L));
+    assert.ok(Math.abs(out[2]-S)<=1e-12*Math.max(1,S),fam+': S = ln(1 + |Dₙ|) at the stopping step');
+    if(r.n>0) assert.ok(Math.abs(out[12]-r.L/r.n)<1e-12*Math.max(1,Math.abs(r.L)),fam+': FTLE = ln|D|/n');
+  }
+  // spherical sensitivity: σ = |D|(1+|z₀|²)/(1+|zₙ|²), compared with chordal distances for a small displacement
+  const chord=(a,b)=>2*Math.hypot(a[0]-b[0],a[1]-b[1])/Math.sqrt((1+a[0]**2+a[1]**2)*(1+b[0]**2+b[1]**2));
+  for(const fam of ['sine','tangent','newton','mcmullen']){
+    const P=dynP(fam,PARAM[fam],{},{maxIt:4}), z=C(0.4,0.3), h=1e-9;
+    const r=K.familyRunOrbit(P,z.re,z.im,1,0,false,4), q=K.familyRunOrbit(P,z.re+h,z.im,1,0,false,4);
+    if(r.state===1) continue;
+    const sigma=Math.exp(r.L)*(1+z.re**2+z.im**2)/(1+r.z[0]**2+r.z[1]**2), ratio=chord(q.z,r.z)/chord([z.re+h,z.im],[z.re,z.im]);
+    assert.ok(Math.abs(sigma-ratio)<1e-5*sigma,fam+' spherical derivative');
+    K.sampleFamily(z.re,z.im,dynP(fam,PARAM[fam],{},{maxIt:4}),out); assert.ok(Math.abs(out[8]-Math.log1p(sigma))<1e-9,fam+' stored spherical S');
+  }
+});
+
+test('symmetries: odd maps, McMullen rotations, Newton λ ↦ −λ, elliptic periodicity and parity',()=>{
+  for(const fam of ['sine','tangent']){ const P=dynP(fam,C(0.8,0.3)), a=K.familyEval(P,0.4,0.2), b=K.familyEval(P,-0.4,-0.2); close(b.f,[-a.f[0],-a.f[1]],1e-14,fam+' odd'); close(b.d,a.d,1e-14,fam+' even derivative'); }
+  // the distinguished orbits ±λ (sine) and ±iλ (tangent) are negatives of each other
+  for(const [fam,s] of [['sine',C(0.8,0.3)],['tangent',C(-0.3,0.8)]]){ const P=dynP(fam,C(0.8,0.3),{},{maxIt:5}), a=K.familyRunOrbit(P,s.re,s.im,1,0,false,5), b=K.familyRunOrbit(P,-s.re,-s.im,1,0,false,5); close(b.z,[-a.z[0],-a.z[1]],1e-12,fam+' symmetric orbit'); }
+  for(const [n,m] of [[3,3],[2,2],[4,3]]){ const P=dynP('mcmullen',C(0.04,0.02),{n,m}), w=[Math.cos(2*Math.PI/(n+m)),Math.sin(2*Math.PI/(n+m))], z=[0.6,0.3], wz=cm(w,z);
+    let wn=[1,0]; for(let k=0;k<n;k++) wn=cm(wn,w);
+    close(K.familyEval(P,wz[0],wz[1]).f,cm(wn,K.familyEval(P,z[0],z[1]).f),1e-13,'f(ωz) = ωⁿ f(z)'); }
+  { const a=dynP('newton',C(0.3,0.4)), b=dynP('newton',C(-0.3,-0.4)); close(K.familyEval(a,0.2,0.7).f,K.familyEval(b,0.2,0.7).f,1e-14,'Newton: λ and −λ give one polynomial'); }
+  for(const lattice of ['square','triangular']){
+    const E=FK.ellipticParams({lattice,scale:2,angle:15}), w1=E.omega, w2=FK.C(cm([w1.re,w1.im],[E.tau.re,E.tau.im])[0],cm([w1.re,w1.im],[E.tau.re,E.tau.im])[1]), z=C(0.37,-0.29);
+    const p=(x,y)=>FK.weierstrass({lattice,scale:2,angle:15},C(x,y));
+    const a=p(z.re,z.im), b=p(z.re+w1.re,z.im+w1.im), c=p(z.re+w2.re,z.im+w2.im), d=p(-z.re,-z.im);
+    close([b.p.re,b.p.im],[a.p.re,a.p.im],1e-12,lattice+' period ω₁'); close([c.p.re,c.p.im],[a.p.re,a.p.im],1e-12,lattice+' period ω₂');
+    close([d.p.re,d.p.im],[a.p.re,a.p.im],1e-12,lattice+' ℘ even'); close([d.dp.re,d.dp.im],[-a.dp.re,-a.dp.im],1e-11,lattice+' ℘′ odd');
+  }
+  // c ↦ c + ω conjugates f_c by z ↦ z + ω: same classification
+  const out1=new Float64Array(20), out2=new Float64Array(20), P=FK.workerParams('ellparam',FK.defaults(),{maxIt:200});
+  K.sampleFamily(-0.72,0.01,P,out1); K.sampleFamily(-0.72+2,0.01,P,out2); assert.equal(out1[4],out2[4]); assert.equal(out1[5],out2[5]);
+});
+
+test('Weierstrass ℘: differential equation, half-periods, Laurent expansion, known invariants, direct lattice sum',()=>{
+  const ϖ=2.622057554292119810464839589891119413682754951431623162816821703;   // lemniscate constant
+  for(const L of [{lattice:'square',scale:1,angle:0},{lattice:'triangular',scale:1.3,angle:0},{lattice:'custom',tau:C(0.31,0.83),scale:0.9,angle:40},{lattice:'custom',tau:C(-2.4,0.37),scale:1,angle:0}]){
+    const E=FK.ellipticParams(L), e=E.e, mul=(a,b)=>C(a.re*b.re-a.im*b.im,a.re*b.im+a.im*b.re), add=(...v)=>C(v.reduce((s,x)=>s+x.re,0),v.reduce((s,x)=>s+x.im,0));
+    assert.ok(Math.hypot(add(...e).re,add(...e).im)<1e-12*Math.max(...e.map(x=>Math.hypot(x.re,x.im))),'e₁ + e₂ + e₃ = 0');
+    const g2=C(-4*add(mul(e[0],e[1]),mul(e[0],e[2]),mul(e[1],e[2])).re,-4*add(mul(e[0],e[1]),mul(e[0],e[2]),mul(e[1],e[2])).im), g3=C(4*mul(mul(e[0],e[1]),e[2]).re,4*mul(mul(e[0],e[1]),e[2]).im);
+    for(const z of [C(0.11,0.07),C(0.4,-0.33),C(-0.2,0.25)]){
+      const q=FK.weierstrass(L,z), P=q.p, lhs=mul(q.dp,q.dp), P3=mul(mul(P,P),P), rhs=add(C(4*P3.re,4*P3.im),C(-mul(g2,P).re,-mul(g2,P).im),C(-g3.re,-g3.im));
+      assert.ok(Math.hypot(lhs.re-rhs.re,lhs.im-rhs.im)<1e-11*Math.hypot(lhs.re,lhs.im),'℘′² = 4℘³ − g₂℘ − g₃');
+    }
+    for(const h of E.halves){ const q=FK.weierstrass(L,h); assert.ok(Math.hypot(q.dp.re,q.dp.im)<1e-9*Math.max(1,Math.hypot(q.p.re,q.p.im)),'℘′ vanishes at half-periods'); }
+    // Laurent: ℘(z) − 1/z² = g₂z²/20 + O(z⁴)
+    for(const r of [1e-2,1e-3]){ const z=C(0.6*r,0.8*r), q=FK.weierstrass(L,z), iz2=C((z.re*z.re-z.im*z.im)/r**4,-2*z.re*z.im/r**4), diff=C(q.p.re-iz2.re,q.p.im-iz2.im), lead=mul(g2,mul(z,z));
+      assert.ok(Math.hypot(diff.re-lead.re/20,diff.im-lead.im/20)<(1+Math.hypot(g2.re,g2.im)**2+Math.hypot(g3.re,g3.im))*r**4+1e-15/r**3,'Laurent expansion at r = '+r); }
+  }
+  // lemniscatic square lattice Z + iZ: g₂ = 4ϖ⁴, g₃ = 0, e₁ = ϖ²
+  const S=FK.ellipticParams({lattice:'square',scale:1,angle:0});
+  assert.ok(Math.abs(S.e[0].re-ϖ*ϖ)<1e-12*ϖ*ϖ&&Math.abs(S.e[2].re)<1e-12,'square lattice e₁ = ϖ², e₃ = 0');
+  // equianharmonic lattice: g₂ = 0 ⇔ e_j are e₁ times the cube roots of unity
+  const T=FK.ellipticParams({lattice:'triangular',scale:1,angle:0}); assert.ok(Math.abs(T.e[1].re+T.e[0].re/2)<1e-12*T.e[0].re&&Math.abs(Math.hypot(T.e[1].re,T.e[1].im)-T.e[0].re)<1e-12*T.e[0].re,'triangular e_j');
+  // independent direct lattice sum with symmetric truncation (error O(1/N²) after pairing ±w)
+  const L={lattice:'custom',tau:C(0.3,1.1),scale:1,angle:0}, z=C(0.23,0.17), E=FK.ellipticParams(L), w1=E.omega, w2=C(cm([w1.re,w1.im],[E.tau.re,E.tau.im])[0],cm([w1.re,w1.im],[E.tau.re,E.tau.im])[1]);
+  let sr=0, si=0; const N=400, inv2=(x,y)=>{ const d=(x*x+y*y)**2; return [(x*x-y*y)/d,-2*x*y/d]; };
+  { const a=inv2(z.re,z.im); sr+=a[0]; si+=a[1]; }
+  for(let a=-N;a<=N;a++) for(let b=-N;b<=N;b++){ if(!a&&!b) continue; const wx=a*w1.re+b*w2.re, wy=a*w1.im+b*w2.im, p=inv2(z.re-wx,z.im-wy), q=inv2(wx,wy); sr+=p[0]-q[0]; si+=p[1]-q[1]; }
+  const q=FK.weierstrass(L,z); assert.ok(Math.hypot(q.p.re-sr,q.p.im-si)<2e-4*Math.hypot(sr,si),'direct lattice sum');
+});
+
+test('poles, degenerate parameters and invalid lattices',()=>{
+  assert.equal(K.familyEval(dynP('tangent',C(1,0)),Math.PI/2,0).status,1,'tan pole');
+  assert.equal(K.familyEval(dynP('tangent',C(1,0)),Math.PI/2+1e-3,0).status,0);
+  assert.ok(Math.abs(K.familyEval(dynP('tangent',C(1,0)),Math.PI/2+1e-3,0).pole-1e-3)<1e-12,'tan pole distance');
+  // stable tan for large imaginary parts: tan(x + iy) → i
+  const t=K.familyEval(dynP('tangent',C(1,0)),0.3,400); assert.ok(Math.abs(t.f[1]-1)<1e-15&&Math.abs(t.f[0])<1e-300&&Number.isFinite(t.d[0]),'tan at Im z = 400');
+  assert.equal(K.familyEval(dynP('mcmullen',C(0.1,0)),0,0).status,1,'z = 0 is a pole for λ ≠ 0');
+  { const r=K.familyRunOrbit(dynP('mcmullen',C(0,0),{n:3,m:3}),0,0,1,0,false,20); assert.equal(r.state,2,'λ = 0: zⁿ, z = 0 is a fixed point, not a pole'); }
+  const out=new Float64Array(20);
+  K.sampleFamily(0,0,FK.workerParams('mcmparam',FK.defaults()),out); assert.equal(out[4],9,'McMullen parameter λ = 0 is degenerate');
+  K.sampleFamily(0,0,dynP('mcmullen',C(0,0)),out); assert.equal(out[4],2,'λ = 0 dynamical plane: z = 0 is a superattracting fixed point, not a pole'); assert.equal(out[5],1);
+  for(const fam of ['sine','tangent']){ K.sampleFamily(0,0,FK.workerParams(FK.FAMILIES[fam].spaces.parameter.id,FK.defaults()),out); assert.equal(out[4],9,fam+' λ = 0 is a constant map');
+    K.sampleFamily(0.3,0.1,dynP(fam,C(0,0)),out); assert.equal(out[4],9,fam+' dynamical λ = 0'); }
+  // Newton: repeated roots are handled by Σ 1/(z − r_j) without cancellation; multiplier (k − 1)/k at a k-fold root
+  for(const [lam,root] of [[C(0,0),C(-0.5)],[C(1.5,0),C(1)],[C(-1.5,0),C(1)]]){ const e=K.familyEval(dynP('newton',lam),root.re,root.im); close(e.f,[root.re,root.im],1e-15,'root fixed'); close(e.d,[0.5,0],1e-15,'double-root multiplier');
+    const near=K.familyEval(dynP('newton',lam),root.re+1e-6,root.im); close(near.d,[0.5,0],1e-5,'multiplier near the double root'); }
+  { const P=dynP('newton',C(0,Math.sqrt(3)/2)); assert.equal(K.familyEval(P,0,0).status,1,'z³ − 1: 0 is a pole of N'); }
+  { const P=dynP('newton',C(0.3,0)); for(let k=0;k<P.npole;k++) assert.equal(K.familyEval(P,P.px[k],P.py[k]).status,1,'zeros of p′ are poles'); }
+  // elliptic: lattice points are poles; invalid lattices rejected
+  const E=FK.ellipticParams({lattice:'square',scale:2,angle:0}); assert.equal(FK.weierstrass({lattice:'square',scale:2,angle:0},C(2,2)).status,1);
+  for(const bad of [{lattice:'custom',tau:C(1,0),scale:1},{lattice:'custom',tau:C(0.2,-1),scale:1},{lattice:'custom',tau:C(NaN,1),scale:1},{lattice:'square',scale:0},{lattice:'square',scale:1e9},{lattice:'custom',tau:C(1e4,1),scale:1}])
+    assert.ok(FK.latticeOf(bad).error,'rejects '+JSON.stringify(bad));
+  assert.ok(E.lattice.tau.im>=Math.sqrt(3)/2-1e-12,'reduced τ in the fundamental domain');
+});
+
+test('numerical states are kept apart; transcendental excursions are never escape',()=>{
+  const out=new Float64Array(20);
+  K.sampleFamily(0,30,dynP('sine',C(1,0)),out); assert.equal(out[4],5,'sine: |Im z| beyond the cutoff is a large excursion, not escape'); assert.notEqual(out[4],1);
+  K.sampleFamily(0.3,0,FK.workerParams('sineparam',FK.defaults()),out); assert.equal(out[4],2);
+  for(const fam of ['sine','tangent','newton','elliptic']){ const P=FK.workerParams(FK.FAMILIES[fam].spaces.dynamical.id,FK.defaults(),{maxIt:200}); for(let i=0;i<200;i++){ K.sampleFamily(Math.sin(i)*3,Math.cos(i*1.7)*3,P,out); assert.notEqual(out[4],1,fam+' never reports certified escape'); } }
+  // McMullen certified radius and trap disk: the defining inequalities hold
+  for(const lam of [C(1),C(-0.01),C(1e-6,2e-6),C(30,-10)]) for(const [n,m] of [[3,3],[2,2],[5,1]]){
+    const P=parP('mcmullen',lam,{n,m}), a=Math.hypot(lam.re,lam.im);
+    assert.ok(P.R**(n-1)-a*P.R**-(m+1)>=1.25-1e-12,'escape radius'); if(P.rho>0) assert.ok(a*P.rho**-m-P.rho**n>=P.R*(1-1e-12),'trap disk');
+  }
+  // Newton: root convergence and a non-root attracting cycle are different states
+  K.sampleFamily(0.9,0.1,dynP('newton',C(0,Math.sqrt(3)/2)),out); assert.equal(out[4],3); assert.equal(out[10],1);
+  K.sampleFamily(0,0,FK.workerParams('newtonparam',FK.defaults()),out);
+  const lam=require('../julia-album/family-presets.json').entries.find(e=>e.id==='newton-non-root-2-cycle').params.lambda;
+  K.sampleFamily(lam.re,lam.im,FK.workerParams('newtonparam',FK.defaults()),out); assert.equal(out[4],2,'non-root cycle'); assert.equal(out[5],2);
+  // elliptic parameter plane: three orbits, aggregate = maximum, agreement reported separately
+  K.sampleFamily(-0.7187964545050944,0,FK.workerParams('ellparam',FK.defaults(),{maxIt:300}),out);
+  assert.equal(out[4],2); assert.equal(out[2],Math.max(out[14],out[15],out[16])); assert.ok(out[10]&1,'orbit of e₁ + c attracted'); assert.ok(out[13]>=0&&out[13]<=5);
+});
+
+test('album presets: every stated property recomputes',()=>{
+  const P=require('../julia-album/family-presets.json');
+  const ids=new Set(); const per={};
+  for(const e of P.entries){
+    assert.ok(!ids.has(e.id),'unique id '+e.id); ids.add(e.id); per[e.family]=(per[e.family]||0)+1;
+    assert.ok(FK.FAMILIES[e.family],e.id); assert.equal(FK.validate(e.family,e.params),null,e.id);
+    if(e.layer) assert.ok(FK.FAMILIES[e.family].spaces.dynamical.layers.includes(e.layer),e.id+' layer');
+    const v=FK.verifyPreset(e);
+    if(e.classification) assert.equal(v.verified,true,e.id+': '+v.detail); else assert.equal(v.verified,null);
+    if(e.classification) assert.ok(['exact','exact up to rounding','exact (roots); picture numerical','numerical','theorem + certified condition','certified condition, one hypothesis unchecked','comparison'].includes(e.classification.status),e.id+' status');
+  }
+  for(const f of Object.keys(FK.FAMILIES)) assert.ok(per[f]>=4,'a modest collection for '+f);
+  assert.ok(P.entries.some(e=>e.family==='mcmullen'&&e.params.n===3&&e.params.m===3),'McMullen n = m = 3'); assert.ok(P.entries.some(e=>e.family==='mcmullen'&&e.params.n===2&&e.params.m===2),'n = m = 2 comparison');
+});
+
+test('registry: spaces, layers, links and configuration keys',()=>{
+  const ENGINE_LAYERS=new Set(['escape','binary','potential','sens','waves','ridges']);
+  for(const f of Object.values(FK.FAMILIES)) for(const kind of ['parameter','dynamical']){
+    const s=f.spaces[kind]; assert.ok(s.layers.includes(s.defaultLayer));
+    for(const m of s.layers) assert.ok(FK.MODE_IDS.has(m)||ENGINE_LAYERS.has(m),s.id+' '+m);
+    assert.ok(s.layers.includes('waves')&&s.layers.includes('ridges')&&s.layers.includes('fradius')&&s.layers.includes('fsph'),s.id+': sensitivity, regions and spherical sensitivity available');
+    const c={fractal:s.id,fk:FK.defaults(),mode:s.defaultLayer}; c.fk[f.id]=FK.normalized(f.id,f.defaults);
+    const q=Object.fromEntries(FK.hashFor(s.id,f.defaults).split('&').map(p=>p.split('=')));
+    const back=FK.fromHash(q,{fractal:s.id,fk:FK.defaults(),mode:q.m}); assert.equal(FK.systemKey(back),FK.systemKey(c),s.id+' link round trip');
+  }
+  const defaults={sine:'fcycle',mcmullen:'escape',tangent:'waves',newton:'froot',elliptic:'waves'};
+  assert.equal(FK.FAMILIES.sine.spaces.parameter.defaultLayer,'fcycle'); assert.equal(FK.FAMILIES.sine.spaces.dynamical.defaultLayer,'waves');
+  assert.equal(FK.FAMILIES.mcmullen.spaces.parameter.defaultLayer,'fcycle'); assert.equal(FK.FAMILIES.mcmullen.spaces.dynamical.defaultLayer,'escape');
+  assert.equal(FK.FAMILIES.tangent.spaces.parameter.defaultLayer,'fcycle'); assert.equal(FK.FAMILIES.tangent.spaces.dynamical.defaultLayer,'waves');
+  assert.equal(FK.FAMILIES.newton.spaces.parameter.defaultLayer,'froot'); assert.equal(FK.FAMILIES.newton.spaces.dynamical.defaultLayer,'froot');
+  assert.equal(FK.FAMILIES.elliptic.spaces.parameter.defaultLayer,'fcycle'); assert.equal(FK.FAMILIES.elliptic.spaces.dynamical.defaultLayer,defaults.elliptic);
+  // a bad lattice in a link falls back to a valid configuration instead of failing
+  const c=FK.fromHash({kL:'custom',kt:'1,0',kp:'0,0',m:'waves'},{fractal:'elliptic',fk:FK.defaults(),mode:'waves'}); assert.equal(FK.validate('elliptic',c.fk.elliptic),null);
+  // the parameter ↔ dynamical mapping keeps the family and its other parameters
+  const fk=FK.defaults(); fk.mcmullen={lambda:C(0.1),n:4,m:2};
+  const d=FK.dynamicalConfig({fractal:'mcmparam',fk},C(0.02,0.03)); assert.equal(d.fractal,'mcmullen'); assert.deepEqual([d.fk.mcmullen.n,d.fk.mcmullen.m],[4,2]); assert.deepEqual(d.fk.mcmullen.lambda,C(0.02,0.03));
+  const p=FK.parameterConfig({fractal:'mcmullen',fk:d.fk}); assert.equal(p.fractal,'mcmparam'); assert.deepEqual(p.probe,C(0.02,0.03));
+});
+
+test('colours: every listed layer paints, linear-response radius is −3 − log₁₀|D|',()=>{
+  for(const s of Object.values(FK.SPACES)){
+    const fk=FK.defaults(), v=FK.homeView(s.id,fk), r=FK.renderTile(s.id,fk,{...v,a:0},12,9,s.defaultLayer,40);
+    for(const m of s.layers){ if(m==='ridges') continue; const c=FK.colorize({...r.L},m,{}); assert.ok(c&&c.o.length===108,s.id+' '+m); }   // ridges: the Lab's own S-based layer
+  }
+  const L={W:1,H:1,T:new Uint16Array([65535]),F:new Float32Array(1),S:new Float64Array([Math.log1p(1e4)]),K:new Uint8Array([7]),Pd:new Uint16Array(1),X:new Float64Array(2),Y:new Float32Array(6),nch:6};
+  assert.ok(Math.abs(FK.colorize(L,'fradius',{}).rng[0]-(-7))<1e-9,'r = 10⁻³/10⁴');
+});
+
+test('worker integration: the Lab worker runs the kernel and returns states, periods and channels',()=>{
+  const src=fs.readFileSync(path.join(__dirname,'engine.js'),'utf8'), worker=src.match(/const WORKER_SRC=`([\s\S]*?)`;/)[1];
+  for(const id of Object.keys(FK.SPACES)){
+    let result; const ctx={postMessage:m=>result=m}; vm.createContext(ctx);
+    vm.runInContext('('+FK.kernelSource+')(this);\n'+worker,ctx);
+    const P=FK.workerParams(id,FK.defaults()), v=FK.homeView(id,FK.defaults()), W=16, s=v.w/W;
+    ctx.onmessage({data:{W,y0row:0,rows:12,or:v.cx-s*W/2,oi:v.cy+s*6,exr:s,exi:0,eyr:0,eyi:-s,maxIt:60,kind:FK.SPACES[id].kind==='parameter'?0:1,pw:2,kr:0,ki:0,R2:4,stopMode:'outward',needD:true,needDLD:false,fam:P}});
+    assert.equal(result.T.length,192); assert.equal(result.K.length,192); assert.equal(result.Y.length,192*P.nch);
+    assert.ok(result.K.every(k=>k>=1&&k<=10),id+' every pixel has a state');
+    const ref=new Float64Array(20); K.sampleFamily(v.cx-s*W/2,v.cy+s*6,{...FK.workerParams(id,FK.defaults()),maxIt:60},ref);
+    assert.equal(result.K[0],ref[4],id+' worker = main-thread kernel'); assert.equal(result.S[0],ref[2]);
+  }
+});
+
+test('review: expansion threshold and exact pole are classified consistently',()=>{
+  const P=dynP('sine',C(3,0),{},{maxIt:100});
+  const r=K.familyRunOrbit(P,.1,0,1,0,false,100);
+  assert.equal(r.state,10); assert.ok(r.n<100&&r.L>40&&r.L<42);
+  const previous=K.familyRunOrbit({...P,dcut:0},.1,0,1,0,false,r.n-1);
+  assert.ok(previous.L<=40);
+  const out=new Float64Array(20);
+  K.sampleFamily(0,0,dynP('mcmullen',C(.1)),out);
+  assert.equal(out[4],1); assert.equal(out[0],1); assert.ok(Number.isNaN(out[2])); assert.ok(Number.isFinite(out[1]));
+  for(const sp of Object.values(FK.SPACES)){
+    assert.ok(sp.layers.includes('fregions')); assert.ok(sp.layers.includes('fcalibrated'));
+  }
+  const L={W:2,H:1,S:Float32Array.of(10,20),K:Uint8Array.of(7,7)};
+  const a=FK.colorize(L,'fcalibrated'); assert.deepEqual(a.rng,[0,40]); assert.notEqual(a.o[0],a.o[1]);
+  assert.deepEqual(FK.colorize(L,'fregions').rng,[-20,3]);
+});
