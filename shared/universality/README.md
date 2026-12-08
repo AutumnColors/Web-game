@@ -15,3 +15,19 @@ The Fibonacci entry is a finite exploratory sequence: the decimal roots satisfy 
 `mandelbrotMemberRelation(class, member)` classifies each stored or generated real member. Direct quadratic and affine-conjugate logistic cases use the higher-precision common endpoint (c = r(2−r)/4). Sine links to the quadratic universality representative only, not its native parameter. All higher critical orders (including perturbed and generated orders) are excluded as direct quadratic accumulation points; numerical membership of their native parameter in M would not establish matching dynamics.
 
 `mandelbrotAtlasRelation(entry, member)` connects the periodic atlas to the same saved points: D2, Q2 (two successive δ steps, same center), and the complex T2 counterpart (not certification of the real tripling candidate). Rotation families share exact **rotation-number counterparts**, not an identification of different critical orders. For digit k=1,2,3, ρ=(√(k²+4)−k)/2 and λ=exp(2πiρ), the quadratic fixed point z=λ/2 has parameter c=λ/2−λ²/4. Rational convergents p/q give main-cardioid root coordinates by the same expression; their distances define an exploratory measured zoom (width 4|c(p/q)−c(ρ)|), not a universal Siegel renormalization scale. The rotation counterpart is distinct from real Fibonacci closest returns. The lab dropdown uses the shared points; atlas links open the corresponding point directly.
+
+
+## Universality view: return-field registry
+
+`returnClasses` in classes.json is the single class registry for the Julia Album's Universality collection and the Universal Lab's Universality view. `return-field.js` (UMD, no DOM) builds it with `buildRegistry(saved)` and supplies complex-safe helpers, native and fixed-point samplers, frames, diagnostics and the δ measurement; `return-field-worker.js` computes frames off the main thread. Legacy `classes[].alpha` stays numeric: a real class refers to its legacy entry (`legacyClass`) instead of copying α or coefficients, and complex values are `{re, im}` objects only inside `returnClasses`.
+
+Notation stays distinct: critical degree d, repetition factor m, base return period p (only p = 1 is supported), cascade level n, N = p·mⁿ. A period-3 center (rabbit, airplane) is a single superstable parameter and is rejected as an accumulation specimen.
+
+- Native specimen f(z) = z^d + c: Dₙ = f^N(0), measured αₙ = Dₙ₋₁/Dₙ, field log₁₀|(f^N)′(Z·u)| with Z = D₀·S (reference α) or Z from Dₙ (measured). The derivative is a chain product f′(z) = d·z^(d−1), accumulated as logarithms.
+- Fixed-point model g (g(0) = 1, g(u) = α·g^m(u/α) used only for validation): field log₁₀|(g^N)′(S·u)| by direct iteration, S = 1 (raw), |α|⁻ⁿ (scale only), α⁻ⁿ (aligned). The comparison reference is g′(u).
+- Gray pixels are outside the guard (model) or escaping (native) or non-finite; a critical zero is drawn at the floor −12 and counted.
+- δ is displayed with provenance. `measureDelta` measures it only from validated superstable centers (residual, exact primitive period, closer to c*); the reference δ is a Newton seed only, and binary64 precision failures stop the sequence with a reason.
+
+Readiness: `supported` (quadratic doubling, upper GSK tripling, and the lower tripling by exact conjugation of c, α, δ and coefficients) or `browse-only` with a reason (quartic, sextic).
+
+Convention finding (reported, not corrected): for the upper GSK specimen (Im c > 0, z²+c), the measured αₙ converges to the complex conjugate of the supplied reference α = −2.096919 + 2.358279i, while the measured δ agrees with the reference δ. The fixed-point coefficients imply α ≈ −2.0954 + 2.3580i, the same sign as the reference. The view shows this in its convention check; nothing is flipped or tuned.
