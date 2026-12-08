@@ -14,10 +14,17 @@ function viewerLink(cls,sp,{src='native',tf='aligned',n=cls.levels.default}={}){
   const q=new URLSearchParams({uv:cls.id,usp:sp.id,un:String(n),usrc:src,utf:tf}),c=sp.c.value;
   return LAB+'?'+q+'#f=julia&jp='+cls.criticalDegree+'&c='+c.re+','+c.im+'&m=escape&x=0&y=0&w=3.5';
 }
+function polynomialLink(cls){return LAB+'universal-polynomial.html?class='+encodeURIComponent(cls.id);}
+function portrait(cls){
+  const a=el('a');a.href=polynomialLink(cls);a.dataset.polynomial=cls.id;
+  const c=el('canvas');c.width=220;c.height=220;c.style.cssText='width:100%;display:block;border-radius:8px';c.setAttribute('aria-label','Computed universal polynomial geometry');
+  a.append(c,el('b','Open universal geometry ↗'));window.UniversalPolynomial.render(c,cls);return a;
+}
 function badge(cls){const b=el('span',cls.readiness==='supported'?'supported':'browse only','uni-badge '+cls.readiness);b.title=cls.reason||'Native and fixed-point fields available in the viewer';return b;}
 function card(cls){
   const box=el('article',undefined,'comb-card uni-card');box.dataset.classId=cls.id;
   const head=el('div',undefined,'uni-head');head.append(el('b',cls.name),badge(cls));box.append(head);
+  if(cls.readiness==='supported')box.append(portrait(cls));
   const dl=el('dl'),row=(k,v,warn)=>{const dd=el('dd',v);if(warn)dd.className='uni-warn';dl.append(el('dt',k),dd);};
   row('d · m · p','d = '+cls.criticalDegree+' (critical degree) · m = '+cls.repetition+' (repetition) · p = '+cls.basePeriod+' (base period)');
   row('Return time','N = p·mⁿ · levels 0–'+cls.levels.max);
@@ -37,9 +44,9 @@ function card(cls){
     const actions=el('div',undefined,'actions');
     const valid=U.validateSpecimen(cls,sp);
     if(cls.readiness==='supported'&&valid.ok){
-      const a=el('a','Universality ↗');a.href=viewerLink(cls,sp);a.dataset.universality=cls.id;
-      const m=el('a','Fixed-point model ↗');m.href=viewerLink(cls,sp,{src:'fixed'});
-      actions.append(a,m);
+      const a=el('a','Renormalization ↗');a.href=viewerLink(cls,sp);a.dataset.universality=cls.id;
+      const m=el('a','Fixed-point returns ↗');m.href=viewerLink(cls,sp,{src:'fixed'});
+      const j=el('a','Accumulation Julia ↗');j.href=viewerLink(cls,sp).replace(/\?[^#]+/,'');actions.append(a,m,j);
     } else {
       const b=el('button','Viewer unavailable');b.type='button';b.disabled=true;b.title=valid.ok?cls.reason:valid.reason;actions.append(b,el('span',valid.ok?cls.reason:valid.reason,'comb-note'));
     }
@@ -72,7 +79,7 @@ function action(recordId){
   ready.then(reg=>{
     const hit=reg.forAlbumRecord(recordId);if(!hit)return;
     const {cls,specimen}=hit,valid=U.validateSpecimen(cls,specimen);
-    if(cls.readiness==='supported'&&valid.ok){const a=el('a','Universality ↗');a.href=viewerLink(cls,specimen);a.dataset.universality=cls.id;box.append(a);}
+    if(cls.readiness==='supported'&&valid.ok){const a=el('a','Universality ↗');a.href=polynomialLink(cls);a.dataset.polynomial=cls.id;box.append(a);}
     else box.append(el('span','Universality: '+(valid.ok?cls.reason:valid.reason),'comb-note'));
   }).catch(()=>{});
   return box;

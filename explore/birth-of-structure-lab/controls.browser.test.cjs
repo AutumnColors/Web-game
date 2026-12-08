@@ -771,7 +771,8 @@ test('clean family launcher opens existing spaces without altering viewer layers
    assert.equal(await page.locator('#coordPicker').isVisible(),false);
    assert.equal(await page.locator('#gMode').isVisible(),false);
    assert.equal(await page.locator('#gPal').isVisible(),false);
-   assert.equal(await page.locator('#familyLanding a').getAttribute('href'),'../julia-album/');
+   assert.equal(await page.getByRole('link',{name:'Julia Album →',exact:true}).getAttribute('href'),'../julia-album/');
+   assert.equal(await page.getByRole('link',{name:'Universal polynomials →',exact:true}).getAttribute('href'),'../julia-album/?view=universality');
    await page.locator('#familyLanding [data-space="'+id+'"]').click();
    if(['julia','multibrot','exponential'].includes(id))await page.getByRole('button',{name:'Open default →'}).click();
    assert.deepEqual(await page.evaluate(()=>[cfg.fractal,cfg.mode,document.querySelector('#cfg').classList.contains('on')]),[id,mode,false]);
