@@ -996,6 +996,353 @@
    "layer": "waves",
    "classification": null,
    "check": null
+  },
+  {
+   "id": "anti-circle",
+   "family": "anti",
+   "name": "Tricorn · unit circle",
+   "params": {
+    "c": {
+     "re": 0,
+     "im": 0
+    },
+    "n": 2
+   },
+   "period": 1,
+   "tags": [
+    "symmetry"
+   ],
+   "layer": "fcycle",
+   "classification": {
+    "label": "Critical fixed point 0",
+    "status": "exact",
+    "evidence": "Critical fixed point 0"
+   },
+   "check": {
+    "type": "cycle",
+    "points": [
+     {
+      "re": 0,
+      "im": 0
+     }
+    ],
+    "multiplier": {
+     "re": 0,
+     "im": 0
+    }
+   }
+  },
+  {
+   "id": "anti-basilica",
+   "family": "anti",
+   "name": "Tricorn · Basilica orbit",
+   "params": {
+    "c": {
+     "re": -1,
+     "im": 0
+    },
+    "n": 2
+   },
+   "period": 2,
+   "tags": [
+    "symmetry"
+   ],
+   "layer": "fcycle",
+   "classification": {
+    "label": "Superattracting period two",
+    "status": "exact",
+    "evidence": "Superattracting period two"
+   },
+   "check": {
+    "type": "cycle",
+    "points": [
+     {
+      "re": 0,
+      "im": 0
+     },
+     {
+      "re": -1,
+      "im": 0
+     }
+    ],
+    "multiplier": {
+     "re": 0,
+     "im": 0
+    }
+   }
+  },
+  {
+   "id": "anti-multicorn",
+   "family": "anti",
+   "name": "Degree three · unit circle",
+   "params": {
+    "c": {
+     "re": 0,
+     "im": 0
+    },
+    "n": 3
+   },
+   "period": 1,
+   "tags": [
+    "symmetry"
+   ],
+   "layer": "fcycle",
+   "classification": {
+    "label": "Critical fixed point 0",
+    "status": "exact",
+    "evidence": "Critical fixed point 0"
+   },
+   "check": {
+    "type": "cycle",
+    "points": [
+     {
+      "re": 0,
+      "im": 0
+     }
+    ],
+    "multiplier": {
+     "re": 0,
+     "im": 0
+    }
+   }
+  },
+  {
+   "id": "anti-degree4",
+   "family": "anti",
+   "name": "Degree four · unit circle",
+   "params": {
+    "c": {
+     "re": 0,
+     "im": 0
+    },
+    "n": 4
+   },
+   "period": 1,
+   "tags": [
+    "symmetry"
+   ],
+   "layer": "fcycle",
+   "classification": {
+    "label": "Critical fixed point 0",
+    "status": "exact",
+    "evidence": "Critical fixed point 0"
+   },
+   "check": {
+    "type": "cycle",
+    "points": [
+     {
+      "re": 0,
+      "im": 0
+     }
+    ],
+    "multiplier": {
+     "re": 0,
+     "im": 0
+    }
+   }
+  },
+  {
+   "id": "cubic-zero",
+   "family": "cubic",
+   "name": "Unit circle · a = 0",
+   "params": {
+    "lambda": {
+     "re": 0,
+     "im": 0
+    }
+   },
+   "period": 1,
+   "tags": [
+    "symmetry"
+   ],
+   "layer": "fcycle",
+   "classification": {
+    "label": "Double critical point at 0",
+    "status": "exact",
+    "evidence": "Double critical point at 0"
+   },
+   "check": {
+    "type": "cycle",
+    "points": [
+     {
+      "re": 0,
+      "im": 0
+     }
+    ],
+    "multiplier": {
+     "re": 0,
+     "im": 0
+    }
+   }
+  },
+  {
+   "id": "cubic-fixed",
+   "family": "cubic",
+   "name": "Symmetric critical fixed points",
+   "params": {
+    "lambda": {
+     "re": 1.5,
+     "im": 0
+    }
+   },
+   "period": 1,
+   "tags": [
+    "symmetry"
+   ],
+   "layer": "fcycle",
+   "classification": {
+    "label": "Both critical points fixed",
+    "status": "exact",
+    "evidence": "Both critical points fixed"
+   },
+   "check": {
+    "type": "cycle",
+    "points": [
+     {
+      "re": 0,
+      "im": 0.7071067811865476
+     }
+    ],
+    "multiplier": {
+     "re": 0,
+     "im": 0
+    }
+   }
+  },
+  {
+   "id": "cubic-two",
+   "family": "cubic",
+   "name": "Symmetric critical period two",
+   "params": {
+    "lambda": {
+     "re": -1.5,
+     "im": 0
+    }
+   },
+   "period": 2,
+   "tags": [
+    "symmetry"
+   ],
+   "layer": "fcycle",
+   "classification": {
+    "label": "Critical points exchange",
+    "status": "exact",
+    "evidence": "Critical points exchange"
+   },
+   "check": {
+    "type": "cycle",
+    "points": [
+     {
+      "re": 0.7071067811865476,
+      "im": 0
+     },
+     {
+      "re": -0.7071067811865476,
+      "im": 0
+     }
+    ],
+    "multiplier": {
+     "re": 0,
+     "im": 0
+    }
+   }
+  },
+  {
+   "id": "cubic-origin",
+   "family": "cubic",
+   "name": "Attracting origin · a = 1/2",
+   "params": {
+    "lambda": {
+     "re": 0.5,
+     "im": 0
+    }
+   },
+   "period": 1,
+   "tags": [
+    "symmetry"
+   ],
+   "layer": "fcycle",
+   "classification": {
+    "label": "Origin fixed with multiplier 1/2",
+    "status": "exact",
+    "evidence": "Origin fixed with multiplier 1/2"
+   },
+   "check": {
+    "type": "cycle",
+    "points": [
+     {
+      "re": 0,
+      "im": 0
+     }
+    ],
+    "multiplier": {
+     "re": 0.5,
+     "im": 0
+    }
+   }
+  },
+  {
+   "id": "composition-0",
+   "family": "composition",
+   "name": "Polynomial after exponential",
+   "params": {
+    "lambda": {
+     "re": 0,
+     "im": 0
+    }
+   },
+   "period": null,
+   "tags": [
+    "composition"
+   ],
+   "layer": "waves",
+   "classification": {
+    "label": "a = 0",
+    "status": "comparison",
+    "evidence": "Exact mixing parameter; no dynamical classification claimed."
+   }
+  },
+  {
+   "id": "composition-0-5",
+   "family": "composition",
+   "name": "Balanced composition",
+   "params": {
+    "lambda": {
+     "re": 0.5,
+     "im": 0
+    }
+   },
+   "period": null,
+   "tags": [
+    "composition"
+   ],
+   "layer": "waves",
+   "classification": {
+    "label": "a = 0.5",
+    "status": "comparison",
+    "evidence": "Exact mixing parameter; no dynamical classification claimed."
+   }
+  },
+  {
+   "id": "composition-1",
+   "family": "composition",
+   "name": "Exponential after polynomial",
+   "params": {
+    "lambda": {
+     "re": 1,
+     "im": 0
+    }
+   },
+   "period": null,
+   "tags": [
+    "composition"
+   ],
+   "layer": "waves",
+   "classification": {
+    "label": "a = 1",
+    "status": "comparison",
+    "evidence": "Exact mixing parameter; no dynamical classification claimed."
+   }
   }
  ]
 }
