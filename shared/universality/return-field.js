@@ -210,30 +210,31 @@ const FLOOR=-12;   // critical-zero convention: log10|0| is shown at this floor 
 const LN10=Math.LN10;
 /* log10|(f^N)'(Z·u)| for f = z^d + c. Escaping orbits (|z| > escape) are gray, not extrapolated. */
 function sampleNative(c,d,N,Z,u,escape){
-  let zr=Z.re*u.re-Z.im*u.im,zi=Z.re*u.im+Z.im*u.re,L=0;const ld=Math.log(d),e2=escape*escape;
+  let zr=Z.re*u.re-Z.im*u.im,zi=Z.re*u.im+Z.im*u.re,L=0,critical=false;const ld=Math.log(d),e2=escape*escape;
   for(let i=0;i<N;i++){
     const r2=zr*zr+zi*zi;
-    if(r2===0) return {v:FLOOR,flag:FLAG.CRITICAL};
+    if(r2===0) critical=true;
     if(!(r2<=e2)) return {v:NaN,flag:Number.isFinite(r2)?FLAG.GUARD:FLAG.NONFINITE};
-    L+=ld+(d-1)*.5*Math.log(r2);
+    if(r2!==0) L+=ld+(d-1)*.5*Math.log(r2);
     let pr=zr,pi=zi;for(let k=1;k<d;k++){const t=pr*zr-pi*zi;pi=pr*zi+pi*zr;pr=t;}
     zr=pr+c.re;zi=pi+c.im;
   }
   if(!Number.isFinite(L)||!Number.isFinite(zr)||!Number.isFinite(zi)) return {v:NaN,flag:FLAG.NONFINITE};
-  return {v:L/LN10,flag:FLAG.VALID};
+  if(zr*zr+zi*zi>e2) return {v:NaN,flag:FLAG.GUARD};
+  return critical?{v:FLOOR,flag:FLAG.CRITICAL}:{v:L/LN10,flag:FLAG.VALID};
 }
 /* log10|(g^N)'(S·u)| by direct iteration of the model; arguments outside the guard radius are gray. */
 function sampleModel(pm,N,S,u,guard){
-  let w=mul(S,u),L=0;
+  let w=mul(S,u),L=0,critical=false;
   for(let i=0;i<N;i++){
     const r=abs(w);
     if(!(r<=guard)) return {v:NaN,flag:Number.isFinite(r)?FLAG.GUARD:FLAG.NONFINITE};
     const e=evalModel(pm,w),q=abs(e.dg);
-    if(q===0) return {v:FLOOR,flag:FLAG.CRITICAL};
-    L+=Math.log(q);w=e.g;
+    if(q===0) critical=true; else L+=Math.log(q);w=e.g;
     if(!Number.isFinite(L)||!isFiniteC(w)) return {v:NaN,flag:FLAG.NONFINITE};
   }
-  return {v:L/LN10,flag:FLAG.VALID};
+  if(abs(w)>guard) return {v:NaN,flag:FLAG.GUARD};
+  return critical?{v:FLOOR,flag:FLAG.CRITICAL}:{v:L/LN10,flag:FLAG.VALID};
 }
 const sampleReference=(pm,u,guard)=>sampleModel(pm,1,C(1),u,guard);
 
@@ -273,7 +274,7 @@ function measureDelta(cls,cStar,{levels=6,seedDelta=cls.delta.value,tol=1e-11}={
     rows.push(row);
   }
   const measured=[...rows].reverse().find(r=>r.valid&&r.delta)?.delta||null;
-  return {rows,measured,failure,seed:'reference δ used only as a Newton seed',method:'superstable centers f_c^(mⁿ)(0)=0, ratios (cₙ₋₁−cₙ₋₂)/(cₙ−cₙ₋₁)'};
+  return {rows,measured,failure,seed:'reference δ used only as a Newton seed',method:'Candidate cascade (not a topological branch certificate): superstable centers f_c^(mⁿ)(0)=0, ratios (cₙ₋₁−cₙ₋₂)/(cₙ−cₙ₋₁)'};
 }
 
 return {complex,C,FLAG,FLOOR,READINESS,buildRegistry,conjugateClass,isPeriodicCenter,validateSpecimen,returnTime,iterateNative,nativeScales,conventionCheck,

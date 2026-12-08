@@ -89,10 +89,10 @@ test('independent native ratios and the reported convention check',()=>{
   close(rows[1].alpha,X.div(rows[0].D,rows[1].D),0);
   close(rows[8].alpha,dbl.alpha.value,1e-6,'doubling αₙ → α');
   assert.equal(R.conventionCheck(dbl,dbl.specimens[0].c.value).status,'consistent');
-  // Finding for review: in z²+c with Im c > 0, the measured αₙ converges to the conjugate of the supplied reference α.
+  // Reviewed convention: conjugate the supplied alpha AND model to match upper z²+c.
   const ck=R.conventionCheck(up,up.specimens[0].c.value);
-  assert.equal(ck.status,'conjugate-mismatch',ck.detail);assert.ok(ck.conjugateGap<1e-4);
-  assert.equal(up.alpha.value.im>0,true,'the reference is stored as supplied, not flipped');
+  assert.equal(ck.status,'consistent',ck.detail);assert.ok(ck.relativeGap<1e-4);
+  assert.ok(up.alpha.value.im<0 && R.impliedAlpha(up,10).im<0 && up.delta.value.im>0);
 });
 
 test('lower tripling is the exact conjugate of the upper class',()=>{
@@ -101,7 +101,7 @@ test('lower tripling is the exact conjugate of the upper class',()=>{
   const pt=saved.mandelbrotPoints.find(p=>p.id==='tripling-lower');close(low.specimens[0].c.value,C(pt.center.re,pt.center.im),0);
   close(low.alpha.value,X.conj(up.alpha.value),0);close(low.delta.value,X.conj(up.delta.value),0);
   low.model.coefficients.forEach((q,i)=>close(q.value,X.conj(up.model.coefficients[i].value),0));
-  assert.equal(R.conventionCheck(low,low.specimens[0].c.value).status,'conjugate-mismatch');
+  assert.equal(R.conventionCheck(low,low.specimens[0].c.value).status,'consistent');
 });
 
 test('guard, critical and non-finite masks are explicit',()=>{
@@ -151,4 +151,14 @@ test('legacy dictionary consumers are unchanged',async()=>{
   close(dbl.alpha.value,C(saved.classes[0].alpha,0),0);
   dbl.model.coefficients.forEach((q,i)=>assert.equal(q.value.re,saved.classes[0].function.coefficients[i].value));
   assert.equal(saved.schemaVersion,1);assert.equal(saved.returnClassesVersion,1);
+});
+
+test('upper native and model aligned fields agree without a reflection',()=>{
+  const u=C(.31,.17), n=4, D=R.nativeScales(up,up.specimens[0].c.value,n)[n].D;
+  const pm=R.packModel(up.model,10,2), N=R.returnTime(up,n);
+  const a=R.sampleNative(up.specimens[0].c.value,2,N,D,u,2), b=R.sampleReference(pm,u,2);
+  assert.equal(a.flag,R.FLAG.VALID);assert.equal(b.flag,R.FLAG.VALID);
+  assert.ok(Math.abs(a.v-b.v)<.01, a.v+' vs '+b.v);
+  const reflected=R.sampleReference(pm,X.conj(u),2);
+  assert.ok(Math.abs(a.v-b.v)<Math.abs(a.v-reflected.v));
 });

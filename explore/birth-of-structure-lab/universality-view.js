@@ -377,7 +377,7 @@ function diagnostics(){
 }
 function deltaPanel(){
   const box=$('uvDelta'),cls=clsOf(),sp=spOf();box.replaceChildren();
-  box.append(el('p',{class:'uv-note',text:'Reference δ = '+fc(cls.delta.value)+' is shown with provenance only. A measurement uses validated superstable centers cₙ (f_c^(mⁿ)(0) = 0, primitive period, closer to the accumulation parameter) and the ratios (cₙ₋₁ − cₙ₋₂)/(cₙ − cₙ₋₁). δ is never derived from α. Parameter-plane coupling is a future extension.'}));
+  box.append(el('p',{class:'uv-note',text:'Reference δ = '+fc(cls.delta.value)+' is shown with provenance only. A numerical candidate cascade (not a topological branch certificate) uses superstable centers cₙ (f_c^(mⁿ)(0) = 0, primitive period, closer to the accumulation parameter) and the ratios (cₙ₋₁ − cₙ₋₂)/(cₙ − cₙ₋₁). δ is never derived from α. Parameter-plane coupling is a future extension.'}));
   if(cls.readiness!=='supported'||!sp)return;
   const key=cls.id+'|'+sp.id,levels=cls.repetition===2?10:6;
   const show=r=>{box.append(el('p',{class:'uv-note',text:r.method+' · '+r.seed+'.'}));

@@ -987,21 +987,21 @@
       "basePeriod": 1,
       "readiness": "supported",
       "levels": {"max": 4, "default": 2},
-      "alpha": {"re": -2.096919, "im": 2.358279, "provenance": "Reference complex α supplied with today's experimental fixed-point model (issue #172). Not certified; the convention check reports how it relates to the native specimen."},
+      "alpha": {"re": -2.096919, "im": -2.358279, "provenance": "Conjugate of the issue #172 model α, aligned to directly measured Dₙ₋₁/Dₙ for the upper z²+c specimen. Approximate, not certified."},
       "delta": {"mandelbrotPoint": "tripling-upper", "provenance": "GSK reference δ in the z²+c convention (arXiv nlin/0110032). Display only unless measured from validated superstable centers."},
       "model": {
         "coefficients": [
           {"power": 0, "re": 1, "im": 0},
-          {"power": 2, "re": 0.0547724617, "im": -0.749228631},
-          {"power": 4, "re": -0.024537583, "im": -0.0524123604},
-          {"power": 6, "re": -0.00256588791, "im": -0.00112735564},
-          {"power": 8, "re": -0.0000815880438, "im": 0.000151206879},
-          {"power": 10, "re": 0.0000022836677, "im": 0.0000287991655}
+          {"power": 2, "re": 0.0547724617, "im": 0.749228631},
+          {"power": 4, "re": -0.024537583, "im": 0.0524123604},
+          {"power": 6, "re": -0.00256588791, "im": 0.00112735564},
+          {"power": 8, "re": -0.0000815880438, "im": -0.000151206879},
+          {"power": 10, "re": 0.0000022836677, "im": -0.0000287991655}
         ],
         "truncations": [6, 8, 10],
         "guardRadius": 2,
         "certified": false,
-        "provenance": "Approximate degree-10 even coefficients by ascending powers 0–10: today's experimental model, not certified (issue #172)."
+        "provenance": "Approximate degree-10 even coefficients by ascending powers 0–10: exact conjugation of the issue #172 experimental polynomial to match the upper native specimen; not certified."
       },
       "specimens": [
         {"id": "native-gsk-upper", "name": "z² + c at the upper GSK point", "c": {"mandelbrotPoint": "tripling-upper"}, "albumRecordId": "d2-p3-upper", "mandelbrotPointId": "tripling-upper"}

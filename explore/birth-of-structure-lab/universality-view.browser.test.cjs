@@ -35,7 +35,7 @@ test('album → viewer → reload → back keeps class, specimen, level, frame a
     assert.ok(new URL(page.url()).searchParams.get('view')==='universality');
     assert.equal(await page.locator('.uni-card[data-class-id="quartic-doubling"] a[data-universality]').count(),0,'unsupported classes have no viewer link');
     assert.match(await page.locator('.uni-card[data-class-id="quartic-doubling"]').innerText(),/not been validated/);
-    assert.match(await page.locator('.uni-card[data-class-id="quadratic-tripling-upper"]').innerText(),/complex conjugate of the reference/);
+    assert.match(await page.locator('.uni-card[data-class-id="quadratic-tripling-upper"]').innerText(),/agrees with the reference/);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'album fits the phone width');
     await shot(page,'album-universality');
     await page.locator('.uni-card[data-class-id="quadratic-tripling-upper"] a[data-universality]').click();
