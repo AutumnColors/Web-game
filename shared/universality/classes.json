@@ -959,5 +959,96 @@
         }
       ]
     }
+  ],
+  "returnClassesVersion": 1,
+  "returnClasses": [
+    {
+      "id": "quadratic-doubling",
+      "name": "Quadratic period doubling",
+      "criticalDegree": 2,
+      "repetition": 2,
+      "basePeriod": 1,
+      "readiness": "supported",
+      "levels": {"max": 8, "default": 3},
+      "legacyClass": "real-doubling-2",
+      "alpha": {"legacyClass": "real-doubling-2", "provenance": "Signed spatial scale of the saved real doubling class (finite numerical dictionary estimate)."},
+      "delta": {"mandelbrotPoint": "doubling", "provenance": "Feigenbaum δ, reference value (MathWorld). Displayed with provenance; measured independently only from validated superstable centers."},
+      "model": {"legacyClass": "real-doubling-2", "truncations": [6, 8, 10], "guardRadius": 2, "certified": false, "provenance": "Existing dictionary coefficients of real-doubling-2 (degree 5 in u², Chebyshev–Lobatto fit of a finite native return). Not a certified fixed point."},
+      "specimens": [
+        {"id": "native-quadratic", "name": "z² + c at the Feigenbaum point", "c": {"mandelbrotPoint": "doubling"}, "albumRecordId": "d2-p2", "mandelbrotPointId": "doubling"}
+      ],
+      "notes": "Real period doubling: d = 2, m = 2, p = 1, N = 2ⁿ. Real α < 0, so the aligned frame flips orientation at every level."
+    },
+    {
+      "id": "quadratic-tripling-upper",
+      "name": "Complex period tripling · upper (GSK)",
+      "criticalDegree": 2,
+      "repetition": 3,
+      "basePeriod": 1,
+      "readiness": "supported",
+      "levels": {"max": 4, "default": 2},
+      "alpha": {"re": -2.096919, "im": -2.358279, "provenance": "Conjugate of the issue #172 model α, aligned to directly measured Dₙ₋₁/Dₙ for the upper z²+c specimen. Approximate, not certified."},
+      "delta": {"mandelbrotPoint": "tripling-upper", "provenance": "GSK reference δ in the z²+c convention (arXiv nlin/0110032). Display only unless measured from validated superstable centers."},
+      "model": {
+        "coefficients": [
+          {"power": 0, "re": 1, "im": 0},
+          {"power": 2, "re": 0.0547724617, "im": 0.749228631},
+          {"power": 4, "re": -0.024537583, "im": 0.0524123604},
+          {"power": 6, "re": -0.00256588791, "im": 0.00112735564},
+          {"power": 8, "re": -0.0000815880438, "im": -0.000151206879},
+          {"power": 10, "re": 0.0000022836677, "im": -0.0000287991655}
+        ],
+        "truncations": [6, 8, 10],
+        "guardRadius": 2,
+        "certified": false,
+        "provenance": "Approximate degree-10 even coefficients by ascending powers 0–10: exact conjugation of the issue #172 experimental polynomial to match the upper native specimen; not certified."
+      },
+      "specimens": [
+        {"id": "native-gsk-upper", "name": "z² + c at the upper GSK point", "c": {"mandelbrotPoint": "tripling-upper"}, "albumRecordId": "d2-p3-upper", "mandelbrotPointId": "tripling-upper"}
+      ],
+      "notes": "Complex period tripling: d = 2, m = 3, p = 1, N = 3ⁿ. A period-3 center (rabbit, airplane) is a single superstable parameter, not this accumulation class."
+    },
+    {
+      "id": "quadratic-tripling-lower",
+      "name": "Complex period tripling · lower (exact conjugate)",
+      "derivedFrom": {"class": "quadratic-tripling-upper", "transform": "complex-conjugate"},
+      "specimens": [
+        {"id": "native-gsk-lower", "name": "z² + c at the lower GSK point", "derivedFrom": "native-gsk-upper", "mandelbrotPointId": "tripling-lower"}
+      ]
+    },
+    {
+      "id": "quartic-doubling",
+      "name": "Quartic period doubling",
+      "criticalDegree": 4,
+      "repetition": 2,
+      "basePeriod": 1,
+      "readiness": "browse-only",
+      "reason": "Dictionary α, δ and coefficients exist (real-doubling-4), but the native and fixed-point return fields have not been validated for critical degree 4 in this viewer.",
+      "levels": {"max": 6, "default": 2},
+      "legacyClass": "real-doubling-4",
+      "alpha": {"legacyClass": "real-doubling-4", "provenance": "Signed spatial scale of the saved quartic doubling class (finite numerical dictionary estimate)."},
+      "delta": {"legacyClass": "real-doubling-4", "provenance": "Saved finite-cascade δ estimate of real-doubling-4."},
+      "model": {"legacyClass": "real-doubling-4", "truncations": [20], "guardRadius": 2, "certified": false, "provenance": "Existing dictionary coefficients of real-doubling-4 (degree 5 in u⁴)."},
+      "specimens": [
+        {"id": "native-quartic", "name": "z⁴ + c at the dictionary accumulation", "c": {"legacyClass": "real-doubling-4", "member": "Quartic"}, "albumRecordId": "d4-p2"}
+      ]
+    },
+    {
+      "id": "sextic-doubling",
+      "name": "Sextic period doubling",
+      "criticalDegree": 6,
+      "repetition": 2,
+      "basePeriod": 1,
+      "readiness": "browse-only",
+      "reason": "Dictionary α, δ and coefficients exist (real-doubling-6), but the native and fixed-point return fields have not been validated for critical degree 6 in this viewer.",
+      "levels": {"max": 6, "default": 2},
+      "legacyClass": "real-doubling-6",
+      "alpha": {"legacyClass": "real-doubling-6", "provenance": "Signed spatial scale of the saved sextic doubling class (finite numerical dictionary estimate)."},
+      "delta": {"legacyClass": "real-doubling-6", "provenance": "Saved finite-cascade δ estimate of real-doubling-6."},
+      "model": {"legacyClass": "real-doubling-6", "truncations": [30], "guardRadius": 2, "certified": false, "provenance": "Existing dictionary coefficients of real-doubling-6 (degree 5 in u⁶)."},
+      "specimens": [
+        {"id": "native-sextic", "name": "z⁶ + c at the dictionary accumulation", "c": {"legacyClass": "real-doubling-6", "member": "Sextic"}, "albumRecordId": "d6-p2"}
+      ]
+    }
   ]
 }

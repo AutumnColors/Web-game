@@ -34,6 +34,7 @@ function openCell(d,p) {
     if(r.note) article.append(el('p',r.note));
     const actions=el('div',undefined,'actions'); const direct=link('Open in Universal Lab ↗',A.labLink(r)); actions.append(!(r.image instanceof Blob)&&window.AlbumSelect?AlbumSelect.bindLink(direct,'acc:'+r.id):direct);
     if(!(r.image instanceof Blob)&&window.AlbumSelect) actions.prepend(AlbumSelect.button('acc:'+r.id));
+    if(!(r.image instanceof Blob)&&window.AlbumUniversality) actions.append(AlbumUniversality.action(r.id));
     if(r.reference&&(/^(https?:\/\/)/i.test(r.reference)||r.reference==='../../shared/universality/classes.json')) actions.append(link('Reference ↗',r.reference));
     if(r.image instanceof Blob) {const a=link('Download image',URL.createObjectURL(r.image));urls.push(a.href);a.download=r.id+'.png';actions.append(a);}
     article.append(actions);body.append(article);

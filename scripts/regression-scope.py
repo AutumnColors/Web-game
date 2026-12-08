@@ -8,7 +8,7 @@ ALL = (
     *(L+n+'.browser.test.cjs' for n in (
         'mandelbrot-spatial','controls','exponential-screens','return-map',
         'exponential-parameter','basilica-tutorial','infinite-tutorial',
-        'universality-tutorial','tutorial-course','ripples','isolated-tutorials','bottcher-ray','families')),
+        'universality-tutorial','tutorial-course','ripples','isolated-tutorials','bottcher-ray','families','universality-view')),
 )
 def select(paths):
     selected = set()
@@ -18,6 +18,8 @@ def select(paths):
         if path.startswith(A):
             selected.add(ALL[0])
             add('exponential-screens','return-map')
+            if Path(path).name in ('universality.js','album.js','index.html','store.js','selection.js'):
+                add('universality-view')
             if Path(path).name in ('family-presets.json','families.js','selection.js','systems.js'):
                 add('families')
             if Path(path).name in ('combinatorial.json','records.json'):
@@ -28,6 +30,8 @@ def select(paths):
                 selected.add(ALL[0]); add('controls')
             elif name.startswith('family-') or name.startswith('families'):
                 add('families','controls')
+            elif name.startswith('universality-view'):
+                add('universality-view','controls')
             elif name.startswith('return-map'):
                 add('return-map','exponential-screens')
             elif name.startswith('exponential-'):
