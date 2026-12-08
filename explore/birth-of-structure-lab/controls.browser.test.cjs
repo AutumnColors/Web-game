@@ -387,12 +387,19 @@ test('mobile dictionary expedition preview keeps canvas visible and renders the 
    await ready(0);await visible();
    // Tall layer menu must be entirely scrollable above the visible step controls.
    await page.getByRole('button',{name:'Layers',exact:true}).click();
-   const menu=page.locator('#unified-panel'), last=menu.locator('.unified-actions button').last();
+   const menu=page.locator('#unified-panel'), last=menu.locator('.unified-actions button:visible').last();
    await menu.waitFor({state:'visible'});
    await page.waitForFunction(()=>{const a=document.querySelector('#unified-panel').getBoundingClientRect(),b=document.querySelector('#birth-step-preview').getBoundingClientRect();return a.bottom<=b.top-4;});
    await last.scrollIntoViewIfNeeded();
    const bounds=await last.evaluate(el=>{const r=el.getBoundingClientRect(),panel=document.querySelector('#unified-panel').getBoundingClientRect(),bar=document.querySelector('#birth-step-preview').getBoundingClientRect(),hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return {top:r.top,bottom:r.bottom,panelTop:panel.top,panelBottom:panel.bottom,barTop:bar.top,clickable:hit===el||el.contains(hit)};});
    assert.ok(bounds.top>=bounds.panelTop&&bounds.bottom<=bounds.panelBottom&&bounds.panelBottom<=bounds.barTop-4&&bounds.clickable,JSON.stringify(bounds));
+   const legacy=menu.locator('#legacy-layer-controls');
+   assert.equal(await legacy.evaluate(e=>e.open),false);
+   await legacy.locator('summary').click();
+   const legacyLast=legacy.locator('button:visible').last();
+   await legacyLast.scrollIntoViewIfNeeded();
+   assert.ok(await legacyLast.evaluate(el=>{const r=el.getBoundingClientRect(),p=document.querySelector('#unified-panel').getBoundingClientRect(),hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return r.top>=p.top&&r.bottom<=p.bottom&&(hit===el||el.contains(hit));}));
+
    await page.getByRole('button',{name:'Layers',exact:true}).click();
    await page.locator('#birth-step-preview').getByRole('button',{name:/^(Next step →|Apply α)$/}).click();await ready(1);await visible();
    assert.equal(await page.evaluate(()=>window.FractalLab.cfg.seed.re),-1);
