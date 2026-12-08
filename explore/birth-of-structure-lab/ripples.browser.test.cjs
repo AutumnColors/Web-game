@@ -1,4 +1,5 @@
 'use strict';
+async function expandLanding(page,section){const d=page.locator('#landing-'+section);if(!await d.evaluate(e=>e.open))await d.locator(':scope > summary').click();}
 const {test}=require('node:test'),assert=require('node:assert/strict'),{chromium}=require('playwright');
 const URL='http://127.0.0.1:8765/explore/birth-of-structure-lab/';
 async function csvFrom(page,click){const [d]=await Promise.all([page.waitForEvent('download'),click()]);const fs=require('fs');return {name:d.suggestedFilename(),text:fs.readFileSync(await d.path(),'utf8')};}
@@ -13,7 +14,7 @@ test('From Ripples to Geometry: second expedition, ten reachable chapters, compu
   assert.equal(await first.getAttribute('id'),'ripples-geometry-entry');assert.equal(await first.locator('b').textContent(),'02 · From Ripples to Geometry');
   const ids=await page.locator('#entryChoices > .opt').evaluateAll(es=>es.map(e=>Number(e.dataset.preferredIndex)).filter(Boolean));
   assert.equal(ids.filter(i=>i===1).length,1,'no other expedition shares the first preferred index');
-  await first.click();
+  await expandLanding(page,'expeditions');await first.click();
   const dock=page.locator('#ripples-geometry-dock'),act=k=>dock.locator('[data-act="'+k+'"]'),status=()=>page.evaluate(()=>RipplesGeometry.status());
   await page.waitForFunction(()=>RipplesGeometry.status().active&&TutorialShell.activeDock()?.id==='ripples-geometry-dock');
   // Chapter 1 uses the lab's own Mandelbrot renderer.
@@ -86,7 +87,7 @@ test('From Ripples to Geometry: second expedition, ten reachable chapters, compu
   await page.setViewportSize({width:844,height:390});await page.waitForTimeout(200);await page.waitForFunction(()=>RipplesGeometry.status().panels.length>0);
   // Preferences persist across a reload.
   await page.setViewportSize({width:390,height:844});await page.goto(URL,{waitUntil:'load'});
-  await page.locator('#ripples-geometry-entry').click();s=await status();assert.equal(s.chapter,7);assert.equal(s.prefs.radius,.5);
+  await expandLanding(page,'expeditions');await page.locator('#ripples-geometry-entry').click();s=await status();assert.equal(s.chapter,7);assert.equal(s.prefs.radius,.5);
   await act('stop').click();assert.equal(await page.evaluate(()=>TutorialShell.activeDock()),null);assert.equal(await page.locator('#ripples-geometry-stage').isVisible(),false);
   assert.deepEqual(errors,[]);
  }finally{await browser.close();}

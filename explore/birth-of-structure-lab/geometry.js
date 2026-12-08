@@ -19,7 +19,20 @@ function geometryMinWidth(c){
 }
 const EXPO_LAYERS=['xexplore','xclass','xbasin','xchannel','xfilament','xperiod','xnonlin','xdrift','escape','binary','sens','waves','ridges','phase'];
 const EXPO_PARAM_LAYERS=['xperiodic','xclass','waves','ridges','phase','escape','binary'];
-const layerAllowed=(f,m)=>f==='expparam'?EXPO_PARAM_LAYERS.includes(m):f==='exponential'?EXPO_LAYERS.includes(m):/^x(explore|class|basin|channel|filament|period|periodic|nonlin|drift)$/.test(m)?false:m==='mandelLayers'?f==='mandelbrot':isGeometry(f)?['construction','binary','scalar','distance','sgrad','sdiv','scurl','shess'].includes(m):m!=='construction';
+// Family descriptors are code-side registrations, not viewer controls.
+const polynomialLayer=m=>!/^x(explore|class|basin|channel|filament|period|periodic|nonlin|drift)$/.test(m)&&m!=='construction'&&m!=='mandelLayers';
+const DYNAMICAL_FAMILIES=[
+ {id:'polynomial',title:'Polynomial',album:'../julia-album/',rule:'zᵈ + c',spaces:[
+  {id:'mandelbrot',title:'Mandelbrot',description:'z → z² + c',space:'parameter',defaultLayer:'escape',allows:m=>m==='mandelLayers'||polynomialLayer(m),julia:'julia'},
+  {id:'multibrot',title:'Multibrot',description:'z → zⁿ + c',space:'parameter',defaultLayer:'escape',allows:polynomialLayer},
+  {id:'julia',title:'Julia',description:'z → z² + c, c fixed',space:'dynamical',defaultLayer:'escape',allows:polynomialLayer}]},
+ {id:'exponential',title:'Exponential',album:'../julia-album/?family=exp',rule:'λeᶻ / λ(eᶻ − 1)',spaces:[
+  {id:'expparam',title:'Parameter plane',catalogTitle:'Exponential Parameter Plane',description:'pixel = λ: orbit of 0 under λe^z',space:'parameter',defaultLayer:'xperiodic',allows:m=>EXPO_PARAM_LAYERS.includes(m),julia:'exponential'},
+  {id:'exponential',title:'Julia',catalogTitle:'Exponential',description:'λe^z · λ(e^z − 1) · bridge · λz + z²',space:'dynamical',defaultLayer:'xexplore',allows:m=>EXPO_LAYERS.includes(m)}]}
+];
+const SPACE_REGISTRY=Object.fromEntries(DYNAMICAL_FAMILIES.flatMap(f=>f.spaces.map(s=>[s.id,{...s,family:f.id}])));
+const layerAllowed=(f,m)=>SPACE_REGISTRY[f]?SPACE_REGISTRY[f].allows(m):isGeometry(f)?['construction','binary','scalar','distance','sgrad','sdiv','scurl','shess'].includes(m):polynomialLayer(m);
+
 const GEOMETRY_CONTROLS={
  koch:[{key:'kochHeight',label:'Bump height',min:.25,max:1,step:.05,value:1}],
  tree:[{key:'treeAngle',label:'Branch angle (°)',min:10,max:70,step:1,value:32},{key:'treeRatio',label:'Length ratio',min:.4,max:.72,step:.01,value:.65},{key:'treeThickness',label:'Relative branch thickness',min:.015,max:.09,step:.005,value:.045}],
@@ -72,5 +85,5 @@ function geometrySample(kind,x,y,depth,p={}){
   const j=branch(0,-.95,Math.PI/2,.76,1);return j>=0?[1,j]:[0,0];
  }return [0,0];
 }
-if(typeof module!=='undefined')module.exports={geometrySample,GEOMETRIC,geometryDepth,layerAllowed,GEOMETRY_CONTROLS,geometryParameters,geometryRule,geometryScale,geometryMinWidth};
+if(typeof module!=='undefined')module.exports={geometrySample,GEOMETRIC,geometryDepth,layerAllowed,DYNAMICAL_FAMILIES,SPACE_REGISTRY,GEOMETRY_CONTROLS,geometryParameters,geometryRule,geometryScale,geometryMinWidth};
 

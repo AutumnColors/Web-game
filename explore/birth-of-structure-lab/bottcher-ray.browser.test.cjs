@@ -1,3 +1,4 @@
+async function expandLanding(page,section){const d=page.locator('#landing-'+section);if(!await d.evaluate(e=>e.open))await d.locator(':scope > summary').click();}
 const {test}=require('node:test'),assert=require('node:assert/strict'),{chromium}=require('playwright');
 test('four external-ray lessons work on mobile and preserve Universal Lab state',async()=>{
  const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{})});
@@ -7,7 +8,7 @@ test('four external-ray lessons work on mobile and preserve Universal Lab state'
   await page.goto('http://127.0.0.1:8765/explore/birth-of-structure-lab/');
   const snapshot=()=>page.evaluate(()=>JSON.stringify({cfg:FractalLab.cfg,view:FractalLab.view,draft:FractalLab.draft}));
   const before=await snapshot();
-  await page.locator('#bottcher-ray-entry').click();
+  await expandLanding(page,'tutorials');await page.locator('#bottcher-ray-entry').click();
   const frame=page.frameLocator('#isolated-tutorial iframe'),action=frame.locator('#action'),read=frame.locator('#read');
   for(let i=0;i<5;i++)await action.click();
   assert.match(await read.textContent(),/1\.6784/);

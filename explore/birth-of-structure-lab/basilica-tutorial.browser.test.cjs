@@ -1,10 +1,11 @@
+async function expandLanding(page,section){const d=page.locator('#landing-'+section);if(!await d.evaluate(e=>e.open))await d.locator(':scope > summary').click();}
 const {test}=require('node:test'),assert=require('node:assert/strict'),{chromium}=require('playwright');
 test('Basilica tutorial: manual steps, layers and dock',async()=>{
  const browser=await chromium.launch({headless:true});try{
  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://127.0.0.1:8765/explore/birth-of-structure-lab/',{waitUntil:'load'});
- await page.locator('#expedition-more').click();await page.locator('#basilica-ray-entry').click();
+ await expandLanding(page,'expeditions');await page.locator('#expedition-more').click();await expandLanding(page,'expeditions');await page.locator('#basilica-ray-entry').click();
  const dock=page.locator('#basilica-tutorial-dock');
  await dock.waitFor({state:'visible'});
  assert.equal(await page.evaluate(()=>FractalLab.cfg.seed.re),-1);

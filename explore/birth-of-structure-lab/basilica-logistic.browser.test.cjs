@@ -1,3 +1,4 @@
+async function expandLanding(page,section){const d=page.locator('#landing-'+section);if(!await d.evaluate(e=>e.open))await d.locator(':scope > summary').click();}
 const {test}=require('node:test'),assert=require('node:assert/strict'),{chromium}=require('playwright');
 test('Course opens, traverses shared checkpoint and starts part II independently',async()=>{
  const browser=await chromium.launch({headless:true,...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{})});
@@ -5,7 +6,7 @@ test('Course opens, traverses shared checkpoint and starts part II independently
  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1}),errors=[];
  page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://127.0.0.1:8765/explore/birth-of-structure-lab/',{waitUntil:'load'});
- let card=page.locator('#courseChoices details').first();
+ await expandLanding(page,'courses');let card=page.locator('#courseChoices details').first();
  await card.getByRole('button',{name:'Play course'}).click();
  const dock=page.locator('#basilica-logistic-dock');
  await dock.waitFor({state:'visible'});
@@ -36,7 +37,7 @@ test('Geometry course connects the three existing tutorials and preserves indepe
   page.on('pageerror',e=>errors.push(e.message));
   await page.goto('http://127.0.0.1:8765/explore/birth-of-structure-lab/',{waitUntil:'load'});
   assert.equal(await page.locator('#geometry-course-status').count(),0);
-  await page.locator('#courseChoices details').nth(1).locator('summary').click();
+  await expandLanding(page,'courses');await page.locator('#courseChoices details').nth(1).locator('summary').click();
   await page.locator('#courseChoices details').nth(1).getByRole('button',{name:'Play course'}).click();
   const bar=page.locator('#geometry-course-status');
   const ids=['basilica-tutorial-dock','infinite-tutorial-dock','universality-tutorial-dock'];

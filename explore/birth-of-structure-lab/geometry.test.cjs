@@ -4,3 +4,20 @@ const fs=require('node:fs'),vm=require('node:vm');const source=fs.readFileSync(_
 const {geometryParameters}=require('./geometry.js');for(const [f,key,v1,v2] of [['koch','kochHeight',.25,1],['tree','treeAngle',10,70],['tree','treeRatio',.4,.72],['tree','treeThickness',.015,.09],['carpet','carpetGrid',3,7],['gasket','gasketRatio',.25,.5],['dust','dustRatio',.15,.49]]){let diff=0;for(let i=0;i<60;i++)for(let j=0;j<60;j++){const x=(i-29.5)/30,y=(j-29.5)/30;if(s(f,x,y,4,{[key]:v1})[0]!==s(f,x,y,4,{[key]:v2})[0])diff++;}assert.ok(diff>0,key);assert.ok(Number.isFinite(geometryParameters({fractal:f,[key]:Infinity})[key]));}console.log('All seven shape parameters change sampled geometry');
 
 const {geometryDepth:adaptiveDepth,geometryMinWidth}=require('./geometry.js');for(const f of ['koch','tree','carpet','gasket','dust']){const c={fractal:f,geometryDepth:0};assert.ok(adaptiveDepth(c,.01,400)>=adaptiveDepth(c,1,400));assert.ok(geometryMinWidth(c)>0);assert.equal(adaptiveDepth({...c,geometryDepth:2},1e-20,400),2);assert.equal(geometryMinWidth({...c,geometryDepth:2}),0);}console.log('Adaptive depth checks passed');
+
+const {DYNAMICAL_FAMILIES,SPACE_REGISTRY}=require('./geometry.js');
+assert.deepEqual(DYNAMICAL_FAMILIES.map(f=>f.id),['polynomial','exponential']);
+for(const f of DYNAMICAL_FAMILIES){
+ assert.ok(f.spaces.some(s=>s.space==='parameter'));
+ assert.ok(f.spaces.some(s=>s.space==='dynamical'));
+ for(const s of f.spaces){
+  assert.equal(SPACE_REGISTRY[s.id].family,f.id);
+  assert.ok(layerAllowed(s.id,s.defaultLayer));
+  if(s.julia)assert.equal(SPACE_REGISTRY[s.julia].family,f.id);
+ }
+}
+assert.ok(layerAllowed('mandelbrot','mandelLayers'));
+assert.ok(!layerAllowed('julia','mandelLayers'));
+assert.ok(layerAllowed('expparam','xperiodic'));
+assert.ok(!layerAllowed('expparam','xdrift'));
+assert.ok(layerAllowed('exponential','xdrift'));
