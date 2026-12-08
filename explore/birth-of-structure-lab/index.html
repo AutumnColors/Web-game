@@ -420,6 +420,7 @@ function mountAlphaGrid(actions){
 function open(k,label){if(active===k){close();return;}close();active=k;document.body.dataset.unifiedPanel=k;buttons.get(k).setAttribute('aria-expanded','true');
 panel.replaceChildren();const title=document.createElement('strong');title.textContent=label;const x=document.createElement('button');x.textContent='×';x.type='button';x.style.float='right';x.setAttribute('aria-label','Close panel');x.onclick=close;const actions=document.createElement('div');actions.className='unified-actions';panel.append(x,title,actions);panel.hidden=false;panel.scrollTop=0;
 if(k==='video'&&eng.geometry){action('Configure fractal',()=>{close();openCfg();});}else if(k==='video'){
+action('Recall / Scenarios',()=>{close();window.LabRecall.open();});
 const mode=window.birthGetInitialCheckpoint?.()?.mode;
 const current=document.createElement('small');current.textContent=mode?('Current expedition: '+(document.querySelector('#entryChoices [data-expedition="'+mode+'"] b')?.textContent?.replace(/^\d+ · /,'')||mode)):'No expedition prepared. Choose one using the back arrow.';actions.append(current);
 action('Step-by-step preview',()=>{close();if(!window.birthPrepareStepPreview?.())window.FractalLab.toast('Prepare an expedition in configuration first');});
@@ -454,7 +455,7 @@ window.addEventListener('DOMContentLoaded',observeHeader);window.addEventListene
 })();
 </script><script src="tutorial-shell.js?v=course-1"></script><script src="basilica-rays.js?v=2"></script><script src="basilica-tutorial.js?v=4"></script><script src="infinite-geometry.js?v=2"></script><script src="infinite-tutorial.js?v=3"></script><script src="universality-tutorial-math.js?v=2"></script><script src="universality-tutorial.js?v=2"></script><script src="../../shared/universality/return-field.js?v=uv-1"></script><script src="universality-view.js?v=uv-1"></script><script src="course-itinerary.js?v=1"></script><script src="basilica-logistic-math.js?v=1"></script><script src="basilica-logistic-tutorial.js?v=1"></script><script src="course-catalog.js?v=1"></script><script src="mandelbrot-spatial-math.js?v=3"></script><script src="mandelbrot-spatial-tutorial.js?v=4"></script><script src="ripples-math.js?v=2"></script><script src="ripples-tutorial.js?v=2"></script><script src="isolated-tutorials.js?v=1"></script><script src="expedition-index.js?v=1"></script><script>
 window.ExpeditionIndex.mount(document.getElementById('entryChoices'),document.getElementById('expedition-more'));
-</script><script src="../julia-album/systems.js?v=picker-1"></script><script src="system-picker.js?v=families-1"></script><script src="family-landing.js?v=universal-2"></script></body>
+</script><script src="../julia-album/systems.js?v=picker-1"></script><script src="system-picker.js?v=families-1"></script><script src="family-landing.js?v=universal-2"></script><script src="scenario-engine.js?v=1"></script><script src="native-recall.js?v=1"></script></body>
 </html>
 
 
