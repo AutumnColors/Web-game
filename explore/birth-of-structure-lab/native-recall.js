@@ -21,14 +21,14 @@ function seek(t){time=Math.max(0,Math.min(1,t));const [re,im]=E.sample(scenario,
  const state=clone(anchor);state.config.seed={re,im};restore(state);get('time').value=Math.round(time*1000);get('coordinate').textContent=(time*100).toFixed(1)+'% · c = '+re.toFixed(8)+(im<0?' − ':' + ')+Math.abs(im).toFixed(8)+'i';
 }
 function startScenario(){stop();anchor={schemaVersion:1,config:{...clone(DEFAULTS),fractal:'julia',juliaPower:2,mode:'sens',iter:96,returnMap:null},camera:{cx:0,cy:0,w:3.5,a:0}};document.getElementById('cfg').classList.remove('on');seek(0);}
-function open(){dock.hidden=false;if(!anchor)startScenario()}
+function open(){dock.hidden=false;if(!anchor)get('note').textContent='Save or recall the current viewer, or press Play to start the journey.'}
 get('route').onchange=()=>{scenario=E.scenarios.find(s=>s.id===get('route').value);startScenario()};
-get('time').oninput=()=>{stop();seek(Number(get('time').value)/1000)};
+get('time').oninput=()=>{const target=Number(get('time').value)/1000;stop();if(!anchor)startScenario();seek(target)};
 get('reset').onclick=startScenario;
-get('play').onclick=()=>{if(timer!==null){stop();return}if(time>=1)seek(0);get('play').textContent='Pause';timer=setInterval(()=>{seek(time+.5/E.duration(scenario));if(time>=1)stop()},500)};
+get('play').onclick=()=>{if(timer!==null){stop();return}if(!anchor)startScenario();if(time>=1)seek(0);get('play').textContent='Pause';timer=setInterval(()=>{seek(time+.5/E.duration(scenario));if(time>=1)stop()},500)};
 get('close').onclick=()=>{stop();dock.hidden=true};
 get('save').onclick=()=>{try{localStorage.setItem('universal-lab-recall-v1',JSON.stringify(capture()));get('note').textContent='State saved on this device.'}catch(e){get('note').textContent=e.message}};
-get('load').onclick=()=>{stop();try{restore(JSON.parse(localStorage.getItem('universal-lab-recall-v1')));get('note').textContent='Saved state recalled.'}catch(e){get('note').textContent=e.message}};
+get('load').onclick=()=>{stop();try{restore(JSON.parse(localStorage.getItem('universal-lab-recall-v1')));anchor=null;time=0;get('time').value=0;get('coordinate').textContent='Recalled viewer state';get('note').textContent='Saved state recalled.'}catch(e){get('note').textContent=e.message}};
 document.addEventListener('visibilitychange',()=>{if(document.hidden)stop()});window.addEventListener('pagehide',stop);
-window.LabRecall.open=open;if(initial&&E.scenarios.some(s=>s.id===initial))open();
+window.LabRecall.open=open;if(initial&&E.scenarios.some(s=>s.id===initial)){open();startScenario();}
 })();
