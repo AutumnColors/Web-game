@@ -28,11 +28,7 @@ const PALETTES={
 
 /* ---------- configuration ---------- */
 const FRACTALS=[
-  {v:'mandelbrot', t:'Mandelbrot', s:'z → z² + c'},
-  {v:'julia',      t:'Julia',      s:'z → z² + c, c fixed'},
-  {v:'multibrot',  t:'Multibrot',  s:'z → zⁿ + c'},
-  {v:'exponential', t:'Exponential', s:'λe^z · λ(e^z − 1) · bridge · λz + z²'},
-  {v:'expparam', t:'Exponential Parameter Plane', s:'pixel = λ: orbit of 0 under λe^z'},
+  ...DYNAMICAL_FAMILIES.flatMap(f=>f.spaces.map(s=>({v:s.id,t:s.catalogTitle||s.title,s:s.description}))),
   ...Object.entries(GEOMETRIC).map(([v,g])=>({v,t:g.name,s:g.rule}))
 ];
 const MODES=[
@@ -129,22 +125,26 @@ function sampleReturnMap(x,y,maxIt,p){
   }
   return out(false,maxIt);
 }
-function engineOf(c){
-  const R=c.radius;
-  if(isGeometry(c.fractal)){const g=GEOMETRIC[c.fractal];return {kind:2,geometry:c.fractal,geometryDepth:geometryDepth(c),geometryParams:geometryParameters(c),pw:2,kr:0,ki:0,R2:R*R,name:g.name,rule:geometryRule(c),hx:0,hy:0,span:c.fractal==='tree'&&geometryParameters(c).treeRatio>.65?3.4:g.span,bx:2,by:2};}
+// Renderer adapters retain the original engine calculations and worker descriptors.
+const SPACE_ENGINES={
+ julia(c,R){
   if(c.fractal==='julia'&&c.returnMap){
     return {kind:1,returnMap:c.returnMap,pw:2,kr:c.returnMap.c.re,ki:c.returnMap.c.im,R2:Math.max(4,c.returnMap.c.re**2+c.returnMap.c.im**2),name:'Normalized finite return map',rule:'u → f^'+c.returnMap.period+'(su)/s, f = z² + '+cText(c.returnMap.c.re,c.returnMap.c.im,6),hx:0,hy:0,span:3.6,bx:4,by:4};
   }
-  if(c.fractal==='julia'){
+  {
     const m=Math.hypot(c.seed.re,c.seed.im), rad=(1+Math.sqrt(1+4*m))/2;   // the filled Julia set lies within this radius
     return {kind:1,pw:c.juliaPower,kr:c.seed.re,ki:c.seed.im,centre:c.juliaPower===2?centreOf(c.seed.re,c.seed.im):null,R2:R*R,name:'Julia set',rule:'z → z^'+Number(c.juliaPower.toPrecision(7))+' + c',hx:0,hy:0,span:2*rad*1.04,bx:rad+0.8,by:rad+0.8};
   }
-  if(c.fractal==='expparam'){
+ },
+ expparam(c,R){
+  {
     const add=c.expParamCoord==='additive';
     return {kind:0,expparam:{coord:add?1:0},pw:2,kr:0,ki:0,R2:4,name:'Exponential parameter plane',rule:add?'c ↦ orbit of c under w → e^w + c (λ = e^c)':'λ ↦ orbit of 0 under z → λe^z',
       hx:add?0:-1,hy:0,span:add?8:9,cxm:add?0:-1,bx:add?40:60,by:add?40:60};
   }
-  if(c.fractal==='exponential'){
+ },
+ exponential(c,R){
+  {
     const X=ExponentialMath, sys=X.normalize(expoSystem(c)), fam=X.FAMILIES[sys.family], field=expoField(c.mode);
     const lam=cText(sys.lambda.re,sys.lambda.im,6), rule=sys.family==='classical'?'z → λ e^z':sys.family==='centered'?'z → λ(e^z − 1)':sys.family==='bridge'?'z → λ[(1 + z/'+sys.n+')^'+sys.n+' − 1]':'z → λz + '+(sys.a.re===1&&sys.a.im===0?'':'a')+'z²';
     if(field) return {kind:3,expo:true,field:true,pw:2,kr:0,ki:0,R2:4,name:(c.mode==='xnonlin'?'Nonlinear response':'Return drift')+' · '+fam.name,rule:rule+' · λ = '+lam,hx:0,hy:0,span:2.6,bx:4,by:4};
@@ -153,9 +153,16 @@ function engineOf(c){
     const poly=!fam.transcendental, half=poly?Math.min(8,X.certifiedEscapeRadius(sys)):6;
     return {kind:3,expo:true,pw:2,kr:0,ki:0,R2:4,name:fam.name,rule:rule+' · λ = '+lam,hx:sys.family==='classical'?1:0,hy:0,span:poly?2*half:12,bx:poly?half+1:60,by:poly?half+1:40};
   }
-  if(c.fractal==='multibrot')
-    return {kind:0,pw:c.power,kr:0,ki:0,R2:R*R,name:'Multibrot '+c.power,rule:'z → z'+sup(c.power)+' + c',hx:0,hy:0,span:3,bx:2,by:2};
-  return {kind:0,pw:2,kr:0,ki:0,R2:R*R,name:'Mandelbrot set',rule:'z → z² + c',hx:-0.75,hy:0,span:0,cxm:-0.6,bx:2,by:1.6};
+ },
+ multibrot(c,R){return {kind:0,pw:c.power,kr:0,ki:0,R2:R*R,name:'Multibrot '+c.power,rule:'z → z'+sup(c.power)+' + c',hx:0,hy:0,span:3,bx:2,by:2}; },
+ mandelbrot(c,R){
+  return {kind:0,pw:2,kr:0,ki:0,R2:R*R,name:'Mandelbrot set',rule:'z → z² + c',hx:-0.75,hy:0,span:0,cxm:-0.6,bx:2,by:1.6}; }
+};
+function engineOf(c){
+ const R=c.radius;
+  if(isGeometry(c.fractal)){const g=GEOMETRIC[c.fractal];return {kind:2,geometry:c.fractal,geometryDepth:geometryDepth(c),geometryParams:geometryParameters(c),pw:2,kr:0,ki:0,R2:R*R,name:g.name,rule:geometryRule(c),hx:0,hy:0,span:c.fractal==='tree'&&geometryParameters(c).treeRatio>.65?3.4:g.span,bx:2,by:2};}
+ const adapter=SPACE_ENGINES[c.fractal]||SPACE_ENGINES.mandelbrot;
+ return adapter(c,R);
 }
 let eng=engineOf(cfg);
 const asciiRule=()=>eng.geometry?eng.rule:'z -> z^'+eng.pw+' + c';

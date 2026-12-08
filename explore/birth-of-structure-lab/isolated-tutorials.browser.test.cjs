@@ -1,3 +1,4 @@
+async function expandLanding(page,section){const d=page.locator('#landing-'+section);if(!await d.evaluate(e=>e.open))await d.locator(':scope > summary').click();}
 const {test}=require('node:test'),assert=require('node:assert/strict'),{chromium}=require('playwright');
 test('standalone tutorials preserve viewer state and have independent controls',async()=>{
  const browser=await chromium.launch({headless:true,...(process.env.CHROMIUM_PATH?{executablePath:process.env.CHROMIUM_PATH}:{})});
@@ -7,7 +8,7 @@ test('standalone tutorials preserve viewer state and have independent controls',
  await page.goto('http://127.0.0.1:8765/explore/birth-of-structure-lab/');
  const snap=()=>page.evaluate(()=>JSON.stringify({cfg:FractalLab.cfg,view:FractalLab.view,draft:FractalLab.draft}));
  const before=await snap();
- await page.locator('#tutorialChoices a').first().click();
+ await expandLanding(page,'tutorials');await page.locator('#tutorialChoices a').first().click();
  const frame=page.frameLocator('#isolated-tutorial iframe');
  await frame.locator('#alpha-next').click();await frame.locator('#delta-next').click();
  assert.match(await frame.locator('#alpha-read').textContent(),/Return 8/);
@@ -19,7 +20,7 @@ test('standalone tutorials preserve viewer state and have independent controls',
  await frame.locator('#finish').click();
  await page.locator('#isolated-tutorial').waitFor({state:'hidden'});
  assert.equal(await snap(),before);
- await page.locator('#zero-deviation-entry').click();
+ await expandLanding(page,'tutorials');await page.locator('#zero-deviation-entry').click();
  await frame.locator('[data-next]').click();
  assert.match(await frame.locator('#zero-deviation-dock summary').first().textContent(),/2 \/ 6/);
  const generation=frame.locator('[data-n]');
@@ -53,7 +54,7 @@ test('standalone tutorials preserve viewer state and have independent controls',
  await frame.locator('[data-stop]').click();
  await page.locator('#isolated-tutorial').waitFor({state:'hidden'});
  assert.equal(await snap(),before);
- await page.locator('#line-circle-entry').click();
+ await expandLanding(page,'tutorials');await page.locator('#line-circle-entry').click();
  await frame.locator('#next').click();
  await page.locator('#isolated-tutorial > div > header button').click();
  assert.equal(await snap(),before);

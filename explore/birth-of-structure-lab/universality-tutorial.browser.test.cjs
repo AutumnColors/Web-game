@@ -1,9 +1,10 @@
+async function expandLanding(page,section){const d=page.locator('#landing-'+section);if(!await d.evaluate(e=>e.open))await d.locator(':scope > summary').click();}
 const {test}=require('node:test'),assert=require('node:assert/strict'),{chromium}=require('playwright');
 test('Expedition III manual lessons, controls and return to geometry',async()=>{
  const browser=await chromium.launch({headless:true});try{
  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://127.0.0.1:8765/explore/birth-of-structure-lab/',{waitUntil:'load'});
- await page.locator('#expedition-more').click();await page.locator('#universality-tutorial-entry').click();
+ await expandLanding(page,'expeditions');await page.locator('#expedition-more').click();await expandLanding(page,'expeditions');await page.locator('#universality-tutorial-entry').click();
  const dock=page.locator('#universality-tutorial-dock'),next=dock.locator('[data-act=next]');await dock.waitFor({state:'visible'});
  assert.equal(await page.evaluate(()=>UniversalityTutorial.status().stage),0);
  await dock.locator('#uni-lesson summary').click();assert.equal(await dock.locator('#uni-lesson').evaluate(e=>e.open),false);

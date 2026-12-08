@@ -1,7 +1,8 @@
+async function expandLanding(page,section){const d=page.locator('#landing-'+section);if(!await d.evaluate(e=>e.open))await d.locator(':scope > summary').click();}
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
-async function selectExpedition(page,choice){const el=page.locator('[data-expedition='+choice+']');if(!await el.isVisible())await page.locator('#expedition-more').click();await el.click();}
+async function selectExpedition(page,choice){await expandLanding(page,'expeditions');const el=page.locator('[data-expedition='+choice+']');if(!await el.isVisible())await page.locator('#expedition-more').click();await el.click();}
 test('mobile toolbar shell and panel lifecycle',async()=>{
  const browser=await chromium.launch({headless:true});
  try{
@@ -28,9 +29,9 @@ test('mobile toolbar shell and panel lifecycle',async()=>{
  assert.equal(await page.locator('#tutorialChoices #zero-deviation-entry').count(),1);
  const expected=ranked.slice().sort((a,b)=>(a.preferred||Infinity)-(b.preferred||Infinity)||(a.id<b.id?-1:a.id>b.id?1:0));
  assert.deepEqual(ranked.map(e=>e.id),expected.map(e=>e.id));
- await page.locator('#expedition-more').click();
+ await expandLanding(page,'expeditions');await page.locator('#expedition-more').click();
  assert.equal(await page.locator('#entryChoices > .opt:visible').count(),catalog.length);
- await page.locator('#expedition-more').click();
+ await expandLanding(page,'expeditions');await page.locator('#expedition-more').click();
  assert.equal(await page.locator('#entryChoices > .opt:visible').count(),Math.min(3,ranked.length)+1);
  await selectExpedition(page,'corn-valley-function');assert.equal(await page.evaluate(()=>window.cornPotentialRequested),'outer');await selectExpedition(page,'birth');
  await page.locator('#seedCycle').click();
@@ -718,10 +719,7 @@ test('Explore selects the actual Mandelbrot parameter plane and clears Julia ren
   const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto('http://127.0.0.1:8765/explore/birth-of-structure-lab/',{waitUntil:'load'});
-  await page.locator('[data-expedition=birth]').click();
-  await page.locator('#gFractal button').filter({has:page.locator('b',{hasText:/^Mandelbrot$/})}).click();
-  assert.equal(await page.evaluate(()=>draft.fractal),'mandelbrot');
-  await page.locator('#useCfg').click();
+  await page.locator('#familyLanding [data-space=mandelbrot]').click();
   assert.deepEqual(await page.evaluate(()=>({fractal:cfg.fractal,kind:eng.kind,cx:view.cx,polar:cfg.polar})),{fractal:'mandelbrot',kind:0,cx:-.75,polar:false});
   await page.waitForFunction(()=>FractalLab.settled()&&base?.kind===0&&base.pw===2);
   const samples=await page.evaluate(()=>[0,-1,.6].map(re=>{const [x,y]=FractalLab.toScreen(re,0);return base.T[Math.floor(y)*base.W+Math.floor(x)]===NO;}));
@@ -755,6 +753,27 @@ test('Explore selects the actual Mandelbrot parameter plane and clears Julia ren
   assert.equal(await toggle.count(),0);
   assert.notEqual(await page.evaluate(diamond),'255,229,163');
 
+  assert.deepEqual(errors,[]);
+ }finally{await browser.close();}
+});
+
+test('clean family launcher opens existing spaces without altering viewer layers',async()=>{
+ const browser=await chromium.launch({headless:true,...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{})});
+ try{
+  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  const url='http://127.0.0.1:8765/explore/birth-of-structure-lab/';
+  for(const [id,mode] of [['mandelbrot','escape'],['multibrot','escape'],['julia','escape'],['expparam','xperiodic'],['exponential','xexplore'],['carpet','construction']]){
+   await page.goto(url,{waitUntil:'load'});
+   assert.deepEqual(await page.locator('#familyLanding [data-family]').evaluateAll(es=>es.map(e=>e.dataset.family)),['polynomial','exponential']);
+   assert.equal(await page.locator('#cfg .landing-section[open]').count(),0);
+   assert.equal(await page.locator('#coordPicker').isVisible(),false);
+   assert.equal(await page.locator('#gMode').isVisible(),false);
+   assert.equal(await page.locator('#gPal').isVisible(),false);
+   assert.equal(await page.locator('#familyLanding a').getAttribute('href'),'../julia-album/');
+   await page.locator('#familyLanding [data-space="'+id+'"]').click();
+   assert.deepEqual(await page.evaluate(()=>[cfg.fractal,cfg.mode,document.querySelector('#cfg').classList.contains('on')]),[id,mode,false]);
+  }
   assert.deepEqual(errors,[]);
  }finally{await browser.close();}
 });
