@@ -42,10 +42,11 @@
  function card(label,id){
    const b=button(label,()=>SPACE_REGISTRY[id]?.picker?SystemPicker.show(id,root,launch):launch(id));b.dataset.space=id;
    const canvas=document.createElement('canvas');canvas.width=160;canvas.height=120;canvas.setAttribute('aria-hidden','true');b.prepend(canvas);
-   const source=FR.find(f=>f.v===id)?.cv;if(source?.dataset.ready){canvas.getContext('2d').drawImage(source,0,0);canvas.dataset.ready='true';}
+   if(SPACE_REGISTRY[id]?.thumbnail)window.FamilyUI?.thumbnail(id,canvas,true);   // precomputed picture, loaded when the card is visible
+   else{const source=FR.find(f=>f.v===id)?.cv;if(source?.dataset.ready){canvas.getContext('2d').drawImage(source,0,0);canvas.dataset.ready='true';}}
    return b;
  }
- window.FamilyLanding={preview(id,img){const c=root.querySelector('[data-space="'+id+'"] canvas');if(c){c.getContext('2d').drawImage(img,0,0);c.dataset.ready='true';}}};
+ window.FamilyLanding={preview(id,img){if(SPACE_REGISTRY[id]?.thumbnail)return;const c=root.querySelector('[data-space="'+id+'"] canvas');if(c){c.getContext('2d').drawImage(img,0,0);c.dataset.ready='true';}}};
  function heading(label){const h=document.createElement('h2');h.textContent=label;return h;}
  const explore=button('Explore →',()=>launch(DEFAULTS.fractal));explore.id='landingExplore';root.append(explore,heading('Families'));
  for(const family of DYNAMICAL_FAMILIES){

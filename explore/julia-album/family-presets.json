@@ -1,0 +1,1001 @@
+{
+ "version": 1,
+ "description": "Named configurations for the sine, McMullen, tangent, Newton and elliptic families. Single source of truth for the Julia Album and the Universal Lab configuration screen. status: exact (verified by a closed-form argument and checked numerically), theorem + certified condition, certified condition with an unchecked hypothesis, numerical (Lab classifier), comparison (no claim). Names describe the configuration; none is established terminology unless a reference is given.",
+ "entries": [
+  {
+   "id": "sine-attracting-origin",
+   "family": "sine",
+   "name": "Attracting fixed point at 0",
+   "params": {
+    "lambda": {
+     "re": 0.5,
+     "im": 0
+    }
+   },
+   "period": 1,
+   "tags": [
+    "attracting",
+    "real λ"
+   ],
+   "layer": "fbasin",
+   "classification": {
+    "label": "fixed point 0 with multiplier λ = 1/2",
+    "status": "exact",
+    "evidence": "f(0) = 0 and f′(0) = λ cos 0 = 1/2"
+   },
+   "check": {
+    "type": "cycle",
+    "points": [
+     {
+      "re": 0,
+      "im": 0
+     }
+    ],
+    "multiplier": {
+     "re": 0.5,
+     "im": 0
+    }
+   }
+  },
+  {
+   "id": "sine-superattracting-pi-half",
+   "family": "sine",
+   "name": "Critical point π/2 fixed",
+   "params": {
+    "lambda": {
+     "re": 1.5707963267948966,
+     "im": 0
+    }
+   },
+   "period": 1,
+   "tags": [
+    "superattracting",
+    "real λ"
+   ],
+   "layer": "fbasin",
+   "classification": {
+    "label": "the critical point π/2 is a superattracting fixed point",
+    "status": "exact",
+    "evidence": "f(π/2) = (π/2) sin(π/2) = π/2 and f′(π/2) = λ cos(π/2) = 0"
+   },
+   "check": {
+    "type": "cycle",
+    "points": [
+     {
+      "re": 1.5707963267948966,
+      "im": 0
+     }
+    ],
+    "multiplier": {
+     "re": 0,
+     "im": 0
+    }
+   }
+  },
+  {
+   "id": "sine-superattracting-2-cycle",
+   "family": "sine",
+   "name": "Critical 2-cycle ±π/2",
+   "params": {
+    "lambda": {
+     "re": -1.5707963267948966,
+     "im": 0
+    }
+   },
+   "period": 2,
+   "tags": [
+    "superattracting",
+    "real λ"
+   ],
+   "layer": "fbasin",
+   "classification": {
+    "label": "superattracting 2-cycle {π/2, −π/2} through two critical points",
+    "status": "exact",
+    "evidence": "f(π/2) = −π/2 and f(−π/2) = π/2; f′(±π/2) = 0"
+   },
+   "check": {
+    "type": "cycle",
+    "points": [
+     {
+      "re": 1.5707963267948966,
+      "im": 0
+     },
+     {
+      "re": -1.5707963267948966,
+      "im": 0
+     }
+    ],
+    "multiplier": {
+     "re": 0,
+     "im": 0
+    }
+   }
+  },
+  {
+   "id": "sine-parabolic-origin",
+   "family": "sine",
+   "name": "Parabolic fixed point at 0",
+   "params": {
+    "lambda": {
+     "re": 1,
+     "im": 0
+    }
+   },
+   "period": null,
+   "tags": [
+    "parabolic",
+    "real λ"
+   ],
+   "layer": "waves",
+   "classification": {
+    "label": "fixed point 0 with multiplier 1 (parabolic); no attracting cycle is claimed",
+    "status": "exact",
+    "evidence": "f(0) = 0 and f′(0) = λ = 1"
+   },
+   "check": {
+    "type": "cycle",
+    "points": [
+     {
+      "re": 0,
+      "im": 0
+     }
+    ],
+    "multiplier": {
+     "re": 1,
+     "im": 0
+    }
+   }
+  },
+  {
+   "id": "sine-period-3",
+   "family": "sine",
+   "name": "Period 3 · λ = 2.95",
+   "params": {
+    "lambda": {
+     "re": 2.95,
+     "im": 0
+    }
+   },
+   "period": 3,
+   "tags": [
+    "attracting",
+    "real λ"
+   ],
+   "layer": "fbasin",
+   "classification": {
+    "label": "attracting cycle of period 3 found from the critical value",
+    "status": "numerical",
+    "evidence": "critical orbit closes on a period-3 cycle with |μ| ≈ 0.012 (Lab classifier, 4000 steps)"
+   },
+   "check": {
+    "type": "classify",
+    "space": "sineparam",
+    "state": 2,
+    "period": 3
+   }
+  },
+  {
+   "id": "sine-period-4",
+   "family": "sine",
+   "name": "Period 4 · λ = −1.13i",
+   "params": {
+    "lambda": {
+     "re": 0,
+     "im": -1.13
+    }
+   },
+   "period": 4,
+   "tags": [
+    "attracting",
+    "imaginary λ"
+   ],
+   "layer": "fbasin",
+   "classification": {
+    "label": "attracting cycle of period 4 found from the critical value",
+    "status": "numerical",
+    "evidence": "critical orbit closes on a period-4 cycle with |μ| ≈ 9·10⁻⁵ (Lab classifier)"
+   },
+   "check": {
+    "type": "classify",
+    "space": "sineparam",
+    "state": 2,
+    "period": 4
+   }
+  },
+  {
+   "id": "sine-default",
+   "family": "sine",
+   "name": "λ = 1.5 + 0.2i",
+   "params": {
+    "lambda": {
+     "re": 1.5,
+     "im": 0.2
+    }
+   },
+   "period": 1,
+   "tags": [
+    "attracting"
+   ],
+   "layer": "waves",
+   "classification": {
+    "label": "attracting fixed point found from the critical value",
+    "status": "numerical",
+    "evidence": "critical orbit closes on a fixed point with |μ| ≈ 0.34 (Lab classifier)"
+   },
+   "check": {
+    "type": "classify",
+    "space": "sineparam",
+    "state": 2,
+    "period": 1
+   }
+  },
+  {
+   "id": "tangent-attracting-origin",
+   "family": "tangent",
+   "name": "Attracting fixed point at 0",
+   "params": {
+    "lambda": {
+     "re": 0.5,
+     "im": 0
+    }
+   },
+   "period": 1,
+   "tags": [
+    "attracting",
+    "real λ"
+   ],
+   "layer": "fbasin",
+   "classification": {
+    "label": "fixed point 0 with multiplier λ = 1/2",
+    "status": "exact",
+    "evidence": "f(0) = 0 and f′(0) = λ sec² 0 = 1/2"
+   },
+   "check": {
+    "type": "cycle",
+    "points": [
+     {
+      "re": 0,
+      "im": 0
+     }
+    ],
+    "multiplier": {
+     "re": 0.5,
+     "im": 0
+    }
+   }
+  },
+  {
+   "id": "tangent-real-line",
+   "family": "tangent",
+   "name": "Julia set = real line · λ = 2",
+   "params": {
+    "lambda": {
+     "re": 2,
+     "im": 0
+    }
+   },
+   "period": 1,
+   "tags": [
+    "attracting",
+    "real λ"
+   ],
+   "layer": "fbasin",
+   "classification": {
+    "label": "J = ℝ ∪ {∞}: the half-planes are the basins of ±iy₀",
+    "status": "exact",
+    "evidence": "For real λ > 1, f maps the upper half-plane into itself and fixes iy₀ with y₀ = λ tanh y₀ = 1.915008048155 and multiplier λ sech² y₀ ≈ 0.1664 < 1; by the Denjoy–Wolff theorem every orbit there converges to iy₀ (and to −iy₀ below), so every non-real point is in the Fatou set, while real points stay real and the real line carries the expanding dynamics."
+   },
+   "check": {
+    "type": "cycle",
+    "points": [
+     {
+      "re": 0,
+      "im": 1.9150080481545375
+     }
+    ],
+    "multiplier": {
+     "re": 0.1663720877516743,
+     "im": 0
+    }
+   }
+  },
+  {
+   "id": "tangent-parabolic-origin",
+   "family": "tangent",
+   "name": "Parabolic fixed point at 0",
+   "params": {
+    "lambda": {
+     "re": 1,
+     "im": 0
+    }
+   },
+   "period": null,
+   "tags": [
+    "parabolic",
+    "real λ"
+   ],
+   "layer": "waves",
+   "classification": {
+    "label": "fixed point 0 with multiplier 1 (parabolic); no attracting cycle is claimed",
+    "status": "exact",
+    "evidence": "f(0) = 0 and f′(0) = λ = 1"
+   },
+   "check": {
+    "type": "cycle",
+    "points": [
+     {
+      "re": 0,
+      "im": 0
+     }
+    ],
+    "multiplier": {
+     "re": 1,
+     "im": 0
+    }
+   }
+  },
+  {
+   "id": "tangent-asymptotic-pole",
+   "family": "tangent",
+   "name": "Asymptotic value on a pole · λ = iπ/2",
+   "params": {
+    "lambda": {
+     "re": 0,
+     "im": 1.5707963267948966
+    }
+   },
+   "period": null,
+   "tags": [
+    "exceptional",
+    "imaginary λ"
+   ],
+   "layer": "fpole",
+   "classification": {
+    "label": "the asymptotic value iλ = −π/2 is a pole: both asymptotic orbits end at ∞ after one step",
+    "status": "exact",
+    "evidence": "iλ = −π/2 and tan(−π/2) = ∞; by oddness −iλ = π/2 is a pole too"
+   },
+   "check": {
+    "type": "classify",
+    "space": "tanparam",
+    "state": 4
+   }
+  },
+  {
+   "id": "tangent-period-2",
+   "family": "tangent",
+   "name": "Period 2 · λ = 1.6i",
+   "params": {
+    "lambda": {
+     "re": 0,
+     "im": 1.6
+    }
+   },
+   "period": 2,
+   "tags": [
+    "attracting",
+    "imaginary λ"
+   ],
+   "layer": "fbasin",
+   "classification": {
+    "label": "attracting cycle of period 2 found from the asymptotic value",
+    "status": "numerical",
+    "evidence": "asymptotic orbit closes on a period-2 cycle with very small |μ| (Lab classifier); near λ = iπ/2"
+   },
+   "check": {
+    "type": "classify",
+    "space": "tanparam",
+    "state": 2,
+    "period": 2
+   }
+  },
+  {
+   "id": "tangent-default",
+   "family": "tangent",
+   "name": "Period 4 · λ = 0.4 + 1.2i",
+   "params": {
+    "lambda": {
+     "re": 0.4,
+     "im": 1.2
+    }
+   },
+   "period": 4,
+   "tags": [
+    "attracting"
+   ],
+   "layer": "waves",
+   "classification": {
+    "label": "attracting cycle of period 4 found from the asymptotic value",
+    "status": "numerical",
+    "evidence": "asymptotic orbit closes on a period-4 cycle with |μ| ≈ 0.014 (Lab classifier)"
+   },
+   "check": {
+    "type": "classify",
+    "space": "tanparam",
+    "state": 2,
+    "period": 4
+   }
+  },
+  {
+   "id": "mcmullen-cantor-set",
+   "family": "mcmullen",
+   "name": "Cantor set · λ = 1",
+   "params": {
+    "lambda": {
+     "re": 1,
+     "im": 0
+    },
+    "n": 3,
+    "m": 3
+   },
+   "period": null,
+   "tags": [
+    "escape trichotomy",
+    "case 1"
+   ],
+   "layer": "escape",
+   "reference": "R. L. Devaney, D. M. Look, D. Uminsky, The escape trichotomy for singularly perturbed rational maps, Indiana Univ. Math. J. 54 (2005)",
+   "classification": {
+    "label": "Julia set is a Cantor set (escape trichotomy, case 1)",
+    "status": "theorem + certified condition",
+    "evidence": "1/n + 1/m < 1 and the critical values lie beyond the certified escape radius R (floating-point check, not interval arithmetic), so they lie in the immediate basin B"
+   },
+   "check": {
+    "type": "classify",
+    "space": "mcmparam",
+    "state": 1,
+    "route": 1
+   }
+  },
+  {
+   "id": "mcmullen-cantor-circles",
+   "family": "mcmullen",
+   "name": "Cantor circles · λ = −0.01",
+   "params": {
+    "lambda": {
+     "re": -0.01,
+     "im": 0
+    },
+    "n": 3,
+    "m": 3
+   },
+   "period": null,
+   "tags": [
+    "escape trichotomy",
+    "case 2",
+    "McMullen domain"
+   ],
+   "layer": "escape",
+   "reference": "C. McMullen, Automorphisms of rational maps (1988); Devaney–Look–Uminsky (2005)",
+   "classification": {
+    "label": "Cantor set of circles expected (escape trichotomy, case 2)",
+    "status": "certified condition, one hypothesis unchecked",
+    "evidence": "the critical values lie in a certified disk around the pole whose image lies beyond R, hence in the trap door T; that T ≠ B is not checked here"
+   },
+   "check": {
+    "type": "classify",
+    "space": "mcmparam",
+    "state": 1,
+    "route": 2
+   }
+  },
+  {
+   "id": "mcmullen-sierpinski",
+   "family": "mcmullen",
+   "name": "Sierpiński candidate · λ = −0.04 + 0.137i",
+   "params": {
+    "lambda": {
+     "re": -0.04,
+     "im": 0.137
+    },
+    "n": 3,
+    "m": 3
+   },
+   "period": null,
+   "tags": [
+    "escape trichotomy",
+    "case 3"
+   ],
+   "layer": "escape",
+   "reference": "Devaney–Look–Uminsky (2005)",
+   "classification": {
+    "label": "critical orbit enters the certified trap disk at step 2; Sierpiński curve if the critical values lie outside T ∪ B",
+    "status": "numerical",
+    "evidence": "certified-region test on a disc of radius 0.004 around λ (64 samples); membership of the critical values in neither T nor B is not certified"
+   },
+   "check": {
+    "type": "classify",
+    "space": "mcmparam",
+    "state": 1,
+    "route": 3,
+    "T": 3
+   }
+  },
+  {
+   "id": "mcmullen-superattracting-fixed",
+   "family": "mcmullen",
+   "name": "Critical fixed point · λ = 1/8",
+   "params": {
+    "lambda": {
+     "re": 0.125,
+     "im": 0
+    },
+    "n": 3,
+    "m": 3
+   },
+   "period": 1,
+   "tags": [
+    "superattracting",
+    "real λ"
+   ],
+   "layer": "fbasin",
+   "classification": {
+    "label": "the critical point 2^(−1/2) is a superattracting fixed point",
+    "status": "exact",
+    "evidence": "c⁶ = λ = 1/8 gives c = 2^(−1/2), and f(c) = 2c³ = c"
+   },
+   "check": {
+    "type": "cycle",
+    "points": [
+     {
+      "re": 0.7071067811865476,
+      "im": 0
+     }
+    ],
+    "multiplier": {
+     "re": 0,
+     "im": 0
+    }
+   }
+  },
+  {
+   "id": "mcmullen-superattracting-2-cycle",
+   "family": "mcmullen",
+   "name": "Critical 2-cycle · λ = −1/8",
+   "params": {
+    "lambda": {
+     "re": -0.125,
+     "im": 0
+    },
+    "n": 3,
+    "m": 3
+   },
+   "period": 2,
+   "tags": [
+    "superattracting",
+    "real λ"
+   ],
+   "layer": "fbasin",
+   "classification": {
+    "label": "superattracting 2-cycle {i/√2, −i/√2} through critical points",
+    "status": "exact",
+    "evidence": "(±i/√2)⁶ = −1/8 = λ, so both are critical points, and f(i/√2) = −i/√2, f(−i/√2) = i/√2"
+   },
+   "check": {
+    "type": "cycle",
+    "points": [
+     {
+      "re": 0,
+      "im": 0.7071067811865476
+     },
+     {
+      "re": 0,
+      "im": -0.7071067811865476
+     }
+    ],
+    "multiplier": {
+     "re": 0,
+     "im": 0
+    }
+   }
+  },
+  {
+   "id": "mcmullen-period-3",
+   "family": "mcmullen",
+   "name": "Period 3 · λ = 0.0275",
+   "params": {
+    "lambda": {
+     "re": 0.0275,
+     "im": 0
+    },
+    "n": 3,
+    "m": 3
+   },
+   "period": 3,
+   "tags": [
+    "attracting",
+    "real λ"
+   ],
+   "layer": "fbasin",
+   "classification": {
+    "label": "attracting cycle of period 3 found from the critical orbit",
+    "status": "numerical",
+    "evidence": "critical orbit closes on a period-3 cycle with |μ| ≈ 0.016 (Lab classifier)"
+   },
+   "check": {
+    "type": "classify",
+    "space": "mcmparam",
+    "state": 2,
+    "period": 3
+   }
+  },
+  {
+   "id": "mcmullen-n2-comparison",
+   "family": "mcmullen",
+   "name": "Comparison n = m = 2 · λ = −1/16",
+   "params": {
+    "lambda": {
+     "re": -0.0625,
+     "im": 0
+    },
+    "n": 2,
+    "m": 2
+   },
+   "period": null,
+   "tags": [
+    "comparison",
+    "n = m = 2"
+   ],
+   "layer": "escape",
+   "classification": {
+    "label": "comparison: 1/n + 1/m = 1, outside the escape-trichotomy hypothesis; no topology is claimed",
+    "status": "comparison",
+    "evidence": "critical orbit certified to escape (Lab classifier)"
+   },
+   "check": {
+    "type": "classify",
+    "space": "mcmparam",
+    "state": 1
+   }
+  },
+  {
+   "id": "newton-cube-roots",
+   "family": "newton",
+   "name": "z³ − 1 · λ = i√3/2",
+   "params": {
+    "lambda": {
+     "re": 0,
+     "im": 0.8660254037844386
+    }
+   },
+   "period": null,
+   "tags": [
+    "roots of unity",
+    "exceptional"
+   ],
+   "layer": "froot",
+   "classification": {
+    "label": "p(z) = z³ − 1; the free critical point 0 is a pole of N, so its orbit ends at ∞ (exceptional parameter)",
+    "status": "exact",
+    "evidence": "roots 1, −½ ± i√3/2 are the cube roots of unity; N(z) = (2z³ + 1)/(3z²)"
+   },
+   "check": {
+    "type": "classify",
+    "space": "newtonparam",
+    "state": 4
+   }
+  },
+  {
+   "id": "newton-symmetric",
+   "family": "newton",
+   "name": "z³ − z · λ = 1/2",
+   "params": {
+    "lambda": {
+     "re": 0.5,
+     "im": 0
+    }
+   },
+   "period": null,
+   "tags": [
+    "real roots"
+   ],
+   "layer": "froot",
+   "classification": {
+    "label": "p(z) = z³ − z; the free critical point 0 is the root r₂",
+    "status": "exact",
+    "evidence": "roots 1, 0, −1"
+   },
+   "check": {
+    "type": "classify",
+    "space": "newtonparam",
+    "state": 3,
+    "dest": 2
+   }
+  },
+  {
+   "id": "newton-non-root-2-cycle",
+   "family": "newton",
+   "name": "Non-root 2-cycle · λ ≈ −0.3333i",
+   "params": {
+    "lambda": {
+     "re": 0,
+     "im": -0.33332128724197524
+    }
+   },
+   "period": 2,
+   "tags": [
+    "non-root cycle",
+    "superattracting"
+   ],
+   "layer": "froot",
+   "reference": "classical example z³ − 2z + 2 (0 ↔ 1 under Newton’s method)",
+   "classification": {
+    "label": "superattracting 2-cycle {0, N(0)} that is not a root: Newton’s method fails on an open set",
+    "status": "exact up to rounding",
+    "evidence": "p is z³ − 2z + 2 scaled by its real root ρ = -1.7692923542386314; that cubic has N(0) = 1, N(1) = 0. λ is computed from ρ in double precision and the cycle closes to 10⁻¹⁵"
+   },
+   "check": {
+    "type": "cycle",
+    "points": [
+     {
+      "re": 0,
+      "im": 0
+     }
+    ],
+    "period": 2,
+    "multiplier": {
+     "re": 0,
+     "im": 0
+    },
+    "tol": 1e-12
+   }
+  },
+  {
+   "id": "newton-double-root-half",
+   "family": "newton",
+   "name": "Double root −½ · λ = 0",
+   "params": {
+    "lambda": {
+     "re": 0,
+     "im": 0
+    }
+   },
+   "period": null,
+   "tags": [
+    "repeated root"
+   ],
+   "layer": "fspeed",
+   "classification": {
+    "label": "double root −½ (Newton multiplier 1/2, linear convergence) and simple root 1",
+    "status": "exact",
+    "evidence": "p(z) = (z − 1)(z + ½)²; at a root of multiplicity k, N′ = (k − 1)/k"
+   },
+   "check": {
+    "type": "cycle",
+    "points": [
+     {
+      "re": -0.5,
+      "im": 0
+     }
+    ],
+    "multiplier": {
+     "re": 0.5,
+     "im": 0
+    }
+   }
+  },
+  {
+   "id": "newton-double-root-one",
+   "family": "newton",
+   "name": "Double root 1 · λ = 3/2",
+   "params": {
+    "lambda": {
+     "re": 1.5,
+     "im": 0
+    }
+   },
+   "period": null,
+   "tags": [
+    "repeated root"
+   ],
+   "layer": "fspeed",
+   "classification": {
+    "label": "double root 1 (Newton multiplier 1/2) and simple root −2",
+    "status": "exact",
+    "evidence": "r₂ = −½ + 3/2 = 1 = r₁"
+   },
+   "check": {
+    "type": "cycle",
+    "points": [
+     {
+      "re": 1,
+      "im": 0
+     }
+    ],
+    "multiplier": {
+     "re": 0.5,
+     "im": 0
+    }
+   }
+  },
+  {
+   "id": "newton-near-degenerate",
+   "family": "newton",
+   "name": "Nearly colliding roots · λ = 0.05",
+   "params": {
+    "lambda": {
+     "re": 0.05,
+     "im": 0
+    }
+   },
+   "period": null,
+   "tags": [
+    "near-degenerate"
+   ],
+   "layer": "froot",
+   "classification": {
+    "label": "roots −0.45 and −0.55 nearly collide; their basins interleave near −½",
+    "status": "exact (roots); picture numerical",
+    "evidence": "r₂,₃ = −½ ± 0.05"
+   },
+   "check": {
+    "type": "classify",
+    "space": "newtonparam",
+    "state": 3
+   }
+  },
+  {
+   "id": "elliptic-square-superattracting",
+   "family": "elliptic",
+   "name": "Square · critical fixed point",
+   "params": {
+    "c": {
+     "re": -0.7187964545050944,
+     "im": 0
+    },
+    "lattice": "square",
+    "scale": 2,
+    "angle": 0
+   },
+   "period": 1,
+   "tags": [
+    "superattracting",
+    "square lattice"
+   ],
+   "layer": "fbasin",
+   "classification": {
+    "label": "the half-period ω₁/2 = 1 is a superattracting fixed point",
+    "status": "exact up to rounding",
+    "evidence": "c = ω₁/2 − e₁ with e₁ = ℘(1) = 1.7187964545050944 for the square lattice of periods 2, 2i; ℘′(ω₁/2) = 0"
+   },
+   "check": {
+    "type": "cycle",
+    "points": [
+     {
+      "re": 1,
+      "im": 0
+     }
+    ],
+    "multiplier": {
+     "re": 0,
+     "im": 0
+    },
+    "tol": 1e-12
+   }
+  },
+  {
+   "id": "elliptic-triangular-superattracting",
+   "family": "elliptic",
+   "name": "Triangular · critical fixed point",
+   "params": {
+    "c": {
+     "re": -0.4745859923711917,
+     "im": -2.220446049250313e-16
+    },
+    "lattice": "triangular",
+    "scale": 2,
+    "angle": 0
+   },
+   "period": 1,
+   "tags": [
+    "superattracting",
+    "triangular lattice"
+   ],
+   "layer": "fbasin",
+   "classification": {
+    "label": "the half-period ω₁/2 = 1 is a superattracting fixed point",
+    "status": "exact up to rounding",
+    "evidence": "c = ω₁/2 − e₁ with e₁ = 1.4745859923711917 for the triangular lattice 2(Z + e^{iπ/3}Z)"
+   },
+   "check": {
+    "type": "cycle",
+    "points": [
+     {
+      "re": 1,
+      "im": 0
+     }
+    ],
+    "multiplier": {
+     "re": 0,
+     "im": 0
+    },
+    "tol": 1e-12
+   }
+  },
+  {
+   "id": "elliptic-custom-superattracting",
+   "family": "elliptic",
+   "name": "Custom τ = 0.3 + 1.1i · critical fixed point",
+   "params": {
+    "c": {
+     "re": -0.6327486360245775,
+     "im": -0.03738260235664115
+    },
+    "lattice": "custom",
+    "tau": {
+     "re": 0.3,
+     "im": 1.1
+    },
+    "scale": 2,
+    "angle": 0
+   },
+   "period": 1,
+   "tags": [
+    "superattracting",
+    "custom lattice"
+   ],
+   "layer": "fbasin",
+   "classification": {
+    "label": "the half-period ω₁/2 of the reduced basis is a superattracting fixed point",
+    "status": "exact up to rounding",
+    "evidence": "c = ω₁/2 − ℘(ω₁/2) computed from the theta series"
+   },
+   "check": {
+    "type": "cycle",
+    "points": [
+     {
+      "re": 1,
+      "im": 0
+     }
+    ],
+    "multiplier": {
+     "re": 0,
+     "im": 0
+    },
+    "tol": 1e-12
+   }
+  },
+  {
+   "id": "elliptic-square-zero",
+   "family": "elliptic",
+   "name": "Square · c = 0",
+   "params": {
+    "c": {
+     "re": 0,
+     "im": 0
+    },
+    "lattice": "square",
+    "scale": 2,
+    "angle": 0
+   },
+   "period": null,
+   "tags": [
+    "square lattice"
+   ],
+   "layer": "waves",
+   "classification": null,
+   "check": null
+  },
+  {
+   "id": "elliptic-triangular-zero",
+   "family": "elliptic",
+   "name": "Triangular · c = 0",
+   "params": {
+    "c": {
+     "re": 0,
+     "im": 0
+    },
+    "lattice": "triangular",
+    "scale": 2,
+    "angle": 0
+   },
+   "period": null,
+   "tags": [
+    "triangular lattice"
+   ],
+   "layer": "waves",
+   "classification": null,
+   "check": null
+  }
+ ]
+}

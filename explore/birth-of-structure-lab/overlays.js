@@ -137,7 +137,7 @@ function draw(overlays=!cfg.clean){
   ctx.save(); ctx.scale(DPR,DPR);
   if(cfg.bottcher){drawBottcherAxes();ctx.restore();return;}
   if(cfg.logPolar&&cfg.fractal==='julia'){if(circularLog()){if(!four)drawCircularLogAxes();}else drawLogAxes();ctx.restore();return;}
-  JuliaAlbumMarkers.draw(ctx,cfg,spots); drawSections(); drawPin(); if(four) drawTags(); if(!window.birthHideCompass) drawCompass(); if(!window.birthHideScale) drawScale();
+  JuliaAlbumMarkers.draw(ctx,cfg,spots); window.FamilyUI?.draw(ctx,spots); drawSections(); drawPin(); if(four) drawTags(); if(!window.birthHideCompass) drawCompass(); if(!window.birthHideScale) drawScale();
   ctx.restore();
 }
 // where a point of the plane appears, in CSS pixels: once, or once per panel in the comparison
@@ -239,6 +239,7 @@ let pin=null, labelBox=null;
 const PIN_LIMIT=200000, PIN_PMAX=1024;
 // escape, inside (an attracting cycle of period p, multiplier |λ| < 1) or undecided. Independent of the zoom and of the frame's limit.
 function classify(pr,pq,e){
+  if(e.fam) return FamilyKernels.classifyPoint(cfg,pr,pq,Math.max(4000,itFor(view.w)))||{kind:'open',n:0};
   if(e.expCoord){[pr,pq]=ExponentialMath.exponentialLift(pr,pq);if(!Number.isFinite(pr))return {kind:'exp-origin'};}
   if(e.expparam){ const P={...ExponentialMath.parameterParams({coord:e.expparam.coord}),maxIt:16384}, q=ExponentialMath.sampleExponentialParameter(pr,pq,P);
     return {kind:'expparam',state:q[3],n:q[0]===65535?P.maxIt:q[0],period:q[4]||null,mu:q[3]===3?{re:q[5],im:q[6]}:null}; }
@@ -293,6 +294,7 @@ function placePin(px,py){
   pin={re,im,d:snapped?15:digitsFor(pix),r:classify(re,im,eng)}; window.JuliaLens?.picked(pin); needDraw=true;
 }
 function orbitText(r){
+  if(r.kind==='family')return r.text;
   if(r.kind==='exp-origin')return 'u = 0: no finite logarithm';
   if(r.kind==='expparam') return r.state===3?'attracting period '+r.period+' · |μ| '+Math.hypot(r.mu.re,r.mu.im).toFixed(Math.hypot(r.mu.re,r.mu.im)<0.995?3:5):r.state===2?'numerical overflow after '+num(r.n)+' steps (not proven escape)':r.state===7?'precision lost':'unresolved after '+num(r.n)+' steps';
   if(r.kind==='explore')return Number.isFinite(r.c)?'rotation coherence '+r.c.toFixed(5)+' · '+num(r.n)+' steps':'observation interrupted (not proven escape)';
@@ -320,7 +322,7 @@ function drawPin(){
   const S=spots(pin.re,pin.im), cw=Wd/DPR;
   S.forEach(p=>{ if(inBox(p)){ ctx.save(); clipTo(p); cross(p.x,p.y); ctx.restore(); } });
   const p=S.find(inBox); if(!p){ if(!cmp()) drawOffscreen(S[0].x,S[0].y); return; }
-  const lensOK=cfg.fractal==='mandelbrot'||cfg.fractal==='expparam';
+  const lensOK=cfg.fractal==='mandelbrot'||cfg.fractal==='expparam'||!!window.FamilyUI?.lensSpace();
   if(lensOK&&window.JuliaLens?.live)return;
   const lens=lensOK&&!!window.JuliaLens;
   const f1='600 13px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace', f2='11px system-ui,sans-serif';

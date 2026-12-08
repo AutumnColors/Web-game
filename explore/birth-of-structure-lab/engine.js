@@ -66,15 +66,16 @@ MODES.push(
  {v:'xnonlin',t:'Nonlinear response',s:'N_R(u) = (F(z* + Ru) − z* − μRu) / R^e at the selected anchor; a derived field, not a Julia boundary',tag:'Nonlinear response'},
  {v:'xdrift',t:'Return drift',s:'D_q,R(u) = (F^q(z* + Ru) − z* − Ru) / R^m; multiplicity m measured by Taylor composition',tag:'Return drift'});
 MODES.push({v:'construction',t:'Construction depth',s:'Colour by finite construction or removal generation',tag:'Construction depth'});
+MODES.push(...FamilyKernels.MODES);   // sine, McMullen, tangent, Newton, elliptic layers (registry in family-kernels.js)
 MODES.push({v:'mandelLayers',t:'Interior / exterior layers',s:'Independent bounded and escaping measurements with common overlay',tag:'Mandelbrot layers'});
 const modeOf=v=>MODES.find(m=>m.v===v)||MODES[0];
 const SEEDS=[['Rabbit',-0.122561166876654,0.744861766619744],['Basilica',-1,0],['Dendrite',0,1],['Siegel disk',-0.390540870218399,-0.586787907346969],
   ['Cauliflower',0.25,0],['Airplane',-1.754877666246693,0],['Spiral',-0.8,0.156],['Galaxy',0.285,0.01],['Seahorse',-0.745,0.113],['Dust',0.3,0.5]];
 const BASILICA_ACCUMULATION=-1.4011551890920506;
 const EXPO_DEFAULTS={expCoord:false,expParamCoord:'multiplicative',expBoundary:false,expFamily:'centered',expLambda:{re:0,im:1},expN:8,expA:{re:1,im:0},expAnchor:{re:0,im:0},expPeriod:1,expQ:4,expR:0.25,expNorm:'normalized',expMethod:'series',expExp:'auto',expShow:'complex',expEsc:700};
-const DEFAULTS={...EXPO_DEFAULTS,mandelInterior:'black',mandelExterior:'escape',mandelCommon:'none',scalarSource:'auto',geometryDepth:0,fractal:'julia', power:3, juliaPower:2, seed:{re:BASILICA_ACCUMULATION,im:0}, mode:'escape', panels:['escape','sens','gradt','flat'],
+const DEFAULTS={...EXPO_DEFAULTS,fk:FamilyKernels.defaults(),mandelInterior:'black',mandelExterior:'escape',mandelCommon:'none',scalarSource:'auto',geometryDepth:0,fractal:'julia', power:3, juliaPower:2, seed:{re:BASILICA_ACCUMULATION,im:0}, mode:'escape', panels:['escape','sens','gradt','flat'],
   depth:0, polar:false, bottcher:false, bottcherGMin:0.02, bottcherGMax:0.6, logPolar:false, logDomain:'fundamental', logAngleSpan:2*Math.PI, logOuter:Math.log(2), logSpan:Math.log(10000), palette:'classic', dldIterations:1000, dldContrast:2.5, iter:0, radius:2, stopMode:'outward', clean:false, contours:true, contourLevels:8, contourOpacity:70, contourColor:'white'};
-const clone=c=>({...c, seed:{...c.seed}, panels:[...c.panels], expLambda:{...(c.expLambda||EXPO_DEFAULTS.expLambda)}, expA:{...(c.expA||EXPO_DEFAULTS.expA)}, expAnchor:{...(c.expAnchor||EXPO_DEFAULTS.expAnchor)}});
+const clone=c=>({...c, fk:FamilyKernels.cloneParams(c.fk), seed:{...c.seed}, panels:[...c.panels], expLambda:{...(c.expLambda||EXPO_DEFAULTS.expLambda)}, expA:{...(c.expA||EXPO_DEFAULTS.expA)}, expAnchor:{...(c.expAnchor||EXPO_DEFAULTS.expAnchor)}});
 const supportsExpCoord=c=>c.fractal==='exponential'&&['classical','centered'].includes(c.expFamily)&&!['xnonlin','xdrift'].includes(c.mode);
 const expoField=m=>m==='xnonlin'||m==='xdrift';
 const expoSystem=c=>({family:c.expFamily,lambda:c.expLambda,n:c.expN,a:c.expA});
@@ -164,13 +165,15 @@ function engineOf(c){
  const adapter=SPACE_ENGINES[c.fractal]||SPACE_ENGINES.mandelbrot;
  return adapter(c,R);
 }
+// Kernel families register their spaces in family-kernels.js; the engine description comes from there.
+for(const id of Object.keys(FamilyKernels.SPACES)) SPACE_ENGINES[id]=c=>FamilyKernels.engine(c,id);
 let eng=engineOf(cfg);
 const asciiRule=()=>eng.geometry?eng.rule:'z -> z^'+eng.pw+' + c';
 const diffMode=m=>['sgrad','sdiv','scurl','shess'].includes(m);
 const complexMode=m=>['normphase','stablephase','phase','vdiv','vcurl','jointmag','jointphase'].includes(m);
 const activeScalarSource=()=>scalarSourceFor(cfg.fractal,cfg.scalarSource);
 const distanceActive=()=>cfg.mode==='distance'||(scalarMode(cfg.mode)&&activeScalarSource()==='distance');
-const needD=()=>cfg.mode==='ridges'||cfg.mode==='coherence'||complexMode(cfg.mode)||cfg.mode==='maskdiff'||(scalarMode(cfg.mode)&&cfg.mode!=='distance'&&activeScalarSource()==='sensitivity')||cfg.mode==='waves'||cfg.mode==='sens'||cfg.mode==='flat'||cfg.mode==='compare'||(typeof vectorOverlay!=='undefined'&&vectorOverlay.enabled&&['sens','valley'].includes(vectorOverlay.source));
+const needD=()=>!!eng.fam||cfg.mode==='ridges'||cfg.mode==='coherence'||complexMode(cfg.mode)||cfg.mode==='maskdiff'||(scalarMode(cfg.mode)&&cfg.mode!=='distance'&&activeScalarSource()==='sensitivity')||cfg.mode==='waves'||cfg.mode==='sens'||cfg.mode==='flat'||cfg.mode==='compare'||(typeof vectorOverlay!=='undefined'&&vectorOverlay.enabled&&['sens','valley'].includes(vectorOverlay.source));
 const cmp=()=>cfg.mode==='compare';
 
 /* ---------- worker: one strip of rows on a rotated grid. kind 0: the pixel is c and z₀ = 0 (parameter plane);
@@ -436,7 +439,8 @@ onmessage=e=>{
   const M=m.mandel?new Float32Array(N*4).fill(NaN):null;
   if(m.expo) m.expo.maxIt=maxIt;
   if(m.expparam) m.expparam.maxIt=maxIt;
-  const K=m.expo||m.expparam?new Uint8Array(N):null, Pd=K?new Uint16Array(N):null, X=K?new Float64Array(2*N):null;
+  if(m.fam) m.fam.maxIt=maxIt;
+  const K=m.expo||m.expparam||m.fam?new Uint8Array(N):null, Pd=K?new Uint16Array(N):null, X=K?new Float64Array(2*N):null, nch=m.fam?m.fam.nch:0, Y=m.fam?new Float32Array(N*nch):null, FQ=m.fam?new Float64Array(20):null;
   const julia=kind===1, eps=julia?1e-13:0, quick=!julia&&pw===2, add=julia?0:1, ilp=pw>1?1/Math.log(pw):0;
   let minN=1e9;
   const monomial=m.coherence&&julia&&!polar&&!bottcher&&kr===0&&ki===0&&Number.isInteger(pw)&&pw>=2;
@@ -456,6 +460,7 @@ onmessage=e=>{
       if(!Number.isFinite(pr)||!Number.isFinite(pq)){T[i]=65535;F[i]=NaN;if(S)S[i]=NaN;if(A)A[i]=NaN;if(DLD)DLD[i]=NaN;continue;}
       if(m.returnMap){const q=sampleReturnMap(pr,pq,maxIt,m.returnMap);T[i]=q.esc?q.n:65535;F[i]=0;if(S){S[i]=q.S;A[i]=q.angle;}if(C)C[i]=NaN;if(DLD)DLD[i]=NaN;if(q.esc)minN=Math.min(minN,q.n);continue;}
       if(M){const q=mandelProbe(pr,pq,maxIt,m.mandel.mandelInterior,m.mandel.mandelExterior,m.mandel.mandelCommon);M.set(q.slice(0,4),4*i);T[i]=q[0]===1?q[4]:65535;if(q[0]===1)minN=Math.min(minN,q[4]);continue;}
+      if(m.fam){const q=sampleFamily(pr,pq,m.fam,FQ);T[i]=q[0];F[i]=q[1];if(S){S[i]=q[2];A[i]=q[3];}if(C)C[i]=NaN;if(DLD)DLD[i]=NaN;K[i]=q[4];Pd[i]=q[5];X[2*i]=q[6];X[2*i+1]=q[7];const b=i*nch;for(let k=0;k<6;k++)Y[b+k]=q[8+k];if(nch>6)for(let k=0;k<6;k++)Y[b+6+k]=q[14+k];if(q[0]!==65535&&q[0]<minN)minN=q[0];continue;}
       if(m.expparam){const q=sampleExponentialParameter(pr,pq,m.expparam);T[i]=q[0];F[i]=0;if(S){S[i]=q[1];A[i]=q[2];}if(C)C[i]=NaN;if(DLD)DLD[i]=NaN;K[i]=q[3];Pd[i]=q[4];X[2*i]=q[5];X[2*i+1]=q[6];if(q[0]!==65535&&q[0]<minN)minN=q[0];continue;}
       if(m.expo){if(m.expCoord)[pr,pq]=exponentialLift(pr,pq);const q=Number.isFinite(pr)&&Number.isFinite(pq)?sampleExponential(pr,pq,m.expo):[65535,NaN,NaN,7,0,NaN,NaN];T[i]=q[0];F[i]=0;if(S){S[i]=q[1];A[i]=q[2];}if(C)C[i]=NaN;if(DLD)DLD[i]=NaN;K[i]=q[3];Pd[i]=q[4];X[2*i]=q[5];X[2*i+1]=q[6];if(q[0]!==65535&&q[0]<minN)minN=q[0];continue;}
       if(m.geometry){const q=geometrySample(m.geometry,pr,pq,m.geometryDepth,m.geometryParams);T[i]=q[0]?q[1]:65535;F[i]=q[1];if(q[0])minN=Math.min(minN,q[1]);if(S)S[i]=NaN;if(A)A[i]=NaN;if(C)C[i]=NaN;if(DLD)DLD[i]=NaN;continue;}
@@ -520,7 +525,7 @@ onmessage=e=>{
       if(needD){S[i]=Math.log1p(Math.hypot(dr,di));A[i]=(dr===0&&di===0)?NaN:Math.atan2(di,dr);if(C)C[i]=monomial?calibrated:phaseCount>=2?Math.min(1,Math.hypot(sumCos,sumSin)/phaseCount):NaN;}
     }
   }
-  postMessage({tag:m.tag,id:m.id,job:m.job,pass:m.pass,y0row,rows,T,F,S,A,C,DLD,G,M,K,Pd,X,minN},[T.buffer,F.buffer,...(K?[K.buffer,Pd.buffer,X.buffer]:[]),...(M?[M.buffer]:[]),...(G?[G.buffer]:[]),...(S?[S.buffer,A.buffer]:[]),...(C?[C.buffer]:[]),...(DLD?[DLD.buffer]:[])]);
+  postMessage({tag:m.tag,id:m.id,job:m.job,pass:m.pass,y0row,rows,T,F,S,A,C,DLD,G,M,K,Pd,X,Y,minN},[T.buffer,F.buffer,...(K?[K.buffer,Pd.buffer,X.buffer]:[]),...(Y?[Y.buffer]:[]),...(M?[M.buffer]:[]),...(G?[G.buffer]:[]),...(S?[S.buffer,A.buffer]:[]),...(C?[C.buffer]:[]),...(DLD?[DLD.buffer]:[])]);
 };`;
 // Principal branch: z^p = exp(p (ln|z| + i Arg(z))), Arg in (-pi,pi].
 // For noninteger p this map is discontinuous across the negative real axis.
@@ -532,7 +537,7 @@ function principalPower(zr,zi,p){
 }
 const EMBEDDED=/(?:^\?|&)embed=1(?:&|$)/.test(location.search);   // one screen of a multi-screen layout: fewer workers each
 const NW=EMBEDDED?2:Math.max(2,Math.min(8,(navigator.hardwareConcurrency||4)));
-const workerURL=URL.createObjectURL(new Blob([sampleReturnMap.toString(),'\n',geometrySample.toString(),'\n',ExponentialMath.exponentialLift.toString(),'\n',ExponentialMath.sampleExponential.toString(),'\n',ExponentialMath.sampleExponentialParameter.toString(),'\n',(typeof mandelProbe==='function'?mandelProbe.toString():''),'\n',WORKER_SRC],{type:'text/javascript'}));
+const workerURL=URL.createObjectURL(new Blob(['('+FamilyKernels.kernelSource+')(self);\n',sampleReturnMap.toString(),'\n',geometrySample.toString(),'\n',ExponentialMath.exponentialLift.toString(),'\n',ExponentialMath.sampleExponential.toString(),'\n',ExponentialMath.sampleExponentialParameter.toString(),'\n',(typeof mandelProbe==='function'?mandelProbe.toString():''),'\n',WORKER_SRC],{type:'text/javascript'}));
 const idle=[]; let queue=[];
 for(let i=0;i<NW;i++){ const w=new Worker(workerURL); w.onmessage=onStrip; idle.push(w); }
 function pump(){ while(idle.length && queue.length){ idle.pop().postMessage(queue.shift()); } }
@@ -551,10 +556,18 @@ function expoParams(e){
   }
   return expoCache.P;
 }
-const engMsg=e=>({expCoord:!!e.expCoord,expparam:e.expparam?ExponentialMath.parameterParams({coord:e.expparam.coord}):null,returnMap:e.returnMap,expo:expoParams(e),coherence:cfg.mode==='coherence'||(cfg.mode==='compare'&&cfg.panels.includes('coherence')),normalizedPhase:cfg.mode==='normphase'&&!!e.centre,stablePhase:cfg.mode==='stablephase'&&!!e.centre,centre:(cfg.mode==='normphase'||cfg.mode==='stablephase')&&e.centre?e.centre:null,geometry:e.geometry,geometryDepth:e.geometryDepth,geometryParams:e.geometryParams,kind:e.kind,pw:e.pw,kr:e.kr,ki:e.ki,R2:cfg.mode==='potential'?256:distanceActive()&&!e.geometry?Math.max(e.R2,4,(Math.hypot(e.kr,e.ki)+1)**2):e.R2,stopMode:cfg.mode==='potential'||distanceActive()?'outward':cfg.stopMode});
+const engMsg=e=>({fam:e.fam?familyParams(e):null,expCoord:!!e.expCoord,expparam:e.expparam?ExponentialMath.parameterParams({coord:e.expparam.coord}):null,returnMap:e.returnMap,expo:expoParams(e),coherence:cfg.mode==='coherence'||(cfg.mode==='compare'&&cfg.panels.includes('coherence')),normalizedPhase:cfg.mode==='normphase'&&!!e.centre,stablePhase:cfg.mode==='stablephase'&&!!e.centre,centre:(cfg.mode==='normphase'||cfg.mode==='stablephase')&&e.centre?e.centre:null,geometry:e.geometry,geometryDepth:e.geometryDepth,geometryParams:e.geometryParams,kind:e.kind,pw:e.pw,kr:e.kr,ki:e.ki,R2:cfg.mode==='potential'?256:distanceActive()&&!e.geometry?Math.max(e.R2,4,(Math.hypot(e.kr,e.ki)+1)**2):e.R2,stopMode:cfg.mode==='potential'||distanceActive()?'outward':cfg.stopMode});
 
+// Worker parameters of a kernel family; cached by the system key so a layer switch does not rebuild them.
+let famCache={key:'',P:null};
+function familyParams(e){
+  const key=FamilyKernels.systemKey(cfg);
+  if(famCache.key!==key){ try{ famCache={key,P:FamilyKernels.workerParams(e.famSpace,cfg.fk,FamilyKernels.computeFlags(e.famSpace,cfg.mode))}; }catch(err){ famCache={key,P:null}; setTimeout(()=>typeof toast==='function'&&toast(err.message,3600),0); } }
+  return famCache.P;
+}
 // the same orbit on the main thread, for single points (pin, cross-sections)
 function orbit(pr,pq,maxIt,e){
+  if(e.fam){ const q=FamilyKernels.classifyPoint(cfg,pr,pq,maxIt); if(!q||q.state!==1) return {esc:false,n:maxIt,cycle:q?.state===2||q?.state===3}; return {esc:true,n:q.n,mu:q.n,absD:Math.expm1(Math.min(700,q.S)),S:q.S,an:NaN}; }
   if(e.expparam){ const q=sampleExponentialParameter(pr,pq,{...ExponentialMath.parameterParams({coord:e.expparam.coord}),maxIt}); return q[3]===2?{esc:true,n:q[0],mu:q[0],absD:Math.expm1(Math.min(700,q[1])),S:q[1],an:NaN}:{esc:false,n:maxIt,cycle:q[3]===3}; }
   if(e.returnMap){ const q=sampleReturnMap(pr,pq,maxIt,e.returnMap); return q.esc?{esc:true,n:q.n,mu:q.n,absD:Math.expm1(q.S),S:q.S,an:NaN}:{esc:false,n:q.n,cycle:q.cycle}; }
   let zr,zi,cr,ci,dr,di; const pw=e.pw, add=e.kind?0:1, eps=e.kind?1e-13:0;
@@ -750,6 +763,7 @@ function itFor(w){
   const locked=window.CornPhysicalAnchors?.lockedIterations();if(locked>0)return locked;
   if(eng.geometry)return geometryDepth(cfg,w,Wd);
   if(cfg.iter) return cfg.iter;
+  if(eng.fam) return FamilyKernels.iterations(eng.famSpace,w,HOME.w);
   if(eng.expo) return eng.explore?100:400;
   if(eng.expparam) return Math.round(Math.min(8192,512*(1+Math.max(0,Math.log10(HOME.w/w)))));   // slow convergence near |μ| = 1 resolves with depth
   if(engMsg(eng).coherence)return Math.round(Math.min(CAP,Math.max(400,150+260*Math.max(0,Math.log10(HOME.w/w)))));
@@ -798,9 +812,9 @@ function gridFor(v,W,H,sx){
 function newLayer(v,W,H,maxIt,withS){
   return {W,H,sx:v.w/W,cx:v.cx,cy:v.cy,a:v.a||0,w:v.w,maxIt,ring:!!(cfg.polar||cfg.bottcher),bottcher:!!cfg.bottcher,bottcherGMin:cfg.bottcherGMin,bottcherGMax:cfg.bottcherGMax,logPolar:!!cfg.logPolar,logAngleSpan:cfg.logAngleSpan||TAU,logOuter:cfg.logOuter,logSpan:cfg.logSpan,left:H,minN:1e9,T:new Uint16Array(W*H),F:new Float32Array(W*H),G:cfg.bottcher?new Float64Array(W*H).fill(NaN):null,S:withS?new Float64Array(W*H):null,A:withS?new Float64Array(W*H):null,C:(cfg.mode==='coherence'||(cfg.mode==='compare'&&cfg.panels.includes('coherence')))?new Float64Array(W*H):null,DLD:cfg.mode==='dld'?new Float32Array(W*H):null,K:null,Pd:null,X:null,imgs:[],rng:{},g:{}};
 }
-function fill(L,m){ if(L.M&&m.M)L.M.set(m.M,4*m.y0row*L.W); L.T.set(m.T,m.y0row*L.W); L.F.set(m.F,m.y0row*L.W);if(L.G&&m.G)L.G.set(m.G,m.y0row*L.W); if(L.S&&m.S) L.S.set(m.S,m.y0row*L.W);if(L.A&&m.A)L.A.set(m.A,m.y0row*L.W);if(L.C&&m.C)L.C.set(m.C,m.y0row*L.W);if(L.DLD&&m.DLD)L.DLD.set(m.DLD,m.y0row*L.W); if(m.K){ if(!L.K){L.K=new Uint8Array(L.W*L.H);L.Pd=new Uint16Array(L.W*L.H);L.X=new Float64Array(2*L.W*L.H);} L.K.set(m.K,m.y0row*L.W);L.Pd.set(m.Pd,m.y0row*L.W);L.X.set(m.X,2*m.y0row*L.W); } L.left-=m.rows; if(m.minN<L.minN) L.minN=m.minN; }
+function fill(L,m){ if(L.M&&m.M)L.M.set(m.M,4*m.y0row*L.W); L.T.set(m.T,m.y0row*L.W); L.F.set(m.F,m.y0row*L.W);if(L.G&&m.G)L.G.set(m.G,m.y0row*L.W); if(L.S&&m.S) L.S.set(m.S,m.y0row*L.W);if(L.A&&m.A)L.A.set(m.A,m.y0row*L.W);if(L.C&&m.C)L.C.set(m.C,m.y0row*L.W);if(L.DLD&&m.DLD)L.DLD.set(m.DLD,m.y0row*L.W); if(m.K){ if(!L.K){L.K=new Uint8Array(L.W*L.H);L.Pd=new Uint16Array(L.W*L.H);L.X=new Float64Array(2*L.W*L.H);} L.K.set(m.K,m.y0row*L.W);L.Pd.set(m.Pd,m.y0row*L.W);L.X.set(m.X,2*m.y0row*L.W); } if(m.Y){ if(!L.Y)L.Y=new Float32Array(L.W*L.H*L.nch); L.Y.set(m.Y,m.y0row*L.W*L.nch); } L.left-=m.rows; if(m.minN<L.minN) L.minN=m.minN; }
 function strips(L,v,tag,extra,e,front){
-  const g=gridFor(v,L.W,L.H,L.sx), polarExtra=(tag==='main'&&(cfg.polar||cfg.bottcher))?{bottcher:!!cfg.bottcher,bottcherGMin:cfg.bottcherGMin,bottcherGMax:cfg.bottcherGMax,bottcherCritical:cfg.bottcher?bottcherCriticalPotential():0,polar:true,polarCx:v.cx,polarCy:v.cy,polarRadius:v.w/2,polarH:L.H,polarAngle:v.a||0,logPolar:!!cfg.logPolar,logAngleSpan:cfg.logAngleSpan||TAU,logOuter:cfg.logOuter,logSpan:cfg.logSpan}:{}, rows=cfg.bottcher&&tag==='main'?Math.max(8,Math.ceil(L.H/(NW*2))):Math.max(1,Math.floor(12000/L.W)), items=[]; L.pw=e.pw;L.kind=e.kind;L.mandel=cfg.fractal==='mandelbrot'&&cfg.mode==='mandelLayers'&&e.kind===0&&e.pw===2&&!e.geometry?mandelSelections(cfg):null;L.M=L.mandel?new Float32Array(L.W*L.H*4).fill(NaN):null;L.stopMode=engMsg(e).stopMode;L.geometry=e.geometry;L.geometryDepth=e.geometryDepth;L.expo=!!e.expo;L.expparam=!!e.expparam;
+  const g=gridFor(v,L.W,L.H,L.sx), polarExtra=(tag==='main'&&(cfg.polar||cfg.bottcher))?{bottcher:!!cfg.bottcher,bottcherGMin:cfg.bottcherGMin,bottcherGMax:cfg.bottcherGMax,bottcherCritical:cfg.bottcher?bottcherCriticalPotential():0,polar:true,polarCx:v.cx,polarCy:v.cy,polarRadius:v.w/2,polarH:L.H,polarAngle:v.a||0,logPolar:!!cfg.logPolar,logAngleSpan:cfg.logAngleSpan||TAU,logOuter:cfg.logOuter,logSpan:cfg.logSpan}:{}, rows=cfg.bottcher&&tag==='main'?Math.max(8,Math.ceil(L.H/(NW*2))):Math.max(1,Math.floor(12000/L.W)), items=[]; L.pw=e.pw;L.kind=e.kind;L.mandel=cfg.fractal==='mandelbrot'&&cfg.mode==='mandelLayers'&&e.kind===0&&e.pw===2&&!e.geometry?mandelSelections(cfg):null;L.M=L.mandel?new Float32Array(L.W*L.H*4).fill(NaN):null;L.stopMode=engMsg(e).stopMode;L.geometry=e.geometry;L.geometryDepth=e.geometryDepth;L.expo=!!e.expo;L.expparam=!!e.expparam;L.fam=e.fam||null;L.nch=e.fam?FamilyKernels.nchOf(e.famSpace):0;
   for(let y=0;y<L.H;y+=rows) items.push({tag,W:L.W,y0row:y,rows:Math.min(rows,L.H-y),...g,...polarExtra,maxIt:L.maxIt,needD:!!L.S,needDLD:!!L.DLD,dldIterations:cfg.dldIterations,...engMsg(e),mandel:L.mandel,...extra});
   if(front) queue.unshift(...items); else queue.push(...items);
 }
@@ -846,7 +860,7 @@ function mainStrip(m){
   const L=cur.passes[m.pass]; fill(L,m);
   if(L.left>0) return;
   if(m.pass===0) roughMs=0.6*roughMs+0.4*(performance.now()-lastStart);
-  if(cfg.mode!=='mandelLayers'&&!cfg.bottcher&&!eng.geometry&&!eng.expo&&!eng.expparam&&!cfg.iter&&!window.birthPreviewQuality&&!cur.coherence&&!distanceActive()&&m.pass===cur.passes.length-1){
+  if(cfg.mode!=='mandelLayers'&&!cfg.bottcher&&!eng.geometry&&!eng.expo&&!eng.expparam&&!eng.fam&&!cfg.iter&&!window.birthPreviewQuality&&!cur.coherence&&!distanceActive()&&m.pass===cur.passes.length-1){
     if(L.minN<1e9){ lastMin=L.minN; boost=1; }
     else if(!back){
       if(cur.maxIt<CAP){ boost*=3; dirty=true; }
@@ -899,6 +913,7 @@ function greenLogAt(L,i){
 }
 function paint(L,mode){
   if(mode==='mandelLayers')return paintMandelLayers(L);
+  if(L.fam&&(mode==='waves'||FamilyKernels.MODE_IDS.has(mode)))return paintFamily(L,mode);
   if(mode[0]==='x'&&MODES.some(q=>q.v===mode&&q.v[0]==='x'))return L.K?paintExponential(L,mode):null;
   if(mode==='waves'&&L.expparam&&L.K&&L.S){   // parameter sensitivity: attracting and overflowing parameters live on different scales, so each is normalized on its own
     const {W,H,K,S}=L,N=W*H,img=new ImageData(W,H),o=new Uint32Array(img.data.buffer),Q=(globalThis.birthLayerPalette?.(mode)||PALETTES[cfg.palette]).seq;
@@ -969,6 +984,15 @@ function paint(L,mode){
   const c=document.createElement('canvas'); c.width=W; c.height=H; c.getContext('2d').putImageData(img,0,0); if(mode==='potential')drawGreenContours(c,L); return c;
 }
 
+/* ---------- kernel families: the colours come from family-kernels.js, shared with previews and thumbnails ---------- */
+function paintFamily(L,mode){
+  if(!L.K||!L.Y||!L.S&&(mode==='waves'||mode==='fradius'))return null;
+  const override=globalThis.birthLayerPalette?.(mode), P=override||PALETTES[cfg.palette];
+  const r=FamilyKernels.colorize(L,mode,{seq:P.seq,cyc:P.cyc});
+  if(!r)return null;
+  L.rng[mode]=r.rng;
+  const c=document.createElement('canvas'); c.width=L.W; c.height=L.H; const img=new ImageData(L.W,L.H); new Uint32Array(img.data.buffer).set(r.o); c.getContext('2d').putImageData(img,0,0); return c;
+}
 /* ---------- exponential layers: numerical states and derived local fields ---------- */
 const EXPO_STATES=['', 'escaped (certified bound)','left the computable range (numerical)','attracted cycle (numerical)','near anchor at the limit','bounded at the limit (unresolved)','unresolved','precision lost'];
 const EXPO_STATE_RGB=[[0,0,0],[255,214,120],[240,150,60],[70,140,255],[60,210,200],[120,120,128],[150,90,170],[150,30,95]];

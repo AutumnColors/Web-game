@@ -8,7 +8,7 @@ ALL = (
     *(L+n+'.browser.test.cjs' for n in (
         'mandelbrot-spatial','controls','exponential-screens','return-map',
         'exponential-parameter','basilica-tutorial','infinite-tutorial',
-        'universality-tutorial','tutorial-course','ripples','isolated-tutorials','bottcher-ray')),
+        'universality-tutorial','tutorial-course','ripples','isolated-tutorials','bottcher-ray','families')),
 )
 def select(paths):
     selected = set()
@@ -18,12 +18,16 @@ def select(paths):
         if path.startswith(A):
             selected.add(ALL[0])
             add('exponential-screens','return-map')
+            if Path(path).name in ('family-presets.json','families.js','selection.js','systems.js'):
+                add('families')
             if Path(path).name in ('combinatorial.json','records.json'):
                 add('controls')
         elif path.startswith(L):
             name = path[len(L):]
             if name.startswith(('julia-album-markers','julia-lens','julia-album-capture')):
                 selected.add(ALL[0]); add('controls')
+            elif name.startswith('family-') or name.startswith('families'):
+                add('families','controls')
             elif name.startswith('return-map'):
                 add('return-map','exponential-screens')
             elif name.startswith('exponential-'):

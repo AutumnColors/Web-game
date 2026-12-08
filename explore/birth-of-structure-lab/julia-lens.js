@@ -9,14 +9,17 @@ document.body.append(panel);
 const style=document.createElement('style');style.textContent='body.clean #julia-lens,body.clean-view #julia-lens,body:has(#cfg.on) #julia-lens,#julia-lens[hidden]{display:none!important}';document.head.append(style);
 const canvas=panel.querySelector('canvas'),g=canvas.getContext('2d'),readout=panel.lastElementChild;
 let live=false,selected=null,frame=0;
-const lensFractal=()=>cfg.fractal==='mandelbrot'||cfg.fractal==='expparam';
+const lensFractal=()=>cfg.fractal==='mandelbrot'||cfg.fractal==='expparam'||!!window.FamilyUI?.lensSpace();
 // exponential parameter plane: the lens shows the Julia set of z → λe^z (λ = e^c in the additive coordinate)
 const lambdaOf=p=>cfg.expParamCoord==='additive'?{re:Math.exp(p.re)*Math.cos(p.im),im:Math.exp(p.re)*Math.sin(p.im)}:{re:p.re,im:p.im};
 function clear(){selected=null;panel.hidden=true;cancelAnimationFrame(frame);frame=0;}
 function sync(){if(!lensFractal())clear();}
 function show(p){
  if(!lensFractal()||!p||!Number.isFinite(p.re)||!Number.isFinite(p.im))return;
- selected={re:p.re,im:p.im};panel.hidden=false;{const l=cfg.fractal==='expparam'?lambdaOf(p):p,name=cfg.fractal==='expparam'?'λ':'c';readout.textContent=name+' = '+l.re.toPrecision(12)+(l.im<0?' − ':' + ')+Math.abs(l.im).toPrecision(12)+'i'+(cfg.fractal==='expparam'?' · z → λe^z':'');}
+ selected={re:p.re,im:p.im};panel.hidden=false;
+ // kernel families: the dynamical plane of the probed parameter, drawn by the family's own preview (FamilyUI)
+ if(window.FamilyUI?.lensSpace()){cancelAnimationFrame(frame);g.clearRect(0,0,canvas.width,canvas.height);readout.textContent=FamilyUI.lensText(selected);frame=requestAnimationFrame(()=>{frame=0;if(selected&&lensFractal())FamilyUI.lensDraw(g,canvas.width,selected,readout);});return;}
+ {const l=cfg.fractal==='expparam'?lambdaOf(p):p,name=cfg.fractal==='expparam'?'λ':'c';readout.textContent=name+' = '+l.re.toPrecision(12)+(l.im<0?' − ':' + ')+Math.abs(l.im).toPrecision(12)+'i'+(cfg.fractal==='expparam'?' · z → λe^z':'');}
  cancelAnimationFrame(frame);g.clearRect(0,0,canvas.width,canvas.height);
  frame=requestAnimationFrame(()=>{frame=0;if(!selected||!lensFractal())return;
  if(cfg.fractal==='expparam'){ const X=ExponentialMath,l=lambdaOf(selected),P=X.workerParams({family:'classical',lambda:l},{maxIt:90}),N=canvas.width,img=g.createImageData(N,N),col=[[0,0,0],[255,214,120],[240,150,60],[70,140,255],[60,210,200],[120,120,128],[150,90,170],[150,30,95]];
