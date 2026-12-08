@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Universal Lab · Universal polynomial</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#090d19;color:#edf0fa;font:15px system-ui}main{max-width:720px;margin:auto;padding:12px}header,section{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0}a{color:#bcd9ff}h1{font-size:20px;margin:12px 0}canvas{width:100%;aspect-ratio:1;display:block;border-radius:9px;touch-action:none;background:#171c2b}button,select{font:inherit;background:#222b40;color:white;border:1px solid #53617b;border-radius:9px;padding:10px}input{flex:1;min-width:80px}small,p{color:#aab4cc}details{margin:12px 0}select{max-width:100%}
+</style>
+<main><header><a href="../julia-album/?view=universality">← Universality album</a><a href="./">Universal Lab</a></header>
+<h1 id="title">Universal polynomial</h1><canvas id="view" width="480" height="480" aria-label="Computed geometry of the universal polynomial"></canvas>
+<section><button id="minus">− Zoom</button><button id="plus">+ Zoom</button><button id="reset">Reset</button><button id="save">Save picture</button></section>
+<p id="status" aria-live="polite">Loading model…</p>
+<details><summary>Explore dynamics</summary>
+<section><label for="class">System</label><select id="class"></select></section>
+<section><label for="layer">Layer</label><select id="layer"><option value="sensitivity">Orbit sensitivity</option><option value="regions">Sensitivity regions</option><option value="escape">Polynomial Julia · escape time</option></select></section>
+<section><label for="n">Iterations</label><input id="n" type="range" min="1" max="81"><output id="count"></output></section>
+<section><label for="degree">Taylor degree</label><select id="degree"></select></section>
+<p id="note"></p><p id="probe">Tap to measure a point; drag to pan.</p>
+</details><p>Universal fixed-point polynomial approximation · no Mandelbrot parameter.</p></main>
+<script src="../../shared/universality/return-field.js"></script><script src="../../shared/universality/polynomial-system.js"></script>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), P=UniversalPolynomial,U=UniversalityReturnField,c=$('view');
+let classes,cls,o,frame;
+function draw(){
+  o.n=+$('n').value;o.T=+$('degree').value;o.layer=$('layer').value;
+  P.render(c,cls,o);$('count').value=o.n;
+  $('status').textContent='g(z) · degree '+o.T+' · '+o.n+' iterations · width '+o.width.toPrecision(4);
+  $('note').textContent=o.layer==='escape'?'Global Julia approximation of this finite polynomial only. Dark points have not escaped within the iteration budget.':'Logarithmic derivative field. Gray means outside the exploratory guard |z| ≤ '+o.guard+'; it is not an escape certificate.';
+}
+function refresh(){cancelAnimationFrame(frame);frame=requestAnimationFrame(draw);}
+function select(id){
+  cls=classes.find(x=>x.id===id)||classes[0];o={...P.defaults(cls),cx:0,cy:0,layer:'sensitivity'};
+  $('class').value=cls.id;$('title').textContent=cls.name;
+  $('degree').replaceChildren(...cls.model.truncations.map(t=>new Option(t,t)));
+  if(!cls.model.truncations.includes(o.T))o.T=cls.model.truncations.at(-1);
+  $('degree').value=o.T;$('n').value=o.n;$('layer').value=o.layer;
+  history.replaceState(null,'','?class='+encodeURIComponent(cls.id));refresh();
+}
+fetch('../../shared/universality/classes.json').then(r=>{if(!r.ok)throw Error('Model unavailable');return r.json();}).then(data=>{
+  classes=U.buildRegistry(data).classes.filter(x=>x.readiness==='supported');
+  $('class').replaceChildren(...classes.map(x=>new Option(x.name,x.id)));
+  select(new URLSearchParams(location.search).get('class'));
+}).catch(e=>$('status').textContent=e.message);
+$('class').onchange=()=>select($('class').value);
+for(const id of ['n','degree','layer'])$(id).oninput=()=>{if(o)refresh();};
+$('plus').onclick=()=>{if(o){o.width/=1.6;refresh();}};
+$('minus').onclick=()=>{if(o){o.width*=1.6;refresh();}};
+$('reset').onclick=()=>{if(cls)select(cls.id);};
+$('save').onclick=()=>{if(!cls)return;const a=document.createElement('a');a.download=cls.id+'.png';a.href=c.toDataURL();a.click();};
+let start;
+c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);start=[e.clientX,e.clientY];};
+c.onpointercancel=()=>start=null;
+c.onpointerup=e=>{if(!start||!o)return;const r=c.getBoundingClientRect(),dx=e.clientX-start[0],dy=e.clientY-start[1];start=null;
+  if(Math.hypot(dx,dy)>5){o.cx-=dx*o.width/r.width;o.cy+=dy*o.width/r.height;refresh();}
+  else{const z={re:o.cx+(e.clientX-r.left-r.width/2)*o.width/r.width,im:o.cy-(e.clientY-r.top-r.height/2)*o.width/r.height},p=P.setup(cls,o.T),v=P.sample(p.pm,z,o.n,o.layer,o.guard,p.R);$('probe').textContent=U.complex.format(z,6)+' · '+(v===null?'masked':v.toPrecision(6));}
+};
+</script></html>

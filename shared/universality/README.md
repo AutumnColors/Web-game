@@ -31,3 +31,7 @@ Notation stays distinct: critical degree d, repetition factor m, base return per
 Readiness: `supported` (quadratic doubling, upper GSK tripling, and the lower tripling by exact conjugation of c, α, δ and coefficients) or `browse-only` with a reason (quartic, sextic).
 
 Convention review: the upper native specimen has α ≈ −2.096919 − 2.358279i while δ retains positive imaginary part. The issue #172 experimental α and all coefficients have been conjugated together for the upper specimen; the lower class is its exact conjugate. This preserves the fixed-point residual while matching the native coordinate orientation. The model remains approximate, not certified. The δ root sequence is a numerically selected candidate cascade (primitive periods and closer to c*), not a topological certificate of component adjacency.
+
+## Independent universal polynomial systems
+
+The Album's primary portraits and the Lab's universal-polynomial.html route use the same class registry but iterate the fixed-point Taylor polynomial directly in unscaled dynamical coordinates, with ordinary iteration counts rather than return levels. No native parameter is needed. The default X-ray uses a finite logarithmic chain derivative and masks orbits leaving the exploratory guard. The separate escape-time layer uses a conservative polynomial escape radius from leading-term dominance; it depicts the truncated polynomial's global dynamics, not a certified global Julia set of the exact universal function. The existing normalized-return viewer remains accessible via Renormalization.
