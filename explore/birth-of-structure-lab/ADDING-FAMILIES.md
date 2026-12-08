@@ -51,3 +51,14 @@ Inspect generated PNG changes; commit new thumbnails and only intended updates t
 ## 5. Lesson from Composition (2026-12-08)
 
 Four sequential CI failures were avoidable: comparison presets had no dynamical check and the generic minimum expected four; the two generated thumbnails were missing or mismatched; the geometry test still expected nine families instead of ten. The mobile launcher browser test also expected nine families. Address all four in the initial implementation. Never weaken unrelated tests to accommodate a new family.
+
+## 6. UI regression preflight (all Lab and Julia Album UI changes)
+
+Apply the root [AGENTS.md](../../AGENTS.md) rules even when no new family is added. Changes to categories, launcher cards, album sections, links, labels, selectors, layers, controls, and preset lists require a proactive test audit.
+
+- Search browser and unit tests for the edited UI identities, visible names, counts, ordering and navigation routes. Inspect both Lab and Album tests when they share the changed feature.
+- Check existing locators for ambiguity after adding a sibling control or link. Prefer stable IDs or accessible names, and assert each intended destination separately.
+- Update expectations and add new behavior coverage before the initial push; keep all unrelated assertions intact.
+- Run the relevant smoke suites and verify mobile behavior using the workflow instructions in section 3. Inspect regression scope and the final diff.
+
+Lesson from PR #178 (2026-12-08): adding a Universal polynomials link made the broad `#familyLanding a` locator match two links. The correct fix was to identify each link by its accessible name and verify both destinations, not remove the check or select an arbitrary first match.
