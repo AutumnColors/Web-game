@@ -802,3 +802,14 @@ test('family picker: album named sets, custom systems and computed previews',asy
   assert.deepEqual(errors,[]);
  }finally{await browser.close();}
 });
+
+
+test('Relative exponent is restricted to the Composition dynamical plane',async()=>{
+  const browser=await chromium.launch({headless:true,...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{})});
+  try{
+    const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+    await page.goto('http://127.0.0.1:8765/explore/birth-of-structure-lab/#f=compositionparam&m=fperiod&kp=.5,0');
+    await page.waitForFunction(()=>typeof cfg!=='undefined'&&cfg.fractal==='compositionparam');
+    assert.equal(await page.evaluate(()=>setCoord({...cfg},'relative-minus')),false);
+  }finally{await browser.close();}
+});

@@ -308,3 +308,21 @@ test('symmetric cubic: oddness, critical value derivative, exact quotient and es
   assert.ok(Math.hypot((A.sx-B.sx)/(2*h)-P.sdx,(A.sy-B.sy)/(2*h)-P.sdy)<1e-8);
   const q=new Float64Array(20);K.sampleFamily(10,0,P,q);assert.equal(q[4],1);
 });
+
+
+test('Composition relative exponent: both sheets, cut, native sensitivity and cycle',()=>{
+  const fk=fkWith('composition',C(1.546642434541723,0));
+  for(const w of [[-1,0],[-3,0],[-3,1e-8],[-3,-1e-8],[.7,.4]])for(const branch of [-1,1]){
+    const z=FK.relativeLift(...w,branch);close(FK.relativeForward(...z),w,1e-12,'round trip');
+    const p=FK.workerParams('composition',fk,{maxIt:20,relativeBranch:branch}), native=FK.workerParams('composition',fk,{maxIt:20});
+    const a=K.sampleFamily(...w,p,new Float64Array(20)),b=K.sampleFamily(...z,native,new Float64Array(20));
+    assert.deepEqual(a,b);
+  }
+  assert.ok(FK.relativeLift(-3,0,1)[1]>0);
+  const c={fractal:'composition',fk,mode:'fperiod',relativeBranch:-1}, cycle=FK.selectedCycle(c,-.75,0);
+  assert.equal(cycle.period,1);close(cycle.points[0],[.5,0],1e-10,'fixed point');
+  close(cycle.multiplier,[-.9859281964793789,0],1e-10,'independent multiplier');
+  assert.equal(FK.workerParams('compositionparam',fk,{relativeBranch:1}).relativeBranch,0);
+  const h=FK.hashParts(c), restored=FK.fromHash(h,{fractal:'composition',fk,mode:'waves'});
+  assert.equal(restored.relativeBranch,-1);
+});

@@ -562,7 +562,7 @@ const engMsg=e=>({fam:e.fam?familyParams(e):null,expCoord:!!e.expCoord,expparam:
 let famCache={key:'',P:null};
 function familyParams(e){
   const key=FamilyKernels.systemKey(cfg);
-  if(famCache.key!==key){ try{ famCache={key,P:FamilyKernels.workerParams(e.famSpace,cfg.fk,FamilyKernels.computeFlags(e.famSpace,cfg.mode))}; }catch(err){ famCache={key,P:null}; setTimeout(()=>typeof toast==='function'&&toast(err.message,3600),0); } }
+  if(famCache.key!==key){ try{ famCache={key,P:FamilyKernels.workerParams(e.famSpace,cfg.fk,{...FamilyKernels.computeFlags(e.famSpace,cfg.mode),relativeBranch:cfg.relativeBranch})}; }catch(err){ famCache={key,P:null}; setTimeout(()=>typeof toast==='function'&&toast(err.message,3600),0); } }
   return famCache.P;
 }
 // the same orbit on the main thread, for single points (pin, cross-sections)
@@ -1119,4 +1119,5 @@ function measure(L){
   return {W,H,N,esc,tmin,tmax,maxIt:L.maxIt,pix:L.sx, rTS:S?corr(esc,st,ss,stt,sss,sts):NaN, rTR:S?corr(esc,st,sr,stt,srr,str):NaN,
     edge:pairs?edge/pairs:0, multi:pairs?multi/pairs:0};
 }
+
 

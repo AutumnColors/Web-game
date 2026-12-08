@@ -228,14 +228,16 @@ function setMode(m){
   if((wasStable!==m&&(wasStable==='coherence'||m==='coherence'))||(wasStable!==m&&(['stablephase','normphase'].includes(wasStable)||['stablephase','normphase'].includes(m)))||wasWaves!==(m==='waves') || cmp()!==was || (needD() && base && !base.S) || (m==='dld' && base && !base.DLD)) dirty=true;   // the comparison renders at panel resolution; sensitivity needs the derivative
   repaint(); updateChip(); syncQuick(); writeHash();
 }
-const coordOf=c=>c.expCoord?'exponential':c.bottcher?'bottcher':c.polar?(c.logPolar?'logpolar':'polar'):'cartesian';
+const coordOf=c=>c.fractal==='composition'&&c.relativeBranch?(c.relativeBranch===1?'relative-plus':'relative-minus'):c.expCoord?'exponential':c.bottcher?'bottcher':c.polar?(c.logPolar?'logpolar':'polar'):'cartesian';
 function setCoord(c,type){
+  if(type.startsWith('relative-')&&c.fractal!=='composition')return false;
   if(type==='exponential'&&!supportsExpCoord(c)){toast('Exponential coordinates require a classical or centered exponential orbit layer');return false;}
   if(isReturnMap(c)&&type!=='cartesian'){toast('The normalized return map is shown in Cartesian u coordinates only',2700);return false;}
   if(type!=='cartesian'&&type!=='bottcher'&&(diffMode(c.mode)&&!(type==='logpolar'&&c.fractal==='julia'&&['sensitivity','escape'].includes(scalarSourceFor(c.fractal,c.scalarSource)))||c.mode==='distance'||c.mode==='scalar'&&scalarSourceFor(c.fractal,c.scalarSource)==='distance')){toast('Scalar distance and derivatives require Cartesian coordinates',2700);return false;}
   if(type==='bottcher'&&!supportsBottcher(c)){toast('Böttcher coordinates require an integer-degree Julia polynomial or the Mandelbrot set',2700);return false;}
   if(type==='bottcher'&&!bottcherLayerAllowed(c)){c.mode='sens';toast('Showing orbit sensitivity: spatial derivatives require Cartesian coordinates',3200);}
   const entering=type==='logpolar'&&!zeroLog(c);
+  c.relativeBranch=type==='relative-plus'?1:type==='relative-minus'?-1:0;
   c.expCoord=type==='exponential';c.bottcher=type==='bottcher';c.polar=type==='polar'||type==='logpolar';c.logPolar=type==='logpolar';
   if(entering&&zeroLog(c)){c.logAngleSpan=logDomainSpan(c);const floor=logInnerFloor(c);c.logOuter=Math.max(floor+.05,Math.log(Math.max(1e-12,view.w/2)));c.logSpan=Math.max(.05,Math.min(Math.log(100),(c.logOuter-floor)/2));}
   if(type==='logpolar'&&!(c.logSpan>0)){c.logOuter=Math.log(Math.max(1e-12,view.w/2));c.logSpan=Math.log(10000);}
@@ -247,19 +249,20 @@ function syncCoordPickers(){
     const el=$(id);if(!el)continue;
     const c=id==='coordPicker'?draft:cfg;
     el.value=coordOf(c);
+    for(const v of ['relative-plus','relative-minus'])el.querySelector('option[value="'+v+'"]').disabled=c.fractal!=='composition';
     el.querySelector('option[value="exponential"]').disabled=!supportsExpCoord(c);
     el.querySelector('option[value="bottcher"]').disabled=!supportsBottcher(c);
     for(const v of ['polar','logpolar']) el.querySelector('option[value="'+v+'"]').disabled=isReturnMap(c);
   }
-  $('coordHelp').textContent=draft.expCoord?'u = exp(z): one vertical period; principal logarithm for orbit measurements. u = 0 excluded.':draft.bottcher?'Exterior only: Julia dynamical plane or Mandelbrot parameter plane. The interior is not represented.':zeroLog(draft)?'Angle horizontally; logarithmic depth downward, centered at zero.':draft.polar?'Angle runs horizontally; radius vertically.':'Original complex-plane view.';
-  $('coordHelpQuick').textContent=cfg.expCoord?'u = exp(z): one vertical period; principal logarithm for orbit measurements. u = 0 excluded.':cfg.bottcher?'Exterior only. Drag vertically to approach the boundary, horizontally to change external angle; pinch to magnify potential.':zeroLog()?'Pinch / wheel to magnify. Drag to navigate; vertically to travel in depth. Complete / Fundamental / Circular view in Navigation.':cfg.polar?'Drag to change angle and radial range.':'Original complex-plane view.';
+  $('coordHelp').textContent=draft.relativeBranch?'w = (z − 1)² − 1; principal square root, chosen sheet. Sensitivity is intrinsic in z.':draft.expCoord?'u = exp(z): one vertical period; principal logarithm for orbit measurements. u = 0 excluded.':draft.bottcher?'Exterior only: Julia dynamical plane or Mandelbrot parameter plane. The interior is not represented.':zeroLog(draft)?'Angle horizontally; logarithmic depth downward, centered at zero.':draft.polar?'Angle runs horizontally; radius vertically.':'Original complex-plane view.';
+  $('coordHelpQuick').textContent=cfg.relativeBranch?'w = (z − 1)² − 1; principal square root, chosen sheet. Sensitivity is intrinsic in z.':cfg.expCoord?'u = exp(z): one vertical period; principal logarithm for orbit measurements. u = 0 excluded.':cfg.bottcher?'Exterior only. Drag vertically to approach the boundary, horizontally to change external angle; pinch to magnify potential.':zeroLog()?'Pinch / wheel to magnify. Drag to navigate; vertically to travel in depth. Complete / Fundamental / Circular view in Navigation.':cfg.polar?'Drag to change angle and radial range.':'Original complex-plane view.';
 }
 function syncPolarButton(){syncCoordPickers();}
 $('coordPicker').onchange=e=>{if(setCoord(draft,e.target.value))syncCfg();else syncCoordPickers();};
 $('coordPickerQuick').onchange=e=>{
   if(window.MandelbrotSpatial?.status().active&&e.target.value!=='cartesian'){syncCoordPickers();toast('Spatial scaling uses Cartesian coordinates');return;}
   const previous=coordOf(cfg);
-  if(previous==='exponential'||e.target.value==='exponential'){const next=clone(cfg);if(setCoord(next,e.target.value))applyConfig(next);else syncCoordPickers();closePop();return;}
+  if(previous.startsWith('relative-')||e.target.value.startsWith('relative-')||previous==='exponential'||e.target.value==='exponential'){const next=clone(cfg);if(setCoord(next,e.target.value))applyConfig(next,previous.startsWith('relative-')&&e.target.value.startsWith('relative-')?{...view}:undefined);else syncCoordPickers();closePop();return;}
   if(!setCoord(cfg,e.target.value)){syncCoordPickers();return;}
   logPlaying=false;if(zeroLog()){if(previous!=='logpolar')resetLogAngular();syncLogCamera();}if(previous!==coordOf(cfg)){base=null;under=null;cur=null;lastMin=0;boost=1;}
   if(cfg.bottcher){view.a=Math.PI;vectorOverlay.enabled=false;document.body.classList.toggle('cmp',cmp());syncBottcherCamera();updateZoomLimit();}
@@ -268,7 +271,7 @@ $('coordPickerQuick').onchange=e=>{
 
 function setPalette(p){ cfg.palette=p; repaint(); syncQuick(); writeHash(); }
 function setClean(on){ if(on)window.MandelbrotSpatial?.stop(); cfg.clean=on; document.body.classList.toggle('clean',on); closePop(); if(on){ closeSec(); setSecTool(false); toast('Clean view. Press and hold the map to bring the tools back.',3200); } needDraw=true; syncQuick(); writeHash(); }
-function updateChip(){ $('chipT').textContent=eng.name+' · '+eng.rule; $('chipS').textContent=(cfg.expCoord?'EXPONENTIAL u · ':cfg.bottcher?'BÖTTCHER · ':cfg.polar?(cfg.logPolar?'LOG-POLAR · ':'POLAR · '):'') +modeOf(cfg.mode).t+(scalarMode(cfg.mode)&&cfg.mode!=='distance'?' · '+SCALAR_SOURCES[activeScalarSource()]:'')+(cfg.fractal==='julia'?' · c = '+cText(cfg.seed.re,cfg.seed.im,6):''); }
+function updateChip(){ $('chipT').textContent=eng.name+' · '+eng.rule; $('chipS').textContent=(cfg.relativeBranch?'RELATIVE EXPONENT '+(cfg.relativeBranch===1?'+':'−')+' · ':cfg.expCoord?'EXPONENTIAL u · ':cfg.bottcher?'BÖTTCHER · ':cfg.polar?(cfg.logPolar?'LOG-POLAR · ':'POLAR · '):'') +modeOf(cfg.mode).t+(scalarMode(cfg.mode)&&cfg.mode!=='distance'?' · '+SCALAR_SOURCES[activeScalarSource()]:'')+(cfg.fractal==='julia'?' · c = '+cText(cfg.seed.re,cfg.seed.im,6):''); }
 function group(el,items,get,set){
   el.replaceChildren(); el._get=get;
   items.forEach(it=>{ const b=document.createElement('button'); b.type='button'; b.className='opt'; b._v=it.v;
@@ -300,7 +303,7 @@ function applyConfig(next,cam){
   if(next.returnMap){ const r=next.returnMap;
     if(next.fractal!=='julia'||next.juliaPower!==2||r.c.re!==next.seed.re||r.c.im!==next.seed.im) next={...next,returnMap:null};   // another system: the return map belonged to the old one
     else next={...next,stopMode:'outward',polar:false,logPolar:false,bottcher:false}; }
-  next={...next,...mandelSelections(next)};if(!supportsExpCoord(next))next.expCoord=false;if(next.expCoord){next.polar=false;next.logPolar=false;next.bottcher=false;}if(!allowedFor(next,next.mode))next.mode=isGeometry(next.fractal)?'construction':next.fractal==='expparam'?'xperiodic':SPACE_REGISTRY[next.fractal]?.kernel?SPACE_REGISTRY[next.fractal].defaultLayer:'escape';
+  next={...next,...mandelSelections(next)};if(!supportsExpCoord(next))next.expCoord=false;if(next.fractal!=='composition')next.relativeBranch=0;if(next.relativeBranch){next.polar=false;next.logPolar=false;next.bottcher=false;next.expCoord=false;}if(next.expCoord){next.polar=false;next.logPolar=false;next.bottcher=false;}if(!allowedFor(next,next.mode))next.mode=isGeometry(next.fractal)?'construction':next.fractal==='expparam'?'xperiodic':SPACE_REGISTRY[next.fractal]?.kernel?SPACE_REGISTRY[next.fractal].defaultLayer:'escape';
   if(next.mode==='mandelLayers'){next.bottcher=false;next.stopMode='outward';}
   if(!Object.hasOwn(SCALAR_SOURCES,next.scalarSource))next={...next,scalarSource:'auto'};
   if(next.bottcher&&supportsBottcher(next)&&!bottcherLayerAllowed(next))next={...next,mode:'sens'};
@@ -325,7 +328,7 @@ function applyConfig(next,cam){
 /* ---------- configuration screen: edits a draft, nothing changes until "Use this configuration" ---------- */
 let draft=clone(cfg);
 const FR=FRACTALS.map(f=>({...f,thumb:true}));
-group($('gFractal'),FR,()=>draft.fractal,v=>{ if(v!==draft.fractal){draft.fractal=v;draft.expCoord=false;draft.geometryDepth=0;draft.polar=false;draft.logPolar=false;draft.bottcher=false;if(v==='expparam')draft.mode='xperiodic';if(v==='exponential'){draft.mode='xexplore';draft.iter=0;}}if(isGeometry(v)){draft.mode='construction';draft.bottcher=false;window.chooseGeometryExplore?.();}else if(draft.mode==='construction')draft.mode='escape';syncCfg(); });
+group($('gFractal'),FR,()=>draft.fractal,v=>{ if(v!==draft.fractal){draft.fractal=v;draft.relativeBranch=0;draft.expCoord=false;draft.geometryDepth=0;draft.polar=false;draft.logPolar=false;draft.bottcher=false;if(v==='expparam')draft.mode='xperiodic';if(v==='exponential'){draft.mode='xexplore';draft.iter=0;}}if(isGeometry(v)){draft.mode='construction';draft.bottcher=false;window.chooseGeometryExplore?.();}else if(draft.mode==='construction')draft.mode='escape';syncCfg(); });
 const JULIA_EXPONENTS=[2,3,4,5,6,7,8,9,10,-1,-2,-3,-4,-5,-6,-7,-8,0.5,0.75,0.9,1,1.001,1.01,1.1,1.25,1.5,Math.E,Math.PI];
 const juliaPowerLabel=p=>p===Math.PI?'π':p===Math.E?'e':String(p);
 group($('gJuliaPower'),JULIA_EXPONENTS.map(v=>({v,t:juliaPowerLabel(v)})),()=>draft.juliaPower,v=>{draft.juliaPower=v;syncCfg();thumbs();});
@@ -385,7 +388,7 @@ function parseC(s){ // "−0.8 + 0.156i", "-0.8, 0.156", "i", "-0.5i", "0.25"
   return null;
 }
 $('cin').addEventListener('input',()=>{ const c=parseC($('cin').value); $('cin').classList.toggle('bad',!c); if(c){ draft.seed=c; syncSeedPicker(); thumbs(); } });
-function syncCfg(){ if(!supportsExpCoord(draft))draft.expCoord=false; $('cin').value=cText(draft.seed.re,draft.seed.im,15).replace(/−/g,'-'); syncSeedPicker(); syncCoordPickers();
+function syncCfg(){ if(draft.fractal!=='composition')draft.relativeBranch=0;if(!supportsExpCoord(draft))draft.expCoord=false; $('cin').value=cText(draft.seed.re,draft.seed.im,15).replace(/−/g,'-'); syncSeedPicker(); syncCoordPickers();
   const geo=isGeometry(draft.fractal);if(!allowedFor(draft,draft.mode))draft.mode=geo?'construction':SPACE_REGISTRY[draft.fractal]?.defaultLayer||'escape';$('pGeometry').classList.toggle('on',geo);if(geo){const g=GEOMETRIC[draft.fractal];$('geometryDepth').max=g.max;$('geometryDepth').value=draft.geometryDepth||0;$('geometryDepthOut').textContent=draft.geometryDepth||'Auto';}for(const b of $('gMode').children)b.hidden=!allowedFor(draft,b._v)||(!geo&&b._v==='binary');
   syncGroups($('cfg')); $('gClean').classList.toggle('on',draft.clean);
   $('pJulia').classList.toggle('on',draft.fractal==='julia'); $('juliaPowerNote').textContent=Number.isInteger(draft.juliaPower)&&draft.juliaPower>=2?'Polynomial Julia set (degree '+draft.juliaPower+').':Number.isInteger(draft.juliaPower)&&draft.juliaPower<0?'Rational map with a pole at zero. First-threshold stopping is an experiment, not a reliable Julia membership test.':'Principal-branch complex power; cut on the negative real axis. First-threshold stopping is a finite-orbit diagnostic, not a classical polynomial Julia set.'; $('pMulti').classList.toggle('on',draft.fractal==='multibrot');
@@ -662,5 +665,6 @@ const old=$('maskIterations'),slider=document.createElement('input'),out=documen
 })();
 
 ;(()=>{const row=document.createElement('div');row.style.cssText='display:flex;gap:8px;align-items:center;margin-top:6px;font-size:12px';row.innerHTML='<span>Render resolution</span><select style="background:#263044;color:white"><option value="1">1×</option><option value="2">2×</option><option value="4">4×</option></select><span></span>'; $('experiment').append(row);const sel=row.querySelector('select');sel.onchange=()=>{const scale=+sel.value;const cap=Math.sqrt(8000000/(cv.clientWidth*cv.clientHeight));DPR=Math.min(Math.min(devicePixelRatio||1,2)*scale,cap);Wd=Math.round(cv.clientWidth*DPR);Hd=Math.round(cv.clientHeight*DPR);cv.width=Wd;cv.height=Hd;dirty=true;needDraw=true;};function report(){const value=Wd+' × '+Hd;if(row.lastElementChild.textContent!==value)row.lastElementChild.textContent=value;birthSchedulePassiveUI(report);}report();})();
+
 
 

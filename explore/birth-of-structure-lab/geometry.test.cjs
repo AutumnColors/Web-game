@@ -25,3 +25,8 @@ assert.ok(!layerAllowed('julia','mandelLayers'));
 assert.ok(layerAllowed('expparam','xperiodic'));
 assert.ok(!layerAllowed('expparam','xdrift'));
 assert.ok(layerAllowed('exponential','xdrift'));
+
+
+assert.ok(layerAllowed('composition','fperiod'));
+assert.ok(layerAllowed('composition','fbasin'));
+assert.ok(layerAllowed('compositionparam','fperiod'));

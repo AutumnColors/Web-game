@@ -9,6 +9,7 @@ const el=(tag,text)=>{const x=document.createElement(tag);if(text!==undefined)x.
 const cText=z=>(+z.re.toPrecision(12))+(z.im<0?' − ':' + ')+Math.abs(+z.im.toPrecision(12))+'i';
 
 /* ---------- optional markers: off by default, one switch per kind and space ---------- */
+let chosenCycle=null;
 const enabled=new Map();   // space id → Set of marker kinds
 const COLORS={'critical-points':'#ffe08a','critical-values':'#ff9f5a','asymptotic-values':'#9fe6ff',poles:'#ff5fb4',roots:'#ffffff','escape-circle':'#7fb2ff',cell:'#d7e3ff',lattice:'#ff5fb4','half-periods':'#ffe08a',orbit:'#ffffff',symmetry:'#d7e3ff',exceptional:'#ffe08a'};
 function on(kind){ return !!enabled.get(cfg.fractal)?.has(kind); }
@@ -31,6 +32,11 @@ function worldBox(){
 }
 function draw(g,project){
   const s=space(); if(!s||cfg.polar||cfg.bottcher) return;
+  if(cfg.fractal==='composition'&&chosenCycle?.key===JSON.stringify(cfg.fk.composition.lambda)){
+    g.save();g.fillStyle='#ffe08a';g.strokeStyle='#000';g.lineWidth=2;
+    for(let z of chosenCycle.cycle.points){if(cfg.relativeBranch)z=FK.relativeForward(...z);for(const p of project(...z)){g.beginPath();g.arc(p.x,p.y,5,0,2*Math.PI);g.fill();g.stroke();}}
+    g.restore();
+  }
   const set=enabled.get(cfg.fractal); if(!set||!set.size) return;
   const box=worldBox(); if(!box) return;
   g.save();
@@ -94,6 +100,17 @@ function mountNavigation(root,close){
   b.type='button';b.className='opt';b.disabled=s.kind==='parameter'&&!pin;
   b.onclick=()=>{ close(); s.kind==='parameter'?openDynamical(pin):openParameter(); };
   root.prepend(b);
+  if(cfg.fractal==='composition'){
+    const cycle=pin?FK.selectedCycle(cfg,pin.re,pin.im):chosenCycle?.key===JSON.stringify(cfg.fk.composition.lambda)?chosenCycle.cycle:null;
+    const label=el('label','Selected Cycle / Period');
+    const select=el('select');select.setAttribute('aria-label','Selected Cycle / Period');
+    const none=el('option',cycle?'None':'No verified cycle — pin an attracting orbit');none.value='';select.append(none);
+    if(cycle){const o=el('option','Period '+cycle.period+' · μ = '+cText({re:cycle.multiplier[0],im:cycle.multiplier[1]}));o.value='cycle';select.append(o);}
+    if(chosenCycle?.key===JSON.stringify(cfg.fk.composition.lambda)&&cycle)select.value='cycle';
+    select.onchange=()=>{chosenCycle=select.value&&cycle?{key:JSON.stringify(cfg.fk.composition.lambda),cycle}:null;needDraw=true;};
+    label.append(select);root.append(label);
+    if(cycle)root.append(el('small',cycle.points.map((z,i)=>'z'+i+' = '+cText({re:z[0],im:z[1]})).join(' · ')));
+  }
   if(s.family==='elliptic'&&s.kind==='dynamical'){   // framing only: the camera stays free afterwards
     const f=el('button','Frame the fundamental cell');f.type='button';f.className='opt';
     f.onclick=()=>{ close(); const E=FK.ellipticParams(FK.normalized('elliptic',cfg.fk?.elliptic)), w2=E.omega.re*E.tau.re-E.omega.im*E.tau.im, w2i=E.omega.re*E.tau.im+E.omega.im*E.tau.re;
@@ -168,3 +185,4 @@ function descriptor(famId,kind){
 
 window.FamilyUI={descriptor,space,draw,mountMarkers,lensSpace,lensText,lensDraw,lensPoint:null,openDynamical,openParameter,mountNavigation,mountControls,thumbnail,enabled};
 })();
+
