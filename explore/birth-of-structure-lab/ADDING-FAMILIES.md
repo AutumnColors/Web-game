@@ -1,0 +1,52 @@
+# Universal Lab — adding a dynamical family
+
+Required preflight for ChatGPT, Claude and human contributors. Read this guide before editing a family. Keep the shared kernel as the source of truth; do not add a journey or universality claim unless requested.
+
+## 1. Mathematics and integration
+
+- Define the map, parameter domain, spatial and parameter derivatives (real Jacobian for nonholomorphic maps), distinguished seed and its parameter derivative. Distinguish a fixed probe from a critical orbit. State singularities, degeneracies, stopping conditions and which classifications are actually justified.
+- In `family-kernels.js`, add a unique family code, registry entry, parameter and dynamical spaces, defaults, normalization/validation, parameter setting, evaluation, orbit sampling and supported layers. Inspect existing branches in each relevant function. Ensure the self-contained worker kernel and main-thread sampler agree.
+- Verify home views, parameter-to-dynamical navigation, hash/config round trips, system keys, markers, iteration budgets and layer semantics. Do not treat a transcendental large excursion as certified escape.
+- Inspect `geometry.js`, `engine.js`, Lab UI and Julia Album integration. Reuse registry-driven behavior rather than duplicate family lists. Update explicit mappings only where needed.
+- Add album presets to `../julia-album/family-presets.json`. A dynamical classification must have a reproducible check supported by `verifyPreset`. A parameter-only comparison is not a dynamical classification: test its actual parameter and map identities explicitly, and do not mark it dynamically verified. Normally provide at least four presets; document and test intentional smaller collections (Composition has three).
+
+## 2. Mandatory test updates
+
+| File (relative to this directory unless noted) | What to inspect/update |
+| --- | --- |
+| `family-kernels.test.cjs` | Known function values, finite differences for spatial/parameter derivatives, seed and propagated derivatives, sensitivity meaning, symmetries, singularities, classifications, preset checks/counts, worker integration, layers and links. Add family-specific tests where the generic holomorphic tests do not apply. Inspect hard-coded FAMS/PARAM lists; do not assume registry tests cover the new mathematics. |
+| `geometry.test.cjs` | Explicit ordered DYNAMICAL_FAMILIES list, registry/space consistency and layer permissions. Preserve existing order and assertions. |
+| `families.browser.test.cjs` | Inspect explicit family lists; verify both new spaces, controls, navigation, album links and mobile rendering. Add coverage where missing. |
+| `../julia-album/album.test.cjs`, `systems.test.cjs`, `album.browser.test.cjs` (all in Julia Album) | Inspect family/preset counts, links, filters and round trips. |
+| `family-thumbs/generate.cjs` | Generate both new PNGs from the shared kernel; commit them. Do not use placeholders or relax pixel tolerance. |
+| `../../scripts/regression-scope.py` | Ensure changed files route to relevant browser tests. Shared or unknown Lab files already trigger all suites. |
+| `../../.github/workflows/birth-controls-regression.yml` | Authoritative CI command list; inspect before every family addition. |
+
+Search the repository for explicit lists, old family counts and the existing neighboring family IDs, especially in tests. Do not blindly replace every list: some deliberately cover only a mathematical subclass.
+
+## 3. Run before pushing
+
+From repository root, using Node 22:
+
+```sh
+node --check explore/birth-of-structure-lab/family-kernels.js
+node --test explore/birth-of-structure-lab/family-kernels.test.cjs
+node --test explore/birth-of-structure-lab/geometry.test.cjs explore/birth-of-structure-lab/scalar-fields.test.cjs
+node --test explore/julia-album/album.test.cjs explore/julia-album/systems.test.cjs
+node explore/birth-of-structure-lab/family-thumbs/generate.cjs
+node explore/birth-of-structure-lab/family-thumbs/generate.cjs --check
+```
+
+Inspect generated PNG changes; commit new thumbnails and only intended updates to existing ones. Run all numerical steps from the workflow, not just the first failing test. For browser tests install Playwright and Chromium as in CI, serve the repository on port 8765, and run the suites selected by scripts/regression-scope.py (including families, controls and album when relevant). Verify a phone-sized viewport and both planes. If local execution is unavailable, disclose that limitation and use CI; do not claim local tests passed.
+
+## 4. Definition of done
+
+- Mathematical implementation and independent tests agree.
+- All presets are honest and their stated properties checked.
+- Both computed thumbnails pass pixel comparison.
+- Registry, album, navigation and mobile controls pass.
+- Birth controls and Public app catalog regressions pass on the exact final commit; skipped or pending checks are not passes. Inspect failures and rerun after fixes. Merge only with authorization and passing required checks.
+
+## 5. Lesson from Composition (2026-12-08)
+
+Three sequential CI failures were avoidable: comparison presets had no dynamical check and the generic minimum expected four; the two generated thumbnails were missing or mismatched; the geometry test still expected nine families instead of ten. Address all three in the initial implementation. Never weaken unrelated tests to accommodate a new family.
