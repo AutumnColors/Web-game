@@ -258,3 +258,40 @@ test('review: expansion threshold and exact pole are classified consistently',()
   const a=FK.colorize(L,'fcalibrated'); assert.deepEqual(a.rng,[0,40]); assert.notEqual(a.o[0],a.o[1]);
   assert.deepEqual(FK.colorize(L,'fregions').rng,[-20,3]);
 });
+
+test('antiholomorphic Jacobian columns and singular values match real finite differences',()=>{
+  const fk=FK.defaults(), n=5, x=.22,y=.17,h=1e-6,c=C(-.4,.13);
+  fk.anti={c,n:2};
+  function iterate(z,c,n,degree=2){
+    for(let k=0;k<n;k++){ let r=1,i=0; for(let j=0;j<degree;j++){const t=r*z.re+i*z.im;i=i*z.re-r*z.im;r=t;} z=C(r+c.re,i+c.im); } return z;
+  }
+  for(const parameter of [false,true]){
+    const id=parameter?'antiparam':'anti', P=FK.workerParams(id,fk,{maxIt:n}), q=new Float64Array(20);
+    const z=parameter?C(0):C(x,y), input=parameter?c:z;
+    K.sampleFamily(input.re,input.im,P,q);
+    const f=(a,b)=>iterate(parameter?z:C(a,b),parameter?C(a,b):c,n);
+    const col=(dx,dy)=>{const a=f(input.re+h*dx,input.im+h*dy),b=f(input.re-h*dx,input.im-h*dy);return [(a.re-b.re)/(2*h),(a.im-b.im)/(2*h)];};
+    const A=col(1,0),B=col(0,1),a=A[0]**2+A[1]**2,b=B[0]**2+B[1]**2,t=A[0]*B[0]+A[1]*B[1];
+    const top=Math.sqrt((a+b+Math.hypot(a-b,2*t))/2), bottom=Math.abs(A[0]*B[1]-A[1]*B[0])/top;
+    for(const [actual,expected] of [[q[2],top],[q[14],Math.sqrt(a)],[q[15],Math.sqrt(b)],[q[16],bottom]]) assert.ok(Math.abs(Math.expm1(actual)-expected)<1e-7);
+    assert.ok(Number.isNaN(q[3]),'no fictional complex phase');
+  }
+  // At the real period-two center the two directions differ by an exact sign.
+  const q=new Float64Array(20); K.sampleFamily(-1,0,FK.workerParams('antiparam',fk,{maxIt:2}),q);
+  assert.ok(Math.abs(Math.expm1(q[14])-1)<1e-12);
+  assert.ok(Math.abs(Math.expm1(q[15])-3)<1e-12);
+});
+
+test('symmetric cubic: oddness, critical value derivative, exact quotient and escape',()=>{
+  const fk=FK.defaults(); fk.cubic={lambda:C(-1.2,.35)};
+  const P=FK.workerParams('cubic',fk), z=C(.28,.31);
+  const a=K.familyEval(P,z.re,z.im), b=K.familyEval(P,-z.re,-z.im);
+  assert.ok(Math.hypot(a.f[0]+b.f[0],a.f[1]+b.f[1])<1e-14);
+  assert.ok(Math.hypot(...K.familyEval(P,P.cx,P.cy).d)<1e-14);
+  const w=C(z.re*z.re-z.im*z.im,2*z.re*z.im), v=C(w.re+P.lr,w.im+P.li);
+  const vr=v.re*v.re-v.im*v.im,vi=2*v.re*v.im;
+  assert.ok(Math.hypot(a.f[0]**2-a.f[1]**2-(w.re*vr-w.im*vi),2*a.f[0]*a.f[1]-(w.re*vi+w.im*vr))<1e-14);
+  const h=1e-6, A={...P},B={...P};K.familySetParam(A,P.lr+h,P.li);K.familySetParam(B,P.lr-h,P.li);
+  assert.ok(Math.hypot((A.sx-B.sx)/(2*h)-P.sdx,(A.sy-B.sy)/(2*h)-P.sdy)<1e-8);
+  const q=new Float64Array(20);K.sampleFamily(10,0,P,q);assert.equal(q[4],1);
+});

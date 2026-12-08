@@ -11,7 +11,7 @@
      elliptic   f(z) = ℘_Λ(z) + c              critical values e₁ + c, e₂ + c, e₃ + c (three orbits)
 
    Every pixel is a finite computation. States are reported, never promoted to theorems:
-   only the McMullen escape test uses a certified bound; everything else is a numerical observation.
+   Polynomial and McMullen escape tests use analytic escape bounds evaluated in floating point.
    `familyKernel` is self-contained (no outside references) so the Lab copies it into its worker. */
 (function(root,factory){
   const api=factory();
@@ -24,21 +24,31 @@
 function familyKernel(scope){
 'use strict';
 const TAU=6.283185307179586, PI=3.141592653589793, LN2=0.6931471805599453, LN10=2.302585092994046;
-const SINE=1, MCM=2, TAN=3, NEWTON=4, ELLIPTIC=5;
+const SINE=1, MCM=2, TAN=3, NEWTON=4, ELLIPTIC=5, ANTI=6, CUBIC=7;
 // States (see STATES in the registry for the wording shown to people)
 const S_ESCAPE=1, S_CYCLE=2, S_ROOT=3, S_POLE=4, S_EXCURSION=5, S_INVALID=6, S_BOUNDED=7, S_LARGE=8, S_DEGENERATE=9, S_EXPANDED=10;
 const PMAX=512;
 // one evaluation: value F, derivative D = f'(z), parameter derivative G = ∂f/∂θ, distance to the nearest pole
 let FX=0,FY=0,DX=0,DY=0,GX=0,GY=0,PDIST=Infinity;
 // one orbit: results
-let oState=0,oT=65535,oN=0,oPer=0,oConv=0,oDest=0,oMr=0,oMi=0,oX=0,oY=0,oL=-Infinity,oArg=0,oPole=Infinity,oF=0,oLnZ=0,oRoute=0;
+let oState=0,oT=65535,oN=0,oPer=0,oConv=0,oDest=0,oMr=0,oMi=0,oX=0,oY=0,oL=-Infinity,oArg=0,oPole=Infinity,oF=0,oLnZ=0,oRoute=0,oColX=0,oColY=0,oMinor=0;
 const PW=new Float64Array(56);   // theta-series powers w^k, w^-k (k ≤ 13), re/im
 
 /* ---------- parameter set-up (per pixel in a parameter plane, once in a dynamical plane) ---------- */
 function setParam(P,re,im){
   P.lr=re; P.li=im; P.degenerate=false;
   const fam=P.fam;
-  if(fam===SINE){
+  if(fam===ANTI){
+    P.sx=0; P.sy=0; P.sdx=0; P.sdy=0;
+    P.R=Math.max(2,Math.hypot(re,im)+1); P.R2=P.R*P.R;
+  } else if(fam===CUBIC){
+    // Track the critical value 2a/3 * sqrt(-a/3), derivative = sqrt(-a/3).
+    const r=Math.sqrt(Math.hypot(re,im)/3), t=Math.atan2(-im,-re)/2;
+    const x=r*Math.cos(t), y=r*Math.sin(t);
+    P.cx=x; P.cy=y; P.sx=2*(re*x-im*y)/3; P.sy=2*(re*y+im*x)/3;
+    P.sdx=x; P.sdy=y;
+    P.R=Math.max(2,Math.sqrt(Math.hypot(re,im)+2)); P.R2=P.R*P.R;
+  } else if(fam===SINE){
     P.degenerate=re===0&&im===0;
     P.sx=re; P.sy=im; P.sdx=1; P.sdy=0;                        // critical value +λ, d(+λ)/dλ = 1
   } else if(fam===TAN){
@@ -100,6 +110,19 @@ function setParam(P,re,im){
 /* ---------- one evaluation; returns 0 ok, 1 pole reached, 2 cannot be evaluated reliably ---------- */
 function evalF(P,x,y,wantG){
   const fam=P.fam, lr=P.lr, li=P.li;
+  if(fam===ANTI){
+    let r=1,i=0;
+    for(let k=1;k<P.n;k++){ const t=r*x+i*y; i=i*x-r*y; r=t; }
+    FX=r*x+i*y+lr; FY=i*x-r*y+li;
+    DX=P.n*r; DY=P.n*i; // coefficient of conjugated spatial increment
+    if(wantG){ GX=1; GY=0; } PDIST=Infinity; return 0;
+  }
+  if(fam===CUBIC){
+    const r=x*x-y*y, i=2*x*y;
+    FX=(r+lr)*x-(i+li)*y; FY=(r+lr)*y+(i+li)*x;
+    DX=3*r+lr; DY=3*i+li;
+    if(wantG){ GX=x; GY=y; } PDIST=Infinity; return 0;
+  }
   if(fam===SINE){
     const xr=x-TAU*Math.round(x/TAU), s=Math.sin(xr), c=Math.cos(xr), ch=Math.cosh(y), sh=Math.sinh(y);
     const sr=s*ch, si=c*sh, cr=c*ch, ci=-s*sh;
@@ -212,7 +235,7 @@ function measureCycle(P,x,y,eps){
   let px=x, py=y, lm=0, am=0;
   for(let per=1;per<=PMAX;per++){
     if(evalF(P,px,py,false)) return 0;
-    lm+=0.5*Math.log(DX*DX+DY*DY); am+=Math.atan2(DY,DX);
+    lm+=0.5*Math.log(DX*DX+DY*DY); am=Math.atan2(DY,DX)+(P.fam===ANTI?-am:am);
     px=FX; py=FY;
     if(!(Math.abs(px)<1e300&&Math.abs(py)<1e300)) return 0;
     if(Math.abs(px-x)+Math.abs(py-y)<=8*eps){
@@ -226,12 +249,14 @@ function measureCycle(P,x,y,eps){
 /* ---------- one orbit with derivative: z₀ and D₀ (spatial: D₀ = 1; parameter: the seed derivative) ---------- */
 function runOrbit(P,x,y,dr,di,param,maxIt){
   const fam=P.fam;
+  let er=0,ei=param?0:1; // second real Jacobian column for antiholomorphic map
   let dl=0, qx=x, qy=y, lim=8, cnt=0, pole=Infinity, n=0;
   oT=65535; oF=0; oPer=0; oDest=0; oMr=0; oMi=0; oRoute=0; oConv=maxIt; oLnZ=NaN;
   let state=0;
   for(n=0;;n++){
     const ax=Math.abs(x), ay=Math.abs(y);
     if(!(ax<Infinity&&ay<Infinity)){ state=S_INVALID; break; }
+    if((fam===ANTI||fam===CUBIC)&&x*x+y*y>P.R2){ state=S_ESCAPE; oT=n; oConv=n; break; }
     if(fam===MCM){
       const r2=x*x+y*y;
       if(r2>P.R2){ state=S_ESCAPE; oT=n; oConv=n; oRoute=oRoute||1; break; }
@@ -269,11 +294,16 @@ function runOrbit(P,x,y,dr,di,param,maxIt){
     if(PDIST<pole) pole=PDIST;
     if(st===1){ state=S_POLE; oT=n+1; oConv=n+1; n++; break; }
     if(st===2){ state=S_INVALID; break; }
+    if(fam===ANTI){
+      const a=DX*er+DY*ei,b=DY*er-DX*ei;
+      er=a; ei=b+(param?Math.exp(-dl):0);
+      di=-di;
+    }
     let tr=DX*dr-DY*di, ti=DX*di+DY*dr;
     if(param){ const s=Math.exp(-dl); tr+=GX*s; ti+=GY*s; }
     dr=tr; di=ti;
-    const mag=Math.abs(dr)+Math.abs(di);
-    if(mag>1e100||(!param&&mag<1e-100&&mag>0)){ dr/=mag; di/=mag; dl+=Math.log(mag); }
+    const mag=Math.abs(dr)+Math.abs(di)+(fam===ANTI?Math.abs(er)+Math.abs(ei):0);
+    if(mag>1e100||(!param&&mag<1e-100&&mag>0)){ dr/=mag; di/=mag; er/=mag; ei/=mag; dl+=Math.log(mag); }
     x=FX; y=FY;
     // derivative cutoff: past |D| = e^dcut a double-precision orbit no longer follows its own initial value
     if(P.dcut&&dl+Math.log(Math.hypot(dr,di))>P.dcut){ state=S_EXPANDED; oT=n+1; oConv=n+1; n++; break; }
@@ -296,7 +326,17 @@ function runOrbit(P,x,y,dr,di,param,maxIt){
   if(oLnZ!==oLnZ) oLnZ=0.5*Math.log(x*x+y*y);
   oX=x; oY=y;
   const dm=Math.hypot(dr,di); oL=Number.isNaN(dm)?NaN:dm>0?dl+Math.log(dm):-Infinity; oArg=Math.atan2(di,dr);
-  if(state===S_ESCAPE&&fam===MCM&&Number.isFinite(oLnZ)){ const lg=oLnZ/LN2; oF=1-Math.log(Math.max(1e-300,lg))/Math.log(P.n); }
+  if(fam===ANTI){
+    const scale=Math.max(Math.abs(dr),Math.abs(di),Math.abs(er),Math.abs(ei));
+    if(scale>0){ dr/=scale; di/=scale; er/=scale; ei/=scale; dl+=Math.log(scale); }
+    const a=dr*dr+di*di,b=er*er+ei*ei,c=dr*er+di*ei;
+    const hi=Math.sqrt(Math.max(0,(a+b+Math.hypot(a-b,2*c))/2));
+    const lo=hi?Math.abs(dr*ei-di*er)/hi:0;
+    oL=hi?dl+Math.log(hi):-Infinity;
+    oColX=dl+Math.log(Math.hypot(dr,di)); oColY=dl+Math.log(Math.hypot(er,ei)); oMinor=lo?dl+Math.log(lo):-Infinity;
+    oArg=NaN; // no single complex derivative phase
+  }
+  if(state===S_ESCAPE&&(fam===MCM||fam===ANTI||fam===CUBIC)&&Number.isFinite(oLnZ)){ const lg=oLnZ/LN2; oF=1-Math.log(Math.max(1e-300,lg))/Math.log(fam===CUBIC?3:P.n); }
 }
 
 const softplus=t=>t>30?t:t<-30?Math.exp(t):Math.log1p(Math.exp(t));   // ln(1 + e^t)
@@ -314,6 +354,7 @@ function sampleFamily(pr,pq,P,out){
   if(P.space===1){
     runOrbit(P,pr,pq,1,0,false,maxIt);
     pack(out,pr,pq,false);
+    if(fam===ANTI) packAnti(out);
     return out;
   }
   if(fam===ELLIPTIC){
@@ -343,6 +384,7 @@ function sampleFamily(pr,pq,P,out){
   }
   runOrbit(P,P.sx,P.sy,P.sdx,P.sdy,true,maxIt);
   pack(out,P.sx,P.sy,true);
+  if(fam===ANTI) packAnti(out);
   if(fam===MCM) out[10]=oRoute?routeCode(P):0;
   if(P.compare&&fam===MCM){
     const a=[out[4],out[5],out[0]];
@@ -362,6 +404,7 @@ function sameCycle(P,ax,ay,per,bx,by){
   for(let k=0;k<Math.max(1,per);k++){ if(Math.hypot(x-bx,y-by)<=tol) return true; if(evalF(P,x,y,false)) return false; x=FX; y=FY; }
   return Math.hypot(x-bx,y-by)<=tol;
 }
+function packAnti(out){ out[14]=softplus(oColX); out[15]=softplus(oColY); out[16]=softplus(oMinor); }
 function pack(out,z0x,z0y,param){
   const S=oL>30?oL:softplus(oL);
   out[0]=oT; out[1]=oF; out[2]=S; out[3]=oArg; out[4]=oState; out[5]=oPer;
@@ -376,7 +419,7 @@ function orbitPoints(P,x,y,count){
   for(let k=0;k<count;k++){ if(P.fam===MCM&&(x*x+y*y>P.R2*1e4)) break; if(evalF(P,x,y,false)) break; x=FX; y=FY; if(!(Math.abs(x)<1e8&&Math.abs(y)<1e8)) break; pts.push(x,y); }
   return pts;
 }
-function familyEval(P,x,y){ if(!P.ready) setParam(P,P.lr0,P.li0); const st=evalF(P,x,y,true); return {status:st,f:[FX,FY],d:[DX,DY],g:[GX,GY],pole:PDIST}; }
+function familyEval(P,x,y){ if(!P.ready) setParam(P,P.lr0,P.li0); const st=evalF(P,x,y,true); return {status:st,f:[FX,FY],d:[DX,DY],anti:P.fam===ANTI,g:[GX,GY],pole:PDIST}; }
 function familyWeierstrass(P,x,y){ const st=weierstrass(P,x,y); return {status:st,p:[FX,FY],dp:[DX,DY],pole:PDIST}; }
 scope.sampleFamily=sampleFamily; scope.familySetParam=setParam; scope.familyEval=familyEval; scope.familyWeierstrass=familyWeierstrass; scope.familyOrbit=orbitPoints;
 scope.familyRunOrbit=(P,x,y,dr,di,param,maxIt)=>{ runOrbit(P,x,y,dr,di,param,maxIt); return {state:oState,T:oT,n:oN,period:oPer,conv:oConv,dest:oDest,route:oRoute,mu:[oMr,oMi],z:[oX,oY],L:oL,arg:oArg,pole:oPole,F:oF,lnZ:oLnZ}; };
@@ -389,7 +432,7 @@ const K={}; familyKernel(K);
 const TAU=2*Math.PI;
 const C=(re,im=0)=>({re,im});
 const cAbs=z=>Math.hypot(z.re,z.im);
-const CODES={sine:1,mcmullen:2,tangent:3,newton:4,elliptic:5};
+const CODES={sine:1,mcmullen:2,tangent:3,newton:4,elliptic:5,anti:6,cubic:7};
 const STATES=['','certified escape','attracting cycle (numerical)','converged to a root','pole reached (orbit ends at ∞)','large finite excursion (numerical cutoff, not proven escape)','overflow or invalid evaluation','iteration budget exhausted, bounded (unresolved)','iteration budget exhausted, large (unresolved)','degenerate parameter','strong expansion: |D| > e⁴⁰ before a decision (numerical cutoff, unresolved)'];
 const STATE_RGB=[[0,0,0],[90,130,235],[70,140,255],[255,214,120],[255,70,170],[210,120,60],[150,30,95],[120,120,128],[150,90,170],[60,60,60],[95,80,70]];
 const ROUTES=['','critical value beyond the certified radius R','critical value in the certified trap disk','critical orbit enters the trap disk later','critical orbit crosses R later, trap disk not seen'];
@@ -440,6 +483,8 @@ function weierstrass(p,z){ const E=ellipticParams(p); if(E.error) throw Error(E.
 /* ---------- families, spaces and layers (code-side registration) ---------- */
 const DCUT=40;   // ln|D| cutoff (|D| > e⁴⁰ ≈ 2·10¹⁷: rounding of z₀ is amplified past O(1)) for families without a certified escape test
 const SPH='fsph', COMMON_SENS=['waves','ridges','fradius','fregions','fcalibrated','fftle'];
+const polyLayers=['escape','binary','fcycle','waves','ridges','fradius','fregions','fcalibrated',SPH,'fperiod','fspeed','fstate','fftle'];
+const antiLayers=[...polyLayers,'freal','fimag','fminor'];
 const FAMILIES={
   sine:{id:'sine',title:'Sine',rule:'λ sin z',album:'../julia-album/?family=sine',defaults:{lambda:C(1.5,0.2)},
     params:[{key:'lambda',label:'Parameter λ',type:'complex'}],
@@ -483,14 +528,30 @@ const FAMILIES={
       parameter:{id:'ellparam',title:'Parameter plane',catalogTitle:'Elliptic Parameter Plane',description:'pixel = c: orbits of the three critical values e_j + c (lattice fixed)',defaultLayer:'fcycle',
         layers:['fcycle','fdisagree','waves','forbit1','forbit2','forbit3','ridges','fradius','fregions','fcalibrated',SPH,'fperiod','fspeed','fstate','fftle'],markers:['exceptional']},
       dynamical:{id:'elliptic',title:'Dynamical plane',catalogTitle:'Elliptic',description:'℘_Λ(z) + c, c and Λ fixed: pixel = z₀',defaultLayer:'waves',
-        layers:['waves','ridges','fradius','fregions','fcalibrated',SPH,'fbasin','fperiod','fftle','fpole','fspeed','fstate'],markers:['cell','lattice','half-periods','orbit']}}}
+        layers:['waves','ridges','fradius','fregions','fcalibrated',SPH,'fbasin','fperiod','fftle','fpole','fspeed','fstate'],markers:['cell','lattice','half-periods','orbit']}}},
+  anti:{id:'anti',title:'Antiholomorphic',rule:'conj(z)ⁿ + c',album:'../julia-album/?family=anti',defaults:{c:C(-1),n:2},
+    params:[{key:'n',label:'Degree n',type:'int',min:2,max:8,family:true},{key:'c',label:'Parameter c',type:'complex'}],
+    distinguished:'critical point 0; real Jacobian tracks both independent perturbation directions',
+    spaces:{
+      parameter:{id:'antiparam',title:'Parameter plane',catalogTitle:'Multicorn / Tricorn',description:'pixel = c, orbit of 0',defaultLayer:'escape',layers:antiLayers,view:{cx:0,cy:0,w:4.5},markers:['exceptional']},
+      dynamical:{id:'anti',title:'Dynamical plane',catalogTitle:'Antiholomorphic Julia',description:'conj(z)ⁿ + c, c fixed',defaultLayer:'escape',layers:antiLayers,view:{cx:0,cy:0,w:4},markers:['critical-points','critical-values','orbit']}}},
+  cubic:{id:'cubic',title:'Symmetric cubic',rule:'z³ + az',album:'../julia-album/?family=cubic',defaults:{lambda:C(-1.5)},
+    params:[{key:'lambda',label:'Parameter a',type:'complex'}],
+    distinguished:'critical points ±sqrt(-a/3); odd symmetry makes the two orbits opposites; track one critical value',
+    spaces:{
+      parameter:{id:'cubicparam',title:'Parameter plane',catalogTitle:'Symmetric cubic parameter plane',description:'pixel = a, orbit of a critical value',defaultLayer:'escape',layers:polyLayers,view:{cx:0,cy:0,w:6},markers:['exceptional']},
+      dynamical:{id:'cubic',title:'Dynamical plane',catalogTitle:'Symmetric cubic Julia',description:'z³ + az, a fixed',defaultLayer:'escape',layers:polyLayers,view:{cx:0,cy:0,w:4},markers:['critical-points','critical-values','orbit']}}}
 };
 const SPACES={};
 for(const f of Object.values(FAMILIES)) for(const [kind,s] of Object.entries(f.spaces)){ s.family=f.id; s.kind=kind; s.thumbnail='family-thumbs/'+s.id+'.png'; SPACES[s.id]=s; }
-const paramKey=f=>f==='elliptic'?'c':'lambda';
+const paramKey=f=>['elliptic','anti'].includes(f)?'c':'lambda';
 
 /* ---------- layer catalogue (merged into the Lab's MODES) ---------- */
 const MODES=[
+  {v:'freal',t:'Real-direction sensitivity',s:'ln(1 + |∂zₙ/∂x|), real input direction',tag:'Real sensitivity'},
+  {v:'fimag',t:'Imaginary-direction sensitivity',s:'ln(1 + |∂zₙ/∂y|), imaginary input direction',tag:'Imaginary sensitivity'},
+  {v:'fminor',t:'Weak sensitivity mode',s:'ln(1 + σmin) of the real orbit Jacobian',tag:'Weak sensitivity'},
+
   {v:'fcycle',t:'Distinguished-orbit classification',s:'Fate of the critical, asymptotic or free critical orbit(s): hue = period of a numerically detected attracting cycle (brightness |μ|), blue = certified escape (shade by step), grey = unresolved numerical states. Several orbits: the shortest period found; see Orbit agreement',tag:'Orbit classification'},
   {v:'fbasin',t:'Attracting basins',s:'Pixels whose orbit numerically closes on a cycle with |μ| < 1; hue = period, brightness = speed. Other states stay grey or black',tag:'Attracting basins'},
   {v:'froot',t:'Root destination',s:'Newton: colour of the root reached (r₁ = 1 gold, r₂ = −½ + λ teal, r₃ = −½ − λ magenta, shade = speed); non-root attracting cycles in white/violet; unresolved in grey. Convergence to a root is never assumed',tag:'Root destination'},
@@ -519,6 +580,7 @@ const spaceOf=id=>SPACES[id]||null;
 const familyOf=id=>SPACES[id]?FAMILIES[SPACES[id].family]:null;
 function normalized(fam,p){
   const d=FAMILIES[fam].defaults, q={...d,...(p||{})};
+  if(fam==='anti'){ q.n=Math.round(+q.n); if(!(q.n>=2&&q.n<=8)) q.n=d.n; }
   if(fam==='mcmullen'){ q.n=Math.round(+q.n); q.m=Math.round(+q.m); if(!(q.n>=2&&q.n<=8)) q.n=d.n; if(!(q.m>=1&&q.m<=8)) q.m=d.m; }
   if(fam==='elliptic'){ if(!LATTICES[q.lattice]) q.lattice='square'; if(!(+q.scale>0)) q.scale=1; q.angle=+q.angle||0; q.tau=q.lattice==='custom'?C(+q.tau.re,+q.tau.im):LATTICES[q.lattice].tau; }
   const k=paramKey(fam); q[k]=C(+q[k].re||0,+q[k].im||0);
@@ -533,13 +595,14 @@ function validate(fam,p){
 // Worker parameters for one space. maxIt is filled in by the caller.
 function workerParams(spaceId,fkAll,opt={}){
   const s=SPACES[spaceId], fam=s.family, p=normalized(fam,fkAll?.[fam]), k=paramKey(fam);
-  const P={fam:CODES[fam],space:s.kind==='parameter'?0:1,maxIt:opt.maxIt||300,nch:fam==='elliptic'&&s.kind==='parameter'?12:6,imCut:64,reCut:1e8,dcut:fam==='mcmullen'?0:DCUT,lr0:p[k].re,li0:p[k].im,ready:false,compare:!!opt.compare};
+  const P={fam:CODES[fam],space:s.kind==='parameter'?0:1,maxIt:opt.maxIt||300,nch:fam==='anti'||fam==='elliptic'&&s.kind==='parameter'?12:6,imCut:64,reCut:1e8,dcut:['mcmullen','anti','cubic'].includes(fam)?0:DCUT,lr0:p[k].re,li0:p[k].im,ready:false,compare:!!opt.compare};
+  if(fam==='anti') P.n=p.n;
   if(fam==='mcmullen'){ P.n=p.n; P.m=p.m; }
   if(fam==='elliptic'){ const E=ellipticParams(p); if(E.error) throw Error(E.error); Object.assign(P,E.P,{fam:5,space:P.space,cr:p.c.re,ci:p.c.im}); }
   if(P.space===1) K.familySetParam(P,P.lr0,P.li0);
   return P;
 }
-const nchOf=spaceId=>SPACES[spaceId]?.family==='elliptic'&&SPACES[spaceId].kind==='parameter'?12:6;
+const nchOf=spaceId=>SPACES[spaceId]?.family==='anti'||SPACES[spaceId]?.family==='elliptic'&&SPACES[spaceId].kind==='parameter'?12:6;
 // compute-affecting choices beyond the family parameters (changing them needs new numbers, not a repaint)
 const computeFlags=(spaceId,mode)=>({compare:SPACES[spaceId]?.family==='mcmullen'&&SPACES[spaceId].kind==='parameter'&&mode==='fdisagree'});
 function systemKey(c){ const s=SPACES[c.fractal]; if(!s) return ''; return JSON.stringify([s.id,normalized(s.family,c.fk?.[s.family]),computeFlags(s.id,c.mode)]); }
@@ -555,6 +618,8 @@ function homeView(spaceId,fkAll){
 const cText=z=>(+z.re.toPrecision(10))+(z.im<0?' − ':' + ')+Math.abs(+z.im.toPrecision(10))+'i';
 function ruleText(spaceId,fkAll){
   const s=SPACES[spaceId], fam=s.family, p=normalized(fam,fkAll?.[fam]);
+  if(fam==='anti') return 'conj(z)'+sup(p.n)+' + c'+(s.kind==='dynamical'?' · c = '+cText(p.c):'');
+  if(fam==='cubic') return 'z³ + az'+(s.kind==='dynamical'?' · a = '+cText(p.lambda):'');
   if(fam==='mcmullen') return 'z'+sup(p.n)+' + λ/z'+sup(p.m)+(s.kind==='dynamical'?' · λ = '+cText(p.lambda):'');
   if(fam==='elliptic'){ const L=LATTICES[p.lattice].title+' lattice'+(p.lattice==='custom'?' τ = '+cText(p.tau):'')+(p.scale!==1?' · scale '+p.scale:'')+(p.angle?' · '+p.angle+'°':''); return '℘_Λ(z) + c · '+L+(s.kind==='dynamical'?' · c = '+cText(p.c):''); }
   return FAMILIES[fam].rule+(s.kind==='dynamical'?' · λ = '+cText(p.lambda):'');
@@ -564,11 +629,11 @@ const sup=n=>String(n).split('').map(d=>SUP[d]||d).join('');
 function engine(c,spaceId){
   const s=SPACES[spaceId], fam=FAMILIES[s.family], p=normalized(s.family,c.fk?.[s.family]), h=homeView(spaceId,c.fk);
   const err=validate(s.family,p);
-  return {kind:s.kind==='parameter'?0:1,fam:fam.id,famSpace:spaceId,famError:err,pw:fam.id==='mcmullen'?p.n:2,kr:0,ki:0,R2:4,
+  return {kind:s.kind==='parameter'?0:1,fam:fam.id,famSpace:spaceId,famError:err,pw:['mcmullen','anti'].includes(fam.id)?p.n:fam.id==='cubic'?3:2,kr:0,ki:0,R2:4,
     name:fam.title+' · '+s.title.toLowerCase(),rule:ruleText(spaceId,c.fk),hx:h.cx,hy:h.cy,span:h.w,bx:Math.max(50,h.w*50),by:Math.max(50,h.w*50)};
 }
 function iterations(spaceId,w,homeW){
-  const s=SPACES[spaceId], base={sine:300,mcmullen:s.kind==='parameter'?500:300,tangent:300,newton:120,elliptic:s.kind==='parameter'?160:200}[s.family];
+  const s=SPACES[spaceId], base={anti:300,cubic:300,sine:300,mcmullen:s.kind==='parameter'?500:300,tangent:300,newton:120,elliptic:s.kind==='parameter'?160:200}[s.family];
   return Math.round(Math.min(4000,base*(1+0.6*Math.max(0,Math.log10(homeW/w)))));
 }
 
@@ -577,6 +642,7 @@ const fmt=v=>String(+(+v).toPrecision(17));
 function hashParts(c){
   const s=SPACES[c.fractal]; if(!s) return {};
   const fam=s.family, p=normalized(fam,c.fk?.[fam]), k=paramKey(fam), q={kp:fmt(p[k].re)+','+fmt(p[k].im)};
+  if(fam==='anti') q.kn=p.n;
   if(fam==='mcmullen'){ q.kn=p.n; q.km=p.m; }
   if(fam==='elliptic'){ q.kL=p.lattice; if(p.lattice==='custom') q.kt=fmt(p.tau.re)+','+fmt(p.tau.im); if(p.scale!==1) q.ks=fmt(p.scale); if(p.angle) q.ka=fmt(p.angle); }
   return q;
@@ -587,6 +653,7 @@ function fromHash(q,c){
   const s=SPACES[c.fractal]; if(!s) return c;
   const fam=s.family, k=paramKey(fam), p={...normalized(fam,c.fk?.[fam])};
   const z=parseComplex(q.kp); if(z) p[k]=z;
+  if(fam==='anti'&&Number.isInteger(+q.kn)&&+q.kn>=2&&+q.kn<=8) p.n=+q.kn;
   if(fam==='mcmullen'){ if(Number.isInteger(+q.kn)&&+q.kn>=2&&+q.kn<=8) p.n=+q.kn; if(Number.isInteger(+q.km)&&+q.km>=1&&+q.km<=8) p.m=+q.km; }
   if(fam==='elliptic'){ if(LATTICES[q.kL]) p.lattice=q.kL; const t=parseComplex(q.kt); if(t) p.tau=t; if(+q.ks>0) p.scale=+q.ks; if(Number.isFinite(+q.ka)) p.angle=+q.ka; }
   const fk=cloneParams(c.fk); fk[fam]=validate(fam,p)?normalized(fam,fam==='elliptic'?{...p,lattice:'square'}:FAMILIES[fam].defaults):normalized(fam,p);
@@ -623,7 +690,7 @@ function classifyPoint(c,re,im,maxIt=4000){
   let P; try{ P=workerParams(s.id,c.fk,{maxIt,compare:s.family==='mcmullen'&&s.kind==='parameter'}); }catch(e){ return {kind:'family',text:e.message}; }
   const out=K.sampleFamily(re,im,P,new Float64Array(20)), st=out[4], fam=s.family;
   let t=STATES[st]||'unresolved';
-  if(st===2){ const mu=Math.hypot(out[6],out[7]); t+=' · period '+out[5]+' · |μ| '+(mu<1e-3?mu.toExponential(1):mu.toPrecision(4)); }
+  if(st===2){ const mu=Math.hypot(out[6],out[7]); t+=' · period '+out[5]+(fam==='anti'&&out[5]%2?' · |antilinear coefficient| ':' · |μ| ')+(mu<1e-3?mu.toExponential(1):mu.toPrecision(4)); }
   if(st===3) t+=' r'+'₁₂₃'[out[10]-1]+' after '+out[9]+' steps';
   if(st===1) t+=' after '+out[0]+' steps'+(fam==='mcmullen'&&s.kind==='parameter'&&out[10]?' · '+ROUTES[out[10]]:out[10]===2?' · through the trap disk':'');
   if(st===4||st===5) t+=' at step '+out[0];
@@ -648,6 +715,7 @@ function verifyPreset(e){
     let z=pts[0], mr=1, mi=0; const per=c.period||pts.length;
     for(let k=0;k<per;k++){
       const q=K.familyEval(P,z.re,z.im); if(q.status) return {verified:false,detail:'evaluation failed at step '+(k+1)};
+      if(q.anti) mi=-mi;
       const t=mr*q.d[0]-mi*q.d[1]; mi=mr*q.d[1]+mi*q.d[0]; mr=t;
       const next=pts.length>1?pts[(k+1)%pts.length]:k+1===per?pts[0]:null; z=C(q.f[0],q.f[1]);
       if(next&&Math.hypot(z.re-next.re,z.im-next.im)>tol*(1+cAbs(next))) return {verified:false,detail:'f(z'+k+') misses the next cycle point by '+Math.hypot(z.re-next.re,z.im-next.im).toExponential(2)};
@@ -677,6 +745,7 @@ function markers(c,kind,box){
     // λ ↦ λ̄ (real coefficients) and λ ↦ −λ (f₋λ = −f_λ, −z commutes with the odd map, so f₋λ² = f_λ²): same fates, periods may differ
     if(kind==='symmetry'&&(fam==='sine'||fam==='tangent')) out.push({segment:true,x:-big,y:0,x2:big,y2:0,label:'λ ↦ λ̄'},{segment:true,x:0,y:-big,x2:0,y2:big,label:'λ ↦ −λ̄'});
     if(kind==='exceptional'){
+      if(fam==='anti'||fam==='cubic') out.push({x:0,y:0,label:'parameter 0'});
       if(fam==='newton') out.push({x:0,y:0,label:'λ = 0 · double root −½'},{x:1.5,y:0,label:'λ = 3/2 · double root 1'},{x:-1.5,y:0,label:'λ = −3/2 · double root 1'});
       if(fam==='tangent'||fam==='sine') out.push({x:0,y:0,label:'λ = 0 · constant map'});
       if(fam==='mcmullen') out.push({x:0,y:0,label:'λ = 0 · zⁿ (no free critical points)'});
@@ -685,6 +754,15 @@ function markers(c,kind,box){
     return out;
   }
   const lam=p.lambda;
+  if(fam==='anti'){
+    if(kind==='critical-points') out.push({x:0,y:0,label:'critical point 0'});
+    if(kind==='critical-values') out.push({x:p.c.re,y:p.c.im,label:'critical value c'});
+  }
+  if(fam==='cubic'){
+    const P=workerParams(s.id,c.fk);
+    if(kind==='critical-points') out.push({x:P.cx,y:P.cy,label:'critical point'},{x:-P.cx,y:-P.cy,label:'critical point'});
+    if(kind==='critical-values') out.push({x:P.sx,y:P.sy,label:'critical value'},{x:-P.sx,y:-P.sy,label:'critical value'});
+  }
   if(fam==='sine'){
     if(kind==='critical-points') grid(Math.PI/2,Math.PI,0,'critical point π/2 + kπ');
     if(kind==='critical-values') out.push({x:lam.re,y:lam.im,label:'λ'},{x:-lam.re,y:-lam.im,label:'−λ'});
@@ -744,7 +822,9 @@ function colorize(L,mode,pal={}){
   const grey=k=>{ const c=STATE_RGB[k]||STATE_RGB[7]; return rgb(c[0],c[1],c[2]); };
   const seqPaint=(get,lo=.01,hi=.99,floor=Q[0])=>{ const r=rangeOf(N,get,lo,hi), k=1023/(r[1]-r[0]); for(let i=0;i<N;i++){ const v=get(i); if(v!==v){ o[i]=floor; continue; } const t=(v-r[0])*k; o[i]=Q[t<0?0:t>1023?1023:t|0]; } return r; };
   let rng=[0,1];
-  if(mode==='waves'||mode==='forbit1'||mode==='forbit2'||mode==='forbit3'||mode===SPH){
+  if(['freal','fimag','fminor'].includes(mode)){
+    rng=seqPaint(i=>ch(i,6+['freal','fimag','fminor'].indexOf(mode)));
+  } else if(mode==='waves'||mode==='forbit1'||mode==='forbit2'||mode==='forbit3'||mode===SPH){
     // The quantity is S = ln(1 + |D|) (unchanged); attracted orbits make it span hundreds of decades,
     // so it is displayed on a logarithmic scale: colour ∝ log₁₀ S between the 1st and 99th percentiles.
     const raw=mode==='waves'?i=>S[i]:mode===SPH?i=>ch(i,0):i=>ch(i,5+(+mode.slice(-1)));
@@ -821,7 +901,7 @@ function colorize(L,mode,pal={}){
 /* ---------- direct sampling on the main thread (lens, album previews, thumbnails) ---------- */
 function renderTile(spaceId,fkAll,view,W,H,mode,maxIt){
   const s=SPACES[spaceId], P=workerParams(spaceId,fkAll,{maxIt:maxIt||Math.round(iterations(spaceId,1,1)/2),compare:computeFlags(spaceId,mode).compare}), nch=P.nch, N=W*H, out=new Float64Array(20);
-  const L={W,H,T:new Uint16Array(N),F:new Float32Array(N),S:new Float64Array(N),K:new Uint8Array(N),Pd:new Uint16Array(N),X:new Float64Array(2*N),Y:new Float32Array(N*nch),nch,pw:s.family==='mcmullen'?P.n:2};
+  const L={W,H,T:new Uint16Array(N),F:new Float32Array(N),S:new Float64Array(N),K:new Uint8Array(N),Pd:new Uint16Array(N),X:new Float64Array(2*N),Y:new Float32Array(N*nch),nch,pw:['mcmullen','anti'].includes(s.family)?P.n:s.family==='cubic'?3:2};
   const sx=view.w/W, ca=Math.cos(view.a||0), sa=Math.sin(view.a||0);
   for(let y=0;y<H;y++) for(let x=0;x<W;x++){
     const ux=(x+.5-W/2)*sx, uy=-(y+.5-H/2)*sx, re=view.cx+ux*ca-uy*sa, im=view.cy+ux*sa+uy*ca, i=y*W+x;

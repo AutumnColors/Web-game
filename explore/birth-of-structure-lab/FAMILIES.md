@@ -122,3 +122,24 @@ neighbourhoods. Calibrated sensitivity uses a fixed S = ln(1 + |D|) scale
 from 0 to 40 across kernel families, while the original adaptive view is
 retained for detailed exploration. A common scale does not imply common
 iteration horizons or parameter units.
+
+## Symmetry research families
+
+- **Antiholomorphic (Multicorn / Tricorn):** f(z) = conjugate(z)^n + c, n = 2…8.
+  Critical orbit starts at 0. A real Jacobian is propagated column by column:
+  D_x ← n conjugate(z)^(n−1) conjugate(D_x) + 1 and
+  D_y ← n conjugate(z)^(n−1) conjugate(D_y) + i in parameter space (initial columns zero).
+  In dynamical space omit the forcing, and initialize columns (1,i).
+  Standard sensitivity uses the largest singular value of this Jacobian, with no assigned complex phase.
+  Real and imaginary direction layers use column norms, and Weak sensitivity mode uses the smaller
+  singular value. All are ln(1 + magnitude). For an odd-period return the cycle coefficient is
+  antilinear; its modulus determines attraction, not a holomorphic multiplier phase.
+- **Symmetric cubic:** f(z) = z³ + az. Critical points ±sqrt(−a/3) are exchanged by odd symmetry,
+  so one critical value v = (2a/3)sqrt(−a/3) suffices. Its derivative with respect to a is
+  sqrt(−a/3) on each local branch (zero at a=0); the other branch gives the opposite orbit.
+  The parameter forcing is z and the spatial derivative is 3z²+a.
+  Exact quotient w = z² satisfies w_next = w(w+a)²; the viewer evaluates the original cubic.
+- Both maps use mathematical escape bounds, evaluated in floating point: for antiholomorphic
+  maps R=max(2,|c|+1), for the cubic R=max(2,sqrt(|a|+2)). Strictly outside R the modulus grows.
+  Undecided pixels after the iteration budget are not proofs of boundedness or connectedness.
+  The new families provide named presets, parameter ↔ dynamics navigation, and sensitivity regions.
