@@ -24,7 +24,7 @@
 function familyKernel(scope){
 'use strict';
 const TAU=6.283185307179586, PI=3.141592653589793, LN2=0.6931471805599453, LN10=2.302585092994046;
-const SINE=1, MCM=2, TAN=3, NEWTON=4, ELLIPTIC=5, ANTI=6, CUBIC=7;
+const SINE=1, MCM=2, TAN=3, NEWTON=4, ELLIPTIC=5, ANTI=6, CUBIC=7, COMPOSITION=8;
 // States (see STATES in the registry for the wording shown to people)
 const S_ESCAPE=1, S_CYCLE=2, S_ROOT=3, S_POLE=4, S_EXCURSION=5, S_INVALID=6, S_BOUNDED=7, S_LARGE=8, S_DEGENERATE=9, S_EXPANDED=10;
 const PMAX=512;
@@ -38,7 +38,9 @@ const PW=new Float64Array(56);   // theta-series powers w^k, w^-k (k ≤ 13), re
 function setParam(P,re,im){
   P.lr=re; P.li=im; P.degenerate=false;
   const fam=P.fam;
-  if(fam===ANTI){
+  if(fam===COMPOSITION){
+    P.sx=0; P.sy=0; P.sdx=0; P.sdy=0;
+  } else if(fam===ANTI){
     P.sx=0; P.sy=0; P.sdx=0; P.sdy=0;
     P.R=Math.max(2,Math.hypot(re,im)+1); P.R2=P.R*P.R;
   } else if(fam===CUBIC){
@@ -122,6 +124,17 @@ function evalF(P,x,y,wantG){
     FX=(r+lr)*x-(i+li)*y; FY=(r+lr)*y+(i+li)*x;
     DX=3*r+lr; DY=3*i+li;
     if(wantG){ GX=x; GY=y; } PDIST=Infinity; return 0;
+  }
+  if(fam===COMPOSITION){
+    const needA=wantG||lr!==0||li!==0, needB=wantG||lr!==1||li!==0;
+    const u=x*x-y*y,v=2*x*y;
+    if((needA&&(!Number.isFinite(v)||u>690))||(needB&&2*x>690)) return 2;
+    const A=needA?Math.exp(u):0,B=needB?Math.exp(2*x):0;
+    const ar=needA?A*Math.cos(v):0,ai=needA?A*Math.sin(v):0,br=needB?B*Math.cos(2*y):0,bi=needB?B*Math.sin(2*y):0;
+    const cr=lr*ar-li*ai,ci=lr*ai+li*ar,er=(1-lr)*br+li*bi,ei=(1-lr)*bi-li*br;
+    const f=cr+er,g=ci+ei,d=2*(x*cr-y*ci+er),e=2*(x*ci+y*cr+ei);
+    if(![f,g,d,e].every(Number.isFinite)) return 2;
+    FX=f; FY=g; DX=d; DY=e; if(wantG){GX=ar-br; GY=ai-bi;} PDIST=Infinity; return 0;
   }
   if(fam===SINE){
     const xr=x-TAU*Math.round(x/TAU), s=Math.sin(xr), c=Math.cos(xr), ch=Math.cosh(y), sh=Math.sinh(y);
@@ -446,7 +459,7 @@ const K={}; familyKernel(K);
 const TAU=2*Math.PI;
 const C=(re,im=0)=>({re,im});
 const cAbs=z=>Math.hypot(z.re,z.im);
-const CODES={sine:1,mcmullen:2,tangent:3,newton:4,elliptic:5,anti:6,cubic:7};
+const CODES={sine:1,mcmullen:2,tangent:3,newton:4,elliptic:5,anti:6,cubic:7,composition:8};
 const STATES=['','certified escape','attracting cycle (numerical)','converged to a root','pole reached (orbit ends at ∞)','large finite excursion (numerical cutoff, not proven escape)','overflow or invalid evaluation','iteration budget exhausted, bounded (unresolved)','iteration budget exhausted, large (unresolved)','degenerate parameter','strong expansion: |D| > e⁴⁰ before a decision (numerical cutoff, unresolved)'];
 const STATE_RGB=[[0,0,0],[90,130,235],[70,140,255],[255,214,120],[255,70,170],[210,120,60],[150,30,95],[120,120,128],[150,90,170],[60,60,60],[95,80,70]];
 const ROUTES=['','critical value beyond the certified radius R','critical value in the certified trap disk','critical orbit enters the trap disk later','critical orbit crosses R later, trap disk not seen'];
@@ -500,6 +513,7 @@ const SPH='fsph', COMMON_SENS=['waves','ridges','fradius','fregions','fcalibrate
 const polyLayers=['escape','binary','fcycle','waves','ridges','fradius','fregions','fcalibrated',SPH,'fperiod','fspeed','fstate','fftle'];
 const antiLayers=[...polyLayers,'freal','fimag','fminor'];
 const FAMILIES={
+  composition:{id:'composition',title:'Composition',rule:'a exp(z²) + (1 − a) exp(2z)',album:'../julia-album/?family=composition',defaults:{lambda:C(0.5)},params:[{key:'lambda',label:'Mixing parameter a',type:'complex'}],distinguished:'fixed probe z₀ = 0 (not a universal critical orbit)',spaces:{parameter:{id:'compositionparam',title:'Parameter plane',catalogTitle:'Composition Parameter Plane',description:'pixel = a; fixed probe orbit starting at 0',defaultLayer:'waves',layers:[...COMMON_SENS,SPH,'fstate','fperiod'],view:{cx:0.5,cy:0,w:3},markers:['exceptional']},dynamical:{id:'composition',title:'Dynamical plane',catalogTitle:'Composition Julia',description:'a exp(z²) + (1 − a) exp(2z), a fixed; pixel = z₀',defaultLayer:'waves',layers:[...COMMON_SENS,SPH,'fstate','fbasin','fperiod'],view:{cx:0,cy:0,w:5},markers:['orbit']}}},
   sine:{id:'sine',title:'Sine',rule:'λ sin z',album:'../julia-album/?family=sine',defaults:{lambda:C(1.5,0.2)},
     params:[{key:'lambda',label:'Parameter λ',type:'complex'}],
     distinguished:'critical values ±λ (critical points π/2 + kπ); the map is odd, so the orbit of −λ is minus the orbit of +λ and one orbit decides both',
@@ -637,6 +651,7 @@ const cText=z=>(+z.re.toPrecision(10))+(z.im<0?' − ':' + ')+Math.abs(+z.im.toP
 function ruleText(spaceId,fkAll){
   const s=SPACES[spaceId], fam=s.family, p=normalized(fam,fkAll?.[fam]);
   if(fam==='anti') return 'conj(z)'+sup(p.n)+' + c'+(s.kind==='dynamical'?' · c = '+cText(p.c):'');
+  if(fam==='composition') return FAMILIES[fam].rule+(s.kind==='dynamical'?' · a = '+cText(p.lambda):'');
   if(fam==='cubic') return 'z³ + az'+(s.kind==='dynamical'?' · a = '+cText(p.lambda):'');
   if(fam==='mcmullen') return 'z'+sup(p.n)+' + λ/z'+sup(p.m)+(s.kind==='dynamical'?' · λ = '+cText(p.lambda):'');
   if(fam==='elliptic'){ const L=LATTICES[p.lattice].title+' lattice'+(p.lattice==='custom'?' τ = '+cText(p.tau):'')+(p.scale!==1?' · scale '+p.scale:'')+(p.angle?' · '+p.angle+'°':''); return '℘_Λ(z) + c · '+L+(s.kind==='dynamical'?' · c = '+cText(p.c):''); }
@@ -651,7 +666,7 @@ function engine(c,spaceId){
     name:fam.title+' · '+s.title.toLowerCase(),rule:ruleText(spaceId,c.fk),hx:h.cx,hy:h.cy,span:h.w,bx:Math.max(50,h.w*50),by:Math.max(50,h.w*50)};
 }
 function iterations(spaceId,w,homeW){
-  const s=SPACES[spaceId], base={anti:300,cubic:300,sine:300,mcmullen:s.kind==='parameter'?500:300,tangent:300,newton:120,elliptic:s.kind==='parameter'?160:200}[s.family];
+  const s=SPACES[spaceId], base={composition:300,anti:300,cubic:300,sine:300,mcmullen:s.kind==='parameter'?500:300,tangent:300,newton:120,elliptic:s.kind==='parameter'?160:200}[s.family];
   return Math.round(Math.min(4000,base*(1+0.6*Math.max(0,Math.log10(homeW/w)))));
 }
 
@@ -763,6 +778,7 @@ function markers(c,kind,box){
     // λ ↦ λ̄ (real coefficients) and λ ↦ −λ (f₋λ = −f_λ, −z commutes with the odd map, so f₋λ² = f_λ²): same fates, periods may differ
     if(kind==='symmetry'&&(fam==='sine'||fam==='tangent')) out.push({segment:true,x:-big,y:0,x2:big,y2:0,label:'λ ↦ λ̄'},{segment:true,x:0,y:-big,x2:0,y2:big,label:'λ ↦ −λ̄'});
     if(kind==='exceptional'){
+      if(fam==='composition') out.push({x:0,y:0,label:'a = 0 · exp(2z)'},{x:1,y:0,label:'a = 1 · exp(z²)'});
       if(fam==='anti'||fam==='cubic') out.push({x:0,y:0,label:'parameter 0'});
       if(fam==='newton') out.push({x:0,y:0,label:'λ = 0 · double root −½'},{x:1.5,y:0,label:'λ = 3/2 · double root 1'},{x:-1.5,y:0,label:'λ = −3/2 · double root 1'});
       if(fam==='tangent'||fam==='sine') out.push({x:0,y:0,label:'λ = 0 · constant map'});
