@@ -8,6 +8,13 @@
  #cfg .landing-section {border-bottom:1px solid #ffffff20;padding:12px 0}
  #cfg .landing-section summary {cursor:pointer;font-size:16px;font-weight:600}
  #familyLanding {display:grid;gap:12px;margin:20px 0}
+ #familyLanding[hidden],#systemPicker [hidden]{display:none!important}
+ #systemPicker,.picker-body {display:grid;gap:10px;margin:12px 0}
+ #systemPicker .opt {width:100%;min-height:48px}
+ #systemPicker label {display:grid;gap:6px;margin:6px 0}
+ #systemPicker input,#systemPicker select {width:100%;min-width:0;padding:10px;color:inherit;background:#181818;border:1px solid #555;border-radius:8px;font:inherit}
+ #systemPicker .picker-preview {width:100%;max-height:140px;object-fit:contain;background:#000;border-radius:8px}
+ #familyLanding canvas {width:100%;aspect-ratio:4/3;display:block;object-fit:contain;background:#000;border-radius:6px;margin-bottom:6px}
  #familyLanding h2 {margin:8px 0 0}
  #familyLanding .family-row {border:1px solid #ffffff25;border-radius:12px;padding:12px;display:grid;gap:10px}
  #familyLanding .family-heading {display:flex;justify-content:space-between;align-items:center;gap:8px}
@@ -21,15 +28,24 @@
  `;
  document.head.append(style);
  function setup(open){advanced.hidden=!open;bar.hidden=!open;}
- function launch(id){
-   const next=clone(DEFAULTS), space=SPACE_REGISTRY[id];
-   next.fractal=id;next.mode=space?.defaultLayer||(isGeometry(id)?'construction':'escape');
+ function launch(id,state,hash){
+   const saved=hash?readHash(hash):null;
+   const next=saved?.c||clone(state||DEFAULTS), space=SPACE_REGISTRY[id];
+   if(!saved){next.fractal=id;next.mode=space?.defaultLayer||(isGeometry(id)?'construction':'escape');}
    window.chooseGeometryExplore?.();
    draft=next;
    window.FractalCycle?.resetSetup?.();
-   syncCfg();$('useCfg').click();
+   syncCfg();$('systemPicker')?.remove();root.hidden=false;$('useCfg').click();
+   if(saved?.cam&&!$('cfg').classList.contains('on'))applyConfig(next,saved.cam);
  }
  function button(label,fn){const b=document.createElement('button');b.type='button';b.className='opt';b.textContent=label;b.onclick=fn;return b;}
+ function card(label,id){
+   const b=button(label,()=>SPACE_REGISTRY[id]?.picker?SystemPicker.show(id,root,launch):launch(id));b.dataset.space=id;
+   const canvas=document.createElement('canvas');canvas.width=160;canvas.height=120;canvas.setAttribute('aria-hidden','true');b.prepend(canvas);
+   const source=FR.find(f=>f.v===id)?.cv;if(source?.dataset.ready){canvas.getContext('2d').drawImage(source,0,0);canvas.dataset.ready='true';}
+   return b;
+ }
+ window.FamilyLanding={preview(id,img){const c=root.querySelector('[data-space="'+id+'"] canvas');if(c){c.getContext('2d').drawImage(img,0,0);c.dataset.ready='true';}}};
  function heading(label){const h=document.createElement('h2');h.textContent=label;return h;}
  const explore=button('Explore →',()=>launch(DEFAULTS.fractal));explore.id='landingExplore';root.append(explore,heading('Families'));
  for(const family of DYNAMICAL_FAMILIES){
@@ -41,7 +57,7 @@
      const column=document.createElement('div');
      const label=document.createElement('small');label.textContent=kind==='parameter'?'Parameter space':'Dynamical space';column.append(label);
      for(const space of family.spaces.filter(s=>s.space===kind)){
-       const b=button(space.title,()=>launch(space.id));b.dataset.space=space.id;column.append(b);
+       column.append(card(space.title,space.id));
      }
      pair.append(column);
    }
@@ -50,13 +66,13 @@
  const album=document.createElement('a');album.className='opt';album.href='../julia-album/';album.textContent='Julia Album →';root.append(album);
  root.append(heading('Other fractals'));
  const other=document.createElement('div');other.className='family-pair';
- for(const f of FRACTALS.filter(f=>!SPACE_REGISTRY[f.v])){const b=button(f.t,()=>launch(f.v));b.dataset.space=f.v;other.append(b);}
+ for(const f of FRACTALS.filter(f=>!SPACE_REGISTRY[f.v])){other.append(card(f.t,f.v));}
  root.append(other);
  // Keep preparation separate from ordinary launcher navigation.
  $('entryChoices').addEventListener('click',e=>{const b=e.target.closest('[data-expedition]');if(b)setup(true);});
  const originalOpen=openCfg;
  openCfg=function(){originalOpen();setup(true);};
  $('bSetup').onclick=openCfg;
- window.openFamilyLanding=()=>{originalOpen();setup(false);for(const section of document.querySelectorAll('#cfg .landing-section'))section.open=false;};
+ window.openFamilyLanding=()=>{originalOpen();$('systemPicker')?.remove();root.hidden=false;setup(false);for(const section of document.querySelectorAll('#cfg .landing-section'))section.open=false;};
  setup(false);
 })();
