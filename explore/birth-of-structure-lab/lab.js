@@ -397,8 +397,16 @@ $('geometryDepth').oninput=e=>{draft.geometryDepth=+e.target.value;$('geometryDe
 const thumbIds=[];
 function thumbs(){ // each library card shows its own universe, computed by the same worker
   thumbIds.forEach(cancel); thumbIds.length=0;
-  FR.forEach(f=>{ const c={...draft,fractal:f.v,radius:2}, e=engineOf(c), w=e.span?e.span*4/3:3.5, v={cx:e.span?0:-0.65,cy:0,w,a:0};
-    thumbIds.push(render('thumb',v,160,120,220,e,false,L=>{ const keep=cfg.palette; cfg.palette=draft.palette; const img=paint(L,e.geometry?'construction':'escape'); cfg.palette=keep; f.cv.getContext('2d').drawImage(img,0,0); })); });
+  FR.forEach(f=>{
+    const c={...clone(draft),fractal:f.v,radius:2,polar:false,bottcher:false,logPolar:false,expCoord:false,returnMap:null};
+    c.mode=SPACE_REGISTRY[f.v]?.defaultLayer||(isGeometry(f.v)?'construction':'escape');
+    const e=engineOf(c), w=e.span?e.span*4/3:3.5, v={cx:e.span?(e.hx||0):-0.65,cy:e.hy||0,w,a:0};
+    const keep=cfg;cfg=c;
+    try{thumbIds.push(render('thumb',v,160,120,220,e,!!e.expparam,L=>{
+      const live=cfg;cfg=c;
+      try{const img=paint(L,c.mode);if(img){f.cv.getContext('2d').drawImage(img,0,0);f.cv.dataset.ready='true';window.FamilyLanding?.preview(f.v,img);}}finally{cfg=live;}
+    }));}finally{cfg=keep;}
+  });
 }
 function openCfg(){ draft=clone(cfg);if(isGeometry(draft.fractal))window.chooseGeometryExplore?.(); draft.depth=0; if(!CONTROL_LAYER_IDS.includes(draft.mode))draft.mode='escape'; $('cin').value=cText(draft.seed.re,draft.seed.im,15).replace(/−/g,'-'); $('cin').classList.remove('bad'); closePop(); closeSec(); setSecTool(false);
   $('cfg').classList.add('on'); $('cfg').firstElementChild.scrollTop=0; syncCfg(); window.FractalCycle?.resetSetup?.(); thumbs(); }
@@ -476,8 +484,8 @@ function writeHash(){
     try{ history.replaceState(null,'',currentLinkHash()); }catch(_){}
   },250);
 }
-function readHash(){
-  const q={}; location.hash.replace(/^#/,'').split('&').forEach(p=>{ const i=p.indexOf('='); if(i>0) q[p.slice(0,i)]=decodeURIComponent(p.slice(i+1)); });
+function readHash(hash=location.hash){
+  const q={}; hash.replace(/^#/,'').split('&').forEach(p=>{ const i=p.indexOf('='); if(i>0) q[p.slice(0,i)]=decodeURIComponent(p.slice(i+1)); });
   if(!q.f || !FRACTALS.some(f=>f.v===q.f)) return null;
   const c=clone(DEFAULTS); c.fractal=q.f; if(Object.hasOwn(SCALAR_SOURCES,q.sf))c.scalarSource=q.sf; if(isGeometry(c.fractal)){c.geometryDepth=+q.gd||0;Object.assign(c,geometryParameters({...q,fractal:c.fractal}));} c.polar=q.polar==='1'; c.bottcher=q.bt==='1'&&(c.fractal==='julia'||c.fractal==='mandelbrot'); if(Number.isFinite(+q.bg0)&&+q.bg0>=1e-5)c.bottcherGMin=+q.bg0; if(Number.isFinite(+q.bg1)&&+q.bg1>c.bottcherGMin)c.bottcherGMax=+q.bg1; c.logPolar=c.polar&&q.lp==='1';c.logDomain=['fundamental','circular'].includes(q.ld)?q.ld:'full'; if(q.lo!==undefined&&Number.isFinite(+q.lo)&&+q.lo>=-32&&+q.lo<=32)c.logOuter=+q.lo; if(q.ls!==undefined&&Number.isFinite(+q.ls)&&+q.ls>=.001&&+q.ls<=36)c.logSpan=+q.ls; if(q.la!==undefined&&Number.isFinite(+q.la)&&+q.la>=.001&&+q.la<=TAU+1e-8)c.logAngleSpan=Math.min(TAU,+q.la);
   Object.assign(c,mandelSelections(q));if(MODES.some(m=>m.v===q.m)) c.mode=q.m; if(PALETTES[q.pal]) c.palette=q.pal;
@@ -487,7 +495,7 @@ function readHash(){
   if(q.jp!==undefined && JULIA_EXPONENTS.includes(+q.jp))c.juliaPower=+q.jp;
   if(c.fractal==='julia'&&c.juliaPower===2&&Number.isInteger(+q.rk)&&+q.rk>=1&&+q.rk<=12&&q.rs){const scale=parseC(q.rs);if(scale&&Math.hypot(scale.re,scale.im)>0&&Number.isFinite(1/Math.hypot(scale.re,scale.im))){c.returnMap={c:{...c.seed},period:+q.rk,scale};if(!RETURN_MAP_LAYERS.includes(c.mode))c.mode='escape';c.stopMode='outward';c.bottcher=false;c.polar=false;c.logPolar=false;}}
   if(c.fractal==='exponential'){Object.assign(c,expoFromHash(q));if(!q.m)c.mode='xexplore';c.expCoord=q.xc==='1'&&supportsExpCoord(c);}
-  if(c.fractal==='expparam'){c.expParamCoord=q.ec==='add'?'additive':'multiplicative';c.expBoundary=q.eb!=='0';if(!q.m)c.mode='xperiodic';}
+  if(c.fractal==='expparam'){c.expParamCoord=q.ec==='add'?'additive':'multiplicative';c.expBoundary=q.eb==='1';if(!q.m)c.mode='xperiodic';}
   if(!supportsBottcher(c))c.bottcher=false;
   if(q.ps){ const ps=q.ps.split('.'); if(ps.length===4 && ps.every(p=>MODES.some(m=>m.v===p&&p!=='compare'))) c.panels=ps; }
   if(q.co!==undefined)c.contours=q.co==='1';

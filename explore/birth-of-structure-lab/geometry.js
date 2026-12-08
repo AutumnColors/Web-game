@@ -24,11 +24,11 @@ const polynomialLayer=m=>!/^x(explore|class|basin|channel|filament|period|period
 const DYNAMICAL_FAMILIES=[
  {id:'polynomial',title:'Polynomial',album:'../julia-album/',rule:'zᵈ + c',spaces:[
   {id:'mandelbrot',title:'Mandelbrot',description:'z → z² + c',space:'parameter',defaultLayer:'escape',allows:m=>m==='mandelLayers'||polynomialLayer(m),julia:'julia'},
-  {id:'multibrot',title:'Multibrot',description:'z → zⁿ + c',space:'parameter',defaultLayer:'escape',allows:polynomialLayer},
-  {id:'julia',title:'Julia',description:'z → z² + c, c fixed',space:'dynamical',defaultLayer:'escape',allows:polynomialLayer}]},
+  {id:'multibrot',title:'Multibrot',picker:'multibrot',description:'z → zⁿ + c',space:'parameter',defaultLayer:'escape',allows:polynomialLayer},
+  {id:'julia',title:'Julia',picker:'polynomial',description:'z → z² + c, c fixed',space:'dynamical',defaultLayer:'escape',allows:polynomialLayer}]},
  {id:'exponential',title:'Exponential',album:'../julia-album/?family=exp',rule:'λeᶻ / λ(eᶻ − 1)',spaces:[
   {id:'expparam',title:'Parameter plane',catalogTitle:'Exponential Parameter Plane',description:'pixel = λ: orbit of 0 under λe^z',space:'parameter',defaultLayer:'xperiodic',allows:m=>EXPO_PARAM_LAYERS.includes(m),julia:'exponential'},
-  {id:'exponential',title:'Julia',catalogTitle:'Exponential',description:'λe^z · λ(e^z − 1) · bridge · λz + z²',space:'dynamical',defaultLayer:'xexplore',allows:m=>EXPO_LAYERS.includes(m)}]}
+  {id:'exponential',title:'Julia',picker:'exponential',catalogTitle:'Exponential',description:'λe^z · λ(e^z − 1) · bridge · λz + z²',space:'dynamical',defaultLayer:'xexplore',allows:m=>EXPO_LAYERS.includes(m)}]}
 ];
 const SPACE_REGISTRY=Object.fromEntries(DYNAMICAL_FAMILIES.flatMap(f=>f.spaces.map(s=>[s.id,{...s,family:f.id}])));
 const layerAllowed=(f,m)=>SPACE_REGISTRY[f]?SPACE_REGISTRY[f].allows(m):isGeometry(f)?['construction','binary','scalar','distance','sgrad','sdiv','scurl','shess'].includes(m):polynomialLayer(m);

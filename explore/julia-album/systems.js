@@ -142,6 +142,12 @@ function systems({combinatorial=[],accumulation=[],exponential=[],period8=[],spe
   }
   return out;
 }
+// Shared catalog loader for the album and the Universal Lab system picker.
+async function loadCatalog(base='../julia-album/'){
+  const get=async u=>{try{const r=await fetch(base+u);return r.ok?await r.json():null;}catch(e){return null;}};
+  const [comb,acc,p8,dictionary]=await Promise.all([get('combinatorial.json'),get('records.json'),get('period8.json'),get('../../shared/universality/classes.json')]);
+  return systems({combinatorial:comb?.records||[],accumulation:acc?.records||[],period8:p8?.records||[],dictionary,exponential:root.ExponentialMath?.catalog()||[]});
+}
 const reprDefault=s=>s.reps.renormalized&&!s.reps.renormalized.unavailable?'renormalized':s.defaultRep;
 
 /* ---------- the prepared multi-screen link ---------- */
@@ -155,6 +161,6 @@ function prepareState(selection){
 }
 const prepareLink=(selection,base='../birth-of-structure-lab/screens.html')=>base+'#s='+encodeURIComponent(JSON.stringify(prepareState(selection)));
 
-const api={C,SPECIAL,verifySpecial,goldenSiegel,renormalize,returnSeries,renormalizationPeriod,polyRepresentations,expoRepresentations,FIBONACCI_PAIRS,fibonacciPair,systems,reprDefault,splitHash,prepareState,prepareLink,SYSTEM_KEYS};
+const api={C,SPECIAL,verifySpecial,goldenSiegel,renormalize,returnSeries,renormalizationPeriod,polyRepresentations,expoRepresentations,FIBONACCI_PAIRS,fibonacciPair,systems,loadCatalog,reprDefault,splitHash,prepareState,prepareLink,SYSTEM_KEYS};
 if(typeof module!=='undefined'&&module.exports) module.exports=api; else root.AlbumSystems=api;
 })(typeof globalThis!=='undefined'?globalThis:this);

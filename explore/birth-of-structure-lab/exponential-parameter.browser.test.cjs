@@ -10,7 +10,7 @@ test('exponential parameter plane: period 1 matches the exact boundary, coordina
     const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
     await page.goto(LAB+'#f=expparam',{waitUntil:'load'}); await settle(page);
-    assert.deepEqual(await page.evaluate(()=>[cfg.mode,eng.name,cfg.expBoundary]),['xperiodic','Exponential parameter plane',true]);
+    assert.deepEqual(await page.evaluate(()=>[cfg.mode,eng.name,cfg.expBoundary]),['xperiodic','Exponential parameter plane',false]);
     // every rendered period-1 pixel lies in the analytical component; deep interior pixels are period 1
     const r=await page.evaluate(()=>{const L=base,g=gridFor(L,L.W,L.H,L.sx),X=ExponentialMath;let p1=0,bad=[],inner=0,miss=[],other=0;
       for(let y=2;y<L.H;y+=9)for(let x=2;x<L.W;x+=9){const i=y*L.W+x,l=X.C(g.or+x*g.exr+y*g.eyr,g.oi+x*g.exi+y*g.eyi),m=X.inPeriod1(l);
@@ -19,7 +19,9 @@ test('exponential parameter plane: period 1 matches the exact boundary, coordina
         if(m.inside&&m.modulus<0.9){inner++;if(!(L.K[i]===3&&L.Pd[i]===1))miss.push([l.re,l.im,L.K[i],L.Pd[i]]);}}
       return {p1,bad:bad.slice(0,3),inner,miss:miss.slice(0,3),other};});
     assert.ok(r.p1>100&&r.inner>100,JSON.stringify(r)); assert.deepEqual(r.bad,[]); assert.deepEqual(r.miss,[]); assert.equal(r.other,0,'no higher period inside the period-1 component');
-    // the overlay draws the exact boundary through −e and 1/e
+    // the optional overlay draws the exact boundary through −e and 1/e
+    await page.evaluate(()=>document.getElementById('epB').click());
+    assert.equal(await page.evaluate(()=>cfg.expBoundary),true);
     const px=await page.evaluate(()=>{draw(true);return [Math.PI/2,Math.PI*1.3].map(t=>{const z=ExponentialMath.period1Boundary(t),[x,y]=toScreen(z.re,z.im);let best=0;for(let dx=-2;dx<=2;dx++)for(let dy=-2;dy<=2;dy++){const d=ctx.getImageData(Math.round(x)+dx,Math.round(y)+dy,1,1).data;best=Math.max(best,Math.min(d[0],d[1],d[2]));}return best;});});
     assert.ok(px.some(v=>v>200),'white boundary drawn: '+px);
     // pin a parameter: period 1, |μ| = the fixed point
