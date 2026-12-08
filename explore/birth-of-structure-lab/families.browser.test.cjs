@@ -124,3 +124,15 @@ test('existing families are unchanged by the kernel registry',async()=>{
     assert.deepEqual(errors,[]);
   }finally{ await browser.close(); }
 });
+
+
+test('Composition relative coordinates restore on mobile and classify the same native point',async()=>{
+  const browser=await chromium.launch({headless:true,...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{})});
+  try{
+    const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+    await page.goto(BASE+'birth-of-structure-lab/#f=composition&m=fperiod&kp=1.546642434541723,0&kb=-1&x=-1&y=0&w=5&r=0');
+    await page.waitForFunction(()=>typeof cfg!=='undefined'&&cfg.fractal==='composition'&&cfg.relativeBranch===-1);
+    const check=await page.evaluate(()=>({coord:coordOf(cfg),period:classify(-.75,0,eng).period,hash:currentLinkHash(),positive:FamilyKernels.relativeLift(-.75,0,1)}));
+    assert.equal(check.coord,'relative-minus');assert.equal(check.period,1);assert.match(check.hash,/kb=-1/);assert.deepEqual(check.positive,[1.5,0]);
+  }finally{await browser.close();}
+});

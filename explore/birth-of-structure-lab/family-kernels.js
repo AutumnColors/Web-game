@@ -355,6 +355,17 @@ function runOrbit(P,x,y,dr,di,param,maxIt){
 }
 
 const softplus=t=>t>30?t:t<-30?Math.exp(t):Math.log1p(Math.exp(t));   // ln(1 + e^t)
+// Principal square root with stable imaginary component, upper lip on the cut.
+function relativeLift(x,y,branch=1){
+  const u=x+1,r=Math.hypot(u,y);
+  if(r===0)return [1,0];
+  let a,b;
+  if(u>=0){a=Math.sqrt(r/2+u/2);b=y/(2*a);}
+  else {b=(y<0?-1:1)*Math.sqrt(r/2-u/2);a=y===0?0:y/(2*b);}
+  return [1+branch*a,branch*b];
+}
+function relativeForward(x,y){return [(x-1)*(x-1)-y*y-1,2*(x-1)*y];}
+scope.relativeLift=relativeLift;scope.relativeForward=relativeForward;
 /* ---------- one pixel ---------- */
 /* out: [0] T escape/excursion step (65535 none)  [1] F smooth escape fraction  [2] S = ln(1 + |D|)  [3] arg D
         [4] state  [5] period  [6,7] multiplier μ (cycle) or last point  [8] spherical S  [9] steps to a decision
@@ -367,6 +378,7 @@ function sampleFamily(pr,pq,P,out){
   if(P.space===0) setParam(P,pr,pq); else if(!P.ready) setParam(P,P.lr0,P.li0);
   if(P.degenerate){ out[2]=0; out[3]=0; out[4]=S_DEGENERATE; out[6]=pr; out[7]=pq; out[9]=0; out[10]=0; return out; }
   if(P.space===1){
+    if(fam===COMPOSITION&&P.relativeBranch) [pr,pq]=relativeLift(pr,pq,P.relativeBranch);
     runOrbit(P,pr,pq,1,0,false,maxIt);
     pack(out,pr,pq,false);
     if(fam===ANTI) packAnti(out);
@@ -620,7 +632,7 @@ function validate(fam,p){
 // Worker parameters for one space. maxIt is filled in by the caller.
 function workerParams(spaceId,fkAll,opt={}){
   const s=SPACES[spaceId], fam=s.family, p=normalized(fam,fkAll?.[fam]), k=paramKey(fam);
-  const P={fam:CODES[fam],space:s.kind==='parameter'?0:1,maxIt:opt.maxIt||300,nch:fam==='anti'||fam==='elliptic'&&s.kind==='parameter'?12:6,imCut:64,reCut:1e8,dcut:['mcmullen','anti','cubic'].includes(fam)?0:DCUT,lr0:p[k].re,li0:p[k].im,ready:false,compare:!!opt.compare};
+  const P={fam:CODES[fam],space:s.kind==='parameter'?0:1,maxIt:opt.maxIt||300,nch:fam==='anti'||fam==='elliptic'&&s.kind==='parameter'?12:6,imCut:64,reCut:1e8,dcut:['mcmullen','anti','cubic'].includes(fam)?0:DCUT,lr0:p[k].re,li0:p[k].im,ready:false,relativeBranch:spaceId==='composition'&&[1,-1].includes(opt.relativeBranch)?opt.relativeBranch:0,compare:!!opt.compare};
   if(fam==='anti') P.n=p.n;
   if(fam==='mcmullen'){ P.n=p.n; P.m=p.m; }
   if(fam==='elliptic'){ const E=ellipticParams(p); if(E.error) throw Error(E.error); Object.assign(P,E.P,{fam:5,space:P.space,cr:p.c.re,ci:p.c.im}); }
@@ -630,7 +642,7 @@ function workerParams(spaceId,fkAll,opt={}){
 const nchOf=spaceId=>SPACES[spaceId]?.family==='anti'||SPACES[spaceId]?.family==='elliptic'&&SPACES[spaceId].kind==='parameter'?12:6;
 // compute-affecting choices beyond the family parameters (changing them needs new numbers, not a repaint)
 const computeFlags=(spaceId,mode)=>({compare:SPACES[spaceId]?.family==='mcmullen'&&SPACES[spaceId].kind==='parameter'&&mode==='fdisagree'});
-function systemKey(c){ const s=SPACES[c.fractal]; if(!s) return ''; return JSON.stringify([s.id,normalized(s.family,c.fk?.[s.family]),computeFlags(s.id,c.mode)]); }
+function systemKey(c){ const s=SPACES[c.fractal]; if(!s) return ''; return JSON.stringify([s.id,normalized(s.family,c.fk?.[s.family]),computeFlags(s.id,c.mode),...(s.id==='composition'?[c.relativeBranch||0]:[])]); }
 
 /* ---------- view and engine description ---------- */
 function homeView(spaceId,fkAll){
@@ -653,7 +665,7 @@ function ruleText(spaceId,fkAll){
 const SUP={'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
 const sup=n=>String(n).split('').map(d=>SUP[d]||d).join('');
 function engine(c,spaceId){
-  const s=SPACES[spaceId], fam=FAMILIES[s.family], p=normalized(s.family,c.fk?.[s.family]), h=homeView(spaceId,c.fk);
+  const s=SPACES[spaceId], fam=FAMILIES[s.family], p=normalized(s.family,c.fk?.[s.family]), h=spaceId==='composition'&&c.relativeBranch?{cx:-1,cy:0,w:10}:homeView(spaceId,c.fk);
   const err=validate(s.family,p);
   return {kind:s.kind==='parameter'?0:1,fam:fam.id,famSpace:spaceId,famError:err,pw:['mcmullen','anti'].includes(fam.id)?p.n:fam.id==='cubic'?3:2,kr:0,ki:0,R2:4,
     name:fam.title+' · '+s.title.toLowerCase(),rule:ruleText(spaceId,c.fk),hx:h.cx,hy:h.cy,span:h.w,bx:Math.max(50,h.w*50),by:Math.max(50,h.w*50)};
@@ -671,9 +683,10 @@ function hashParts(c){
   if(fam==='anti') q.kn=p.n;
   if(fam==='mcmullen'){ q.kn=p.n; q.km=p.m; }
   if(fam==='elliptic'){ q.kL=p.lattice; if(p.lattice==='custom') q.kt=fmt(p.tau.re)+','+fmt(p.tau.im); if(p.scale!==1) q.ks=fmt(p.scale); if(p.angle) q.ka=fmt(p.angle); }
+  if(s.id==='composition'&&[1,-1].includes(c.relativeBranch))q.kb=c.relativeBranch;
   return q;
 }
-const HASH_KEYS=['kp','kn','km','kL','kt','ks','ka'];
+const HASH_KEYS=['kp','kn','km','kL','kt','ks','ka','kb'];
 function parseComplex(t){ if(t==null) return null; const m=String(t).split(','); if(m.length!==2) return null; const z=C(+m[0],+m[1]); return Number.isFinite(z.re)&&Number.isFinite(z.im)?z:null; }
 function fromHash(q,c){
   const s=SPACES[c.fractal]; if(!s) return c;
@@ -684,6 +697,7 @@ function fromHash(q,c){
   if(fam==='elliptic'){ if(LATTICES[q.kL]) p.lattice=q.kL; const t=parseComplex(q.kt); if(t) p.tau=t; if(+q.ks>0) p.scale=+q.ks; if(Number.isFinite(+q.ka)) p.angle=+q.ka; }
   const fk=cloneParams(c.fk); fk[fam]=validate(fam,p)?normalized(fam,fam==='elliptic'?{...p,lattice:'square'}:FAMILIES[fam].defaults):normalized(fam,p);
   c.fk=fk;
+  if(s.id==='composition')c.relativeBranch=[1,-1].includes(+q.kb)?+q.kb:0;
   if(!q.m||!s.layers.includes(c.mode)) c.mode=s.defaultLayer;
   return c;
 }
@@ -691,7 +705,7 @@ function fromHash(q,c){
 function hashFor(spaceId,params,opt={}){
   const s=SPACES[spaceId], fk=defaults(); fk[s.family]=normalized(s.family,params);
   const v=opt.view||homeView(spaceId,fk), mode=opt.layer&&s.layers.includes(opt.layer)?opt.layer:s.defaultLayer;
-  const q={f:spaceId,m:mode,...hashParts({fractal:spaceId,fk}),x:fmt(v.cx),y:fmt(v.cy),w:fmt(v.w),r:0};
+  const q={f:spaceId,m:mode,...hashParts({fractal:spaceId,fk,relativeBranch:opt.relativeBranch}),x:fmt(v.cx),y:fmt(v.cy),w:fmt(v.w),r:0};
   if(opt.iterations) q.it=opt.iterations;
   return Object.entries(q).map(([k,x])=>k+'='+x).join('&');
 }
@@ -713,7 +727,7 @@ function parameterConfig(c){
 /* ---------- single points ---------- */
 function classifyPoint(c,re,im,maxIt=4000){
   const s=SPACES[c.fractal]; if(!s) return null;
-  let P; try{ P=workerParams(s.id,c.fk,{maxIt,compare:s.family==='mcmullen'&&s.kind==='parameter'}); }catch(e){ return {kind:'family',text:e.message}; }
+  let P; try{ P=workerParams(s.id,c.fk,{maxIt,relativeBranch:c.relativeBranch,compare:s.family==='mcmullen'&&s.kind==='parameter'}); }catch(e){ return {kind:'family',text:e.message}; }
   const out=K.sampleFamily(re,im,P,new Float64Array(20)), st=out[4], fam=s.family;
   let t=STATES[st]||'unresolved';
   if(st===2){ const mu=Math.hypot(out[6],out[7]); t+=' · period '+out[5]+(fam==='anti'&&out[5]%2?' · |antilinear coefficient| ':' · |μ| ')+(mu<1e-3?mu.toExponential(1):mu.toPrecision(4)); }
@@ -724,9 +738,29 @@ function classifyPoint(c,re,im,maxIt=4000){
   if(fam==='elliptic'&&s.kind==='parameter') t+=' · orbits: '+[0,1,2].map(j=>{const code=out[17+j],k=Math.floor(code/1024),p=code%1024;return 'e'+'₁₂₃'[j]+' '+(k===2?'period '+p:STATES[k].split(' (')[0]);}).join(', ');
   return {kind:'family',state:st,period:out[5]||null,n:out[9],text:t,S:out[2]};
 }
+function selectedCycle(c,re,im,maxIt=4000){
+  if(c.fractal!=='composition')return null;
+  const P=workerParams(c.fractal,c.fk);
+  if(c.relativeBranch)[re,im]=K.relativeLift(re,im,c.relativeBranch);
+  const q=K.familyRunOrbit(P,re,im,1,0,false,maxIt);
+  if(q.state!==2||!q.period)return null;
+  const points=[], start=q.z;let z=start,mr=1,mi=0;
+  for(let j=0;j<q.period;j++){
+    points.push(z);const e=K.familyEval(P,...z);if(e.status)return null;
+    const t=mr*e.d[0]-mi*e.d[1];mi=mr*e.d[1]+mi*e.d[0];mr=t;z=e.f;
+    const d=Math.hypot(z[0]-start[0],z[1]-start[1]);
+    if(j+1<q.period&&d<1e-9)return null;
+  }
+  if(Math.hypot(z[0]-start[0],z[1]-start[1])>1e-9||!(Math.hypot(mr,mi)<1))return null;
+  return {period:q.period,points,multiplier:[mr,mi]};
+}
 function orbit(c,re,im,count=200){
   const s=SPACES[c.fractal]; if(!s||s.kind!=='dynamical') return [];
-  const P=workerParams(s.id,c.fk); return K.familyOrbit(P,re,im,count);
+  const P=workerParams(s.id,c.fk);
+  if(s.id==='composition'&&c.relativeBranch)[re,im]=K.relativeLift(re,im,c.relativeBranch);
+  const pts=K.familyOrbit(P,re,im,count);
+  if(s.id==='composition'&&c.relativeBranch)for(let i=0;i<pts.length;i+=2)[pts[i],pts[i+1]]=K.relativeForward(pts[i],pts[i+1]);
+  return pts;
 }
 
 /* ---------- album entries: recompute the stated property (single place that knows how) ---------- */
@@ -931,7 +965,7 @@ function colorize(L,mode,pal={}){
 
 /* ---------- direct sampling on the main thread (lens, album previews, thumbnails) ---------- */
 function renderTile(spaceId,fkAll,view,W,H,mode,maxIt){
-  const s=SPACES[spaceId], P=workerParams(spaceId,fkAll,{maxIt:maxIt||Math.round(iterations(spaceId,1,1)/2),compare:computeFlags(spaceId,mode).compare}), nch=P.nch, N=W*H, out=new Float64Array(20);
+  const s=SPACES[spaceId], P=workerParams(spaceId,fkAll,{maxIt:maxIt||Math.round(iterations(spaceId,1,1)/2),relativeBranch:view.relativeBranch,compare:computeFlags(spaceId,mode).compare}), nch=P.nch, N=W*H, out=new Float64Array(20);
   const L={W,H,T:new Uint16Array(N),F:new Float32Array(N),S:new Float64Array(N),K:new Uint8Array(N),Pd:new Uint16Array(N),X:new Float64Array(2*N),Y:new Float32Array(N*nch),nch,pw:['mcmullen','anti'].includes(s.family)?P.n:s.family==='cubic'?3:2};
   const sx=view.w/W, ca=Math.cos(view.a||0), sa=Math.sin(view.a||0);
   for(let y=0;y<H;y++) for(let x=0;x<W;x++){
@@ -947,7 +981,8 @@ function writePixel(L,i,q){
   if(L.nch>6){ L.Y[b+6]=q[14]; L.Y[b+7]=q[15]; L.Y[b+8]=q[16]; L.Y[b+9]=q[17]; L.Y[b+10]=q[18]; L.Y[b+11]=q[19]; }
 }
 
-return {kernelSource:familyKernel.toString(),familyKernel,kernel:K,FAMILIES,SPACES,MODES,MODE_IDS,STATES,STATE_RGB,ROUTES,LATTICES,MARKERS,HASH_KEYS,
+return {relativeLift:K.relativeLift,relativeForward:K.relativeForward,kernelSource:familyKernel.toString(),familyKernel,kernel:K,FAMILIES,SPACES,MODES,MODE_IDS,STATES,STATE_RGB,ROUTES,LATTICES,MARKERS,HASH_KEYS,
   defaults,cloneParams,normalized,validate,workerParams,nchOf,computeFlags,systemKey,homeView,ruleText,engine,iterations,hashParts,fromHash,hashFor,parseComplex,
-  otherSpace,dynamicalConfig,parameterConfig,classifyPoint,verifyPreset,orbit,markers,colorize,renderTile,writePixel,latticeOf,ellipticParams,weierstrass,spaceOf,familyOf,paramKey,C};
+  otherSpace,dynamicalConfig,parameterConfig,classifyPoint,selectedCycle,verifyPreset,orbit,markers,colorize,renderTile,writePixel,latticeOf,ellipticParams,weierstrass,spaceOf,familyOf,paramKey,C};
 });
+
