@@ -1280,6 +1280,69 @@
      "im": 0
     }
    }
+  },
+  {
+   "id": "composition-0",
+   "family": "composition",
+   "name": "Polynomial after exponential",
+   "params": {
+    "lambda": {
+     "re": 0,
+     "im": 0
+    }
+   },
+   "period": null,
+   "tags": [
+    "composition"
+   ],
+   "layer": "waves",
+   "classification": {
+    "label": "a = 0",
+    "status": "comparison",
+    "evidence": "Exact mixing parameter; no dynamical classification claimed."
+   }
+  },
+  {
+   "id": "composition-0-5",
+   "family": "composition",
+   "name": "Balanced composition",
+   "params": {
+    "lambda": {
+     "re": 0.5,
+     "im": 0
+    }
+   },
+   "period": null,
+   "tags": [
+    "composition"
+   ],
+   "layer": "waves",
+   "classification": {
+    "label": "a = 0.5",
+    "status": "comparison",
+    "evidence": "Exact mixing parameter; no dynamical classification claimed."
+   }
+  },
+  {
+   "id": "composition-1",
+   "family": "composition",
+   "name": "Exponential after polynomial",
+   "params": {
+    "lambda": {
+     "re": 1,
+     "im": 0
+    }
+   },
+   "period": null,
+   "tags": [
+    "composition"
+   ],
+   "layer": "waves",
+   "classification": {
+    "label": "a = 1",
+    "status": "comparison",
+    "evidence": "Exact mixing parameter; no dynamical classification claimed."
+   }
   }
  ]
 }
