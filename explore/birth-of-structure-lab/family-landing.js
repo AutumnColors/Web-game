@@ -54,7 +54,7 @@
    const title=document.createElement('div');title.className='family-heading';
    const name=document.createElement('b');name.textContent=family.title;const rule=document.createElement('small');rule.textContent=family.rule;title.append(name,rule);
    const pair=document.createElement('div');pair.className='family-pair';
-   for(const kind of ['parameter','dynamical']){
+   for(const kind of ['parameter','dynamical'].filter(k=>family.spaces.some(s=>s.space===k))){
      const column=document.createElement('div');
      const label=document.createElement('small');label.textContent=kind==='parameter'?'Parameter space':'Dynamical space';column.append(label);
      for(const space of family.spaces.filter(s=>s.space===kind)){

@@ -204,13 +204,13 @@ test('album presets: every stated property recomputes',()=>{
     } else if(e.classification) assert.equal(v.verified,true,e.id+': '+v.detail); else assert.equal(v.verified,null);
     if(e.classification) assert.ok(['exact','exact up to rounding','exact (roots); picture numerical','numerical','theorem + certified condition','certified condition, one hypothesis unchecked','comparison'].includes(e.classification.status),e.id+' status');
   }
-  for(const f of Object.keys(FK.FAMILIES)) assert.ok(per[f]>=(f==='composition'?3:4),'a modest collection for '+f);
+  for(const f of Object.keys(FK.FAMILIES).filter(f=>f!=='universality')) assert.ok(per[f]>=(f==='composition'?3:4),'a modest collection for '+f);
   assert.ok(P.entries.some(e=>e.family==='mcmullen'&&e.params.n===3&&e.params.m===3),'McMullen n = m = 3'); assert.ok(P.entries.some(e=>e.family==='mcmullen'&&e.params.n===2&&e.params.m===2),'n = m = 2 comparison');
 });
 
 test('registry: spaces, layers, links and configuration keys',()=>{
   const ENGINE_LAYERS=new Set(['escape','binary','potential','sens','waves','ridges']);
-  for(const f of Object.values(FK.FAMILIES)) for(const kind of ['parameter','dynamical']){
+  for(const f of Object.values(FK.FAMILIES)) for(const kind of Object.keys(f.spaces)){
     const s=f.spaces[kind]; assert.ok(s.layers.includes(s.defaultLayer));
     for(const m of s.layers) assert.ok(FK.MODE_IDS.has(m)||ENGINE_LAYERS.has(m),s.id+' '+m);
     assert.ok(s.layers.includes('waves')&&s.layers.includes('ridges')&&s.layers.includes('fradius')&&s.layers.includes('fsph'),s.id+': sensitivity, regions and spherical sensitivity available');
@@ -325,4 +325,24 @@ test('Composition relative exponent: both sheets, cut, native sensitivity and cy
   assert.equal(FK.workerParams('compositionparam',fk,{relativeBranch:1}).relativeBranch,0);
   const h=FK.hashParts(c), restored=FK.fromHash(h,{fractal:'composition',fk,mode:'waves'});
   assert.equal(restored.relativeBranch,-1);
+});
+
+test('universal models match shared registry values and spatial derivatives',()=>{
+ const U=require('../../shared/universality/return-field.js');
+ const reg=U.buildRegistry(require('../../shared/universality/classes.json'));
+ for(const m of FK.UNIVERSAL_MODELS){
+  const cls=reg.classes.find(c=>c.id===m.id), pm=U.packModel(cls.model,m.a.length-2,2);
+  assert.deepEqual(Array.from(pm.a,x=>x||0),m.a);
+  const fk=FK.defaults();fk.universality={model:m.id};
+  const P=FK.workerParams('universality',fk,{maxIt:m.n});
+  for(const z of [C(0),C(.2,.1),C(-.4,.5)]){
+   const r=K.familyEval(P,z.re,z.im), e=U.evalModel(pm,z);
+   assert.ok(Math.hypot(r.f[0]-e.g.re,r.f[1]-e.g.im)<1e-12);
+   assert.ok(Math.hypot(r.d[0]-e.dg.re,r.d[1]-e.dg.im)<1e-12);
+  }
+  const q=K.sampleFamily(3,0,P,new Float64Array(20));assert.ok(Number.isNaN(q[2]));assert.notEqual(q[4],1);
+  const hash=Object.fromEntries(FK.hashFor('universality',fk.universality).split('&').map(x=>x.split('=')));
+  assert.equal(FK.fromHash(hash,{fractal:'universality',fk:FK.defaults()}).fk.universality.model,m.id);
+ }
+ assert.equal(FK.otherSpace('universality'),null);
 });

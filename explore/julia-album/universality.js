@@ -14,7 +14,7 @@ function viewerLink(cls,sp,{src='native',tf='aligned',n=cls.levels.default}={}){
   const q=new URLSearchParams({uv:cls.id,usp:sp.id,un:String(n),usrc:src,utf:tf}),c=sp.c.value;
   return LAB+'?'+q+'#f=julia&jp='+cls.criticalDegree+'&c='+c.re+','+c.im+'&m=escape&x=0&y=0&w=3.5';
 }
-function polynomialLink(cls){return LAB+'universal-polynomial.html?class='+encodeURIComponent(cls.id);}
+function polynomialLink(cls){return LAB+'#'+window.FamilyKernels.hashFor('universality',{model:cls.id},{iterations:cls.repetition===2?8:27});}
 function portrait(cls){
   const a=el('a');a.href=polynomialLink(cls);a.dataset.polynomial=cls.id;
   const c=el('canvas');c.width=220;c.height=220;c.style.cssText='width:100%;display:block;border-radius:8px';c.setAttribute('aria-label','Computed universal polynomial geometry');

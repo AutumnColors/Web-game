@@ -20,7 +20,7 @@ function pixels(buf){ let o=8, idat=[]; while(o<buf.length){ const len=buf.readU
 function differing(a,b){ const p=pixels(a), q=pixels(b); if(p.length!==q.length) return 1; let n=0; for(let y=0;y<H;y++) for(let x=0;x<W;x++){ const i=y*(W*3+1)+1+x*3; if(p[i]!==q[i]||p[i+1]!==q[i+1]||p[i+2]!==q[i+2]) n++; } return n/(W*H); }
 function picture(id){
   const fk=FK.defaults(), home=FK.homeView(id,fk), view={cx:home.cx,cy:home.cy,w:home.w*4/3,a:0};
-  return png(W,H,FK.renderTile(id,fk,view,W,H,FK.SPACES[id].defaultLayer,FK.iterations(id,1,1)).colors.o);
+  return png(W,H,FK.renderTile(id,fk,view,W,H,FK.SPACES[id].defaultLayer,FK.iterations(id,1,1,fk)).colors.o);
 }
 if(require.main===module){
   const check=process.argv.includes('--check'); let bad=0;

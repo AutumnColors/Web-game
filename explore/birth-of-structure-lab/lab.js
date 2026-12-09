@@ -435,7 +435,7 @@ function snapshot(){ // everything needed to reproduce this frame
 }
 function fillInfo(){
   const d=digitsFor(view.w/Wd*DPR), D=depthOf(view.w), deg=view.a*180/Math.PI, s=stats, sg=x=>(x>0?'+':x<0?'−':'')+Math.abs(x).toFixed(1).replace(/\.0$/,'')+'°';
-  const what= eng.fam?(eng.kind?'pixel = z₀, parameter fixed':'pixel = parameter · '+FamilyKernels.FAMILIES[eng.fam].distinguished):eng.geometry?'finite recursive construction':eng.returnMap?'pixel = u, z = s·u; one step = '+eng.returnMap.period+' steps of z² + c':eng.expparam?(eng.expparam.coord?'pixel = c, w₀ = c, w → e^w + c (λ = e^c)':'pixel = λ, z₀ = 0, z → λe^z'):eng.kind ? 'pixel = z₀, c fixed' : 'pixel = c, z₀ = 0';
+  const what= eng.fam?(eng.kind?(eng.fam==='universality'?'pixel = z₀ · fixed universal polynomial':'pixel = z₀, parameter fixed'):'pixel = parameter · '+FamilyKernels.FAMILIES[eng.fam].distinguished):eng.geometry?'finite recursive construction':eng.returnMap?'pixel = u, z = s·u; one step = '+eng.returnMap.period+' steps of z² + c':eng.expparam?(eng.expparam.coord?'pixel = c, w₀ = c, w → e^w + c (λ = e^c)':'pixel = λ, z₀ = 0, z → λe^z'):eng.kind ? 'pixel = z₀, c fixed' : 'pixel = c, z₀ = 0';
   const rows=[
     ['Fractal', eng.name],
     ['Rule', eng.rule+' <i>· '+what+'</i>'],
