@@ -1,4 +1,5 @@
 'use strict';
+const {openExpedition}=require('./browser-catalog-helper.cjs');
 async function expandLanding(page,section){const d=page.locator('#landing-'+section);if(!await d.evaluate(e=>e.open))await d.locator(':scope > summary').click();}
 const {test}=require('node:test'),assert=require('node:assert/strict'),{chromium}=require('playwright');
 const URL='http://127.0.0.1:8765/explore/birth-of-structure-lab/';
@@ -10,7 +11,7 @@ test('From Ripples to Geometry: ten reachable chapters, computed results and com
   const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1,acceptDownloads:true}),errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   await page.goto(URL,{waitUntil:'load'});await page.evaluate(()=>localStorage.removeItem('ripples-geometry-prefs-v1'));await page.reload({waitUntil:'load'});
-  await expandLanding(page,'expeditions');const entry=page.locator('#ripples-geometry-entry');if(!await entry.isVisible())await page.locator('#expedition-more').click();await entry.click();
+  await openExpedition(page,'#ripples-geometry-entry');
   const dock=page.locator('#ripples-geometry-dock'),act=k=>dock.locator('[data-act="'+k+'"]'),status=()=>page.evaluate(()=>RipplesGeometry.status());
   await page.waitForFunction(()=>RipplesGeometry.status().active&&TutorialShell.activeDock()?.id==='ripples-geometry-dock');
   // Chapter 1 uses the lab's own Mandelbrot renderer.
@@ -83,7 +84,7 @@ test('From Ripples to Geometry: ten reachable chapters, computed results and com
   await page.setViewportSize({width:844,height:390});await page.waitForTimeout(200);await page.waitForFunction(()=>RipplesGeometry.status().panels.length>0);
   // Preferences persist across a reload.
   await page.setViewportSize({width:390,height:844});await page.goto(URL,{waitUntil:'load'});
-  await expandLanding(page,'expeditions');await page.locator('#ripples-geometry-entry').click();s=await status();assert.equal(s.chapter,7);assert.equal(s.prefs.radius,.5);
+  await openExpedition(page,'#ripples-geometry-entry');s=await status();assert.equal(s.chapter,7);assert.equal(s.prefs.radius,.5);
   await act('stop').click();assert.equal(await page.evaluate(()=>TutorialShell.activeDock()),null);assert.equal(await page.locator('#ripples-geometry-stage').isVisible(),false);
   assert.deepEqual(errors,[]);
  }finally{await browser.close();}

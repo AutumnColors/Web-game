@@ -1,8 +1,9 @@
+const {openExpedition}=require('./browser-catalog-helper.cjs');
 async function expandLanding(page,section){const d=page.locator('#landing-'+section);if(!await d.evaluate(e=>e.open))await d.locator(':scope > summary').click();}
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
-async function selectExpedition(page,choice){await expandLanding(page,'expeditions');const el=page.locator('[data-expedition='+choice+']');if(!await el.isVisible())await page.locator('#expedition-more').click();await el.click();}
+async function selectExpedition(page,choice){await openExpedition(page,'[data-expedition='+choice+']');}
 test('mobile toolbar shell and panel lifecycle',async()=>{
  const browser=await chromium.launch({headless:true});
  try{
