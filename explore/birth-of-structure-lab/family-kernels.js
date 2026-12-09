@@ -610,7 +610,7 @@ const FAMILIES={
 
 };
 const SPACES={};
-for(const f of Object.values(FAMILIES)) for(const [kind,s] of Object.entries(f.spaces)){ s.family=f.id; s.kind=kind; s.thumbnail='family-thumbs/'+s.id+'.png'; SPACES[s.id]=s; }
+for(const f of Object.values(FAMILIES)) for(const [kind,s] of Object.entries(f.spaces)){ if(s.layers.includes('ridges'))s.layers=[...s.layers.slice(0,s.layers.indexOf('ridges')+1),'ridgephase','ridgemagnitude',...s.layers.slice(s.layers.indexOf('ridges')+1)]; s.family=f.id; s.kind=kind; s.thumbnail='family-thumbs/'+s.id+'.png'; SPACES[s.id]=s; }
 const paramKey=f=>['elliptic','anti'].includes(f)?'c':'lambda';
 
 /* ---------- layer catalogue (merged into the Lab's MODES) ---------- */

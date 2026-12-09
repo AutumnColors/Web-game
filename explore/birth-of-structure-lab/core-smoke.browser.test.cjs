@@ -3,13 +3,13 @@ const {test}=require('node:test'),assert=require('node:assert/strict');
 const {chromium}=require('playwright');
 const {openExpedition,latestExpeditions}=require('./browser-catalog-helper.cjs');
 const URL='http://127.0.0.1:8765/explore/birth-of-structure-lab/';
-async function phone(fn){
- const browser=await chromium.launch({headless:true});
+async function phone(fn,url=URL){
+ const browser=await chromium.launch({headless:true,...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{})});
  try{
   const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
   page.setDefaultTimeout(8000);
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
-  await page.goto(URL,{waitUntil:'load',timeout:15000});
+  await page.goto(url,{waitUntil:'load',timeout:15000});
   await fn(page);
   assert.deepEqual(errors,[]);
  }finally{await browser.close();}
@@ -46,3 +46,27 @@ test('PR smoke: Explore opens viewer and mobile toolbar',()=>phone(async page=>{
  await toolbar.nth(6).click();
  assert.equal(await page.locator('#unified-panel').isVisible(),false);
 }));
+
+test('PR smoke: colored sensitivity ridges share geometry and lock range',()=>phone(async page=>{
+ await page.waitForFunction(()=>settled(),null,{timeout:15000});
+ await page.getByRole('button',{name:'Layers',exact:true}).click();
+ const panel=page.locator('#unified-panel');
+ await panel.getByRole('button',{name:'Sensitivity ridges — Phase',exact:true}).click();
+ await page.waitForFunction(()=>settled());
+ const result=await page.evaluate(()=>{
+  const black=RidgeColors.BLACK,W=base.W,H=base.H;
+  const pixels=m=>new Uint32Array(paint(base,m).getContext('2d').getImageData(0,0,W,H).data.buffer);
+  const [a,b,c]=RidgeColors.modes.map(pixels);let count=0,bad=0,colors=new Set();
+  for(let i=0;i<a.length;i++){if(a[i]!==black){count++;colors.add(b[i]);}if((a[i]===black)!==(b[i]===black)||(a[i]===black)!==(c[i]===black))bad++;}
+  return {count,bad,colors:colors.size,mode:cfg.mode};
+ });
+ assert.equal(result.mode,'ridgephase');assert.ok(result.count>10&&result.colors>1);assert.equal(result.bad,0);
+ await page.getByRole('button',{name:'Layers',exact:true}).click();
+ await panel.getByRole('button',{name:'Sensitivity ridges — Magnitude',exact:true}).click();
+ await page.getByRole('button',{name:'Current layer',exact:true}).click();
+ const lock=page.getByRole('button',{name:'Lock current scale',exact:true});await lock.click();
+ const range=await page.evaluate(()=>cfg.ridgeMagnitudeRange);assert.ok(range[1]>range[0]);
+ await page.waitForFunction(()=>location.hash.includes('rmr='));
+ await page.reload({waitUntil:'load'});await page.waitForFunction(()=>settled(),null,{timeout:15000});
+ assert.deepEqual(await page.evaluate(()=>[cfg.mode,cfg.ridgeMagnitudeRange,base.rng.ridgemagnitude]),['ridgemagnitude',range,range]);
+},URL+'#f=mandelbrot&m=ridges&it=40&x=-0.5&y=0&w=3.4'));

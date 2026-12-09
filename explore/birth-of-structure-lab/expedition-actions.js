@@ -128,7 +128,7 @@ function alphaScaledCamera(camera,alpha,factors){
 function alphaObserverSupported(cfg,alpha){
  if(cfg.bottcher)return false;
  if(!(cfg.polar&&cfg.logPolar&&cfg.logDomain==='fundamental'))return true;
- if(!['escape','binary','potential','sens','ridges','waves','flat'].includes(cfg.mode)||!Number.isInteger(cfg.juliaPower))return false;
+ if(!['escape','binary','potential','sens','ridges','ridgemagnitude','waves','flat'].includes(cfg.mode)||!Number.isInteger(cfg.juliaPower))return false;
  const p=Array.isArray(alpha)?alpha:[alpha,0],turn=Math.atan2(p[1],p[0])*cfg.juliaPower/(2*Math.PI);
  return Math.abs(turn-Math.round(turn))<1e-10;
 }

@@ -42,9 +42,9 @@ button[aria-pressed=true]{background:#e8edf5;color:#000;border-color:#e8edf5}
 const $=id=>document.getElementById(id), grid=$('grid');
 const SYSTEM_KEYS=['f','c','jp','n','ef','el','en','eA','gd','rk','rs'];   // must match julia-album/systems.js
 const COUNT={'1x1':1,'1x2':2,'2x2':4};
-const LAYERS={polynomial:[['escape','Escape time'],['sens','Orbit sensitivity'],['potential',"Green's potential"],['phase','Rotation phase'],['binary','Black / white'],['ridges','Sensitivity ridges']],
-  expparam:[['xperiodic','Attracting period'],['xclass','Numerical states'],['waves','Parameter sensitivity'],['phase','Derivative phase'],['escape','Overflow step']],
-  exponential:[['xclass','Numerical states'],['xchannel','Escape channels'],['xbasin','Attracting basins'],['xfilament','Filaments'],['xperiod','2πi periodicity'],['xnonlin','Nonlinear response'],['xdrift','Return drift'],['escape','Escape step'],['sens','Orbit sensitivity']]};
+const LAYERS={polynomial:[['escape','Escape time'],['sens','Orbit sensitivity'],['potential',"Green's potential"],['phase','Rotation phase'],['binary','Black / white'],['ridges','Sensitivity ridges'],['ridgephase','Sensitivity ridges — Phase'],['ridgemagnitude','Sensitivity ridges — Magnitude']],
+  expparam:[['xperiodic','Attracting period'],['xclass','Numerical states'],['waves','Parameter sensitivity'],['ridges','Sensitivity ridges'],['ridgephase','Sensitivity ridges — Phase'],['ridgemagnitude','Sensitivity ridges — Magnitude'],['phase','Derivative phase'],['escape','Overflow step']],
+  exponential:[['xclass','Numerical states'],['xchannel','Escape channels'],['xbasin','Attracting basins'],['xfilament','Filaments'],['xperiod','2πi periodicity'],['xnonlin','Nonlinear response'],['xdrift','Return drift'],['escape','Escape step'],['sens','Orbit sensitivity'],['ridges','Sensitivity ridges'],['ridgephase','Sensitivity ridges — Phase'],['ridgemagnitude','Sensitivity ridges — Magnitude']]};
 let state=null, frames=[];
 function read(){ try{ const m=location.hash.match(/(?:^#|&)s=([^&]*)/); if(!m) return null; const s=JSON.parse(decodeURIComponent(m[1])); return s&&s.v===1&&s.systems&&Array.isArray(s.screens)?s:null; }catch(e){ return null; } }
 function write(){ try{ history.replaceState(null,'','#s='+encodeURIComponent(JSON.stringify(state))); }catch(e){} }

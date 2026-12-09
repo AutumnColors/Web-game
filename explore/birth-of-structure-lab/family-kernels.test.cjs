@@ -209,11 +209,11 @@ test('album presets: every stated property recomputes',()=>{
 });
 
 test('registry: spaces, layers, links and configuration keys',()=>{
-  const ENGINE_LAYERS=new Set(['escape','binary','potential','sens','waves','ridges']);
+  const ENGINE_LAYERS=new Set(['escape','binary','potential','sens','waves','ridges','ridgephase','ridgemagnitude']);
   for(const f of Object.values(FK.FAMILIES)) for(const kind of Object.keys(f.spaces)){
     const s=f.spaces[kind]; assert.ok(s.layers.includes(s.defaultLayer));
     for(const m of s.layers) assert.ok(FK.MODE_IDS.has(m)||ENGINE_LAYERS.has(m),s.id+' '+m);
-    assert.ok(s.layers.includes('waves')&&s.layers.includes('ridges')&&s.layers.includes('fradius')&&s.layers.includes('fsph'),s.id+': sensitivity, regions and spherical sensitivity available');
+    assert.ok(s.layers.includes('waves')&&s.layers.includes('ridges')&&s.layers.includes('ridgephase')&&s.layers.includes('ridgemagnitude')&&s.layers.includes('fradius')&&s.layers.includes('fsph'),s.id+': sensitivity, regions and spherical sensitivity available');
     const c={fractal:s.id,fk:FK.defaults(),mode:s.defaultLayer}; c.fk[f.id]=FK.normalized(f.id,f.defaults);
     const q=Object.fromEntries(FK.hashFor(s.id,f.defaults).split('&').map(p=>p.split('=')));
     const back=FK.fromHash(q,{fractal:s.id,fk:FK.defaults(),mode:q.m}); assert.equal(FK.systemKey(back),FK.systemKey(c),s.id+' link round trip');
@@ -235,7 +235,7 @@ test('registry: spaces, layers, links and configuration keys',()=>{
 test('colours: every listed layer paints, linear-response radius is −3 − log₁₀|D|',()=>{
   for(const s of Object.values(FK.SPACES)){
     const fk=FK.defaults(), v=FK.homeView(s.id,fk), r=FK.renderTile(s.id,fk,{...v,a:0},12,9,s.defaultLayer,40);
-    for(const m of s.layers){ if(m==='ridges') continue; const c=FK.colorize({...r.L},m,{}); assert.ok(c&&c.o.length===108,s.id+' '+m); }   // ridges: the Lab's own S-based layer
+    for(const m of s.layers){ if(['ridges','ridgephase','ridgemagnitude'].includes(m)) continue; const c=FK.colorize({...r.L},m,{}); assert.ok(c&&c.o.length===108,s.id+' '+m); }   // ridges: the Lab's own S-based layer
   }
   const L={W:1,H:1,T:new Uint16Array([65535]),F:new Float32Array(1),S:new Float64Array([Math.log1p(1e4)]),K:new Uint8Array([7]),Pd:new Uint16Array(1),X:new Float64Array(2),Y:new Float32Array(6),nch:6};
   assert.ok(Math.abs(FK.colorize(L,'fradius',{}).rng[0]-(-7))<1e-9,'r = 10⁻³/10⁴');

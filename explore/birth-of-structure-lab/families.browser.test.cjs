@@ -47,7 +47,7 @@ for(const F of FAMILIES) test(F.id+' family: landing, configuration, layers, sen
     assert.equal(preset.f,F.dyn); assert.equal(preset.cfgOn,false); assert.ok(preset.states.length>=1);
     // every offered layer paints without recomputing the world; sensitivity and regions are available
     const layers=await page.evaluate(()=>[...document.getElementById('qMode').children].filter(b=>!b.hidden).map(b=>b._v));
-    for(const m of ['waves','ridges','fradius','fsph']) assert.ok(layers.includes(m),F.dyn+' offers '+m);
+    for(const m of ['waves','ridges','ridgephase','ridgemagnitude','fradius','fsph']) assert.ok(layers.includes(m),F.dyn+' offers '+m);
     assert.ok(!layers.includes('xexplore')&&!layers.includes('mandelLayers'),'unsupported layers are omitted');
     let previous=await page.evaluate(()=>cfg.mode);
     for(const m of layers){ const job=await page.evaluate(()=>cur.id); await page.evaluate(v=>setMode(v),m); await settle(page);

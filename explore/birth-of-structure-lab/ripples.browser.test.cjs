@@ -18,7 +18,7 @@ expeditionTest(["ripples-geometry-entry"],'From Ripples to Geometry: ten reachab
   // Chapter 1 uses the lab's own Mandelbrot renderer.
   let s=await status();assert.equal(s.chapter,0);assert.equal(s.stageVisible,false);
   assert.deepEqual(await page.evaluate(()=>({f:FractalLab.cfg.fractal,m:FractalLab.cfg.mode,it:FractalLab.cfg.iter})),{f:'mandelbrot',m:'waves',it:30});
-  await dock.getByRole('button',{name:'Sensitivity ridges'}).click();assert.equal(await page.evaluate(()=>FractalLab.cfg.mode),'ridges');
+  await dock.getByRole('button',{name:'Sensitivity ridges',exact:true}).click();assert.equal(await page.evaluate(()=>FractalLab.cfg.mode),'ridges');
   await dock.getByRole('button',{name:'400'}).click();assert.equal(await page.evaluate(()=>FractalLab.cfg.iter),400);
   assert.equal(await act('csv').isDisabled(),true);
   // Walk through every chapter with the chapter button.
