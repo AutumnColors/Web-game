@@ -1,12 +1,14 @@
+const {expeditionTest}=require('./browser-catalog-helper.cjs');
+const {openExpedition}=require('./browser-catalog-helper.cjs');
 async function expandLanding(page,section){const d=page.locator('#landing-'+section);if(!await d.evaluate(e=>e.open))await d.locator(':scope > summary').click();}
 const {test}=require('node:test'),assert=require('node:assert/strict'),{chromium}=require('playwright');
-test('Simple Mandelbrot expedition starts on the full parameter plane, fixes either point and magnifies on mobile',async()=>{
+expeditionTest(["mandelbrot-spatial-entry"],'Simple Mandelbrot expedition starts on the full parameter plane, fixes either point and magnifies on mobile',async()=>{
  const browser=await chromium.launch({headless:true,...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{})});
  try{
   const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1}),errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   await page.goto('http://127.0.0.1:8765/explore/birth-of-structure-lab/',{waitUntil:'load'});
-  await expandLanding(page,'expeditions');const entry=page.locator('#mandelbrot-spatial-entry');if(!await entry.isVisible())await page.locator('#expedition-more').click();await entry.click();
+  await openExpedition(page,'#mandelbrot-spatial-entry');
   const dock=page.locator('#mandelbrot-spatial-dock'),act=k=>dock.locator('[data-act='+k+']');
   const state=()=>page.evaluate(()=>({s:MandelbrotSpatial.status(),v:{...FractalLab.view},fractal:FractalLab.cfg.fractal,mode:FractalLab.cfg.mode,engine:{kind:eng.kind,pw:eng.pw},size:FractalLab.size()}));
   const fit=()=>page.waitForFunction(()=>{const c=document.querySelector('#c');return Math.abs(c.getBoundingClientRect().bottom-TutorialShell.activeDock().getBoundingClientRect().top)<3&&c.width===Math.round(c.clientWidth*DPR)&&c.height===Math.round(c.clientHeight*DPR);});

@@ -24,3 +24,13 @@ Give each new expedition a stable unique ID and `data-added-at` (ISO creation da
 - For deep links, test a real page load with a pageerror listener registered before navigation. Assert the prepared checkpoint immediately after load, then exercise the first real manual action and reverse it; don't rely solely on a 30-second wait for a state that may never initialize.
 - Configuration clone helpers are schema-specific: `clone(cfg)` expects fractal fields including panels. Clone cameras with `{...camera}` or structuredClone; do not pass camera/state envelopes to the config clone helper. Check save/restore and URL initialization separately.
 - If local checkout/browser is unavailable, state that explicitly; CI is the first real browser execution, not confirmation of a locally tested change. Inspect failed job logs and fix root causes before retrying. Do not merge until all required checks on the new commit pass.
+
+- All browser expedition launches, including every reload, reopen and return-to-landing path, must use `openExpedition(page, selector)` from `explore/birth-of-structure-lab/browser-catalog-helper.cjs`. Never duplicate expansion logic or directly click an expedition card. Only catalog layout tests may manipulate the More toggle directly. Audit every launch call, not just the initial entry.
+
+### Fast versus nightly expedition coverage (mandatory)
+
+- PR gate is a bounded smoke suite, not the full integration suite. It runs the isolated core-smoke browser file and the three highest-ranked expeditions calculated using the production catalog allocator. All other browser tests run nightly (04:00 Vietnam) or on manual full dispatch.
+- Register new expedition tests with `expeditionTest(["stable-id"], name, fn)`. The runner labels selected tests automatically; missing latest coverage fails loudly. Do not use shared-file changes to fall back to all end-to-end tests in a PR.
+- Each smoke test starts with a fresh page and makes its own prerequisites explicit. Never conditionally remove setup actions within an existing multi-step test. Never rely on another test or a previously selected expedition to prepare its state.
+- Keep smoke checks short, with explicit waits and actionable assertions. The PR browser stage has a 90-second hard budget; long rendering, capture, sweeping all families, historical scenarios and full journeys belong to nightly. Run a dedicated affected full test locally or via manual dispatch when changing its feature.
+- Keep fast numerical/syntax checks in PRs; expensive thumbnail and Corn outer-edge checks run when their related source changes or in the full nightly run. Document actual PR duration and check failures, not only pass/fail.

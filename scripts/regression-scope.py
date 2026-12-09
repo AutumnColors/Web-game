@@ -3,13 +3,15 @@ import sys
 from pathlib import Path
 L = 'explore/birth-of-structure-lab/'
 A = 'explore/julia-album/'
-ALL = (
+BASE_SUITES = (
     A+'album.browser.test.cjs',
     *(L+n+'.browser.test.cjs' for n in (
         'mandelbrot-spatial','controls','exponential-screens','return-map',
         'exponential-parameter','basilica-tutorial','infinite-tutorial',
         'universality-tutorial','tutorial-course','ripples','isolated-tutorials','bottcher-ray','families','universality-view')),
 )
+ALL = tuple(dict.fromkeys((*BASE_SUITES, *sorted(str(p) for p in Path(L).glob('*.browser.test.cjs')))))
+
 def select(paths):
     selected = set()
     def add(*names):

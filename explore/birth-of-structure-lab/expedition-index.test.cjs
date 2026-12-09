@@ -23,8 +23,13 @@ test('catalog assigns new dates ahead of legacy ordering',()=>{
  const catalog=html.split('id="entryChoices"')[1].split('</div>')[0];
  const entries=[...catalog.matchAll(/<(?:a|button)\b[^>]*>/g)].map(m=>({id:m[0].match(/\b(?:data-expedition|id)="([^"]+)"/)?.[1],preferred:Number(m[0].match(/data-preferred-index="(\d+)"/)?.[1]),added:m[0].match(/data-added-at="([^"]+)"/)?.[1]})).filter(e=>e.id&&e.id!=='birth');
  const result=allocate(entries),dated=entries.filter(e=>e.added);
- assert.ok(dated.length>0);assert.deepEqual(result.slice(0,dated.length).map(e=>e.id),allocate(dated).map(e=>e.id));
+ assert.ok(dated.some(e=>e.id==='composition-survival-entry'));assert.deepEqual(result.slice(0,dated.length).map(e=>e.id),allocate(dated).map(e=>e.id));
  assert.deepEqual(result.slice(dated.length,dated.length+4).map(e=>e.id),['mandelbrot-spatial-entry','ripples-geometry-entry','corn-valley-function','corn-valley-potential']);
 });
 
 test('newest dates lead with deterministic same-date ties',()=>assert.deepEqual(allocate([{id:'old',preferred:1},{id:'b',added:'2026-12-09'},{id:'a',added:'2026-12-09'},{id:'older',added:'2026-12-08'}]).map(x=>x.id),['a','b','older','old']));
+
+test('latest browser gate follows catalog allocator and has coverage for every top-three entry',()=>{
+ const {latestExpeditions,latestSuites}=require('./browser-catalog-helper.cjs');
+ const ids=latestExpeditions();assert.equal(ids.length,3);assert.equal(new Set(ids).size,3);assert.ok(latestSuites().length>0);
+});

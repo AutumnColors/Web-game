@@ -20,6 +20,19 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Determine changed files
+        id: changes
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+        run: |
+          if [ -n "$BASE" ] && [ -n "$HEAD" ]; then
+            git diff --name-only "$BASE...$HEAD" > /tmp/changed-regression-files
+          else
+            : > /tmp/changed-regression-files
+          fi
+          echo "corn=$(grep -Eq 'corn-|shared/universality/' /tmp/changed-regression-files && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "thumbs=$(grep -Eq 'family-kernels|family-thumbs|family-presets' /tmp/changed-regression-files && echo true || echo false)" >> "$GITHUB_OUTPUT"
       - name: JavaScript syntax
         run: |
           find explore/birth-of-structure-lab shared/universality -name '*.js' -print0 | xargs -0 -n1 node --check
@@ -33,7 +46,7 @@ jobs:
                   subprocess.run(['node','--check','-'],input=script,text=True,check=True)
           PY
       - name: Expedition catalog and zero-deviation regression
-        run: node --test explore/birth-of-structure-lab/expedition-index.test.cjs explore/birth-of-structure-lab/zero-deviation-test.cjs explore/birth-of-structure-lab/critical-orbits.test.cjs
+        run: node --test explore/birth-of-structure-lab/scenario-engine.test.cjs explore/birth-of-structure-lab/expedition-index.test.cjs explore/birth-of-structure-lab/zero-deviation-test.cjs explore/birth-of-structure-lab/critical-orbits.test.cjs
       - name: Mandelbrot spatial scaling regression
         run: node --test explore/birth-of-structure-lab/mandelbrot-spatial.test.cjs explore/birth-of-structure-lab/mandelbrot-layers.test.cjs
       - name: Julia album regression
@@ -47,6 +60,7 @@ jobs:
       - name: Kernel families (sine, McMullen, tangent, Newton, elliptic) mathematical regression
         run: node --test explore/birth-of-structure-lab/family-kernels.test.cjs
       - name: Kernel family thumbnails follow the mathematics
+        if: github.event_name != 'pull_request' || steps.changes.outputs.thumbs == 'true'
         run: node explore/birth-of-structure-lab/family-thumbs/generate.cjs --check
       - name: Geometry and scalar-field regression
         run: node --test explore/birth-of-structure-lab/geometry.test.cjs explore/birth-of-structure-lab/scalar-fields.test.cjs
@@ -61,6 +75,7 @@ jobs:
       - name: Corn potential calibration regression
         run: node --test explore/birth-of-structure-lab/corn-potential-calibration.test.cjs
       - name: Corn outer-edge function regression
+        if: github.event_name != 'pull_request' || steps.changes.outputs.corn == 'true'
         run: node --test explore/birth-of-structure-lab/corn-outer-function.test.cjs
       - name: Corn LR interval reconstruction regression
         run: node --test explore/birth-of-structure-lab/corn-lr-assembly.test.cjs
@@ -86,16 +101,13 @@ jobs:
         run: node --test explore/birth-of-structure-lab/ripples-math.test.cjs
       - name: Select browser regression scope
         id: scope
-        env:
-          BASE: ${{ github.event.pull_request.base.sha }}
-          HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
-          if [ -n "$BASE" ] && [ -n "$HEAD" ]; then
-            git diff --name-only "$BASE...$HEAD" > /tmp/changed-regression-files
+          if [ "${{ github.event_name }}" = pull_request ]; then
+            latest=$(node explore/birth-of-structure-lab/browser-catalog-helper.cjs)
+            suites="explore/birth-of-structure-lab/core-smoke.browser.test.cjs $latest"
           else
-            echo .github/workflows/birth-controls-regression.yml > /tmp/changed-regression-files
+            suites=$(python3 scripts/regression-scope.py </dev/null)
           fi
-          suites=$(python3 scripts/regression-scope.py < /tmp/changed-regression-files)
           echo "suites=$suites" >> "$GITHUB_OUTPUT"
           echo "Browser suites: $suites"
       - name: Install browser test dependency
@@ -103,12 +115,18 @@ jobs:
           npm install --no-save --package-lock=false playwright
           npx playwright install --with-deps chromium
       - name: Mobile toolbar smoke test
+        env:
+          EXPEDITION_REGRESSION: ${{ github.event_name == 'pull_request' && 'latest' || 'full' }}
         run: |
           python3 -m http.server 8765 > /tmp/birth-http.log 2>&1 &
           server=$!
           trap 'kill "$server"' EXIT
           for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
-          node --test --test-concurrency=1 ${{ steps.scope.outputs.suites }}
+          if [ "$EXPEDITION_REGRESSION" = latest ]; then
+            timeout 90s node --test --test-concurrency=1 --test-name-pattern='^PR smoke:' ${{ steps.scope.outputs.suites }}
+          else
+            node --test --test-concurrency=1 ${{ steps.scope.outputs.suites }}
+          fi
 
       - name: Upload Universality view screenshots
         if: always()
