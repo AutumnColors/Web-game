@@ -379,6 +379,16 @@ function sampleFamily(pr,pq,P,out){
   if(P.degenerate){ out[2]=0; out[3]=0; out[4]=S_DEGENERATE; out[6]=pr; out[7]=pq; out[9]=0; out[10]=0; return out; }
   if(P.space===1){
     if(fam===COMPOSITION&&P.relativeBranch) [pr,pq]=relativeLift(pr,pq,P.relativeBranch);
+    if(fam===COMPOSITION&&P.dominance){
+      let x=pr,y=pq; const n=maxIt-1;
+      for(let j=0;j<n;j++){
+        if(!Number.isFinite(x*x+y*y)||Math.hypot(x,y)>1e6||evalF(P,x,y,false)!==0){out[4]=7;return out;}
+        x=FX;y=FY;
+      }
+      const A=Math.hypot(P.lr0,P.li0),B=Math.hypot(1-P.lr0,P.li0);
+      if(Number.isFinite(x*x+y*y)&&Math.hypot(x,y)<=1e6)out[13]=Math.log(A)-Math.log(B)+x*x-y*y-2*x;
+      out[4]=7;return out;
+    }
     runOrbit(P,pr,pq,1,0,false,maxIt);
     pack(out,pr,pq,false);
     if(fam===ANTI) packAnti(out);
@@ -525,7 +535,7 @@ const SPH='fsph', COMMON_SENS=['waves','ridges','fradius','fregions','fcalibrate
 const polyLayers=['escape','binary','fcycle','waves','ridges','fradius','fregions','fcalibrated',SPH,'fperiod','fspeed','fstate','fftle'];
 const antiLayers=[...polyLayers,'freal','fimag','fminor'];
 const FAMILIES={
-  composition:{id:'composition',title:'Composition',rule:'a exp(z²) + (1 − a) exp(2z)',album:'../julia-album/?family=composition',defaults:{lambda:C(0.5)},params:[{key:'lambda',label:'Mixing parameter a',type:'complex'}],distinguished:'fixed probe z₀ = 0 (not a universal critical orbit)',spaces:{parameter:{id:'compositionparam',title:'Parameter plane',catalogTitle:'Composition Parameter Plane',description:'pixel = a; fixed probe orbit starting at 0',defaultLayer:'waves',layers:[...COMMON_SENS,SPH,'fstate','fperiod'],view:{cx:0.5,cy:0,w:3},markers:['exceptional']},dynamical:{id:'composition',title:'Dynamical plane',catalogTitle:'Composition Julia',description:'a exp(z²) + (1 − a) exp(2z), a fixed; pixel = z₀',defaultLayer:'waves',layers:[...COMMON_SENS,SPH,'fstate','fbasin','fperiod'],view:{cx:0,cy:0,w:5},markers:['orbit']}}},
+  composition:{id:'composition',title:'Composition',rule:'a exp(z²) + (1 − a) exp(2z)',album:'../julia-album/?family=composition',defaults:{lambda:C(0.5)},params:[{key:'lambda',label:'Mixing parameter a',type:'complex'}],distinguished:'fixed probe z₀ = 0 (not a universal critical orbit)',spaces:{parameter:{id:'compositionparam',title:'Parameter plane',catalogTitle:'Composition Parameter Plane',description:'pixel = a; fixed probe orbit starting at 0',defaultLayer:'waves',layers:[...COMMON_SENS,SPH,'fstate','fperiod'],view:{cx:0.5,cy:0,w:3},markers:['exceptional']},dynamical:{id:'composition',title:'Dynamical plane',catalogTitle:'Composition Julia',description:'a exp(z²) + (1 − a) exp(2z), a fixed; pixel = z₀',defaultLayer:'waves',layers:['fdominance',...COMMON_SENS,SPH,'fstate','fbasin','fperiod'],view:{cx:0,cy:0,w:5},markers:['orbit']}}},
   sine:{id:'sine',title:'Sine',rule:'λ sin z',album:'../julia-album/?family=sine',defaults:{lambda:C(1.5,0.2)},
     params:[{key:'lambda',label:'Parameter λ',type:'complex'}],
     distinguished:'critical values ±λ (critical points π/2 + kπ); the map is odd, so the orbit of −λ is minus the orbit of +λ and one orbit decides both',
@@ -601,6 +611,7 @@ const MODES=[
   {v:'froot',t:'Root destination',s:'Newton: colour of the root reached (r₁ = 1 gold, r₂ = −½ + λ teal, r₃ = −½ − λ magenta, shade = speed); non-root attracting cycles in white/violet; unresolved in grey. Convergence to a root is never assumed',tag:'Root destination'},
   {v:'fperiod',t:'Detected cycle period',s:'Period of the numerically detected attracting cycle only (discrete hues); black where no attracting cycle was detected',tag:'Cycle period'},
   {v:'fspeed',t:'Convergence speed',s:'Steps until the orbit was decided (attracting cycle, root, certified escape, pole or cutoff), logarithmic; black where the budget ran out',tag:'Convergence speed'},
+  {v:'fdominance',t:'Relative dominance',s:'Dₙ = ln|a/(1−a)| + Re(zₙ²−2zₙ); n = iteration budget − 1. Teal: linear exponent; purple: quadratic exponent; grey: equal; black: numerical cutoff.',tag:'Dominance'},
   {v:'fstate',t:'Numerical orbit states',s:'Every outcome kept apart: certified escape, attracting cycle, root, pole reached, large excursion, overflow, budget exhausted (bounded / large), degenerate parameter',tag:'Numerical states'},
   {v:'fsph',t:'Spherical sensitivity',s:'ln(1 + σ), σ = |D|(1 + |z₀|²)/(1 + |zₙ|²) in a dynamical plane, σ = 2|∂zₙ/∂θ|/(1 + |zₙ|²) in a parameter plane (spherical output metric, Euclidean parameter metric)',tag:'Spherical sensitivity'},
   {v:'fradius',t:'Linear-response radius',s:'log₁₀ r with r = ε/|D|, ε = 10⁻³: a local linear approximation of the disc in which a perturbation moves the orbit by ε, not a guaranteed stability region',tag:'Linear-response radius'},
@@ -639,7 +650,7 @@ function validate(fam,p){
 // Worker parameters for one space. maxIt is filled in by the caller.
 function workerParams(spaceId,fkAll,opt={}){
   const s=SPACES[spaceId], fam=s.family, p=normalized(fam,fkAll?.[fam]), k=paramKey(fam);
-  const P={fam:CODES[fam],space:s.kind==='parameter'?0:1,maxIt:opt.maxIt||300,nch:fam==='anti'||fam==='elliptic'&&s.kind==='parameter'?12:6,imCut:64,reCut:1e8,dcut:['mcmullen','anti','cubic'].includes(fam)?0:DCUT,lr0:p[k].re,li0:p[k].im,ready:false,relativeBranch:spaceId==='composition'&&[1,-1].includes(opt.relativeBranch)?opt.relativeBranch:0,compare:!!opt.compare};
+  const P={fam:CODES[fam],space:s.kind==='parameter'?0:1,maxIt:opt.maxIt||300,nch:fam==='anti'||fam==='elliptic'&&s.kind==='parameter'?12:6,imCut:64,reCut:1e8,dcut:['mcmullen','anti','cubic'].includes(fam)?0:DCUT,lr0:p[k].re,li0:p[k].im,ready:false,relativeBranch:spaceId==='composition'&&[1,-1].includes(opt.relativeBranch)?opt.relativeBranch:0,compare:!!opt.compare,dominance:spaceId==='composition'&&!!opt.dominance};
   if(fam==='anti') P.n=p.n;
   if(fam==='mcmullen'){ P.n=p.n; P.m=p.m; }
   if(fam==='elliptic'){ const E=ellipticParams(p); if(E.error) throw Error(E.error); Object.assign(P,E.P,{fam:5,space:P.space,cr:p.c.re,ci:p.c.im}); }
@@ -648,7 +659,7 @@ function workerParams(spaceId,fkAll,opt={}){
 }
 const nchOf=spaceId=>SPACES[spaceId]?.family==='anti'||SPACES[spaceId]?.family==='elliptic'&&SPACES[spaceId].kind==='parameter'?12:6;
 // compute-affecting choices beyond the family parameters (changing them needs new numbers, not a repaint)
-const computeFlags=(spaceId,mode)=>({compare:SPACES[spaceId]?.family==='mcmullen'&&SPACES[spaceId].kind==='parameter'&&mode==='fdisagree'});
+const computeFlags=(spaceId,mode)=>({dominance:spaceId==='composition'&&mode==='fdominance',compare:SPACES[spaceId]?.family==='mcmullen'&&SPACES[spaceId].kind==='parameter'&&mode==='fdisagree'});
 function systemKey(c){ const s=SPACES[c.fractal]; if(!s) return ''; return JSON.stringify([s.id,normalized(s.family,c.fk?.[s.family]),computeFlags(s.id,c.mode),...(s.id==='composition'?[c.relativeBranch||0]:[])]); }
 
 /* ---------- view and engine description ---------- */
@@ -890,7 +901,8 @@ function colorize(L,mode,pal={}){
   const grey=k=>{ const c=STATE_RGB[k]||STATE_RGB[7]; return rgb(c[0],c[1],c[2]); };
   const seqPaint=(get,lo=.01,hi=.99,floor=Q[0])=>{ const r=rangeOf(N,get,lo,hi), k=1023/(r[1]-r[0]); for(let i=0;i<N;i++){ const v=get(i); if(v!==v){ o[i]=floor; continue; } const t=(v-r[0])*k; o[i]=Q[t<0?0:t>1023?1023:t|0]; } return r; };
   let rng=[0,1];
-  if(mode==='fmajor'){ rng=seqPaint(i=>S[i]); }
+  if(mode==='fdominance'){rng=[-8,8];for(let i=0;i<N;i++){const v=ch(i,5);if(Number.isNaN(v)){o[i]=BLACK;continue;}const t=Math.tanh(v/4),a=Math.abs(t),c=t<0?[19,150,145]:[157,86,210];o[i]=rgb(205+(c[0]-205)*a,205+(c[1]-205)*a,205+(c[2]-205)*a);}}
+  else if(mode==='fmajor'){ rng=seqPaint(i=>S[i]); }
   else if(mode==='faxis'){ rng=[-90,90]; for(let i=0;i<N;i++){ const a=ch(i,9); if(!Number.isFinite(a)){o[i]=rgb(45,45,45);continue;} const c=hsv((a/Math.PI*360+360)%360,.85,.95);o[i]=rgb(...c); } }
   else if(mode==='faniso'){ rng=seqPaint(i=>ch(i,10)); }
   else if(mode==='fparity'){ const r=rangeOf(N,i=>Math.abs(ch(i,11)),0,.98), m=Math.max(1e-9,r[1]); rng=[-m,m]; for(let i=0;i<N;i++){const v=ch(i,11);o[i]=Number.isFinite(v)?DIVERGE[Math.round((.5+.5*Math.max(-1,Math.min(1,v/m)))*1023)]:BLACK;} }
@@ -972,7 +984,7 @@ function colorize(L,mode,pal={}){
 
 /* ---------- direct sampling on the main thread (lens, album previews, thumbnails) ---------- */
 function renderTile(spaceId,fkAll,view,W,H,mode,maxIt){
-  const s=SPACES[spaceId], P=workerParams(spaceId,fkAll,{maxIt:maxIt||Math.round(iterations(spaceId,1,1)/2),relativeBranch:view.relativeBranch,compare:computeFlags(spaceId,mode).compare}), nch=P.nch, N=W*H, out=new Float64Array(20);
+  const s=SPACES[spaceId], P=workerParams(spaceId,fkAll,{maxIt:maxIt||Math.round(iterations(spaceId,1,1)/2),relativeBranch:view.relativeBranch,...computeFlags(spaceId,mode)}), nch=P.nch, N=W*H, out=new Float64Array(20);
   const L={W,H,T:new Uint16Array(N),F:new Float32Array(N),S:new Float64Array(N),K:new Uint8Array(N),Pd:new Uint16Array(N),X:new Float64Array(2*N),Y:new Float32Array(N*nch),nch,pw:['mcmullen','anti'].includes(s.family)?P.n:s.family==='cubic'?3:2};
   const sx=view.w/W, ca=Math.cos(view.a||0), sa=Math.sin(view.a||0);
   for(let y=0;y<H;y++) for(let x=0;x<W;x++){

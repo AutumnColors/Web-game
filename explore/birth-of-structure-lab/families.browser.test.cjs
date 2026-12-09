@@ -136,3 +136,5 @@ test('Composition relative coordinates restore on mobile and classify the same n
     assert.equal(check.coord,'relative-minus');assert.equal(check.period,1);assert.match(check.hash,/kb=-1/);assert.deepEqual(check.positive,[1.5,0]);
   }finally{await browser.close();}
 });
+
+test('Survival expedition uses native viewer and deterministic time seeking',async()=>{const browser=await chromium.launch({headless:true});try{const page=await browser.newPage({viewport:{width:390,height:844}});await page.goto(BASE+'birth-of-structure-lab/?scenario=survival');await page.waitForFunction(()=>typeof cfg!=='undefined'&&cfg.fractal==='composition'&&cfg.mode==='fdominance'&&cfg.iter===1);const slider=page.locator('#native-recall-dock [data-time]');await slider.evaluate(e=>{e.value=500;e.dispatchEvent(new Event('input',{bubbles:true}));});await page.waitForFunction(()=>cfg.iter===9);assert.match(await page.locator('#native-recall-dock [data-coordinate]').textContent(),/n = 8/);await slider.evaluate(e=>{e.value=0;e.dispatchEvent(new Event('input',{bubbles:true}));});await page.waitForFunction(()=>cfg.iter===1);await settle(page);}finally{await browser.close();}});

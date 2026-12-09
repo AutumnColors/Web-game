@@ -326,3 +326,5 @@ test('Composition relative exponent: both sheets, cut, native sensitivity and cy
   const h=FK.hashParts(c), restored=FK.fromHash(h,{fractal:'composition',fk,mode:'waves'});
   assert.equal(restored.relativeBranch,-1);
 });
+
+test('Composition relative dominance uses exact orbit time and complex weights',()=>{const fk=fkWith('composition',C(.5)), p=FK.workerParams('composition',fk,{maxIt:1,dominance:true}), q=new Float64Array(20); K.sampleFamily(0,0,p,q); assert.equal(q[13],0); K.sampleFamily(2,0,p,q);assert.equal(q[13],0); p.maxIt=2;K.sampleFamily(0,0,p,q);assert.equal(q[13],-1);assert.ok(FK.SPACES.composition.layers.includes('fdominance'));});
