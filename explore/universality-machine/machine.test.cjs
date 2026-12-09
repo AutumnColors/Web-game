@@ -49,4 +49,11 @@ test('cascade renders and links actual selected systems; normalized maps transfe
  get('m').value='3';get('m').onchange();get('n').value='3';get('run').onclick();
  assert.deepEqual(Array.from(vm.runInContext('rows.map(r=>r.p)',ctx)),[3,9,27,81]);
  assert.equal(vm.runInContext('rec.maps[0].p',ctx),3);
+ get('cycleChoice').value=String(vm.runInContext('initialCenters.findIndex(r=>r.c[1]<-.7)',ctx));
+ get('m').value='7';get('m').onchange();get('k').value='2';get('n').value='9';get('run').onclick();
+ assert.deepEqual(Array.from(vm.runInContext('rows.map(r=>r.p)',ctx)),[3,21,147]);
+ assert.match(get('recStatus').textContent,/Provisional estimate/);
+ assert.ok(vm.runInContext('rec.maps.length>0 && rec.maps.every(f=>!f.accepted)',ctx));
+ assert.ok(get('universal').pixels.length);
+ assert.equal(JSON.parse(q('universalLink').get('kui')).kind,'return');
 });
