@@ -1,7 +1,7 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const U=require('./return-field'),P=require('./polynomial-system'),reg=U.buildRegistry(require('./classes.json'));
 test('independent polynomial portraits have finite nonconstant geometry and a safe escape radius',()=>{
-  for(const cls of reg.classes.filter(x=>x.readiness==='supported')){
+  for(const cls of reg.classes){
     const o=P.defaults(cls),{pm,R}=P.setup(cls,o.T),values=[];
     for(let i=0;i<60;i++)for(let j=0;j<60;j++){
       const v=P.sample(pm,{re:(i-30)*.04,im:(j-30)*.04},o.n,'sensitivity',o.guard,R);

@@ -23,11 +23,13 @@
  #familyLanding .opt {min-height:48px;text-align:left;width:100%}
  #familyLanding .family-pair > div {display:grid;align-content:start;gap:6px;min-width:0}
  #landingExplore {font-size:20px;font-weight:650;padding:18px}
- #familyLanding a {display:block;color:inherit;text-decoration:none}
+ #familyLanding a, #advancedSetup a {display:block;color:inherit;text-decoration:none}
+ #advancedSetup > summary{cursor:pointer;font-weight:650;padding:14px 0;border-top:1px solid #ffffff25}
  #advancedSetup[hidden],#cfg .bar[hidden] {display:none!important}
  `;
  document.head.append(style);
- function setup(open){advanced.hidden=!open;bar.hidden=!open;}
+ function setup(open){advanced.open=false;bar.hidden=!open;}
+ advanced.addEventListener("toggle",()=>{if(advanced.open)bar.hidden=false;});
  function launch(id,state,hash){
    const saved=hash?readHash(hash):null;
    const next=saved?.c||clone(state||DEFAULTS), space=SPACE_REGISTRY[id];
@@ -64,14 +66,14 @@
    }
    row.append(title,pair);root.append(row);
  }
- const album=document.createElement('a');album.className='opt';album.href='../julia-album/';album.textContent='Julia Album →';root.append(album);
- const universal=document.createElement('a');universal.className='opt';universal.href='../julia-album/?view=universality';universal.textContent='Universal polynomials →';root.append(universal);
+ const album=document.createElement('a');album.className='opt';album.href='../julia-album/';album.textContent='Julia Album →';advanced.append(album);
+ const universal=document.createElement('a');universal.className='opt';universal.href='../julia-album/?view=universality';universal.textContent='Universal polynomials →';advanced.append(universal);
  root.append(heading('Other fractals'));
  const other=document.createElement('div');other.className='family-pair';
  for(const f of FRACTALS.filter(f=>!SPACE_REGISTRY[f.v])){other.append(card(f.t,f.v));}
  root.append(other);
  // Keep preparation separate from ordinary launcher navigation.
- $('entryChoices').addEventListener('click',e=>{const b=e.target.closest('[data-expedition]');if(b)setup(true);});
+ $('entryChoices').addEventListener('click',e=>{const b=e.target.closest('[data-expedition]');if(b){setup(true);if(b.dataset.expedition!=="birth")advanced.open=true;}});
  const originalOpen=openCfg;
  openCfg=function(){originalOpen();setup(true);};
  $('bSetup').onclick=openCfg;

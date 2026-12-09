@@ -14,7 +14,7 @@ function viewerLink(cls,sp,{src='native',tf='aligned',n=cls.levels.default}={}){
   const q=new URLSearchParams({uv:cls.id,usp:sp.id,un:String(n),usrc:src,utf:tf}),c=sp.c.value;
   return LAB+'?'+q+'#f=julia&jp='+cls.criticalDegree+'&c='+c.re+','+c.im+'&m=escape&x=0&y=0&w=3.5';
 }
-function polynomialLink(cls){return LAB+'#'+window.FamilyKernels.hashFor('universality',{model:cls.id},{iterations:cls.repetition===2?8:27});}
+function polynomialLink(cls){return LAB+'#'+window.FamilyKernels.hashFor('universality',{model:cls.id},{iterations:window.UniversalPolynomial.defaults(cls).n});}
 function portrait(cls){
   const a=el('a');a.href=polynomialLink(cls);a.dataset.polynomial=cls.id;
   const c=el('canvas');c.width=220;c.height=220;c.style.cssText='width:100%;display:block;border-radius:8px';c.setAttribute('aria-label','Computed universal polynomial geometry');
@@ -24,7 +24,7 @@ function badge(cls){const b=el('span',cls.readiness==='supported'?'supported':'b
 function card(cls){
   const box=el('article',undefined,'comb-card uni-card');box.dataset.classId=cls.id;
   const head=el('div',undefined,'uni-head');head.append(el('b',cls.name),badge(cls));box.append(head);
-  if(cls.readiness==='supported')box.append(portrait(cls));
+  if(window.FamilyKernels.UNIVERSAL_MODELS.some(m=>m.id===cls.id))box.append(portrait(cls));
   const dl=el('dl'),row=(k,v,warn)=>{const dd=el('dd',v);if(warn)dd.className='uni-warn';dl.append(el('dt',k),dd);};
   row('d · m · p','d = '+cls.criticalDegree+' (critical degree) · m = '+cls.repetition+' (repetition) · p = '+cls.basePeriod+' (base period)');
   row('Return time','N = p·mⁿ · levels 0–'+cls.levels.max);
@@ -34,7 +34,7 @@ function card(cls){
   if(cls.readiness==='supported'){
     const sp=cls.specimens[0],check=U.conventionCheck(cls,sp.c.value);
     row('Convention check',check.detail,check.status!=='consistent');
-  } else row('Not in viewer',cls.reason,true);
+  } else row('Return comparison unavailable',cls.reason,true);
   const more=el('details');more.append(el('summary','Provenance'));const pdl=el('dl');
   for(const [k,v] of [['α',cls.alpha.provenance+' ['+cls.alpha.source+']'],['δ',cls.delta.provenance+' ['+cls.delta.source+']'],['Model',cls.model.provenance+' · truncations '+cls.model.truncations.join(', ')+' · guard |w| ≤ '+cls.model.guardRadius+(cls.model.certified?'':' · not certified')],['Notes',cls.notes||'—']])pdl.append(el('dt',k),el('dd',v));
   more.append(pdl);
