@@ -27,6 +27,10 @@ Give each new expedition a stable unique ID and `data-added-at` (ISO creation da
 
 - All browser expedition launches, including every reload, reopen and return-to-landing path, must use `openExpedition(page, selector)` from `explore/birth-of-structure-lab/browser-catalog-helper.cjs`. Never duplicate expansion logic or directly click an expedition card. Only catalog layout tests may manipulate the More toggle directly. Audit every launch call, not just the initial entry.
 
-### Fast versus nightly expedition coverage
+### Fast versus nightly expedition coverage (mandatory)
 
-- Pull requests run shared viewer/catalog smoke and the three highest-ranked expeditions, determined by the production allocator. Tag expedition-specific browser tests with `expeditionTest(["stable-id"], name, fn)` from browser-catalog-helper.cjs; mandatory latest suites are added to path-based routing automatically. Missing coverage for a top-three entry fails the gate. Older expedition-specific journeys are exercised by nightly full regression at 04:00 Vietnam time and manual full workflow dispatch. Keep general viewer/engine smoke and mathematical unit tests in the PR gate. Never hard-code current top-three IDs in CI.
+- PR gate is a bounded smoke suite, not the full integration suite. It runs the isolated core-smoke browser file and the three highest-ranked expeditions calculated using the production catalog allocator. All other browser tests run nightly (04:00 Vietnam) or on manual full dispatch.
+- Register new expedition tests with `expeditionTest(["stable-id"], name, fn)`. The runner labels selected tests automatically; missing latest coverage fails loudly. Do not use shared-file changes to fall back to all end-to-end tests in a PR.
+- Each smoke test starts with a fresh page and makes its own prerequisites explicit. Never conditionally remove setup actions within an existing multi-step test. Never rely on another test or a previously selected expedition to prepare its state.
+- Keep smoke checks short, with explicit waits and actionable assertions. The PR browser stage has a 90-second hard budget; long rendering, capture, sweeping all families, historical scenarios and full journeys belong to nightly. Run a dedicated affected full test locally or via manual dispatch when changing its feature.
+- Keep fast numerical/syntax checks in PRs; expensive thumbnail and Corn outer-edge checks run when their related source changes or in the full nightly run. Document actual PR duration and check failures, not only pass/fail.

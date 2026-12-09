@@ -26,7 +26,7 @@ function latestExpeditions(){
 }
 function expeditionTest(ids,name,fn){
  const selected=process.env.EXPEDITION_REGRESSION!=='latest'||ids.some(id=>latestExpeditions().includes(id));
- return require('node:test').test(name,{skip:!selected},fn);
+ return require('node:test').test(process.env.EXPEDITION_REGRESSION==='latest'&&selected?'PR smoke: '+name:name,{skip:!selected},fn);
 }
 // Include latest tests even when normal path routing would omit their suite.
 // Missing coverage fails explicitly rather than silently skipping a new expedition.

@@ -35,7 +35,7 @@ test('mobile toolbar shell and panel lifecycle',async()=>{
  assert.equal(await page.locator('#entryChoices > .opt:visible').count(),catalog.length);
  await expandLanding(page,'expeditions');await page.locator('#expedition-more').click();
  assert.equal(await page.locator('#entryChoices > .opt:visible').count(),Math.min(3,ranked.length)+1);
- if(process.env.EXPEDITION_REGRESSION!=='latest'){await selectExpedition(page,'corn-valley-function');assert.equal(await page.evaluate(()=>window.cornPotentialRequested),'outer');await selectExpedition(page,'birth');}
+ await selectExpedition(page,'corn-valley-function');assert.equal(await page.evaluate(()=>window.cornPotentialRequested),'outer');await selectExpedition(page,'birth');
  await page.locator('#seedCycle').click();
  await page.locator('#cyP').waitFor();
  assert.equal(await page.locator('#cyD').inputValue(),'2');
