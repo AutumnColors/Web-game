@@ -28,6 +28,12 @@ test('PR smoke: catalog ordering and expansion',()=>phone(async page=>{
  await more.click();assert.equal(await page.locator('#entryChoices > .opt:visible').count(),Math.min(3,ranked.length)+1);
 }));
 test('PR smoke: Explore opens viewer and mobile toolbar',()=>phone(async page=>{
+ const advanced=page.locator('#advancedSetup');
+ assert.equal(await advanced.evaluate(e=>e.open),false);
+ await advanced.locator('summary').first().click();
+ assert.equal(await page.locator('#gMode').isVisible(),true);
+ await advanced.locator('summary').first().click();
+ assert.equal(await page.locator('#gMode').isVisible(),false);
  const toolbar=page.locator('#tools.unified-tools > button');
  assert.deepEqual(await toolbar.evaluateAll(bs=>bs.map(b=>b.getAttribute('aria-label'))),['Picture','Expedition','Layers','Fractal controls','Current layer','Navigation','Tools']);
  await openExpedition(page,'[data-expedition=birth]');

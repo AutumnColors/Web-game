@@ -331,7 +331,7 @@ test('universal models match shared registry values and spatial derivatives',()=
  const U=require('../../shared/universality/return-field.js');
  const reg=U.buildRegistry(require('../../shared/universality/classes.json'));
  for(const m of FK.UNIVERSAL_MODELS){
-  const cls=reg.classes.find(c=>c.id===m.id), pm=U.packModel(cls.model,m.a.length-2,2);
+  const cls=reg.classes.find(c=>c.id===m.id), pm=U.packModel(cls.model,(m.a.length/2-1)*m.d,m.d);
   assert.deepEqual(Array.from(pm.a,x=>x||0),m.a);
   const fk=FK.defaults();fk.universality={model:m.id};
   const P=FK.workerParams('universality',fk,{maxIt:m.n});

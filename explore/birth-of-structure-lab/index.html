@@ -136,6 +136,7 @@ body:has(#cfg.on) #tools.unified-tools,body:has(#cfg.on) #unified-panel{display:
 #birth-end-expedition{position:fixed;top:calc(var(--viewer-top,60px) + 12px);left:calc(12px + env(safe-area-inset-left));width:40px;height:40px;border-radius:50%;display:grid;place-items:center;padding:0;z-index:12}#birth-end-expedition svg{width:22px;height:22px}body:has(#cfg.on) #birth-end-expedition,body.clean #birth-end-expedition{display:none}
 #unified-panel .unified-actions{display:grid;gap:8px}
 #unified-panel button{min-height:36px}
+#unified-panel button:not(.opt):not(.pill){background:#17191e;color:#fff;border:1px solid #ffffff45;border-radius:9px;min-width:36px;padding:6px 9px;font:inherit;cursor:pointer}
 #legacy-toolbar[hidden]{display:none}
 body.unified-ready #birth-record-toolbar{display:none!important}
 body.unified-ready #experiment{display:none!important}
@@ -278,7 +279,7 @@ body.corn-reconstruction-observer #corn-valley-info,body.corn-reconstruction-obs
 <button class="opt" type="button" data-expedition="delta" aria-pressed="false" data-preferred-index="20"><b>Delta Lab</b><small>12 predicted parameter contractions · fixed camera</small></button>
 <button class="opt" type="button" data-expedition="coherence" aria-pressed="false" data-preferred-index="21"><b>Coherence Expedition</b><small>Fixed selected parameter · zoom into zero</small></button>
 <button class="opt" type="button" data-expedition="renormalization-error" aria-pressed="false" data-preferred-index="22"><b>Renormalization Error</b><small>Compare consecutive normalized returns at fixed c</small></button>
-<button class="opt on" type="button" data-expedition="birth" aria-pressed="true"><b>Explore</b><small>Free map / Studio · prepare a future expedition</small></button></div><button type="button" id="expedition-more" class="pill" aria-expanded="false">All expeditions</button><div class="note" id="entryNote">Free exploration. Cycle generation is optional and available in the viewer.</div></details><div id="familyLanding"></div><div id="advancedSetup" hidden><p class="sub">Choose the universe, how it is measured, and how far the camera may go. Every fractal then uses the same camera, capture and information tools.</p>
+<button class="opt on" type="button" data-expedition="birth" aria-pressed="true"><b>Explore</b><small>Free map / Studio · prepare a future expedition</small></button></div><button type="button" id="expedition-more" class="pill" aria-expanded="false">All expeditions</button><div class="note" id="entryNote">Free exploration. Cycle generation is optional and available in the viewer.</div></details><div id="familyLanding"></div><details id="advancedSetup"><summary>Advanced setup</summary><p class="sub">Choose the universe, how it is measured, and how far the camera may go. Every fractal then uses the same camera, capture and information tools.</p>
 
     <h2>Fractal library</h2>
     <div class="grid3 grp" id="gFractal"></div><div class="params" id="pGeometry"><label>Construction depth <output id="geometryDepthOut"></output><input type="range" id="geometryDepth" min="0" max="20" step="1" value="6"></label><p class="note">Auto increases recursive detail as you zoom. Distance, scalar gradient, Laplacian and Hessian are available for every geometric family. Orbit measurements do not apply.</p></div>
@@ -335,7 +336,7 @@ body.corn-reconstruction-observer #corn-valley-info,body.corn-reconstruction-obs
       <input id="capFile" type="file" accept="image/png" hidden>
     </div>
     <div class="note">Wave experiment: Mandelbrot, centre −0.7274552961 + 0.3586441332 i, width 5.19 × 10⁻⁷, camera −70°, 1600 iterations, radius 2, comparison view. On a 640 × 960 grid this frame gives r(T, S) = 0.866; any other grid gives its own value, shown in ⓘ.</div>
-  </div></div>
+  </div></details>
   <div class="bar"><button class="pill main" id="useCfg" type="button">Prepare expedition</button></div>
 </div>
 
@@ -383,7 +384,7 @@ body.corn-reconstruction-observer #corn-valley-info,body.corn-reconstruction-obs
   <div class="hint">The full configuration and the camera are stored inside the PNG. “Open a capture” on the configuration screen restores them.</div>
 </div>
 
-<script src="mandelbrot-layers.js?v=1"></script><script src="family-kernels.js?v=universal-dominance-2"></script><script src="geometry.js?v=universal-native-1"></script><script src="scalar-fields.js?v=corn-valley-directions-2"></script><script src="exponential-math.js?v=expcoord-1"></script><script src="return-map.js?v=1"></script><script src="engine.js?v=universal-native-1"></script><script src="exponential-lab.js?v=1"></script>
+<script src="mandelbrot-layers.js?v=1"></script><script src="family-kernels.js?v=universal-refinement-1"></script><script src="geometry.js?v=universal-native-1"></script><script src="scalar-fields.js?v=corn-valley-directions-2"></script><script src="exponential-math.js?v=expcoord-1"></script><script src="return-map.js?v=1"></script><script src="engine.js?v=universal-native-1"></script><script src="exponential-lab.js?v=1"></script>
 <script src="julia-album-markers.js?v=1"></script><script src="overlays.js?v=families-1"></script>
 <script src="vector-field-overlay.js?v=corn-valley-directions-2"></script>
 <script src="julia-fields.js?v=corn-alpha-axis-20261202"></script><script src="lab.js?v=universal-native-1"></script><script src="family-ui.js?v=universal-native-1"></script><script src="julia-lens.js?v=families-1"></script>
@@ -457,7 +458,7 @@ window.addEventListener('DOMContentLoaded',observeHeader);window.addEventListene
 })();
 </script><script src="tutorial-shell.js?v=course-1"></script><script src="basilica-rays.js?v=2"></script><script src="basilica-tutorial.js?v=4"></script><script src="infinite-geometry.js?v=universal-native-1"></script><script src="infinite-tutorial.js?v=3"></script><script src="universality-tutorial-math.js?v=2"></script><script src="universality-tutorial.js?v=2"></script><script src="../../shared/universality/return-field.js?v=uv-1"></script><script src="universality-view.js?v=uv-1"></script><script src="course-itinerary.js?v=1"></script><script src="basilica-logistic-math.js?v=1"></script><script src="basilica-logistic-tutorial.js?v=1"></script><script src="course-catalog.js?v=1"></script><script src="mandelbrot-spatial-math.js?v=3"></script><script src="mandelbrot-spatial-tutorial.js?v=4"></script><script src="ripples-math.js?v=2"></script><script src="ripples-tutorial.js?v=2"></script><script src="isolated-tutorials.js?v=1"></script><script src="expedition-index.js?v=2"></script><script>
 window.ExpeditionIndex.mount(document.getElementById('entryChoices'),document.getElementById('expedition-more'));
-</script><script src="../julia-album/systems.js?v=picker-1"></script><script src="system-picker.js?v=universal-native-1"></script><script src="family-landing.js?v=universal-native-1"></script><script src="native-recall.js?v=4"></script></body>
+</script><script src="../julia-album/systems.js?v=picker-1"></script><script src="system-picker.js?v=universal-native-1"></script><script src="family-landing.js?v=universal-refinement-1"></script><script src="native-recall.js?v=4"></script></body>
 </html>
 
 

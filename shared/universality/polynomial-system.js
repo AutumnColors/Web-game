@@ -45,7 +45,7 @@
     const pm=U.packModel(cls.model,T,cls.criticalDegree);
     return {pm,R:radius(pm)};
   }
-  function defaults(cls){return {T:cls.repetition===2?6:10,n:cls.repetition===2?8:27,guard:cls.repetition===2?1.2:2,width:2.4};}
+  function defaults(cls){return {T:Math.max(...cls.model.truncations),n:cls.repetition===2?64:81,guard:cls.repetition===2?1.2:2,width:2.4};}
   function render(canvas,cls,opts={}){
     const o={...defaults(cls),layer:'sensitivity',cx:0,cy:0,...opts}, {pm,R}=setup(cls,o.T), W=canvas.width,H=canvas.height,ctx=canvas.getContext('2d'),image=ctx.createImageData(W,H);
     for(let y=0;y<H;y++)for(let x=0;x<W;x++){

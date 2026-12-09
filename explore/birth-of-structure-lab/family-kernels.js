@@ -126,13 +126,15 @@ function evalF(P,x,y,wantG){
     if(wantG){ GX=x; GY=y; } PDIST=Infinity; return 0;
   }
   if(fam===UNIVERSAL){
-    const a=P.coefficients, u=x*x-y*y,v=2*x*y;
+    const a=P.coefficients,d=P.criticalDegree||2;
+    let px=1,py=0;for(let k=1;k<d;k++){const t=px*x-py*y;py=px*y+py*x;px=t;}
+    const u=px*x-py*y,v=px*y+py*x;
     let r=a[a.length-2],i=a[a.length-1],dr=0,di=0;
     for(let j=a.length-4;j>=0;j-=2){
       const t=dr*u-di*v+r;di=dr*v+di*u+i;dr=t;
       const t2=r*u-i*v+a[j];i=r*v+i*u+a[j+1];r=t2;
     }
-    FX=r;FY=i;DX=2*(dr*x-di*y);DY=2*(dr*y+di*x);GX=0;GY=0;PDIST=Infinity;return 0;
+    FX=r;FY=i;DX=d*(dr*px-di*py);DY=d*(dr*py+di*px);GX=0;GY=0;PDIST=Infinity;return 0;
   }
   if(fam===COMPOSITION){
     const needA=wantG||lr!==0||li!==0, needB=wantG||lr!==1||li!==0;
@@ -546,7 +548,7 @@ const SPH='fsph', COMMON_SENS=['waves','ridges','fradius','fregions','fcalibrate
 const polyLayers=['escape','binary','fcycle','waves','ridges','fradius','fregions','fcalibrated',SPH,'fperiod','fspeed','fstate','fftle'];
 const antiLayers=[...polyLayers,'freal','fimag','fminor'];
 // Snapshot of the supported shared registry; tested against classes.json.
-const UNIVERSAL_MODELS=[{"id":"quadratic-doubling","name":"Quadratic period doubling","a":[1,0,-1.5276330719415283,0,0.10481007944230959,0,0.026734399388028098,0],"n":8,"guard":1.2},{"id":"quadratic-tripling-upper","name":"Complex period tripling · upper (GSK)","a":[1,0,0.0547724617,0.749228631,-0.024537583,0.0524123604,-0.00256588791,0.00112735564,-0.0000815880438,-0.000151206879,0.0000022836677,-0.0000287991655],"n":27,"guard":2},{"id":"quadratic-tripling-lower","name":"Complex period tripling · lower (exact conjugate)","a":[1,0,0.0547724617,-0.749228631,-0.024537583,-0.0524123604,-0.00256588791,-0.00112735564,-0.0000815880438,0.000151206879,0.0000022836677,0.0000287991655],"n":27,"guard":2}];
+const UNIVERSAL_MODELS=[{"id":"quadratic-doubling","name":"Quadratic period doubling","d":2,"a":[1,0,-1.5276330719415283,0,0.10481007944230959,0,0.026734399388028098,0,-0.0035890658989487997,0,0.00014239822106209762,0],"n":64,"guard":1.2},{"id":"quadratic-tripling-upper","name":"Complex period tripling · upper (GSK)","d":2,"a":[1,0,0.0547724617,0.749228631,-0.024537583,0.0524123604,-0.00256588791,0.00112735564,-0.0000815880438,-0.000151206879,0.0000022836677,-0.0000287991655],"n":81,"guard":2},{"id":"quadratic-tripling-lower","name":"Complex period tripling · lower (exact conjugate)","d":2,"a":[1,0,0.0547724617,-0.749228631,-0.024537583,-0.0524123604,-0.00256588791,-0.00112735564,-0.0000815880438,0.000151206879,0.0000022836677,0.0000287991655],"n":81,"guard":2},{"id":"quartic-doubling","name":"Quartic period doubling","d":4,"a":[1,0,-1.8339788883350117,0,0.009191643907823396,0,0.3320398054397978,0,-0.10629589818732678,0,0.007437192110243837,0],"n":64,"guard":1.2},{"id":"sextic-doubling","name":"Sextic period doubling","d":6,"a":[1,0,-1.906630963603157,0,-0.3632435535829063,0,0.8716316373754234,0,-0.297195591723342,0,0.014142595255961565,0],"n":64,"guard":1.2}];
 const FAMILIES={
   composition:{id:'composition',title:'Composition',rule:'a exp(z²) + (1 − a) exp(2z)',album:'../julia-album/?family=composition',defaults:{lambda:C(0.5)},params:[{key:'lambda',label:'Mixing parameter a',type:'complex'}],distinguished:'fixed probe z₀ = 0 (not a universal critical orbit)',spaces:{parameter:{id:'compositionparam',title:'Parameter plane',catalogTitle:'Composition Parameter Plane',description:'pixel = a; fixed probe orbit starting at 0',defaultLayer:'waves',layers:[...COMMON_SENS,SPH,'fstate','fperiod'],view:{cx:0.5,cy:0,w:3},markers:['exceptional']},dynamical:{id:'composition',title:'Dynamical plane',catalogTitle:'Composition Julia',description:'a exp(z²) + (1 − a) exp(2z), a fixed; pixel = z₀',defaultLayer:'waves',layers:['fdominance',...COMMON_SENS,SPH,'fstate','fbasin','fperiod'],view:{cx:0,cy:0,w:5},markers:['orbit']}}},
   sine:{id:'sine',title:'Sine',rule:'λ sin z',album:'../julia-album/?family=sine',defaults:{lambda:C(1.5,0.2)},
@@ -669,7 +671,7 @@ function validate(fam,p){
 function workerParams(spaceId,fkAll,opt={}){
   const s=SPACES[spaceId], fam=s.family, p=normalized(fam,fkAll?.[fam]), k=paramKey(fam);
   const P={fam:CODES[fam],space:s.kind==='parameter'?0:1,maxIt:opt.maxIt||300,nch:fam==='anti'||fam==='elliptic'&&s.kind==='parameter'?12:6,imCut:64,reCut:1e8,dcut:['mcmullen','anti','cubic'].includes(fam)?0:DCUT,lr0:p[k]?.re||0,li0:p[k]?.im||0,ready:false,relativeBranch:spaceId==='composition'&&[1,-1].includes(opt.relativeBranch)?opt.relativeBranch:0,compare:!!opt.compare,dominance:spaceId==='composition'&&!!opt.dominance};
-  if(fam==='universality'){const m=UNIVERSAL_MODELS.find(m=>m.id===p.model);P.coefficients=m.a;P.guard=m.guard;P.dcut=0;}
+  if(fam==='universality'){const m=UNIVERSAL_MODELS.find(m=>m.id===p.model);P.coefficients=m.a;P.criticalDegree=m.d;P.guard=m.guard;P.dcut=0;}
   if(fam==='anti') P.n=p.n;
   if(fam==='mcmullen'){ P.n=p.n; P.m=p.m; }
   if(fam==='elliptic'){ const E=ellipticParams(p); if(E.error) throw Error(E.error); Object.assign(P,E.P,{fam:5,space:P.space,cr:p.c.re,ci:p.c.im}); }
@@ -941,7 +943,8 @@ function colorize(L,mode,pal={}){
     for(let i=0;i<N;i++){ const v=get(i); if(v!==v){ o[i]=St[i]===9?rgb(60,60,60):BLACK; continue; } const t=(v-rng[0])*k; o[i]=Q[t<0?0:t>1023?1023:t|0]; }
     rng=[Math.pow(10,rng[0]),Math.pow(10,rng[1])];
   } else if(mode==='ugeometry'){
-    rng=[-3,2]; for(let i=0;i<N;i++){const v=S[i];if(!Number.isFinite(v)){o[i]=rgb(26,31,43);continue;}const log=v>30?v/Math.LN10:Math.log10(Math.max(1e-15,Math.expm1(v)));o[i]=Q[Math.round(1023*Math.max(0,Math.min(1,(log+3)/5)))];}
+    const get=i=>Number.isFinite(S[i])?(S[i]>30?S[i]/Math.LN10:Math.log10(Math.max(1e-300,Math.expm1(S[i])))):NaN;
+    rng=rangeOf(N,get,.02,.98);const span=Math.max(1,rng[1]-rng[0]);for(let i=0;i<N;i++){const v=get(i);o[i]=Number.isFinite(v)?Q[Math.round(1023*Math.max(0,Math.min(1,(v-rng[0])/span)))]:rgb(26,31,43);}
   } else if(mode==='fcalibrated'){
     rng=[0,40];
     for(let i=0;i<N;i++){ const v=S[i]; o[i]=Number.isFinite(v)?Q[Math.round(1023*Math.max(0,Math.min(1,v/40)))]:BLACK; }

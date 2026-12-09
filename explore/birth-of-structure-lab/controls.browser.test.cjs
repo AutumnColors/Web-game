@@ -853,7 +853,7 @@ test('universal geometry opens directly in native Lab from album',async()=>{
   await page.goto('http://127.0.0.1:8765/explore/julia-album/?view=universality');
   await page.locator('[data-polynomial="quadratic-tripling-upper"]').click();
   await page.waitForFunction(()=>typeof cfg!=='undefined'&&cfg.fractal==='universality');
-  assert.deepEqual(await page.evaluate(()=>[cfg.fk.universality.model,cfg.mode,cfg.iter]),['quadratic-tripling-upper','ugeometry',27]);
+  assert.deepEqual(await page.evaluate(()=>[cfg.fk.universality.model,cfg.mode,cfg.iter]),['quadratic-tripling-upper','ugeometry',81]);
   await page.reload();await page.waitForFunction(()=>typeof cfg!=='undefined'&&cfg.fractal==='universality');
   assert.equal(await page.evaluate(()=>cfg.fk.universality.model),'quadratic-tripling-upper');
   assert.deepEqual(errors,[]);
