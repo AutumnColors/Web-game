@@ -10,7 +10,7 @@ class Element {
  setAttribute(k,v){this.attrs[k]=v}
  removeAttribute(k){delete this.attrs[k];if(k==='href')delete this.href}
 }
-test('cascade renders and links actual selected systems; unsupported normalized links are explicit',()=>{
+test('cascade renders and links actual selected systems; normalized maps transfer exactly',()=>{
  const els=new Map(),get=id=>{if(!els.has(id))els.set(id,new Element());return els.get(id)};
  const ctx=vm.createContext({document:{getElementById:get,createElement:()=>new Element()},setTimeout:fn=>fn(),URLSearchParams,console});
  vm.runInContext(script,ctx);
@@ -25,13 +25,14 @@ test('cascade renders and links actual selected systems; unsupported normalized 
  assert.ok(Math.abs(series.at(-1).b[0]+1.5276)<.01);
  assert.ok(vm.runInContext('seriesCSV().includes("radius_disagreement")',ctx));
  get('gen').value='1';get('gen').onchange();
- assert.equal(q('universalLink').get('rk'),'2');
- assert.ok(q('universalLink').get('rs'));
+ assert.equal(JSON.parse(q('universalLink').get('kui')).d,2);
+ assert.equal(JSON.parse(q('seriesLink').get('kui')).kind,'series');
+ get('field').value='udphase';get('field').onchange();get('time').value='3';get('time').onchange();
+ assert.equal(q('universalLink').get('m'),'udphase');assert.equal(q('universalLink').get('it'),'3');
  get('d').value='6';get('d').onchange();get('n').value='9';get('run').onclick();
  assert.equal(q('paramLink').get('f'),'multibrot');assert.equal(q('paramLink').get('n'),'6');
- assert.equal(q('universalLink').get('jp'),'6');
- assert.equal(q('universalLink').has('rk'),false);
- assert.match(get('universalLink').textContent,/source Julia/);
+ assert.equal(JSON.parse(q('universalLink').get('kui')).d,6);
+ assert.equal(JSON.parse(q('universalLink').get('kui')).kind,'return');
  assert.ok(vm.runInContext('rec.maps.some(f=>f.accepted)',ctx));
  assert.ok(vm.runInContext('rec.maps.some(f=>f.series)',ctx));
  get('d').value='2';get('d').onchange();get('p0').value='3';get('p0').onchange();get('budget').value='24';get('findCycles').onclick();
