@@ -18,6 +18,12 @@ test('cascade renders and links actual selected systems; unsupported normalized 
  assert.equal(q('paramLink').get('f'),'mandelbrot');
  assert.equal(q('dynLink').get('jp'),'2');
  assert.ok(get('universal').pixels.length);
+ assert.ok(get('seriesCanvas').pixels.length);
+ assert.match(get('formula').textContent,/G\(z\) = 1/);
+ const series=vm.runInContext('rec.maps.filter(f=>f.series).map(f=>({p:f.p,b:f.series.b[1],error:f.series.error,derError:f.series.derError}))',ctx);
+ assert.ok(series.length>2);assert.ok(series.every(f=>f.error<=1e-6&&f.derError<=1e-5));
+ assert.ok(Math.abs(series.at(-1).b[0]+1.5276)<.01);
+ assert.ok(vm.runInContext('seriesCSV().includes("radius_disagreement")',ctx));
  get('gen').value='1';get('gen').onchange();
  assert.equal(q('universalLink').get('rk'),'2');
  assert.ok(q('universalLink').get('rs'));
@@ -27,4 +33,12 @@ test('cascade renders and links actual selected systems; unsupported normalized 
  assert.equal(q('universalLink').has('rk'),false);
  assert.match(get('universalLink').textContent,/source Julia/);
  assert.ok(vm.runInContext('rec.maps.some(f=>f.accepted)',ctx));
+ assert.ok(vm.runInContext('rec.maps.some(f=>f.series)',ctx));
+ get('d').value='2';get('d').onchange();get('p0').value='3';get('p0').onchange();get('budget').value='24';get('findCycles').onclick();
+ assert.equal(get('cycleChoice').children.length,3);
+ get('n').value='4';get('run').onclick();
+ assert.deepEqual(Array.from(vm.runInContext('rows.map(r=>r.p)',ctx)),[3,6,12,24,48]);
+ get('m').value='3';get('m').onchange();get('n').value='3';get('run').onclick();
+ assert.deepEqual(Array.from(vm.runInContext('rows.map(r=>r.p)',ctx)),[3,9,27,81]);
+ assert.equal(vm.runInContext('rec.maps[0].p',ctx),3);
 });
