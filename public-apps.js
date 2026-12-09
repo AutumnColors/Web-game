@@ -1,6 +1,12 @@
 // Explicit public entry points. Add new labs deliberately; internal HTML is not a public app.
 window.PUBLIC_APPS = [
   {
+    "path": "explore/universality-machine/",
+    "title": "Universality Machine",
+    "badge": "αδ",
+    "status": "core"
+  },
+  {
     "path": "explore/julia-album/",
     "title": "Julia Album",
     "badge": "J",

@@ -2,6 +2,13 @@
   "generatedAt": "2026-12-05T13:24:18.240Z",
   "apps": [
     {
+      "path": "explore/universality-machine/",
+      "title": "Universality Machine",
+      "category": "Explore",
+      "date": "2026-12-09T12:01:00Z",
+      "update": "Add standalone Universality Machine"
+    },
+    {
       "path": "explore/julia-album/",
       "title": "Julia Album",
       "category": "Explore",
