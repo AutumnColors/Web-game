@@ -27,6 +27,13 @@ test('cascade renders and links actual selected systems; normalized maps transfe
  get('gen').value='1';get('gen').onchange();
  assert.equal(JSON.parse(q('universalLink').get('kui')).d,2);
  assert.equal(JSON.parse(q('seriesLink').get('kui')).kind,'series');
+ get('zoom').value='5';get('zoom').onchange();
+ assert.equal(q('universalLink').get('w'),'10');assert.equal(q('seriesLink').get('w'),'10');
+ get('zoomOut').onclick();assert.equal(q('universalLink').get('w'),'20');
+ get('zoomIn').onclick();assert.equal(q('universalLink').get('w'),'10');
+ get('zoom').value='-1';get('zoom').onchange();assert.equal(q('universalLink').get('w'),'2.8');
+ get('zoomReset').onclick();assert.equal(q('universalLink').get('w'),'2.8');
+
  get('field').value='udphase';get('field').onchange();get('time').value='3';get('time').onchange();
  assert.equal(q('universalLink').get('m'),'udphase');assert.equal(q('universalLink').get('it'),'3');
  get('d').value='6';get('d').onchange();get('n').value='9';get('run').onclick();
