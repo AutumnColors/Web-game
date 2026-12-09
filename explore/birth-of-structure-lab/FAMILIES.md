@@ -143,3 +143,7 @@ iteration horizons or parameter units.
   maps R=max(2,|c|+1), for the cubic R=max(2,sqrt(|a|+2)). Strictly outside R the modulus grows.
   Undecided pixels after the iteration budget are not proofs of boundedness or connectedness.
   The new families provide named presets, parameter ↔ dynamics navigation, and sensitivity regions.
+
+### Colored sensitivity ridges
+
+The original black/white ridge mask is shared by **Sensitivity ridges — Phase** and **Sensitivity ridges — Magnitude**. The phase palette is cyclic, fixed in angle and approximately constant perceptual lightness (OKLCH); undefined phase is gray, including antiholomorphic Jacobian samples. Magnitude uses the existing raw log sensitivity S and the 2nd–98th percentiles of the detected ridge pixels only, with a visible nonblack sequential palette. In Current layer, lock the measured range to compare different views; the locked range is also carried in the viewer link. Active expedition playback/recording keeps the initial available magnitude range. These are finite stopping-orbit measurements, not a proof of an intrinsic ridge or stability boundary.

@@ -11,7 +11,7 @@ const rep=ref=>{
   const s=sys.find(s=>s.ref===ref), k=S.renormalizationPeriod(s.record), R=S.renormalize(s.record.c,k);
   return {hash:s.reps.original.hash+'&rk='+k+'&rs='+R.scale.re+','+R.scale.im,renormalization:R};
 };
-const ALLOWED=['escape','binary','sens','waves','ridges','phase'];
+const ALLOWED=['escape','binary','sens','waves','ridges','ridgephase','ridgemagnitude','phase'];
 
 for(const [name,ref] of [['Basilica','comb:p2-1-2'],['Airplane','comb:p3-3-4'],['complex period-8 center','p8:p8-078']]){
   test(name+' renormalized: renderer, point inspection, layers and link agree',async()=>{

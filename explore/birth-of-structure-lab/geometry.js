@@ -17,8 +17,8 @@ function geometryMinWidth(c){
  // Fixed-depth shapes are intentional finite objects and can be inspected up to numerical precision.
  return c.geometryDepth>0?0:Math.min(g.span*.9,8*unit*r**g.max);
 }
-const EXPO_LAYERS=['xexplore','xclass','xbasin','xchannel','xfilament','xperiod','xnonlin','xdrift','escape','binary','sens','waves','ridges','phase'];
-const EXPO_PARAM_LAYERS=['xperiodic','xclass','waves','ridges','phase','escape','binary'];
+const EXPO_LAYERS=['xexplore','xclass','xbasin','xchannel','xfilament','xperiod','xnonlin','xdrift','escape','binary','sens','waves','ridges','ridgephase','ridgemagnitude','phase'];
+const EXPO_PARAM_LAYERS=['xperiodic','xclass','waves','ridges','ridgephase','ridgemagnitude','phase','escape','binary'];
 // Family descriptors are code-side registrations, not viewer controls.
 const polynomialLayer=m=>!/^x(explore|class|basin|channel|filament|period|periodic|nonlin|drift)$/.test(m)&&m!=='construction'&&m!=='mandelLayers'&&!FAMILY_KERNELS?.MODE_IDS.has(m);
 const DYNAMICAL_FAMILIES=[

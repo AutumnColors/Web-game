@@ -49,6 +49,8 @@ const MODES=[
   {v:'escape', t:'Escape time',       s:'smooth μ = n + 1 − log₂ log₂|zₙ|',          tag:'Escape time μ'},
   {v:'binary', t:'Black / white',     s:'white: escaped · black: no escape detected', tag:'Escape / no escape'},
   {v:'ridges',t:'Sensitivity ridges',s:'Local maxima across opposite sampled neighbors of raw log derivative; fixed minimum prominence, no smoothing',tag:'Sensitivity ridges'},
+  {v:'ridgephase',t:'Sensitivity ridges — Phase',s:'Same ridges; hue = derivative angle modulo 360°. Gray if no complex phase is defined.',tag:'Ridge phase'},
+  {v:'ridgemagnitude',t:'Sensitivity ridges — Magnitude',s:'Same ridges; color = log sensitivity S, normalized by ridge-only 2nd–98th percentiles or a locked range.',tag:'Ridge magnitude'},
   {v:'sens',   t:'Orbit sensitivity', s:'S = ln(1 + |dzₙ/dc|) at escape',            tag:'Sensitivity S'},
   {v:'dld',t:'Discrete Lagrangian Descriptor',s:'DLD = Σ |Δwⱼ|^(1/64), Riemann sphere, up to 256 steps',tag:'DLD orbit movement'},
   {v:'potential', t:"Green's potential", s:'Exterior potential G ≈ log|zₙ| / pⁿ; colors show log G (finite-escape estimate)', tag:'Green potential (estimated)'},
@@ -73,7 +75,7 @@ const SEEDS=[['Rabbit',-0.122561166876654,0.744861766619744],['Basilica',-1,0],[
   ['Cauliflower',0.25,0],['Airplane',-1.754877666246693,0],['Spiral',-0.8,0.156],['Galaxy',0.285,0.01],['Seahorse',-0.745,0.113],['Dust',0.3,0.5]];
 const BASILICA_ACCUMULATION=-1.4011551890920506;
 const EXPO_DEFAULTS={expCoord:false,expParamCoord:'multiplicative',expBoundary:false,expFamily:'centered',expLambda:{re:0,im:1},expN:8,expA:{re:1,im:0},expAnchor:{re:0,im:0},expPeriod:1,expQ:4,expR:0.25,expNorm:'normalized',expMethod:'series',expExp:'auto',expShow:'complex',expEsc:700};
-const DEFAULTS={...EXPO_DEFAULTS,fk:FamilyKernels.defaults(),mandelInterior:'black',mandelExterior:'escape',mandelCommon:'none',scalarSource:'auto',geometryDepth:0,fractal:'julia', power:3, juliaPower:2, seed:{re:BASILICA_ACCUMULATION,im:0}, mode:'escape', panels:['escape','sens','gradt','flat'],
+const DEFAULTS={...EXPO_DEFAULTS,fk:FamilyKernels.defaults(),mandelInterior:'black',mandelExterior:'escape',mandelCommon:'none',scalarSource:'auto',ridgeMagnitudeRange:null,geometryDepth:0,fractal:'julia', power:3, juliaPower:2, seed:{re:BASILICA_ACCUMULATION,im:0}, mode:'escape', panels:['escape','sens','gradt','flat'],
   depth:0, polar:false, bottcher:false, bottcherGMin:0.02, bottcherGMax:0.6, logPolar:false, logDomain:'fundamental', logAngleSpan:2*Math.PI, logOuter:Math.log(2), logSpan:Math.log(10000), palette:'classic', dldIterations:1000, dldContrast:2.5, iter:0, radius:2, stopMode:'outward', clean:false, contours:true, contourLevels:8, contourOpacity:70, contourColor:'white'};
 const clone=c=>({...c, fk:FamilyKernels.cloneParams(c.fk), seed:{...c.seed}, panels:[...c.panels], expLambda:{...(c.expLambda||EXPO_DEFAULTS.expLambda)}, expA:{...(c.expA||EXPO_DEFAULTS.expA)}, expAnchor:{...(c.expAnchor||EXPO_DEFAULTS.expAnchor)}});
 const supportsExpCoord=c=>c.fractal==='exponential'&&['classical','centered'].includes(c.expFamily)&&!['xnonlin','xdrift'].includes(c.mode);
@@ -173,7 +175,7 @@ const diffMode=m=>['sgrad','sdiv','scurl','shess'].includes(m);
 const complexMode=m=>['normphase','stablephase','phase','vdiv','vcurl','jointmag','jointphase'].includes(m);
 const activeScalarSource=()=>scalarSourceFor(cfg.fractal,cfg.scalarSource);
 const distanceActive=()=>cfg.mode==='distance'||(scalarMode(cfg.mode)&&activeScalarSource()==='distance');
-const needD=()=>!!eng.fam||cfg.mode==='ridges'||cfg.mode==='coherence'||complexMode(cfg.mode)||cfg.mode==='maskdiff'||(scalarMode(cfg.mode)&&cfg.mode!=='distance'&&activeScalarSource()==='sensitivity')||cfg.mode==='waves'||cfg.mode==='sens'||cfg.mode==='flat'||cfg.mode==='compare'||(typeof vectorOverlay!=='undefined'&&vectorOverlay.enabled&&['sens','valley'].includes(vectorOverlay.source));
+const needD=()=>!!eng.fam||RidgeColors.modes.includes(cfg.mode)||cfg.mode==='coherence'||complexMode(cfg.mode)||cfg.mode==='maskdiff'||(scalarMode(cfg.mode)&&cfg.mode!=='distance'&&activeScalarSource()==='sensitivity')||cfg.mode==='waves'||cfg.mode==='sens'||cfg.mode==='flat'||cfg.mode==='compare'||(typeof vectorOverlay!=='undefined'&&vectorOverlay.enabled&&['sens','valley'].includes(vectorOverlay.source));
 const cmp=()=>cfg.mode==='compare';
 
 /* ---------- worker: one strip of rows on a rotated grid. kind 0: the pixel is c and z₀ = 0 (parameter plane);
@@ -828,6 +830,7 @@ function cancel(id){ if(!id) return; renders.delete(id); queue=queue.filter(q=>q
 
 /* ---------- progressive render jobs for the map ---------- */
 const PASSES=[8,3,1];
+let ridgePlaybackRange=null, lastRidgeRange=null;
 let job=0, cur=null, dirty=true, lastStart=0, roughMs=150, base=null, under=null, home=null, homeId=0, stats=null;
 // Rough passes are rendered 1.3× larger than the screen, so a pan or turn never shows an empty edge before the next pass.
 // The final pass is exactly the screen: it dominates the cost (1.69× more pixels otherwise) and its numbers are what ⓘ measures.
@@ -869,7 +872,14 @@ function mainStrip(m){
   }
   if(!base || base.job!==cur.id || base.pass<m.pass){
     if(m.pass===cur.passes.length-1 && base && base.job===cur.id && !back) under=base;   // keep the overscanned rough pass beneath the sharp one
-    L.job=cur.id; L.pass=m.pass; paintLayer(L); base=L; needDraw=true;
+    L.job=cur.id; L.pass=m.pass;
+    const final=m.pass===cur.passes.length-1;
+    const playback=window.birthRecordingActive?.()||['running','paused'].includes(window.birthExpeditionStatus?.()?.stage);
+    if(!playback)ridgePlaybackRange=null;
+    else if(cfg.mode==='ridgemagnitude'&&!ridgePlaybackRange)ridgePlaybackRange=lastRidgeRange||(final&&L.S?RidgeColors.range(L.S,RidgeColors.mask(L)):null);
+    paintLayer(L); base=L; needDraw=true;
+    if(final&&cfg.mode==='ridgemagnitude'&&L.rng.ridgemagnitude)lastRidgeRange=L.rng.ridgemagnitude;
+    if(final)window.syncRidgeColorControls?.();
     if(m.pass===cur.passes.length-1 && !back && !window.birthPreviewQuality?.spatial){ stats=measure(L); writeHash(); if(infoOpen) fillInfo(); }
   }
 }
@@ -924,10 +934,13 @@ function paint(L,mode){
   const {W,H,T,F,S,DLD}=L, N=W*H;
   if(L.geometry&&!scalarMode(mode)){const c=document.createElement('canvas');c.width=W;c.height=H;const ctx=c.getContext('2d'),img=ctx.createImageData(W,H),o=new Uint32Array(img.data.buffer),lut=(globalThis.birthLayerPalette?.(mode)||PALETTES[cfg.palette]).seq;for(let i=0;i<N;i++){const inside=T[i]!==NO;if(mode==='binary'){o[i]=inside?WHITE:BLACK;continue;}if(inside)o[i]=lut[Math.round(550+473*Math.min(1,(T[i]+1)/(L.geometryDepth+1)))];else if(F[i]>0)o[i]=lut[Math.round(80+280*F[i]/L.geometryDepth)];else o[i]=BLACK;}ctx.putImageData(img,0,0);return c;}
   if(mode==='maskdiff'&&!S)return null;
-  if((mode==='waves'||mode==='sens'||mode==='flat'||mode==='ridges') && !S) return null;
+  if((mode==='waves'||mode==='sens'||mode==='flat'||RidgeColors.modes.includes(mode)) && !S) return null;
   if(mode==='dld'&&!DLD)return null;
   const img=new ImageData(W,H), o=new Uint32Array(img.data.buffer), override=globalThis.birthLayerPalette?.(mode), P=override||PALETTES[cfg.palette], C=P.cyc, Q=P.seq;
-  if(mode==='ridges'){o.fill(BLACK);const wrapped=!!L.ring&&(!L.logPolar||L.logAngleSpan>=TAU-1e-9);for(let y=1;y<H-1;y++)for(let x=wrapped?0:1;x<(wrapped?W:W-1);x++){const i=y*W+x,v=S[i];if(!Number.isFinite(v))continue;const l=(x+W-1)%W,r=(x+1)%W;const pairs=[[y*W+l,y*W+r],[(y-1)*W+x,(y+1)*W+x],[(y-1)*W+l,(y+1)*W+r],[(y-1)*W+r,(y+1)*W+l]];if(pairs.some(([a,b])=>Number.isFinite(S[a])&&Number.isFinite(S[b])&&v>=S[a]&&v>=S[b]&&v-(S[a]+S[b])/2>=.02))o[i]=WHITE;}L.rng[mode]=[0,1];}else if(mode==='scalar'||mode==='distance'){const V=scalarField(L,mode==='distance'?'distance':activeScalarSource());if(!V)return null;const r=rangeOf(N,i=>V[i],0,.99),min=mode==='distance'||activeScalarSource()==='distance'?0:r[0],max=Math.max(min+1e-15,r[1]);for(let i=0;i<N;i++)o[i]=!Number.isFinite(V[i])?BLACK:Q[Math.round(1023*Math.max(0,Math.min(1,(V[i]-min)/(max-min))))];L.rng[mode]=[min,max];}else if(mode==='coherence'){if(!L.C)return null;const lut=override?Q:PALETTES.gray.seq;for(let i=0;i<N;i++)o[i]=Number.isFinite(L.C[i])?lut[Math.round(1023*Math.max(0,Math.min(1,L.C[i])))]:BLACK;L.rng[mode]=[0,1];}else if(complexMode(mode)){if(!L.A||!S)return null;const A=L.A; if(mode==='phase'||mode==='stablephase'||mode==='normphase'){for(let i=0;i<N;i++)o[i]=Number.isFinite(A[i])&&(mode==='stablephase'||S[i]>0)?(override?C:PALETTES.hue.cyc)[Math.floor((A[i]+Math.PI)/(2*Math.PI)*1023)]:BLACK;}else if(mode==='jointmag'||mode==='jointphase'){const D=complexDifferential(L,'vdiv'),C=complexDifferential(L,'vcurl');const V=Float64Array.from(D,(d,i)=>Math.hypot(d,C[i]));const max=Math.max(1e-12,rangeOf(N,i=>V[i],0,.99)[1]);for(let i=0;i<N;i++){const r=V[i];o[i]=!Number.isFinite(r)||r===0?BLACK:mode==='jointmag'?Q[Math.round(1023*Math.min(1,r/max))]:(override?C:PALETTES.hue.cyc)[Math.min(1023,Math.floor((Math.atan2(C[i],D[i])+Math.PI)/(2*Math.PI)*1023))];}L.rng[mode]=mode==='jointmag'?[0,max]:[-Math.PI,Math.PI];}else{const V=complexDifferential(L,mode);const other=complexDifferential(L,mode==='vcurl'?'vdiv':'vcurl');const max=Math.max(1e-12,rangeOf(N,i=>Math.hypot(V[i],other[i]),0,.99)[1]);const lut=override?Q:ramp([[35,85,200],[30,30,35],[245,125,45]],false);for(let i=0;i<N;i++)o[i]=Number.isFinite(V[i])?lut[Math.round(511.5*(1+Math.max(-1,Math.min(1,V[i]/max))))]:BLACK;L.rng[mode]=[-max,max];}}else if(mode==='maskdiff'){for(let i=0;i<N;i++){const v=T[i]===NO?S[i]:0;o[i]=Number.isFinite(v)?Q[Math.round(1023*Math.min(1,Math.max(0,v)/10))]:BLACK;}L.rng[mode]=[0,10];} else if(diffMode(mode)){
+  if(RidgeColors.modes.includes(mode)){
+    const r=RidgeColors.paint(L,mode,cfg.ridgeMagnitudeRange||ridgePlaybackRange);
+    o.set(r.o);L.rng[mode]=r.rng;
+  }else if(mode==='scalar'||mode==='distance'){const V=scalarField(L,mode==='distance'?'distance':activeScalarSource());if(!V)return null;const r=rangeOf(N,i=>V[i],0,.99),min=mode==='distance'||activeScalarSource()==='distance'?0:r[0],max=Math.max(min+1e-15,r[1]);for(let i=0;i<N;i++)o[i]=!Number.isFinite(V[i])?BLACK:Q[Math.round(1023*Math.max(0,Math.min(1,(V[i]-min)/(max-min))))];L.rng[mode]=[min,max];}else if(mode==='coherence'){if(!L.C)return null;const lut=override?Q:PALETTES.gray.seq;for(let i=0;i<N;i++)o[i]=Number.isFinite(L.C[i])?lut[Math.round(1023*Math.max(0,Math.min(1,L.C[i])))]:BLACK;L.rng[mode]=[0,1];}else if(complexMode(mode)){if(!L.A||!S)return null;const A=L.A; if(mode==='phase'||mode==='stablephase'||mode==='normphase'){for(let i=0;i<N;i++)o[i]=Number.isFinite(A[i])&&(mode==='stablephase'||S[i]>0)?(override?C:PALETTES.hue.cyc)[Math.floor((A[i]+Math.PI)/(2*Math.PI)*1023)]:BLACK;}else if(mode==='jointmag'||mode==='jointphase'){const D=complexDifferential(L,'vdiv'),C=complexDifferential(L,'vcurl');const V=Float64Array.from(D,(d,i)=>Math.hypot(d,C[i]));const max=Math.max(1e-12,rangeOf(N,i=>V[i],0,.99)[1]);for(let i=0;i<N;i++){const r=V[i];o[i]=!Number.isFinite(r)||r===0?BLACK:mode==='jointmag'?Q[Math.round(1023*Math.min(1,r/max))]:(override?C:PALETTES.hue.cyc)[Math.min(1023,Math.floor((Math.atan2(C[i],D[i])+Math.PI)/(2*Math.PI)*1023))];}L.rng[mode]=mode==='jointmag'?[0,max]:[-Math.PI,Math.PI];}else{const V=complexDifferential(L,mode);const other=complexDifferential(L,mode==='vcurl'?'vdiv':'vcurl');const max=Math.max(1e-12,rangeOf(N,i=>Math.hypot(V[i],other[i]),0,.99)[1]);const lut=override?Q:ramp([[35,85,200],[30,30,35],[245,125,45]],false);for(let i=0;i<N;i++)o[i]=Number.isFinite(V[i])?lut[Math.round(511.5*(1+Math.max(-1,Math.min(1,V[i]/max))))]:BLACK;L.rng[mode]=[-max,max];}}else if(mode==='maskdiff'){for(let i=0;i<N;i++){const v=T[i]===NO?S[i]:0;o[i]=Number.isFinite(v)?Q[Math.round(1023*Math.min(1,Math.max(0,v)/10))]:BLACK;}L.rng[mode]=[0,10];} else if(diffMode(mode)){
  const V=stabilityDifferentials(L,mode), signed=mode==='sdiv'||mode==='scurl', display=L.ring&&L.logPolar&&mode!=='scurl'?derivativeDisplay(V):null;
  if(display)L.g['derivativeDisplay:'+mode]={valid:display.valid,nonzero:display.nonzero,scale:display.scale,max:display.max};
  const range=rangeOf(N,i=>Math.abs(V[i]),0,.99), max=mode==='scurl'?1e-8:Math.max(1e-12,range[1]);
@@ -1105,7 +1118,7 @@ function drawGreenContours(canvas,L){
 
 const shown=()=>cmp()?cfg.panels:[cfg.mode];
 function paintLayer(L){ if(cfg.mode==='mandelLayers'&&!L.M)return; L.imgs=shown().map((m,k)=>paint(L,m) || L.imgs[k] || paint(L,'escape')); }
-function repaint(){ if(home) paintLayer(home); if(under) paintLayer(under); if(base) paintLayer(base); needDraw=true; }
+function repaint(){ if(home) paintLayer(home); if(under) paintLayer(under); if(base){paintLayer(base);if(cfg.mode==='ridgemagnitude'&&base.rng.ridgemagnitude&&cur&&base.pass===cur.passes.length-1)lastRidgeRange=base.rng.ridgemagnitude;} needDraw=true; }
 
 // descriptive numbers of the finished frame (recomputed for every frame: they depend on the grid)
 function corr(n,sa,sb,saa,sbb,sab){ const va=saa-sa*sa/n, vb=sbb-sb*sb/n; return n>2&&va>0&&vb>0 ? (sab-sa*sb/n)/Math.sqrt(va*vb) : NaN; }
