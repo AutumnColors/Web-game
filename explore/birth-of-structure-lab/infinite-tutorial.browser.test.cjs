@@ -1,7 +1,8 @@
+const {expeditionTest}=require('./browser-catalog-helper.cjs');
 const {openExpedition}=require('./browser-catalog-helper.cjs');
 async function expandLanding(page,section){const d=page.locator('#landing-'+section);if(!await d.evaluate(e=>e.open))await d.locator(':scope > summary').click();}
 const {test}=require('node:test'),assert=require('node:assert/strict'),{chromium}=require('playwright');
-test('Expedition II: manual tutorial, period changes, accumulation and return graph',async()=>{
+expeditionTest(["infinite-geometry-entry"],'Expedition II: manual tutorial, period changes, accumulation and return graph',async()=>{
  const browser=await chromium.launch({headless:true});try{
  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://127.0.0.1:8765/explore/birth-of-structure-lab/',{waitUntil:'load'});

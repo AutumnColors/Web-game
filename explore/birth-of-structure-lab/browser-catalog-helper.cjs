@@ -11,4 +11,37 @@ async function openExpedition(page, selector) {
  }
  await entry.click();
 }
-module.exports={openExpedition};
+// Read the same catalog metadata and allocator as the viewer. No fixed ranks in CI.
+const {readFileSync,readdirSync}=require('node:fs');
+const path=require('node:path');
+const {allocate}=require('./expedition-index.js');
+function latestExpeditions(){
+ const catalog=readFileSync(path.join(__dirname,'index.html'),'utf8').split('id="entryChoices"')[1].split('</div>')[0];
+ const entries=[...catalog.matchAll(/<(?:a|button)\b[^>]*>/g)].map(([tag])=>({
+  id:tag.match(/\b(?:data-expedition|id)="([^"]+)"/)?.[1],
+  preferred:Number(tag.match(/data-preferred-index="(\d+)"/)?.[1]),
+  added:tag.match(/data-added-at="([^"]+)"/)?.[1]
+ })).filter(e=>e.id&&e.id!=='birth');
+ return allocate(entries).slice(0,3).map(e=>e.id);
+}
+function expeditionTest(ids,name,fn){
+ const selected=process.env.EXPEDITION_REGRESSION!=='latest'||ids.some(id=>latestExpeditions().includes(id));
+ return require('node:test').test(name,{skip:!selected},fn);
+}
+// Include latest tests even when normal path routing would omit their suite.
+// Missing coverage fails explicitly rather than silently skipping a new expedition.
+function latestSuites(){
+ const ids=latestExpeditions(), covered=new Set(), suites=[];
+ for(const file of readdirSync(__dirname).filter(f=>f.endsWith('.browser.test.cjs'))){
+  const src=readFileSync(path.join(__dirname,file),'utf8');
+  let selected=false;
+  for(const [,list] of src.matchAll(/\bexpeditionTest\((\[[^\]\n]*\]),/g)){
+   for(const id of JSON.parse(list))if(ids.includes(id)){covered.add(id);selected=true;}
+  }
+  if(selected)suites.push('explore/birth-of-structure-lab/'+file);
+ }
+ for(const id of ids)if(!covered.has(id))throw Error('Missing latest expedition browser test: '+id);
+ return suites;
+}
+if(require.main===module)console.log(latestSuites().join(' '));
+module.exports={openExpedition,expeditionTest,latestExpeditions,latestSuites};

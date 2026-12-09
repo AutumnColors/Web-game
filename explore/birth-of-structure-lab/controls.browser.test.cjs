@@ -1,3 +1,4 @@
+const {expeditionTest}=require('./browser-catalog-helper.cjs');
 const {openExpedition}=require('./browser-catalog-helper.cjs');
 async function expandLanding(page,section){const d=page.locator('#landing-'+section);if(!await d.evaluate(e=>e.open))await d.locator(':scope > summary').click();}
 const {test}=require('node:test');
@@ -34,7 +35,7 @@ test('mobile toolbar shell and panel lifecycle',async()=>{
  assert.equal(await page.locator('#entryChoices > .opt:visible').count(),catalog.length);
  await expandLanding(page,'expeditions');await page.locator('#expedition-more').click();
  assert.equal(await page.locator('#entryChoices > .opt:visible').count(),Math.min(3,ranked.length)+1);
- await selectExpedition(page,'corn-valley-function');assert.equal(await page.evaluate(()=>window.cornPotentialRequested),'outer');await selectExpedition(page,'birth');
+ if(process.env.EXPEDITION_REGRESSION!=='latest'){await selectExpedition(page,'corn-valley-function');assert.equal(await page.evaluate(()=>window.cornPotentialRequested),'outer');await selectExpedition(page,'birth');}
  await page.locator('#seedCycle').click();
  await page.locator('#cyP').waitFor();
  assert.equal(await page.locator('#cyD').inputValue(),'2');
@@ -154,7 +155,7 @@ test('desktop camera orientation, live layer, capture and return',async()=>{
  }finally{await browser.close();}
 });
 
-test('coherence zoom settles and stays deterministic without escape events',async()=>{
+expeditionTest(["coherence"],'coherence zoom settles and stays deterministic without escape events',async()=>{
  const browser=await chromium.launch({headless:true});
  try{
  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});
@@ -210,7 +211,7 @@ test('shared scalar fields on geometric and orbit families',async()=>{const brow
 
 test('automatic recursive detail and hard camera limits',async()=>{const browser=await chromium.launch({headless:true});try{const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('http://127.0.0.1:8765/explore/birth-of-structure-lab/',{waitUntil:'load'});await page.evaluate(()=>{document.querySelector('#cfg').classList.remove('on');const F=window.FractalLab;F.apply({...F.clone(F.cfg),fractal:'dust',geometryDepth:0,mode:'distance',scalarSource:'auto'},{cx:0,cy:0,w:1.3,a:0});});const depth=await page.evaluate(()=>itFor(view.w));await page.evaluate(()=>zoomAt(Wd/2,Hd/2,100));assert.ok(await page.evaluate(d=>itFor(view.w)>d,depth));await page.evaluate(()=>zoomAt(Wd/2,Hd/2,1e30));assert.ok(await page.locator('#zoomLimitMarker').isVisible());assert.match(await page.locator('#zoomLimitMarker').textContent(),/Construction limit/);const before=await page.evaluate(()=>({...view}));await page.evaluate(()=>zoomAt(Wd/2,Hd/2,10));assert.deepEqual(await page.evaluate(()=>({...view})),before);assert.equal(await page.evaluate(()=>back),null);await page.evaluate(()=>zoomAt(Wd/2,Hd/2,.5));assert.equal(await page.locator('#zoomLimitMarker').isVisible(),false);await page.evaluate(()=>{const F=window.FractalLab;F.apply({...F.clone(F.cfg),fractal:'julia',juliaPower:2,seed:{re:0,im:0},mode:'escape',iter:32},{cx:.9,cy:0,w:1e-20,a:0});});assert.match(await page.locator('#zoomLimitMarker').textContent(),/Numerical precision/);assert.equal(await page.evaluate(()=>back),null);assert.deepEqual(errors,[]);}finally{await browser.close();}});
 
-test('renormalization error mobile mini view, limits and recording',async()=>{
+expeditionTest(["renormalization-error"],'renormalization error mobile mini view, limits and recording',async()=>{
  const browser=await chromium.launch({headless:true});
  try{
   const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1,acceptDownloads:true});
@@ -278,7 +279,7 @@ test('Böttcher selection and exterior rendering on mobile',async()=>{
  }finally{await browser.close();}
 });
 
-test('manual preview advances exactly one action and discards exploratory camera changes',async()=>{
+expeditionTest(["renormalization-error"],'manual preview advances exactly one action and discards exploratory camera changes',async()=>{
  const browser=await chromium.launch({headless:true});
  try{
   const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
@@ -372,7 +373,7 @@ test('circular log view preserves the scalar grid and closes the full angular do
 });
 
 
-test('mobile dictionary expedition preview keeps canvas visible and renders the first two checkpoints',async()=>{
+expeditionTest(["lifetime"],'mobile dictionary expedition preview keeps canvas visible and renders the first two checkpoints',async()=>{
  const browser=await chromium.launch({headless:true});
  try{
   for(const launch of ['Preview expedition','Step-by-step preview']){
@@ -409,7 +410,7 @@ test('mobile dictionary expedition preview keeps canvas visible and renders the 
  }finally{await browser.close();}
 });
 
-test('expedition readiness permits arbitrary c without cycle and keeps observer restrictions explicit',async()=>{
+expeditionTest(["coherence"],'expedition readiness permits arbitrary c without cycle and keeps observer restrictions explicit',async()=>{
  const browser=await chromium.launch({headless:true});
  try{
  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});
@@ -428,7 +429,7 @@ test('expedition readiness permits arbitrary c without cycle and keeps observer 
  }finally{await browser.close();}
 });
 
-test('Delta Lab advances parameter only and preserves canonical camera across steps',async()=>{
+expeditionTest(["delta"],'Delta Lab advances parameter only and preserves canonical camera across steps',async()=>{
  const browser=await chromium.launch({headless:true});
  try{
  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});
@@ -456,7 +457,7 @@ test('Delta Lab advances parameter only and preserves canonical camera across st
  }finally{await browser.close();}
 });
 
- test('Corn Valley uses the real preview: twelve delta, five alpha, radial fit, and reversible checkpoints',async()=>{
+ expeditionTest(["corn-valley"],'Corn Valley uses the real preview: twelve delta, five alpha, radial fit, and reversible checkpoints',async()=>{
  const browser=await chromium.launch({headless:true});try{
  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://127.0.0.1:8765/explore/birth-of-structure-lab/',{waitUntil:'load'});
@@ -483,7 +484,7 @@ test('Delta Lab advances parameter only and preserves canonical camera across st
  }finally{await browser.close();}
 });
 
-test('Corn Valley Perturbation starts fitted and accepts independent preview actions',async()=>{
+expeditionTest(["corn-valley-perturbation"],'Corn Valley Perturbation starts fitted and accepts independent preview actions',async()=>{
  const browser=await chromium.launch({headless:true});try{
  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://127.0.0.1:8765/explore/birth-of-structure-lab/',{waitUntil:'load'});await page.evaluate(()=>{draft.iter=64;});await selectExpedition(page,'corn-valley-perturbation');await page.locator('#useCfg').click();await page.waitForFunction(()=>window.birthHasInitialCheckpoint()&&!document.querySelector('#cfg').classList.contains('on'),null,{timeout:60000});assert.ok(await page.evaluate(()=>window.birthLaunchCheckpoint(false)));
@@ -493,7 +494,7 @@ test('Corn Valley Perturbation starts fitted and accepts independent preview act
 });
 
 
-test('Corn Leaf stem study is manual, reversible and leaves the expedition checkpoint unchanged',async()=>{
+expeditionTest(["corn-valley-perturbation"],'Corn Leaf stem study is manual, reversible and leaves the expedition checkpoint unchanged',async()=>{
  const browser=await chromium.launch({headless:true});try{
  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
@@ -530,7 +531,7 @@ test('Corn Leaf stem study is manual, reversible and leaves the expedition check
  }finally{await browser.close();}
 });
 
- test('Corn Valley comparison choices reuse the live preview and their own scaling',async()=>{
+ expeditionTest(["corn-valley-quartic","corn-valley-sextic","corn-valley-period-3"],'Corn Valley comparison choices reuse the live preview and their own scaling',async()=>{
  const browser=await chromium.launch({headless:true});try{
  for(const [choice,degree,scenario] of [['corn-valley-quartic',4,'quartic'],['corn-valley-sextic',6,'sextic'],['corn-valley-period-3',2,'period-3']]){
  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});const errors=[];page.on('pageerror',e=>errors.push(e.message));
@@ -548,7 +549,7 @@ test('Corn Leaf stem study is manual, reversible and leaves the expedition check
  }finally{await browser.close();}
  });
 
- test('Alpha fitted action docks the preview and clean view restores it',async()=>{
+ expeditionTest(["accumulation"],'Alpha fitted action docks the preview and clean view restores it',async()=>{
  const browser=await chromium.launch({headless:true});try{
  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('http://127.0.0.1:8765/explore/birth-of-structure-lab/',{waitUntil:'load'});
  await page.evaluate(async()=>{await window.birthLoadUniversality();document.querySelector('#cfg').classList.remove('on');const F=window.FractalLab;F.apply({...F.clone(F.cfg),fractal:'julia',juliaPower:2,seed:{re:-1.4011551890920506,im:0},mode:'escape',iter:64,polar:true,logPolar:true,bottcher:false,logDomain:'full',logAngleSpan:2*Math.PI,logOuter:Math.log(1.8),logSpan:Math.log(100)},{cx:0,cy:0,w:3.6,a:0});window.birthSelectExpedition('accumulation');if(!window.birthSaveInitialCheckpoint({interval:1}))throw Error('checkpoint');if(!window.birthPrepareStepPreview())throw Error('preview');});
@@ -557,7 +558,7 @@ test('Corn Leaf stem study is manual, reversible and leaves the expedition check
  }finally{await browser.close();}
  });
 
- test('Alpha preview retains live log-polar coordinates and exposes fit after Cartesian launch',async()=>{
+ expeditionTest(["accumulation"],'Alpha preview retains live log-polar coordinates and exposes fit after Cartesian launch',async()=>{
  const browser=await chromium.launch({headless:true});try{const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('http://127.0.0.1:8765/explore/birth-of-structure-lab/',{waitUntil:'load'});
  await page.evaluate(async()=>{await window.birthLoadUniversality();document.querySelector('#cfg').classList.remove('on');const F=window.FractalLab;F.apply({...F.clone(F.cfg),fractal:'julia',juliaPower:2,seed:{re:-1.4011551890920506,im:0},mode:'escape',iter:64,polar:false,logPolar:false,bottcher:false},{cx:0,cy:0,w:3.6,a:0});window.birthSelectExpedition('accumulation');if(!window.birthSaveInitialCheckpoint({interval:1})||!window.birthPrepareStepPreview())throw Error('preview');});
  const ready=n=>page.waitForFunction(n=>{const s=window.birthExpeditionStatus();return s.manualStep&&!s.stepPending&&s.step===n;},n,{timeout:60000});await ready(0);const bar=page.locator('#birth-step-preview'),fit=bar.getByRole('button',{name:'Apply α + fit',exact:true}),raw=bar.getByRole('button',{name:'Apply α',exact:true});assert.ok(await fit.isDisabled());
@@ -580,7 +581,7 @@ test('Corn Leaf stem study is manual, reversible and leaves the expedition check
 
 test('Alpha Grid follows physical radius, survives clean view and does not move the camera',async()=>{const browser=await chromium.launch({headless:true});try{const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('http://127.0.0.1:8765/explore/birth-of-structure-lab/',{waitUntil:'load'});await page.evaluate(async()=>{await window.birthLoadUniversality();document.querySelector('#cfg').classList.remove('on');const F=window.FractalLab;F.apply({...F.clone(F.cfg),fractal:'julia',juliaPower:2,seed:{re:-1.4011551890920506,im:0},mode:'sens',iter:64,polar:true,logPolar:true,bottcher:false,logDomain:'fundamental',logAngleSpan:Math.PI/2,logOuter:Math.log(1.8),logSpan:Math.log(100)},{cx:0,cy:0,w:3.6,a:Math.PI/4});});const snap=()=>page.evaluate(()=>({c:cfg.seed,w:view.w,a:view.a,outer:cfg.logOuter,span:cfg.logSpan}));const initial=await snap();await page.getByRole('button',{name:'Navigation',exact:true}).click();await page.locator('#legacy-navigation > summary').click();const on=page.getByRole('checkbox',{name:'Alpha Grid',exact:true});await on.check();const mag=page.getByRole('spinbutton',{name:'Grid alpha magnitude'});await mag.fill('3');await mag.press('Tab');assert.equal(await page.evaluate(()=>window.birthAlphaGridState().magnitude),3);await page.getByRole('button',{name:'Use dictionary α'}).click();assert.ok(Math.abs((await page.evaluate(()=>window.birthAlphaGridState().magnitude))-2.5029)<.001);assert.deepEqual(await snap(),initial);const gridMode=page.getByRole('combobox',{name:'Alpha grid mode'});await gridMode.selectOption('orbit');assert.ok((await page.evaluate(()=>window.birthAlphaGridState().orbit.returns.length))>5);await gridMode.selectOption('normalized');const anchor=await page.evaluate(()=>window.birthAlphaGridState().orbit.anchor);assert.ok(anchor>1.399&&anchor<1.400);await mag.fill('3');await mag.press('Tab');assert.equal(await page.evaluate(()=>window.birthAlphaGridState().orbit.anchor),anchor);assert.deepEqual(await snap(),initial);await page.getByRole('button',{name:'Clean view · double tap to exit'}).click();assert.ok(await page.evaluate(()=>window.birthAlphaGridState().enabled));await page.touchscreen.tap(190,300);await page.touchscreen.tap(190,300);await page.waitForFunction(()=>!window.birthFullCleanView());assert.deepEqual(await snap(),initial);await page.evaluate(()=>shiftLog(Math.log(window.birthAlphaGridState().magnitude)));assert.ok(await page.evaluate(()=>window.birthAlphaGridState().enabled));assert.deepEqual(errors,[]);}finally{await browser.close();}});
 
-for(const mobile of [true,false])test('Corn Valley Reconstruction · '+(mobile?'phone':'desktop')+' · reversible Preview and unobstructed controls',async()=>{
+for(const mobile of [true,false])expeditionTest(["corn-valley-reconstruction"],'Corn Valley Reconstruction · '+(mobile?'phone':'desktop')+' · reversible Preview and unobstructed controls',async()=>{
  const browser=await chromium.launch({headless:true});try{
  const page=await browser.newPage({viewport:mobile?{width:390,height:844}:{width:1280,height:800},isMobile:mobile,hasTouch:mobile,deviceScaleFactor:1});const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://127.0.0.1:8765/explore/birth-of-structure-lab/',{waitUntil:'load'});await page.evaluate(()=>{draft.iter=64;});
@@ -657,7 +658,7 @@ for(const mobile of [true,false])test('Corn Valley Reconstruction · '+(mobile?'
  }finally{await browser.close()}
 });
 
-test('Corn function reconstruction keeps main-map anchors across view changes',async()=>{
+expeditionTest(["corn-valley-function"],'Corn function reconstruction keeps main-map anchors across view changes',async()=>{
  const browser=await chromium.launch({headless:true});try{
  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1}),errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://127.0.0.1:8765/explore/birth-of-structure-lab/',{waitUntil:'load'});
@@ -823,7 +824,7 @@ test('Relative exponent is restricted to the Composition dynamical plane',async(
   }finally{await browser.close();}
 });
 
-test('scenario deep link prepares native expedition without separate player',async()=>{
+expeditionTest(["scenario-two-three"],'scenario deep link prepares native expedition without separate player',async()=>{
  const browser=await chromium.launch({headless:true});
  try{
   const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true}),errors=[];

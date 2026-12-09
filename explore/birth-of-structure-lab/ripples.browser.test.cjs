@@ -1,3 +1,4 @@
+const {expeditionTest}=require('./browser-catalog-helper.cjs');
 'use strict';
 const {openExpedition}=require('./browser-catalog-helper.cjs');
 async function expandLanding(page,section){const d=page.locator('#landing-'+section);if(!await d.evaluate(e=>e.open))await d.locator(':scope > summary').click();}
@@ -5,7 +6,7 @@ const {test}=require('node:test'),assert=require('node:assert/strict'),{chromium
 const URL='http://127.0.0.1:8765/explore/birth-of-structure-lab/';
 async function csvFrom(page,click){const [d]=await Promise.all([page.waitForEvent('download'),click()]);const fs=require('fs');return {name:d.suggestedFilename(),text:fs.readFileSync(await d.path(),'utf8')};}
 const rows=text=>text.trim().split('\n\n')[0].split('\n').slice(1).map(l=>l.split(','));
-test('From Ripples to Geometry: ten reachable chapters, computed results and complete CSV on a phone',async()=>{
+expeditionTest(["ripples-geometry-entry"],'From Ripples to Geometry: ten reachable chapters, computed results and complete CSV on a phone',async()=>{
  const browser=await chromium.launch({headless:true,...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{})});
  try{
   const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1,acceptDownloads:true}),errors=[];

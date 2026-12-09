@@ -96,6 +96,10 @@ jobs:
             echo .github/workflows/birth-controls-regression.yml > /tmp/changed-regression-files
           fi
           suites=$(python3 scripts/regression-scope.py < /tmp/changed-regression-files)
+          if [ "${{ github.event_name }}" = pull_request ]; then
+            latest=$(node explore/birth-of-structure-lab/browser-catalog-helper.cjs)
+            suites=$(printf '%s\n' $suites $latest | sort -u | xargs)
+          fi
           echo "suites=$suites" >> "$GITHUB_OUTPUT"
           echo "Browser suites: $suites"
       - name: Install browser test dependency
@@ -103,6 +107,8 @@ jobs:
           npm install --no-save --package-lock=false playwright
           npx playwright install --with-deps chromium
       - name: Mobile toolbar smoke test
+        env:
+          EXPEDITION_REGRESSION: ${{ github.event_name == 'pull_request' && 'latest' || 'full' }}
         run: |
           python3 -m http.server 8765 > /tmp/birth-http.log 2>&1 &
           server=$!

@@ -26,3 +26,7 @@ Give each new expedition a stable unique ID and `data-added-at` (ISO creation da
 - If local checkout/browser is unavailable, state that explicitly; CI is the first real browser execution, not confirmation of a locally tested change. Inspect failed job logs and fix root causes before retrying. Do not merge until all required checks on the new commit pass.
 
 - All browser expedition launches, including every reload, reopen and return-to-landing path, must use `openExpedition(page, selector)` from `explore/birth-of-structure-lab/browser-catalog-helper.cjs`. Never duplicate expansion logic or directly click an expedition card. Only catalog layout tests may manipulate the More toggle directly. Audit every launch call, not just the initial entry.
+
+### Fast versus nightly expedition coverage
+
+- Pull requests run shared viewer/catalog smoke and the three highest-ranked expeditions, determined by the production allocator. Tag expedition-specific browser tests with `expeditionTest(["stable-id"], name, fn)` from browser-catalog-helper.cjs; mandatory latest suites are added to path-based routing automatically. Missing coverage for a top-three entry fails the gate. Older expedition-specific journeys are exercised by nightly full regression at 04:00 Vietnam time and manual full workflow dispatch. Keep general viewer/engine smoke and mathematical unit tests in the PR gate. Never hard-code current top-three IDs in CI.

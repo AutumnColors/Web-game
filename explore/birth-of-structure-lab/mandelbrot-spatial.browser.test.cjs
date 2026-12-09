@@ -1,7 +1,8 @@
+const {expeditionTest}=require('./browser-catalog-helper.cjs');
 const {openExpedition}=require('./browser-catalog-helper.cjs');
 async function expandLanding(page,section){const d=page.locator('#landing-'+section);if(!await d.evaluate(e=>e.open))await d.locator(':scope > summary').click();}
 const {test}=require('node:test'),assert=require('node:assert/strict'),{chromium}=require('playwright');
-test('Simple Mandelbrot expedition starts on the full parameter plane, fixes either point and magnifies on mobile',async()=>{
+expeditionTest(["mandelbrot-spatial-entry"],'Simple Mandelbrot expedition starts on the full parameter plane, fixes either point and magnifies on mobile',async()=>{
  const browser=await chromium.launch({headless:true,...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{})});
  try{
   const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1}),errors=[];
