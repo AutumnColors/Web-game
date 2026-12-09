@@ -126,6 +126,18 @@ function evalF(P,x,y,wantG){
     if(wantG){ GX=x; GY=y; } PDIST=Infinity; return 0;
   }
   if(fam===UNIVERSAL){
+    if(P.direct){
+      const {c,a,p,d}=P.direct,den=a[0]*a[0]+a[1]*a[1];
+      let u=a[0]*x-a[1]*y,v=a[0]*y+a[1]*x,dr=1,di=0;
+      for(let j=0;j<p;j++){
+        if(!Number.isFinite(u*u+v*v)||u*u+v*v>1e16)return 2;
+        let pr=1,pi=0;for(let k=1;k<d;k++){const t=pr*u-pi*v;pi=pr*v+pi*u;pr=t;}
+        const t=d*(dr*pr-di*pi);di=d*(dr*pi+di*pr);dr=t;
+        const w=pr*u-pi*v+c[0];v=pr*v+pi*u+c[1];u=w;
+      }
+      FX=(u*a[0]+v*a[1])/den;FY=(v*a[0]-u*a[1])/den;DX=dr;DY=di;GX=GY=0;PDIST=Infinity;
+      return [FX,FY,DX,DY].every(Number.isFinite)?0:2;
+    }
     const a=P.coefficients,d=P.criticalDegree||2;
     let px=1,py=0;for(let k=1;k<d;k++){const t=px*x-py*y;py=px*y+py*x;px=t;}
     const u=px*x-py*y,v=px*y+py*x;
@@ -280,7 +292,7 @@ function runOrbit(P,x,y,dr,di,param,maxIt,fixed=false){
   for(n=0;;n++){
     const ax=Math.abs(x), ay=Math.abs(y);
     if(!(ax<Infinity&&ay<Infinity)){ state=S_INVALID; break; }
-    if(fam===UNIVERSAL&&Math.hypot(x,y)>P.guard){ state=S_EXCURSION; break; }
+    if(fam===UNIVERSAL&&Math.hypot(x,y)>P.guard&&(!P.imported||n<maxIt||P.direct)){ state=S_EXCURSION; break; }
     if((fam===ANTI||fam===CUBIC)&&x*x+y*y>P.R2){ state=S_ESCAPE; oT=n; oConv=n; break; }
     if(fam===MCM){
       const r2=x*x+y*y;
@@ -403,7 +415,8 @@ function sampleFamily(pr,pq,P,out){
     }
     runOrbit(P,pr,pq,1,0,false,maxIt,fam===UNIVERSAL);
     pack(out,pr,pq,false);
-    if(fam===UNIVERSAL&&oState===S_EXCURSION){out[2]=out[3]=out[8]=out[12]=NaN;}
+    if(fam===UNIVERSAL&&(oState===S_EXCURSION||P.imported&&oN!==maxIt)){out[2]=out[3]=out[8]=out[12]=out[6]=out[7]=NaN;}
+    if(fam===UNIVERSAL&&oN===maxIt&&oState!==S_EXCURSION){out[13]=oL;}
     if(fam===ANTI) packAnti(out);
     return out;
   }
@@ -606,7 +619,7 @@ const FAMILIES={
     spaces:{
       parameter:{id:'cubicparam',title:'Parameter plane',catalogTitle:'Symmetric cubic parameter plane',description:'pixel = a, orbit of a critical value',defaultLayer:'escape',layers:polyLayers,view:{cx:0,cy:0,w:6},markers:['exceptional']},
       dynamical:{id:'cubic',title:'Dynamical plane',catalogTitle:'Symmetric cubic Julia',description:'z³ + az, a fixed',defaultLayer:'escape',layers:polyLayers,view:{cx:0,cy:0,w:4},markers:['critical-points','critical-values','orbit']}}},
-  universality:{id:'universality',title:'Universality',rule:'z → g(z) · finite universal model',album:'../julia-album/?view=universality',defaults:{model:UNIVERSAL_MODELS[0].id},params:[{key:'model',label:'Universal function',type:'select',options:UNIVERSAL_MODELS.map(m=>[m.id,m.name])}],distinguished:'critical point 0; finite polynomial approximation, not a certified universal function',spaces:{dynamical:{id:'universality',title:'Universal geometry',catalogTitle:'Universal geometry',description:'Iterate the universal polynomial approximation directly; no parameter plane',defaultLayer:'ugeometry',layers:['ugeometry',...COMMON_SENS,SPH,'fstate'],view:{cx:0,cy:0,w:2.4},markers:['orbit']}}}
+  universality:{id:'universality',title:'Universality',rule:'z → g(z) · finite universal model',album:'../julia-album/?view=universality',defaults:{model:UNIVERSAL_MODELS[0].id},params:[{key:'model',label:'Universal function',type:'select',options:UNIVERSAL_MODELS.map(m=>[m.id,m.name])}],distinguished:'critical point 0; finite polynomial approximation, not a certified universal function',spaces:{dynamical:{id:'universality',title:'Universal geometry',catalogTitle:'Universal geometry',description:'Iterate the universal polynomial approximation directly; no parameter plane',defaultLayer:'ugeometry',layers:['ugeometry','ufmag','ufphase','udmag','udphase',...COMMON_SENS,SPH,'fstate'],view:{cx:0,cy:0,w:2.4},markers:['orbit']}}}
 
 };
 const SPACES={};
@@ -615,6 +628,10 @@ const paramKey=f=>['elliptic','anti'].includes(f)?'c':'lambda';
 
 /* ---------- layer catalogue (merged into the Lab's MODES) ---------- */
 const MODES=[
+  {v:'ufmag',t:'Function magnitude',s:'|G^T(z)| at fixed time',tag:'Function magnitude'},
+  {v:'ufphase',t:'Function phase',s:'arg G^T(z) at fixed time',tag:'Function phase'},
+  {v:'udmag',t:'Sensitivity magnitude',s:'ln |(G^T)′(z)| at fixed time',tag:'Sensitivity magnitude'},
+  {v:'udphase',t:'Sensitivity phase',s:'arg (G^T)′(z) at fixed time',tag:'Sensitivity phase'},
   {v:"ugeometry",t:"Universal geometry",s:"Fixed-time log derivative magnitude; masked outside the exploratory model guard",tag:"Universal geometry"},
   {v:'fmajor',t:'Maximum sensitivity',s:'ln(1 + σmax) of the real parameter Jacobian',tag:'Maximum sensitivity'},
   {v:'faxis',t:'Principal sensitivity angle',s:'Strongest input stretching axis modulo 180°; neutral when isotropic',tag:'Principal angle'},
@@ -656,7 +673,14 @@ function normalized(fam,p){
   if(fam==='anti'){ q.n=Math.round(+q.n); if(!(q.n>=2&&q.n<=8)) q.n=d.n; }
   if(fam==='mcmullen'){ q.n=Math.round(+q.n); q.m=Math.round(+q.m); if(!(q.n>=2&&q.n<=8)) q.n=d.n; if(!(q.m>=1&&q.m<=8)) q.m=d.m; }
   if(fam==='elliptic'){ if(!LATTICES[q.lattice]) q.lattice='square'; if(!(+q.scale>0)) q.scale=1; q.angle=+q.angle||0; q.tau=q.lattice==='custom'?C(+q.tau.re,+q.tau.im):LATTICES[q.lattice].tau; }
-  if(fam==='universality')return {model:UNIVERSAL_MODELS.some(m=>m.id===q.model)?q.model:d.model};
+  if(fam==='universality'){
+    const u=q.imported, pair=a=>Array.isArray(a)&&a.length===2&&a.every(Number.isFinite);
+    if(u&&[2,4,6,8].includes(u.d)){
+      if(u.kind==='return'&&pair(u.c)&&pair(u.a)&&Math.hypot(...u.a)>1e-14&&Number.isInteger(u.p)&&u.p>=1&&u.p<=1024)return {model:d.model,imported:{kind:'return',d:u.d,c:u.c,a:u.a,p:u.p}};
+      if(u.kind==='series'&&Array.isArray(u.b)&&u.b.length>=2&&u.b.length<=21&&u.b.every(pair)&&Number.isFinite(u.radius)&&u.radius>0&&u.radius<=4)return {model:d.model,imported:{kind:'series',d:u.d,b:u.b,radius:u.radius}};
+    }
+    return {model:UNIVERSAL_MODELS.some(m=>m.id===q.model)?q.model:d.model};
+  }
   const k=paramKey(fam); q[k]=C(+q[k].re||0,+q[k].im||0);
   return q;
 }
@@ -671,7 +695,7 @@ function validate(fam,p){
 function workerParams(spaceId,fkAll,opt={}){
   const s=SPACES[spaceId], fam=s.family, p=normalized(fam,fkAll?.[fam]), k=paramKey(fam);
   const P={fam:CODES[fam],space:s.kind==='parameter'?0:1,maxIt:opt.maxIt||300,nch:fam==='anti'||fam==='elliptic'&&s.kind==='parameter'?12:6,imCut:64,reCut:1e8,dcut:['mcmullen','anti','cubic'].includes(fam)?0:DCUT,lr0:p[k]?.re||0,li0:p[k]?.im||0,ready:false,relativeBranch:spaceId==='composition'&&[1,-1].includes(opt.relativeBranch)?opt.relativeBranch:0,compare:!!opt.compare,dominance:spaceId==='composition'&&!!opt.dominance};
-  if(fam==='universality'){const m=UNIVERSAL_MODELS.find(m=>m.id===p.model);P.coefficients=m.a;P.criticalDegree=m.d;P.guard=m.guard;P.dcut=0;}
+  if(fam==='universality'){const m=UNIVERSAL_MODELS.find(m=>m.id===p.model);P.coefficients=m.a;P.criticalDegree=m.d;P.guard=m.guard;P.dcut=0;if(p.imported){const u=p.imported;P.imported=true;P.criticalDegree=u.d;if(u.kind==='return'){P.direct=u;P.guard=1e6;}else{P.coefficients=u.b.flat();P.guard=u.radius;}}}
   if(fam==='anti') P.n=p.n;
   if(fam==='mcmullen'){ P.n=p.n; P.m=p.m; }
   if(fam==='elliptic'){ const E=ellipticParams(p); if(E.error) throw Error(E.error); Object.assign(P,E.P,{fam:5,space:P.space,cr:p.c.re,ci:p.c.im}); }
@@ -694,7 +718,7 @@ function homeView(spaceId,fkAll){
 const cText=z=>(+z.re.toPrecision(10))+(z.im<0?' − ':' + ')+Math.abs(+z.im.toPrecision(10))+'i';
 function ruleText(spaceId,fkAll){
   const s=SPACES[spaceId], fam=s.family, p=normalized(fam,fkAll?.[fam]);
-  if(fam==='universality')return UNIVERSAL_MODELS.find(m=>m.id===p.model).name+' · finite polynomial';
+  if(fam==='universality')return p.imported?(p.imported.kind==='return'?'Imported exact finite return P'+p.imported.p:'Imported fitted series · degree '+p.imported.d):UNIVERSAL_MODELS.find(m=>m.id===p.model).name+' · finite polynomial';
   if(fam==='anti') return 'conj(z)'+sup(p.n)+' + c'+(s.kind==='dynamical'?' · c = '+cText(p.c):'');
   if(fam==='composition') return FAMILIES[fam].rule+(s.kind==='dynamical'?' · a = '+cText(p.lambda):'');
   if(fam==='cubic') return 'z³ + az'+(s.kind==='dynamical'?' · a = '+cText(p.lambda):'');
@@ -720,19 +744,19 @@ function iterations(spaceId,w,homeW,fk){
 const fmt=v=>String(+(+v).toPrecision(17));
 function hashParts(c){
   const s=SPACES[c.fractal]; if(!s) return {};
-  const fam=s.family, p=normalized(fam,c.fk?.[fam]), k=paramKey(fam); if(fam==='universality')return {ku:p.model}; const q={kp:fmt(p[k].re)+','+fmt(p[k].im)};
+  const fam=s.family, p=normalized(fam,c.fk?.[fam]), k=paramKey(fam); if(fam==='universality')return p.imported?{ku:p.model,kui:JSON.stringify(p.imported)}:{ku:p.model}; const q={kp:fmt(p[k].re)+','+fmt(p[k].im)};
   if(fam==='anti') q.kn=p.n;
   if(fam==='mcmullen'){ q.kn=p.n; q.km=p.m; }
   if(fam==='elliptic'){ q.kL=p.lattice; if(p.lattice==='custom') q.kt=fmt(p.tau.re)+','+fmt(p.tau.im); if(p.scale!==1) q.ks=fmt(p.scale); if(p.angle) q.ka=fmt(p.angle); }
   if(s.id==='composition'&&[1,-1].includes(c.relativeBranch))q.kb=c.relativeBranch;
   return q;
 }
-const HASH_KEYS=['kp','kn','km','kL','kt','ks','ka','kb','ku'];
+const HASH_KEYS=['kp','kn','km','kL','kt','ks','ka','kb','ku','kui'];
 function parseComplex(t){ if(t==null) return null; const m=String(t).split(','); if(m.length!==2) return null; const z=C(+m[0],+m[1]); return Number.isFinite(z.re)&&Number.isFinite(z.im)?z:null; }
 function fromHash(q,c){
   const s=SPACES[c.fractal]; if(!s) return c;
   const fam=s.family, k=paramKey(fam), p={...normalized(fam,c.fk?.[fam])};
-  if(fam==='universality')p.model=q.ku;
+  if(fam==='universality'){p.model=q.ku;delete p.imported;if(q.kui&&q.kui.length<4096)try{p.imported=JSON.parse(q.kui)}catch(_){}}
   const z=parseComplex(q.kp); if(z) p[k]=z;
   if(fam==='anti'&&Number.isInteger(+q.kn)&&+q.kn>=2&&+q.kn<=8) p.n=+q.kn;
   if(fam==='mcmullen'){ if(Number.isInteger(+q.kn)&&+q.kn>=2&&+q.kn<=8) p.n=+q.kn; if(Number.isInteger(+q.km)&&+q.km>=1&&+q.km<=8) p.m=+q.km; }
@@ -927,7 +951,16 @@ function colorize(L,mode,pal={}){
   const grey=k=>{ const c=STATE_RGB[k]||STATE_RGB[7]; return rgb(c[0],c[1],c[2]); };
   const seqPaint=(get,lo=.01,hi=.99,floor=Q[0])=>{ const r=rangeOf(N,get,lo,hi), k=1023/(r[1]-r[0]); for(let i=0;i<N;i++){ const v=get(i); if(v!==v){ o[i]=floor; continue; } const t=(v-r[0])*k; o[i]=Q[t<0?0:t>1023?1023:t|0]; } return r; };
   let rng=[0,1];
-  if(mode==='fdominance'){rng=[-8,8];for(let i=0;i<N;i++){const v=ch(i,5);if(Number.isNaN(v)){o[i]=BLACK;continue;}const t=Math.tanh(v/4),a=Math.abs(t),c=t<0?[19,150,145]:[157,86,210];o[i]=rgb(205+(c[0]-205)*a,205+(c[1]-205)*a,205+(c[2]-205)*a);}}
+  if(['ufmag','ufphase','udmag','udphase'].includes(mode)){
+    for(let i=0;i<N;i++){
+      const x=X?.[2*i],y=X?.[2*i+1],valid=Number.isFinite(x)&&Number.isFinite(y)&&St[i]!==5;
+      if(!valid){o[i]=rgb(12,12,12);continue;}
+      const mag=mode==='ufmag'?Math.log1p(Math.hypot(x,y)):ch(i,5);
+      const phase=mode==='ufphase'?Math.atan2(y,x):L.A?.[i];
+      if(mode.endsWith('phase')){o[i]=Number.isFinite(phase)?rgb(...[0,1,2].map(k=>Math.round(25+200*(.55+.45*Math.cos(phase+2*Math.PI*k/3))))):rgb(12,12,12);}
+      else {const v=Number.isNaN(mag)?0:.5+.5*Math.tanh(mag/2);const b=Math.round(25+200*v);o[i]=rgb(b,b,b);}
+    }
+  } else if(mode==='fdominance'){rng=[-8,8];for(let i=0;i<N;i++){const v=ch(i,5);if(Number.isNaN(v)){o[i]=BLACK;continue;}const t=Math.tanh(v/4),a=Math.abs(t),c=t<0?[19,150,145]:[157,86,210];o[i]=rgb(205+(c[0]-205)*a,205+(c[1]-205)*a,205+(c[2]-205)*a);}}
   else if(mode==='fmajor'){ rng=seqPaint(i=>S[i]); }
   else if(mode==='faxis'){ rng=[-90,90]; for(let i=0;i<N;i++){ const a=ch(i,9); if(!Number.isFinite(a)){o[i]=rgb(45,45,45);continue;} const c=hsv((a/Math.PI*360+360)%360,.85,.95);o[i]=rgb(...c); } }
   else if(mode==='faniso'){ rng=seqPaint(i=>ch(i,10)); }
