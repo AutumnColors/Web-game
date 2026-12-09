@@ -12,3 +12,7 @@ Treat UI implementation and its regression tests as one change. Do not wait for 
 - After pushing, verify required checks on the exact final commit before merging. Pending or skipped required checks are not evidence of a pass.
 
 For Universal Lab family integration, additionally follow [ADDING-FAMILIES.md](explore/birth-of-structure-lab/ADDING-FAMILIES.md).
+
+## Adding expeditions
+
+Give each new expedition a stable unique ID and `data-added-at` (ISO creation date or timestamp). Do not assign a preferred index to new entries. The catalog sorts newest dates first, breaks ties by stable ID, and computes ordinal numbers at runtime. New entries without a date or preferred index also precede legacy ranked entries. Use the shared expedition checkpoint, preview and recording lifecycle rather than a separate player.

@@ -18,7 +18,7 @@ test('mobile toolbar shell and panel lifecycle',async()=>{
  for(const id of ["corn-valley-function","corn-valley-potential","corn-valley-reconstruction","corn-valley","corn-valley-perturbation","corn-valley-quartic","corn-valley-sextic","corn-valley-period-3","complete","lifetime","accumulation","delta","coherence","renormalization-error","birth"])assert.ok(legacyChoices.includes(id),'Missing expedition '+id);
  assert.deepEqual(await page.evaluate(()=>({fractal:draft.fractal,degree:draft.juliaPower,seed:draft.seed})),{fractal:'julia',degree:2,seed:{re:-1.4011551890920506,im:0}});
  assert.equal(await page.locator('[data-expedition=birth]').getAttribute('aria-pressed'),'true');
- const catalog=await page.locator('#entryChoices > .opt').evaluateAll(es=>es.map(e=>({id:e.dataset.expedition||e.id,index:Number(e.dataset.displayIndex),preferred:Number(e.dataset.preferredIndex),visible:getComputedStyle(e).display!=='none',label:e.querySelector('b')?.textContent})));
+ const catalog=await page.locator('#entryChoices > .opt').evaluateAll(es=>es.map(e=>({id:e.dataset.expedition||e.id,index:Number(e.dataset.displayIndex),preferred:Number(e.dataset.preferredIndex),added:Date.parse(e.dataset.addedAt)||0,visible:getComputedStyle(e).display!=='none',label:e.querySelector('b')?.textContent})));
  const ranked=catalog.filter(e=>e.id!=='birth');
  assert.equal(new Set(catalog.map(e=>e.id)).size,catalog.length);
  assert.deepEqual(ranked.map(e=>e.index),ranked.map((_,i)=>i+1));
@@ -27,7 +27,7 @@ test('mobile toolbar shell and panel lifecycle',async()=>{
  assert.ok(catalog.some(e=>e.id==='birth'&&e.visible));
  assert.equal(await page.locator('#tutorialChoices #line-circle-entry').count(),1);
  assert.equal(await page.locator('#tutorialChoices #zero-deviation-entry').count(),1);
- const expected=ranked.slice().sort((a,b)=>(a.preferred||Infinity)-(b.preferred||Infinity)||(a.id<b.id?-1:a.id>b.id?1:0));
+ const expected=ranked.slice().sort((a,b)=>(b.added-a.added)||(a.preferred||0)-(b.preferred||0)||(a.id<b.id?-1:a.id>b.id?1:0));
  assert.deepEqual(ranked.map(e=>e.id),expected.map(e=>e.id));
  await expandLanding(page,'expeditions');await page.locator('#expedition-more').click();
  assert.equal(await page.locator('#entryChoices > .opt:visible').count(),catalog.length);
@@ -72,7 +72,7 @@ test('mobile toolbar shell and panel lifecycle',async()=>{
  await page.evaluate(()=>{const F=window.FractalLab;F.apply(F.clone(F.cfg),{...F.view,w:F.view.w*.7});});
  assert.deepEqual(await page.evaluate(()=>window.birthGetInitialCheckpoint()),cp);
  await buttons.nth(1).click();
- assert.deepEqual(await page.locator('#unified-panel .unified-actions button').allTextContents(),['Recall / Scenarios','Step-by-step preview','Preview expedition','Record expedition']);
+ assert.deepEqual(await page.locator('#unified-panel .unified-actions button').allTextContents(),['Step-by-step preview','Preview expedition','Record expedition']);
  assert.match(await page.locator('#unified-panel .unified-actions small').textContent(),/Current expedition: Alpha Lab/);
  assert.deepEqual(await page.evaluate(()=>window.birthGetInitialCheckpoint()),cp);
  await page.getByRole('button',{name:'Preview expedition',exact:true}).click();
@@ -821,3 +821,5 @@ test('Relative exponent is restricted to the Composition dynamical plane',async(
     assert.equal(await page.evaluate(()=>setCoord({...cfg},'relative-minus')),false);
   }finally{await browser.close();}
 });
+
+test('scenario deep link prepares native expedition without separate player',async()=>{const browser=await chromium.launch({headless:true});try{const page=await browser.newPage();await page.goto('http://127.0.0.1:8765/explore/birth-of-structure-lab/?scenario=boundary');await page.waitForFunction(()=>window.birthGetInitialCheckpoint?.()?.mode==='scenario-two-three');assert.equal(await page.evaluate(()=>window.birthGetInitialCheckpoint().scenario.id),'boundary');assert.equal(await page.locator('#native-recall-dock').count(),0);assert.equal(await page.evaluate(()=>document.querySelector('#entryChoices [data-display-index="1"]').dataset.expedition),'scenario-two-three');assert.equal(await page.evaluate(()=>window.birthPrepareStepPreview()),true);await page.waitForSelector('#birth-step-preview',{state:'visible'});}finally{await browser.close();}});
