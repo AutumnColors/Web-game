@@ -4,17 +4,13 @@ const {test}=require('node:test'),assert=require('node:assert/strict'),{chromium
 const URL='http://127.0.0.1:8765/explore/birth-of-structure-lab/';
 async function csvFrom(page,click){const [d]=await Promise.all([page.waitForEvent('download'),click()]);const fs=require('fs');return {name:d.suggestedFilename(),text:fs.readFileSync(await d.path(),'utf8')};}
 const rows=text=>text.trim().split('\n\n')[0].split('\n').slice(1).map(l=>l.split(','));
-test('From Ripples to Geometry: second expedition, ten reachable chapters, computed results and complete CSV on a phone',async()=>{
+test('From Ripples to Geometry: ten reachable chapters, computed results and complete CSV on a phone',async()=>{
  const browser=await chromium.launch({headless:true,...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{})});
  try{
   const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1,acceptDownloads:true}),errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   await page.goto(URL,{waitUntil:'load'});await page.evaluate(()=>localStorage.removeItem('ripples-geometry-prefs-v1'));await page.reload({waitUntil:'load'});
-  const first=page.locator('#entryChoices > .opt').nth(1);
-  assert.equal(await first.getAttribute('id'),'ripples-geometry-entry');assert.equal(await first.locator('b').textContent(),'02 · From Ripples to Geometry');
-  const ids=await page.locator('#entryChoices > .opt').evaluateAll(es=>es.map(e=>Number(e.dataset.preferredIndex)).filter(Boolean));
-  assert.equal(ids.filter(i=>i===1).length,1,'no other expedition shares the first preferred index');
-  await expandLanding(page,'expeditions');await first.click();
+  await expandLanding(page,'expeditions');const entry=page.locator('#ripples-geometry-entry');if(!await entry.isVisible())await page.locator('#expedition-more').click();await entry.click();
   const dock=page.locator('#ripples-geometry-dock'),act=k=>dock.locator('[data-act="'+k+'"]'),status=()=>page.evaluate(()=>RipplesGeometry.status());
   await page.waitForFunction(()=>RipplesGeometry.status().active&&TutorialShell.activeDock()?.id==='ripples-geometry-dock');
   // Chapter 1 uses the lab's own Mandelbrot renderer.

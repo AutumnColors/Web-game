@@ -822,4 +822,24 @@ test('Relative exponent is restricted to the Composition dynamical plane',async(
   }finally{await browser.close();}
 });
 
-test('scenario deep link prepares native expedition without separate player',async()=>{const browser=await chromium.launch({headless:true});try{const page=await browser.newPage();await page.goto('http://127.0.0.1:8765/explore/birth-of-structure-lab/?scenario=boundary');await page.waitForFunction(()=>window.birthGetInitialCheckpoint?.()?.mode==='scenario-two-three');assert.equal(await page.evaluate(()=>window.birthGetInitialCheckpoint().scenario.id),'boundary');assert.equal(await page.locator('#native-recall-dock').count(),0);assert.equal(await page.evaluate(()=>document.querySelector('#entryChoices [data-display-index="1"]').dataset.expedition),'scenario-two-three');assert.equal(await page.evaluate(()=>window.birthPrepareStepPreview()),true);await page.waitForSelector('#birth-step-preview',{state:'visible'});}finally{await browser.close();}});
+test('scenario deep link prepares native expedition without separate player',async()=>{
+ const browser=await chromium.launch({headless:true});
+ try{
+  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true}),errors=[];
+  page.on('pageerror',e=>errors.push(e.message));
+  await page.goto('http://127.0.0.1:8765/explore/birth-of-structure-lab/?scenario=boundary',{waitUntil:'load'});
+  assert.deepEqual(errors,[],'deep-link initialization must not throw');
+  const cp=await page.evaluate(()=>window.birthGetInitialCheckpoint());
+  assert.equal(cp?.mode,'scenario-two-three');assert.equal(cp.scenario.id,'boundary');
+  assert.equal(await page.locator('#native-recall-dock').count(),0);
+  assert.ok(await page.locator('[data-expedition="scenario-two-three"][data-added-at][data-display-index]').count());
+  assert.equal(await page.evaluate(()=>window.birthPrepareStepPreview()),true);
+  const ready=n=>page.waitForFunction(n=>{const s=window.birthExpeditionStatus();return s.manualStep&&!s.stepPending&&s.step===n;},n,{timeout:60000});
+  await ready(0);const initial=await page.evaluate(()=>({...FractalLab.cfg.seed}));
+  await page.locator('#birth-step-preview').getByRole('button',{name:'Next step →'}).click();await ready(1);
+  assert.notDeepEqual(await page.evaluate(()=>({...FractalLab.cfg.seed})),initial);
+  await page.locator('#birth-step-preview').getByRole('button',{name:'Previous step'}).click();await ready(0);
+  assert.deepEqual(await page.evaluate(()=>({...FractalLab.cfg.seed})),initial);
+  assert.deepEqual(errors,[]);
+ }finally{await browser.close();}
+});

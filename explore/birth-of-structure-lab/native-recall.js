@@ -5,7 +5,7 @@ const E=ScenarioEngine;
 const capture=()=>({schemaVersion:1,config:clone(cfg),camera:{cx:view.cx,cy:view.cy,w:view.w,a:view.a}});
 function restore(s){
  if(!s||s.schemaVersion!==1||!s.config||!FRACTALS.some(x=>x.v===s.config.fractal)||!s.camera||!['cx','cy','w','a'].every(k=>Number.isFinite(s.camera[k]))||s.camera.w<=0)throw Error('Invalid recall state');
- applyConfig({...clone(DEFAULTS),...clone(s.config)},clone(s.camera));
+ applyConfig({...clone(DEFAULTS),...clone(s.config)},{...s.camera});
 }
 function prepare(id){
  if(window.birthExpeditionActive?.()||window.birthRecordingActive?.())return false;

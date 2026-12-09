@@ -16,3 +16,11 @@ For Universal Lab family integration, additionally follow [ADDING-FAMILIES.md](e
 ## Adding expeditions
 
 Give each new expedition a stable unique ID and `data-added-at` (ISO creation date or timestamp). Do not assign a preferred index to new entries. The catalog sorts newest dates first, breaks ties by stable ID, and computes ordinal numbers at runtime. New entries without a date or preferred index also precede legacy ranked entries. Use the shared expedition checkpoint, preview and recording lifecycle rather than a separate player.
+
+### Expedition/browser regression gate (required)
+
+- Ordering is a catalog-wide contract, not an individual expedition contract. Only the centralized catalog test may assert displayed ordinal positions. Functional expedition tests must locate by stable ID or unique accessible label, expand the catalog if the card is hidden, and verify the expedition's behavior. Never assert a fixed first/second slot or uniqueness of a preferred rank in individual tests.
+- Before changing catalog, landing, launch, or navigation, search **all** browser suites (including album and tutorial suites), not only controls.browser.test.cjs. From repo root run: `git grep -nE 'entryChoices|preferredIndex|displayIndex|expedition-more|Recall / Scenarios' -- '*test.cjs' '*.test.js'`. Review every matching assertion and the CI-selected browser suite list. Update functional tests in the same commit.
+- For deep links, test a real page load with a pageerror listener registered before navigation. Assert the prepared checkpoint immediately after load, then exercise the first real manual action and reverse it; don't rely solely on a 30-second wait for a state that may never initialize.
+- Configuration clone helpers are schema-specific: `clone(cfg)` expects fractal fields including panels. Clone cameras with `{...camera}` or structuredClone; do not pass camera/state envelopes to the config clone helper. Check save/restore and URL initialization separately.
+- If local checkout/browser is unavailable, state that explicitly; CI is the first real browser execution, not confirmation of a locally tested change. Inspect failed job logs and fix root causes before retrying. Do not merge until all required checks on the new commit pass.
