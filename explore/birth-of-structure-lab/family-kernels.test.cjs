@@ -348,3 +348,16 @@ test('universal models match shared registry values and spatial derivatives',()=
 });
 
 test('Composition relative dominance uses exact orbit time and complex weights',()=>{const fk=fkWith('composition',C(.5)), p=FK.workerParams('composition',fk,{maxIt:1,dominance:true}), q=new Float64Array(20); K.sampleFamily(0,0,p,q); assert.equal(q[13],0); K.sampleFamily(2,0,p,q);assert.equal(q[13],0); p.maxIt=2;K.sampleFamily(0,0,p,q);assert.equal(q[13],-1);assert.ok(FK.SPACES.composition.layers.includes('fdominance'));});
+
+test('imported normalized returns and series share exact fixed-time fields',()=>{
+ for(const imported of [{kind:'return',d:2,c:[1,0],a:[1,0],p:1},{kind:'series',d:2,b:[[1,0],[1,0]],radius:4}]){
+  const c={fractal:'universality',fk:FK.defaults()};
+  FK.fromHash({kui:JSON.stringify(imported)},c);
+  assert.deepEqual(c.fk.universality.imported,imported);
+  assert.deepEqual(JSON.parse(FK.hashParts(c).kui),imported);
+  const P=FK.workerParams('universality',c.fk,{maxIt:2});
+  const r=K.sampleFamily(.5,0,P,new Float64Array(20));
+  assert.ok(Math.abs(r[6]-2.5625)<1e-12);
+  assert.ok(Math.abs(r[13]-Math.log(2.5))<1e-12);
+ }
+});
