@@ -9,9 +9,10 @@ const make=(id,title,r)=>({schemaVersion:1,id,title,family:'quadratic',initialSt
 {type:'cardioid-arc',radius:r,angle:[Math.PI,2*Math.PI/3],duration:12.8},
 {type:'cardioid-radial',angle:2*Math.PI/3,radius:[r,1],duration:1.6},
 {type:'linear',from:card(1,2*Math.PI/3),to:B,duration:8}]});
-const scenarios=[make('inside','Through cardioid',.92),make('boundary','Cardioid boundary',1),make('direct','Straight line',null)];
+const scenarios=[make('inside','Through cardioid',.92),make('boundary','Cardioid boundary',1),make('direct','Straight line',null),{schemaVersion:1,id:'survival',title:'Survival of Dynamics',family:'composition',initialState:{iterations:1,zoom:1},segments:[{type:'orbit-time',from:0,to:16,duration:32}]}];
 function duration(s){return s.segments.reduce((sum,x)=>sum+x.duration,0)}
 function sampleSegment(s,t){switch(s.type){
+case 'orbit-time':return [Math.round(lerp(s.from,s.to,t)),0];
 case 'linear':return mix(s.from,s.to,t);
 case 'cardioid-radial':return card(lerp(...s.radius,t),s.angle);
 case 'cardioid-arc':return card(s.radius,lerp(...s.angle,t));
