@@ -168,7 +168,7 @@ function engineOf(c){
 // Kernel families register their spaces in family-kernels.js; the engine description comes from there.
 for(const id of Object.keys(FamilyKernels.SPACES)) SPACE_ENGINES[id]=c=>FamilyKernels.engine(c,id);
 let eng=engineOf(cfg);
-const asciiRule=()=>eng.geometry?eng.rule:'z -> z^'+eng.pw+' + c';
+const asciiRule=()=>eng.geometry||eng.fam?eng.rule:'z -> z^'+eng.pw+' + c';
 const diffMode=m=>['sgrad','sdiv','scurl','shess'].includes(m);
 const complexMode=m=>['normphase','stablephase','phase','vdiv','vcurl','jointmag','jointphase'].includes(m);
 const activeScalarSource=()=>scalarSourceFor(cfg.fractal,cfg.scalarSource);
@@ -763,7 +763,7 @@ function itFor(w){
   const locked=window.CornPhysicalAnchors?.lockedIterations();if(locked>0)return locked;
   if(eng.geometry)return geometryDepth(cfg,w,Wd);
   if(cfg.iter) return cfg.iter;
-  if(eng.fam) return FamilyKernels.iterations(eng.famSpace,w,HOME.w);
+  if(eng.fam) return FamilyKernels.iterations(eng.famSpace,w,HOME.w,cfg.fk);
   if(eng.expo) return eng.explore?100:400;
   if(eng.expparam) return Math.round(Math.min(8192,512*(1+Math.max(0,Math.log10(HOME.w/w)))));   // slow convergence near |μ| = 1 resolves with depth
   if(engMsg(eng).coherence)return Math.round(Math.min(CAP,Math.max(400,150+260*Math.max(0,Math.log10(HOME.w/w)))));

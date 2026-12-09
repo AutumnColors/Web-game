@@ -774,8 +774,8 @@ test('clean family launcher opens existing spaces without altering viewer layers
   const url='http://127.0.0.1:8765/explore/birth-of-structure-lab/';
   for(const [id,mode] of [['mandelbrot','escape'],['multibrot','escape'],['julia','escape'],['expparam','xperiodic'],['exponential','xexplore'],['carpet','construction']]){
    await page.goto(url,{waitUntil:'load'});
-   // The launcher must expose all ten families in the intended order.
-   assert.deepEqual(await page.locator('#familyLanding [data-family]').evaluateAll(es=>es.map(e=>e.dataset.family)),['polynomial','exponential','composition','sine','mcmullen','tangent','newton','elliptic','anti','cubic']);
+   // The launcher must expose all eleven families in the intended order.
+   assert.deepEqual(await page.locator('#familyLanding [data-family]').evaluateAll(es=>es.map(e=>e.dataset.family)),['polynomial','exponential','composition','sine','mcmullen','tangent','newton','elliptic','anti','cubic','universality']);
    assert.equal(await page.locator('#cfg .landing-section[open]').count(),0);
    assert.equal(await page.locator('#coordPicker').isVisible(),false);
    assert.equal(await page.locator('#gMode').isVisible(),false);
@@ -796,7 +796,7 @@ test('family picker: album named sets, custom systems and computed previews',asy
   const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});const errors=[];page.on('pageerror',e=>errors.push(e.message));
   const url='http://127.0.0.1:8765/explore/birth-of-structure-lab/';
   await page.goto(url);
-  await page.waitForFunction(()=>document.querySelectorAll('#familyLanding canvas[data-ready=true]').length===10);
+  await page.waitForFunction(()=>document.querySelectorAll('#familyLanding [data-space]:not([data-space=universality]) canvas[data-ready=true]').length===10);
   await page.locator('#familyLanding [data-space=julia]').click();
   await page.getByLabel('Search named sets').fill('Basilica');
   await page.getByLabel('Cycle length filter').selectOption('2');
@@ -842,6 +842,20 @@ expeditionTest(["scenario-two-three"],'scenario deep link prepares native expedi
   assert.notDeepEqual(await page.evaluate(()=>({...FractalLab.cfg.seed})),initial);
   await page.locator('#birth-step-preview').getByRole('button',{name:'Previous step'}).click();await ready(0);
   assert.deepEqual(await page.evaluate(()=>({...FractalLab.cfg.seed})),initial);
+  assert.deepEqual(errors,[]);
+ }finally{await browser.close();}
+});
+
+test('universal geometry opens directly in native Lab from album',async()=>{
+ const browser=await chromium.launch({headless:true,...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{})});
+ try{
+  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.goto('http://127.0.0.1:8765/explore/julia-album/?view=universality');
+  await page.locator('[data-polynomial="quadratic-tripling-upper"]').click();
+  await page.waitForFunction(()=>typeof cfg!=='undefined'&&cfg.fractal==='universality');
+  assert.deepEqual(await page.evaluate(()=>[cfg.fk.universality.model,cfg.mode,cfg.iter]),['quadratic-tripling-upper','ugeometry',27]);
+  await page.reload();await page.waitForFunction(()=>typeof cfg!=='undefined'&&cfg.fractal==='universality');
+  assert.equal(await page.evaluate(()=>cfg.fk.universality.model),'quadratic-tripling-upper');
   assert.deepEqual(errors,[]);
  }finally{await browser.close();}
 });

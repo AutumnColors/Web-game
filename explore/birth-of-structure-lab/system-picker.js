@@ -13,7 +13,7 @@
    multibrot:{fields:[{key:'power',label:'Degree',options:()=>[3,4,5,6,7,8].map(v=>[v,v]),parse:Number}]}
  };
  // Kernel families (family-kernels.js) describe their own fields; nested values use get/set.
- if(window.FamilyUI) for(const f of Object.values(FamilyKernels.FAMILIES)) for(const kind of ['parameter','dynamical']) descriptors['kernel:'+f.id+':'+kind]=FamilyUI.descriptor(f.id,kind);
+ if(window.FamilyUI) for(const f of Object.values(FamilyKernels.FAMILIES)) for(const kind of Object.keys(f.spaces)) descriptors['kernel:'+f.id+':'+kind]=FamilyUI.descriptor(f.id,kind);
  const getV=(def,state)=>def.get?def.get(state):state[def.key], setV=(def,state,v)=>def.set?def.set(state,v):state[def.key]=v;
  const el=(tag,text)=>{const x=document.createElement(tag);if(text!==undefined)x.textContent=text;return x;};
  const btn=(label,fn)=>{const x=el('button',label);x.type='button';x.className='opt';x.onclick=fn;return x;};
@@ -27,6 +27,7 @@
    section.append(btn('Open default →',()=>launch(id)));
    root.before(section);root.hidden=true;
    const body=el('div');body.className='picker-body';section.append(body);
+   if(id==='universality'){for(const m of FamilyKernels.UNIVERSAL_MODELS)body.append(btn(m.name+' →',()=>launch(id,null,FamilyKernels.hashFor(id,{model:m.id},{iterations:m.n}))));return;}
    const custom=el('details');custom.append(el('summary','Custom parameters'));section.append(custom);
    const form=el('form'), state=clone(DEFAULTS);form.className='picker-body';custom.append(form);
    const fields=[];
