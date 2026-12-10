@@ -147,3 +147,16 @@ iteration horizons or parameter units.
 ### Colored sensitivity ridges
 
 The original black/white ridge mask is shared by **Sensitivity ridges — Phase** and **Sensitivity ridges — Magnitude**. The phase palette is cyclic, fixed in angle and approximately constant perceptual lightness (OKLCH); undefined phase is gray, including antiholomorphic Jacobian samples. Magnitude uses the existing raw log sensitivity S and the 2nd–98th percentiles of the detected ridge pixels only, with a visible nonblack sequential palette. In Current layer, lock the measured range to compare different views; the locked range is also carried in the viewer link. Active expedition playback/recording keeps the initial available magnitude range. These are finite stopping-orbit measurements, not a proof of an intrinsic ridge or stability boundary.
+
+### Native Riemann zeta (dynamical only)
+
+The map is (z \mapsto \zeta(z)), with each pixel the initial point and no
+parameter plane, parameter picker, or distinguished critical seed. Euler–Maclaurin
+continuation and its analytic derivative share the worker kernel. The initial
+camera is centered near the first nontrivial zero; the default layer is sensitivity
+ridges. Optional markers show known zeros, the pole, an attracting fixed point
+and the critical strip. This is a finite, double-precision explorer, not a
+certified Julia-set classification: the evaluation domain is Re z ≥ −8,
+|Im z| ≤ 128 and cancellation can reduce accuracy on the left. Excursions outside
+the domain are not certified escape. No album parameter presets are appropriate
+for this single map.

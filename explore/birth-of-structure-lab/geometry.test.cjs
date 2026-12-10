@@ -6,10 +6,10 @@ const {geometryParameters}=require('./geometry.js');for(const [f,key,v1,v2] of [
 const {geometryDepth:adaptiveDepth,geometryMinWidth}=require('./geometry.js');for(const f of ['koch','tree','carpet','gasket','dust']){const c={fractal:f,geometryDepth:0};assert.ok(adaptiveDepth(c,.01,400)>=adaptiveDepth(c,1,400));assert.ok(geometryMinWidth(c)>0);assert.equal(adaptiveDepth({...c,geometryDepth:2},1e-20,400),2);assert.equal(geometryMinWidth({...c,geometryDepth:2}),0);}console.log('Adaptive depth checks passed');
 
 const {DYNAMICAL_FAMILIES,SPACE_REGISTRY}=require('./geometry.js');
-// Ten registered families: the two originals keep their place and order; the kernel families follow.
-assert.deepEqual(DYNAMICAL_FAMILIES.map(f=>f.id),['polynomial','exponential','rational','composition','sine','mcmullen','tangent','newton','elliptic','anti','cubic','universality']);
+// Registered families: the two originals keep their place and order; the kernel families follow.
+assert.deepEqual(DYNAMICAL_FAMILIES.map(f=>f.id),['polynomial','exponential','rational','composition','sine','mcmullen','tangent','newton','elliptic','anti','cubic','zeta','universality']);
 for(const f of DYNAMICAL_FAMILIES){
- assert.equal(f.spaces.some(s=>s.space==='parameter'),f.id!=='universality');
+ assert.equal(f.spaces.some(s=>s.space==='parameter'),!['universality','zeta'].includes(f.id));
  assert.ok(f.spaces.some(s=>s.space==='dynamical'));
  for(const s of f.spaces){
   assert.equal(SPACE_REGISTRY[s.id].family,f.id);

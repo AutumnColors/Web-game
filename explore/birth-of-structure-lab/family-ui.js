@@ -52,7 +52,7 @@ function draw(g,project){
     const items=FK.markers(cfg,kind,box);
     g.strokeStyle=color; g.fillStyle=color; g.lineWidth=1.25;
     for(const m of items){
-      if(m.segment){ const a=project(m.x,m.y), b=project(m.x2,m.y2); g.setLineDash(kind==='symmetry'?[5,5]:[]); for(let k=0;k<a.length;k++){ g.save(); g.beginPath(); g.rect(a[k].x0,a[k].y0,a[k].w,a[k].h); g.clip(); g.beginPath(); g.moveTo(a[k].x,a[k].y); g.lineTo(b[k].x,b[k].y); g.stroke(); g.restore(); } g.setLineDash([]); continue; }
+      if(m.segment){ const a=project(m.x,m.y), b=project(m.x2,m.y2); g.setLineDash(['symmetry','zeta-lines'].includes(kind)?[5,5]:[]); for(let k=0;k<a.length;k++){ g.save(); g.beginPath(); g.rect(a[k].x0,a[k].y0,a[k].w,a[k].h); g.clip(); g.beginPath(); g.moveTo(a[k].x,a[k].y); g.lineTo(b[k].x,b[k].y); g.stroke(); g.restore(); } g.setLineDash([]); continue; }
       if(m.circle){ if(!(m.r>0)) continue; const a=project(m.x,m.y), b=project(m.x+m.r,m.y); for(let k=0;k<a.length;k++){ g.save(); g.beginPath(); g.rect(a[k].x0,a[k].y0,a[k].w,a[k].h); g.clip(); g.setLineDash([4,4]); g.beginPath(); g.arc(a[k].x,a[k].y,Math.hypot(b[k].x-a[k].x,b[k].y-a[k].y),0,2*Math.PI); g.stroke(); g.restore(); } g.setLineDash([]); continue; }
       for(const p of project(m.x,m.y)){
         if(!(p.x>=p.x0&&p.y>=p.y0&&p.x<=p.x0+p.w&&p.y<=p.y0+p.h)) continue;
