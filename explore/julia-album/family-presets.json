@@ -1499,6 +1499,147 @@
      "im": 0
     }
    }
+  },
+  {
+   "id": "rational-p32-b0",
+   "family": "rational",
+   "name": "Period 32 · b = 0 · scaled radiation",
+   "params": {
+    "c": {
+     "re": -1.400253081214783,
+     "im": 0
+    },
+    "b": {
+     "re": 0,
+     "im": 0
+    }
+   },
+   "period": 32,
+   "tags": [
+    "period doubling",
+    "critical-return scaling"
+   ],
+   "layer": "fratsph",
+   "iterations": 32,
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 0.10448504473004139
+   },
+   "classification": {
+    "label": "Period-32 superattracting center (numerical)",
+    "status": "numerical",
+    "evidence": "Independent critical-return root; width = 4 |F^16(0)|"
+   },
+   "check": {
+    "type": "cycle",
+    "points": [
+     {
+      "re": 0,
+      "im": 0
+     }
+    ],
+    "period": 32,
+    "multiplier": {
+     "re": 0,
+     "im": 0
+    },
+    "tol": 1e-10
+   }
+  },
+  {
+   "id": "rational-p32-b0-1",
+   "family": "rational",
+   "name": "Period 32 · b = 0.1 · scaled radiation",
+   "params": {
+    "c": {
+     "re": -1.4777625174943405,
+     "im": 0
+    },
+    "b": {
+     "re": 0.1,
+     "im": 0
+    }
+   },
+   "period": 32,
+   "tags": [
+    "period doubling",
+    "critical-return scaling"
+   ],
+   "layer": "fratsph",
+   "iterations": 32,
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 0.10850904532441194
+   },
+   "classification": {
+    "label": "Period-32 superattracting center (numerical)",
+    "status": "numerical",
+    "evidence": "Independent critical-return root; width = 4 |F^16(0)|"
+   },
+   "check": {
+    "type": "cycle",
+    "points": [
+     {
+      "re": 0,
+      "im": 0
+     }
+    ],
+    "period": 32,
+    "multiplier": {
+     "re": 0,
+     "im": 0
+    },
+    "tol": 1e-10
+   }
+  },
+  {
+   "id": "rational-p32-b0-3",
+   "family": "rational",
+   "name": "Period 32 · b = 0.3 · scaled radiation",
+   "params": {
+    "c": {
+     "re": -1.692497349618323,
+     "im": 0
+    },
+    "b": {
+     "re": 0.3,
+     "im": 0
+    }
+   },
+   "period": 32,
+   "tags": [
+    "period doubling",
+    "critical-return scaling"
+   ],
+   "layer": "fratsph",
+   "iterations": 32,
+   "view": {
+    "cx": 0,
+    "cy": 0,
+    "w": 0.11942236439721544
+   },
+   "classification": {
+    "label": "Period-32 superattracting center (numerical)",
+    "status": "numerical",
+    "evidence": "Independent critical-return root; width = 4 |F^16(0)|"
+   },
+   "check": {
+    "type": "cycle",
+    "points": [
+     {
+      "re": 0,
+      "im": 0
+     }
+    ],
+    "period": 32,
+    "multiplier": {
+     "re": 0,
+     "im": 0
+    },
+    "tol": 1e-10
+   }
   }
  ]
 }

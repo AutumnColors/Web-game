@@ -72,3 +72,13 @@ test('Fibonacci pair uses consecutive returns and one shared critical-return sca
   }
   assert.throws(()=>S.fibonacciPair(3),RangeError);
 });
+
+test('rational radiation album preset retains slice, exact time and scaled view',()=>{
+  globalThis.FamilyKernels=require('../birth-of-structure-lab/family-kernels.js');
+  const presets=require('./family-presets.json').entries.filter(e=>e.id.startsWith('rational-p32-'));
+  const systems=S.systems({special:false,bridgeDegrees:[],familyPresets:presets});
+  const e=systems.find(s=>s.ref==='fk:rational-p32-b0-3'),q=new URLSearchParams(e.reps.global.hash);
+  assert.equal(q.get('krb'),'0.3,0');assert.equal(q.get('it'),'32');assert.equal(q.get('m'),'fratsph');
+  assert.equal(+q.get('w'),0.11942236439721544);
+  assert.equal(new URLSearchParams(S.splitHash(e.reps.global.hash).system).get('krb'),'0.3,0');
+});

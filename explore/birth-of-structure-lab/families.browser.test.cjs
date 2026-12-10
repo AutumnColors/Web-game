@@ -140,3 +140,20 @@ test('Composition relative coordinates restore on mobile and classify the same n
 });
 
 expeditionTest(["composition-survival-entry"],'Survival prepares and advances through the shared expedition engine',async()=>{const browser=await chromium.launch({headless:true});try{const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto(BASE+'birth-of-structure-lab/?scenario=survival',{waitUntil:'load'});const cp=await page.evaluate(()=>window.birthGetInitialCheckpoint());assert.deepEqual(errors,[]);assert.equal(cp.scenario.id,'survival');assert.equal(cp.cfg.fractal,'composition');assert.equal(cp.cfg.mode,'fdominance');assert.equal(cp.cfg.iter,1);assert.equal(await page.evaluate(()=>window.birthLaunchCheckpoint(false,true)),true);await page.waitForFunction(()=>window.birthExpeditionStatus().step===0);await page.waitForFunction(()=>FractalLab.settled());await page.locator('#birth-step-preview .step-next').click();await page.waitForFunction(()=>cfg.iter===2&&window.birthExpeditionStatus().step===1);await page.waitForFunction(()=>FractalLab.settled());await page.locator('#birth-step-preview [aria-label="Previous step"]').click();await page.waitForFunction(()=>cfg.iter===1&&window.birthExpeditionStatus().step===0);assert.deepEqual(errors,[]);}finally{await browser.close();}});
+
+test('rational radiation preset opens at its fixed native time and scaled camera',async()=>{
+  const browser=await chromium.launch({headless:true,...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{})});
+  try{
+    const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+    const errors=[];page.on('pageerror',e=>errors.push(e.message));
+    await page.goto(BASE+'birth-of-structure-lab/',{waitUntil:'load'});
+    await page.locator('#familyLanding [data-space=rational]').click();
+    await page.getByLabel('Named Julia set').selectOption({label:'Period 32 · b = 0.3 · scaled radiation'});
+    await page.getByRole('button',{name:'Open selected →'}).click();
+    await settle(page);
+    const r=await page.evaluate(()=>({f:cfg.fractal,mode:cfg.mode,iter:cfg.iter,b:cfg.fk.rational.b.re,w:view.w,maxIt:base.maxIt}));
+    assert.deepEqual([r.f,r.mode,r.iter,r.b,r.maxIt],['rational','fratsph',32,.3,32]);
+    assert.ok(Math.abs(r.w-.11942236439721544)<1e-10);
+    assert.deepEqual(errors,[]);
+  }finally{await browser.close();}
+});
