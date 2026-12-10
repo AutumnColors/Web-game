@@ -349,6 +349,27 @@ test('universal models match shared registry values and spatial derivatives',()=
 
 test('Composition relative dominance uses exact orbit time and complex weights',()=>{const fk=fkWith('composition',C(.5)), p=FK.workerParams('composition',fk,{maxIt:1,dominance:true}), q=new Float64Array(20); K.sampleFamily(0,0,p,q); assert.equal(q[13],0); K.sampleFamily(2,0,p,q);assert.equal(q[13],0); p.maxIt=2;K.sampleFamily(0,0,p,q);assert.equal(q[13],-1);assert.ok(FK.SPACES.composition.layers.includes('fdominance'));});
 
+test('Rational slices: map, derivatives, poles, degeneration and links',()=>{
+  const c=C(-0.7,0.13), b=C(0.15,0.08), z=C(0.32,-0.21), h=1e-6;
+  const p=dynP('rational',c,{b}), q=K.familyEval(p,z.re,z.im);
+  const a=K.familyEval(p,z.re+h,z.im), d=K.familyEval(p,z.re-h,z.im);
+  close(q.d,[(a.f[0]-d.f[0])/(2*h),(a.f[1]-d.f[1])/(2*h)],1e-8,'spatial derivative');
+  const A=K.familyEval(dynP('rational',C(c.re+h,c.im),{b}),z.re,z.im), B=K.familyEval(dynP('rational',C(c.re-h,c.im),{b}),z.re,z.im);
+  close(q.g,[(A.f[0]-B.f[0])/(2*h),(A.f[1]-B.f[1])/(2*h)],1e-8,'c derivative');
+  close(K.familyEval(p,-z.re,-z.im).f,q.f,1e-14,'even symmetry');
+  const p0=dynP('rational',c,{b:C(0)});
+  close(K.familyEval(p0,z.re,z.im).f,[z.re*z.re-z.im*z.im+c.re,2*z.re*z.im+c.im],1e-14,'polynomial slice');
+  assert.equal(K.familyEval(dynP('rational',C(0),{b:C(1)}),0,1).status,1);
+  const out=new Float64Array(20);
+  K.sampleFamily(2,0,FK.workerParams('rationalparam',fkWith('rational',C(0),{b:C(.5)})),out);assert.equal(out[4],9);
+  const fk=fkWith('rational',c,{b}), cfg={fractal:'rational',fk,mode:'fsph'};
+  const restored=FK.fromHash({...FK.hashParts(cfg),m:'fsph'},{fractal:'rational',fk:FK.defaults(),mode:'fsph'});
+  assert.deepEqual(restored.fk.rational,fk.rational);
+  const par=FK.parameterConfig(cfg), dyn=FK.dynamicalConfig({fractal:par.fractal,fk:par.fk},C(.2,.3));
+  assert.deepEqual(dyn.fk.rational,{c:C(.2,.3),b});
+  assert.equal(K.familyRunOrbit(dynP('rational',C(0),{b:C(.5)}),100,0,1,0,false,5).state===1,false);
+});
+
 test('imported normalized returns and series share exact fixed-time fields',()=>{
  for(const imported of [{kind:'return',d:2,c:[1,0],a:[1,0],p:1},{kind:'series',d:2,b:[[1,0],[1,0]],radius:4}]){
   const c={fractal:'universality',fk:FK.defaults()};

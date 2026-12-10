@@ -1343,6 +1343,162 @@
     "status": "comparison",
     "evidence": "Exact mixing parameter; no dynamical classification claimed."
    }
+  },
+  {
+   "id": "rational-slice-0",
+   "family": "rational",
+   "name": "Basilica · b = 0",
+   "params": {
+    "c": {
+     "re": -1,
+     "im": 0
+    },
+    "b": {
+     "re": 0,
+     "im": 0
+    }
+   },
+   "period": 2,
+   "tags": [
+    "rational slice"
+   ],
+   "layer": "fsph",
+   "classification": {
+    "label": "Superattracting critical cycle",
+    "status": "exact",
+    "evidence": "Direct substitution; derivative at 0 vanishes."
+   },
+   "check": {
+    "type": "cycle",
+    "points": [
+     {
+      "re": 0,
+      "im": 0
+     },
+     {
+      "re": -1,
+      "im": 0
+     }
+    ],
+    "multiplier": {
+     "re": 0,
+     "im": 0
+    }
+   }
+  },
+  {
+   "id": "rational-slice-1",
+   "family": "rational",
+   "name": "Superattracting origin · b = 0.05",
+   "params": {
+    "c": {
+     "re": 0,
+     "im": 0
+    },
+    "b": {
+     "re": 0.05,
+     "im": 0
+    }
+   },
+   "period": 1,
+   "tags": [
+    "rational slice"
+   ],
+   "layer": "fsph",
+   "classification": {
+    "label": "Superattracting critical cycle",
+    "status": "exact",
+    "evidence": "Direct substitution; derivative at 0 vanishes."
+   },
+   "check": {
+    "type": "cycle",
+    "points": [
+     {
+      "re": 0,
+      "im": 0
+     }
+    ],
+    "multiplier": {
+     "re": 0,
+     "im": 0
+    }
+   }
+  },
+  {
+   "id": "rational-slice-2",
+   "family": "rational",
+   "name": "Superattracting origin · b = 0.1",
+   "params": {
+    "c": {
+     "re": 0,
+     "im": 0
+    },
+    "b": {
+     "re": 0.1,
+     "im": 0
+    }
+   },
+   "period": 1,
+   "tags": [
+    "rational slice"
+   ],
+   "layer": "fsph",
+   "classification": {
+    "label": "Superattracting critical cycle",
+    "status": "exact",
+    "evidence": "Direct substitution; derivative at 0 vanishes."
+   },
+   "check": {
+    "type": "cycle",
+    "points": [
+     {
+      "re": 0,
+      "im": 0
+     }
+    ],
+    "multiplier": {
+     "re": 0,
+     "im": 0
+    }
+   }
+  },
+  {
+   "id": "rational-slice-3",
+   "family": "rational",
+   "name": "Superattracting origin · b = 0.2",
+   "params": {
+    "c": {
+     "re": 0,
+     "im": 0
+    },
+    "b": {
+     "re": 0.2,
+     "im": 0
+    }
+   },
+   "period": 1,
+   "tags": [
+    "rational slice"
+   ],
+   "layer": "fsph",
+   "classification": {
+    "label": "Superattracting critical cycle",
+    "status": "exact",
+    "evidence": "Direct substitution; derivative at 0 vanishes."
+   },
+   "check": {
+    "type": "cycle",
+    "points": [
+     {
+      "re": 0,
+      "im": 0
+     }
+    ],
+    "multiplier": {
+     "re": 0,
+     "im": 0
+    }
+   }
   }
  ]
 }
