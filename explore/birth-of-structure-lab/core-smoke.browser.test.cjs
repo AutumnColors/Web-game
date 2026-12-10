@@ -70,3 +70,16 @@ test('PR smoke: colored sensitivity ridges share geometry and lock range',()=>ph
  await page.reload({waitUntil:'load'});await page.waitForFunction(()=>settled(),null,{timeout:15000});
  assert.deepEqual(await page.evaluate(()=>[cfg.mode,cfg.ridgeMagnitudeRange,base.rng.ridgemagnitude]),['ridgemagnitude',range,range]);
 },URL+'#f=mandelbrot&m=ridges&it=40&x=-0.5&y=0&w=3.4'));
+
+test('PR smoke: optical cavity experiment opens and computes both planes',()=>phone(async page=>{
+ const link=page.getByRole('link',{name:'Optical cavity · Ikeda map →',exact:true});
+ assert.equal(await link.getAttribute('href'),'optical-cavity.html');
+ await link.click();
+ await page.locator('#map[data-ready=true]').waitFor();
+ assert.match(await page.locator('#axes').textContent(),/Imaginary field/);
+ await page.locator('#plane').selectOption('c');
+ await page.waitForFunction(()=>document.querySelector('#axes').textContent.includes('Detuning'));
+ await page.locator('#map').click({position:{x:100,y:100}});
+ await page.waitForFunction(()=>document.querySelector('#A').value!=='1');
+ assert.match(await page.locator('#readout').textContent(),/Final intensity/);
+}));
