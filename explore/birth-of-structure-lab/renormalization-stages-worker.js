@@ -17,39 +17,84 @@ self.onmessage=({data:{system,n,k,camera,W,H,component,layer,angle=0,coordinates
   const derivative=q.flag===U.FLAG.CRITICAL?C(0):X.mul(X.div(input,output),C(10**q.v*Math.cos(q.phase),10**q.v*Math.sin(q.phase)));
   return {value,derivative};
  }
- // Enumerate inverse branches with a bounded beam. Forward checks reject
- // numerically invalid candidates; the nearest discovered root is not a proof
- // of global minimality when the beam has been truncated.
+ // Search the actual normalized return map from the critical center outward.
+ // A bounded inverse beam in physical coordinates can discard the core branch.
+ const coreMask=intrinsic;
  let landmarks=null;
  if(intrinsic){
-  const returnMagnitude=X.abs(U.iterateNative(parameter,degree,iterations)),beam=48,roots=[],critical=[C(0)];let frontier=[C(0)],truncated=false;
-  function record(list,z){if(X.isFinite(z)&&!list.some(q=>X.abs(X.sub(q,z))<1e-6*Math.max(1,X.abs(z))))list.push(z);}
-  function check(z,steps){
-   let q=X.mul(input,z);
-   for(let j=0;j<steps;j++){q=X.add(X.powInt(q,degree),parameter);if(!X.isFinite(q)||X.abs(q)>1e100)return false;}
-   return X.abs(q)<=1e-7*returnMagnitude;
-  }
-  for(let depth=1;depth<=iterations;depth++){
-   let next=[];
-   for(const target of frontier){
-    const v=X.sub(target,parameter),r=X.abs(v)**(1/degree),angle=X.arg(v);
-    for(let j=0;j<degree;j++){const phi=(angle+2*Math.PI*j)/degree;next.push(C(r*Math.cos(phi),r*Math.sin(phi)));}
+  const roots=[],critical=[C(0)],normalizer=U.iterateNative(parameter,degree,iterations);
+  function jet(z){
+   let q=X.mul(input,z),d=input,dd=C(0);
+   for(let j=0;j<iterations;j++){
+    const a=X.scale(X.powInt(q,degree-1),degree),b=X.scale(X.powInt(q,degree-2),degree*(degree-1));
+    dd=X.add(X.mul(a,dd),X.mul(b,X.mul(d,d)));d=X.mul(a,d);q=X.add(X.powInt(q,degree),parameter);
+    if(!X.isFinite(q)||X.abs(q)>1e70||!X.isFinite(d)||!X.isFinite(dd))return null;
    }
-   next.sort((a,b)=>X.abs(a)-X.abs(b));
-   if(next.length>beam){truncated=true;next=next.slice(0,beam);}
-   frontier=next;
-   for(const q of frontier){
-    const z=X.div(q,input);
-    if(depth===iterations){if(check(z,depth))record(roots,z);}
-    else if(X.abs(z)<100 && (critical.length<192||X.abs(z)<X.abs(critical[critical.length-1])))record(critical,{...z,depth});
-   }
-   critical.sort((a,b)=>X.abs(a)-X.abs(b));if(critical.length>192)critical.length=192;
+   return {v:X.div(q,normalizer),d:X.div(d,normalizer),dd:X.div(dd,normalizer)};
   }
-  roots.sort((a,b)=>X.abs(a)-X.abs(b));
-  const radius=roots.length?X.abs(roots[0]):0;
-  if(!(radius>1e-12)){self.postMessage({error:'No numerically verified zero found; intrinsic scale unavailable'});return;}
-  landmarks={radius,roots,critical:critical.filter(z=>!z.depth||check(z,z.depth)),truncated};
-  camera={cx:camera.cx*radius,cy:camera.cy*radius,w:camera.w*radius};
+  function record(list,z){if(!list.some(q=>X.abs(X.sub(q,z))<1e-6*Math.max(1,X.abs(z))))list.push(z);}
+  function solve(seed,limit,crit=false){
+   let z=seed;
+   for(let j=0;j<28;j++){
+    const q=jet(z);if(!q)return;
+    const v=crit?q.d:q.v,d=crit?q.dd:q.d,step=X.div(v,d);
+    if(X.abs(v)<1e-8&&X.isFinite(step)&&X.abs(step)<1e-6*Math.max(1,X.abs(z))){
+     for(let k=0;k<degree;k++){const t=2*Math.PI*k/degree,w=X.mul(z,C(Math.cos(t),Math.sin(t))),check=jet(w);if(check&&X.abs(crit?check.d:check.v)<1e-7)record(crit?critical:roots,w);}return;
+    }
+    if(!X.isFinite(step))return;
+    z=X.sub(z,X.scale(step,Math.min(1,limit/Math.max(X.abs(step),1e-30))));
+    if(X.abs(z)>limit*1.5)return;
+   }
+  }
+  function shells(){
+   roots.sort((a,b)=>X.abs(a)-X.abs(b));
+   const r=roots.length?X.abs(roots[0]):0,second=roots.find(z=>X.abs(z)>r*(1+1e-5));
+   return [r,second?X.abs(second):null];
+  }
+  // Use two successive angular resolutions and a phase-step guard. This is
+  // numerical evidence, not an interval-arithmetic certificate.
+  function winding(r){
+   let previous=null;
+   for(const count of [64,128,256,512]){
+    let last=null,sum=0,max=0,ok=true;
+    for(let j=0;j<=count;j++){
+     const t=2*Math.PI*j/count,q=jet(C(r*Math.cos(t),r*Math.sin(t)));
+     if(!q||X.abs(q.v)<1e-8){ok=false;break;}
+     const phase=X.arg(q.v);if(j!==0){const delta=Math.atan2(Math.sin(phase-last),Math.cos(phase-last));sum+=delta;max=Math.max(max,Math.abs(delta));}last=phase;
+    }
+    const turn=Math.round(sum/(2*Math.PI));
+    if(ok&&max<.8&&turn===previous)return turn;
+    previous=ok&&max<.8?turn:null;
+   }
+   return null;
+  }
+  let r1=0,r2=null,boundary=null,checked=false;
+  for(let radius=.125;radius<=32;radius*=1.35){
+   for(let j=0;j<24;j++){const t=2*Math.PI*(j+.173)/24;solve(C(radius*Math.cos(t),radius*Math.sin(t)),radius*1.2);}
+   [r1,r2]=shells();
+   if(r1&&iterations===1){boundary=1.4*r1;checked=true;break;}
+   if(r1&&r2&&radius>=r2){
+    boundary=Math.sqrt(r1*r2);
+    const firstCount=roots.filter(z=>X.abs(z)<boundary).length;
+    const below=winding(r1*.8),inside=winding(boundary);
+    // Verify the entire detected second shell as well, not merely the first.
+    const third=roots.find(z=>X.abs(z)>r2*(1+1e-5)),outer=third?Math.sqrt(r2*X.abs(third)):r2*1.015;
+    const after=winding(outer),secondCount=roots.filter(z=>X.abs(z)<outer).length;
+    checked=below===0&&inside===firstCount&&after===secondCount;
+    if(checked)break;
+   }
+   if(r1&&radius>Math.max(4*r1,8))break;
+  }
+  if(!(r1>1e-12)||r1>8){self.postMessage({error:'Core zero not resolved; refusing distant scale anchor'});return;}
+  // If the second shell is unresolved, retain a conservative local view.
+  if(!r2||!checked)boundary=1.15*r1;
+  if(r2)boundary=Math.min(boundary,Math.sqrt(r1*r2));
+  const core=roots.filter(z=>X.abs(z)<=r1*(1+1e-5));
+  for(let ring=1;ring<=4;ring++)for(let j=0;j<16;j++){const t=2*Math.PI*(j+.31)/16,r=boundary*ring/4;solve(C(r*Math.cos(t),r*Math.sin(t)),boundary,true);}
+  landmarks={radius:r1,secondRadius:r2,boundary,checked,roots:core,critical:critical.filter(z=>X.abs(z)<boundary),truncated:!checked};
+  const scale=camera.fit?2.12*boundary/r1*Math.max(1,W/H):camera.w;
+  camera={cx:camera.cx*r1,cy:camera.cy*r1,w:scale*r1};
+  landmarks.width=scale;
  }
  if(canonical){
   // Coefficient of z^D from the critical orbit, not a fitted contour.
@@ -78,11 +123,13 @@ self.onmessage=({data:{system,n,k,camera,W,H,component,layer,angle=0,coordinates
   }
   const q=evaluate(z);return q?{value:q.value,z}:null;
  }
+ const cameraMask=intrinsic&&coreMask;
  const originMagnitude=intrinsic?X.abs(X.div(U.iterateNative(parameter,degree,iterations),output)):1;
  const raw=new Float64Array(W*H),imag=!intrinsic&&component==="combined"?new Float64Array(W*H):null;
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
   const [re,im]=FieldRaster.coordinates(camera,W,H,x,y);
   const w=C(re,im);let z;
+  if(intrinsic&&cameraMask&&X.abs(w)>landmarks.boundary){raw[y*W+x]=NaN;continue;}
   if(canonical){const q=canonicalSample(w);z=q?.value;if(q){valid++;deformation+=X.abs(X.sub(q.z,w));}}
   else {const q=U.sampleNative(parameter,degree,iterations,input,w,1e150,true);z=q.z?X.div(q.z,output):null;}
   if(z&&!intrinsic&&angle!==0)z=C(z.re*cos+z.im*sin,z.im*cos-z.re*sin);
