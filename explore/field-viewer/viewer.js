@@ -63,33 +63,33 @@ function setupCharges(){
  stop();camera={cx:0,cy:0,w:8};$('coord').disabled=false;$('coord').value='cartesian';$('gain').value=0;$('palette').value='auto';$('layer').value='E';$('layer').querySelector('[value=E]').textContent='Electric field magnitude';$('layer').querySelector('[value=U]').textContent='Energy density';
  for(const o of $('layer').options)o.disabled=!['E','potential','Ex','Ey','U'].includes(o.value);
  $('timeControls').hidden=true;$('chargeButton').hidden=false;$('playbackSettings').hidden=true;$('detectorButton').hidden=true;$('initialOptions').hidden=true;$('experimentOptions').hidden=true;
- $('viewerTitle').textContent='Charge World';$('description').textContent='Electrostatics: exact Coulomb superposition of stationary, uniformly charged spheres (radius 0.1 cm). A 2D slice of a 3D field; positions in cm, strengths in nC. Editing sources recomputes a static equilibrium, not causal time evolution.';
- charges=ElectrostaticField.preset($('chargePreset').value);selected=charges.length?0:-1;refreshCharges();
+ $('viewerTitle').textContent='Charge World';$('description').textContent='Electrostatics: exact Coulomb superposition of stationary, uniformly charged spheres (radius 0.1 cm). A 2D slice of a 3D field; positions in cm, charges fixed at ±e (1.602176634 × 10⁻¹⁹ C). The finite sphere is a visualization model, not the physical size of an elementary particle. Editing sources recomputes a static equilibrium, not causal time evolution.';
+ charges=ElectrostaticField.elementaryPreset($('chargePreset').value);selected=charges.length?0:-1;refreshCharges();
 }
 function refreshCharges(){
- let s=$('chargeSelect');s.replaceChildren();charges.forEach((c,i)=>{let o=document.createElement('option');o.value=i;o.textContent=(i+1)+' · '+c.q.toFixed(2)+' nC @ '+c.x.toFixed(2)+', '+c.y.toFixed(2);s.append(o)});
- if(charges.length){selected=Math.max(0,Math.min(charges.length-1,selected));s.value=selected;$('chargeValue').value=charges[selected].q;$('chargeX').value=charges[selected].x.toFixed(3);$('chargeY').value=charges[selected].y.toFixed(3);let f=ElectrostaticField.force(charges,selected);$('forceReadout').textContent='Center probe force: ('+(f.x*1e6).toFixed(2)+', '+(f.y*1e6).toFixed(2)+') µN'}
+ let s=$('chargeSelect');s.replaceChildren();charges.forEach((c,i)=>{let o=document.createElement('option');o.value=i;o.textContent=(i+1)+' · '+(c.q>0?'+e':'−e')+' @ '+c.x.toFixed(2)+', '+c.y.toFixed(2);s.append(o)});
+ if(charges.length){selected=Math.max(0,Math.min(charges.length-1,selected));s.value=selected;$('chargeValue').textContent=charges[selected].q>0?'+e':'−e';$('chargeX').value=charges[selected].x.toFixed(3);$('chargeY').value=charges[selected].y.toFixed(3);let f=ElectrostaticField.force(charges,selected);$('forceReadout').textContent='Center probe force: ('+f.x.toExponential(3)+', '+f.y.toExponential(3)+') N'}
  else{selected=-1;$('forceReadout').textContent='No charges'}
- $('chargeValue').disabled=selected<0;$('chargeX').disabled=selected<0;$('chargeY').disabled=selected<0;$('removeCharge').disabled=selected<0;draw();
+ if(selected<0)$('chargeValue').textContent='—';$('chargeX').disabled=selected<0;$('chargeY').disabled=selected<0;$('removeCharge').disabled=selected<0;draw();
 }
 function drawCharges(){
  let M=ElectrostaticField,layer=$('layer').value,coord=$('coord').value,values=new Float32Array(N*N),gain=10**+$('gain').value,palette=$('palette').value,style=palette==='auto'?(['potential','Ex','Ey'].includes(layer)?'signed':'gold'):palette;
- let scale=layer==='potential'?M.V0:layer==='U'?M.U0:M.E0;
+ let scale=layer==='potential'?M.V0*M.UNIT_NC:layer==='U'?M.U0*M.UNIT_NC**2:M.E0*M.UNIT_NC;
  for(let j=0;j<N;j++)for(let i=0;i<N;i++){let [x,y]=FieldRaster.coordinates(camera,N,N,i,j,coord),s=M.sample(charges,x,y);values[j*N+i]=(layer==='potential'?s.V:layer==='Ex'?s.ex:layer==='Ey'?s.ey:layer==='U'?s.U:s.E)/scale}
  FieldRaster.paint(canvas,values,{style,gain});
  if(coord==='cartesian'){let ctx=canvas.getContext('2d'),point=(x,y)=>[(x-camera.cx)*N/camera.w+N/2,N/2-(y-camera.cy)*N/camera.w];
- if($('chargeArrows').checked){ctx.strokeStyle='#d6f7ffb8';for(let j=12;j<N;j+=20)for(let i=12;i<N;i+=20){let [x,y]=FieldRaster.coordinates(camera,N,N,i,j),s=M.sample(charges,x,y);if(s.E<1)continue;let len=Math.min(8,2+5*Math.sqrt(s.E/M.E0)),u=s.ex/s.E*len,v=-s.ey/s.E*len,a=Math.atan2(v,u);ctx.beginPath();ctx.moveTo(i,j);ctx.lineTo(i+u,j+v);ctx.lineTo(i+u-3*Math.cos(a-.5),j+v-3*Math.sin(a-.5));ctx.moveTo(i+u,j+v);ctx.lineTo(i+u-3*Math.cos(a+.5),j+v-3*Math.sin(a+.5));ctx.stroke()}}
+ if($('chargeArrows').checked){ctx.strokeStyle='#d6f7ffb8';for(let j=12;j<N;j+=20)for(let i=12;i<N;i+=20){let [x,y]=FieldRaster.coordinates(camera,N,N,i,j),s=M.sample(charges,x,y);if(s.E<1e-8*M.E0*M.UNIT_NC)continue;let len=Math.min(8,2+5*Math.sqrt(s.E/(M.E0*M.UNIT_NC))),u=s.ex/s.E*len,v=-s.ey/s.E*len,a=Math.atan2(v,u);ctx.beginPath();ctx.moveTo(i,j);ctx.lineTo(i+u,j+v);ctx.lineTo(i+u-3*Math.cos(a-.5),j+v-3*Math.sin(a-.5));ctx.moveTo(i+u,j+v);ctx.lineTo(i+u-3*Math.cos(a+.5),j+v-3*Math.sin(a+.5));ctx.stroke()}}
  charges.forEach((c,i)=>{let [x,y]=point(c.x,c.y);ctx.fillStyle=c.q>=0?'#ffb24e':'#648dff';ctx.strokeStyle=i===selected?'#fff':'#151b28';ctx.lineWidth=i===selected?2:1;ctx.beginPath();ctx.arc(x,y,Math.max(5,M.RADIUS*N/camera.w),0,2*Math.PI);ctx.fill();ctx.stroke();ctx.fillStyle='#fff';ctx.font='10px system-ui';ctx.textAlign='center';ctx.fillText(c.q===0?'0':c.q>0?'+':'−',x,y+3)});
  }
  let c=M.sample(charges,camera.cx,camera.cy);$('readout').textContent='Static · center |E| '+c.E.toExponential(2)+' V/m · V '+c.V.toExponential(2)+' V · width '+camera.w.toFixed(2)+' cm';
 }
 function chargeTap(e){let r=canvas.getBoundingClientRect(),i=(e.clientX-r.left)/r.width*N-.5,j=(e.clientY-r.top)/r.height*N-.5,[x,y]=FieldRaster.coordinates(camera,N,N,i,j,$('coord').value),a=$('chargeAction').value;
  if(a==='move'){if(selected<0)return;charges[selected].x=x;charges[selected].y=y}
- else {if(charges.length>=32)return;charges.push({x,y,q:a==='addPositive'?1:-1});selected=charges.length-1}
+ else {if(charges.length>=32)return;charges.push({x,y,q:(a==='addPositive'?1:-1)*ElectrostaticField.UNIT_NC});selected=charges.length-1}
  refreshCharges();
 }
 $('chargePreset').onchange=setupCharges;$('resetCharges').onclick=setupCharges;$('chargeSelect').onchange=()=>{selected=+$('chargeSelect').value;refreshCharges()};
-$('chargeValue').onchange=()=>{if(selected<0)return;let q=+$('chargeValue').value;if(Number.isFinite(q)){charges[selected].q=Math.max(-10,Math.min(10,q));refreshCharges()}};
+
 for(const [id,axis] of [['chargeX','x'],['chargeY','y']])$(id).onchange=()=>{if(selected<0)return;let v=+$(id).value;if(Number.isFinite(v)){charges[selected][axis]=v;refreshCharges()}};
 $('removeCharge').onclick=()=>{if(selected>=0){charges.splice(selected,1);refreshCharges()}};
 $('chargeArrows').onchange=draw;

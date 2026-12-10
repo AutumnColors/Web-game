@@ -100,12 +100,15 @@ test('PR smoke: optical cavity experiment uses native viewer',()=>phone(async pa
   await page.locator('#back').click();
   await page.locator('#openCharges').click();
   assert.equal(await page.locator('#timeControls').isVisible(),false);
-  assert.match(await page.locator('#forceReadout').textContent(),/22\.47/);
+  assert.match(await page.locator('#forceReadout').textContent(),/5\.768e-25/);
   await page.locator('#chargePreset').selectOption('like');
-  assert.match(await page.locator('#forceReadout').textContent(),/-22\.47/);
+  assert.match(await page.locator('#forceReadout').textContent(),/-5\.768e-25/);
+  assert.equal(await page.locator('#chargeValue').textContent(),'+e');
+  assert.equal(await page.locator('#chargeValue').evaluate(e=>e.tagName),'OUTPUT');
   await page.locator('#chargeAction').selectOption('addNegative');
   await page.locator('#field').click({position:{x:40,y:40}});
   assert.equal(await page.locator('#chargeSelect option').count(),3);
+  assert.equal(await page.locator('#chargeValue').textContent(),'−e');
   await page.locator('#removeCharge').click();
   assert.equal(await page.locator('#chargeSelect option').count(),2);
   await page.locator('#back').click();
