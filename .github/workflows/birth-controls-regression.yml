@@ -62,6 +62,8 @@ jobs:
       - name: Kernel family thumbnails follow the mathematics
         if: github.event_name != 'pull_request' || steps.changes.outputs.thumbs == 'true'
         run: node explore/birth-of-structure-lab/family-thumbs/generate.cjs --check
+      - name: Optical cavity experiment mathematics
+        run: node --test explore/birth-of-structure-lab/optical-cavity.test.cjs
       - name: Geometry and scalar-field regression
         run: node --test explore/birth-of-structure-lab/geometry.test.cjs explore/birth-of-structure-lab/scalar-fields.test.cjs explore/birth-of-structure-lab/ridge-colors.test.cjs
       - name: Anchor primitive-period regression

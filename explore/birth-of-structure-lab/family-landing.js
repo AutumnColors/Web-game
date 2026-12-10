@@ -68,6 +68,8 @@
  }
  const album=document.createElement('a');album.className='opt';album.href='../julia-album/';album.textContent='Julia Album →';advanced.append(album);
  const universal=document.createElement('a');universal.className='opt';universal.href='../julia-album/?view=universality';universal.textContent='Universal polynomials →';advanced.append(universal);
+ root.append(heading('Experiments'));
+ const optical=document.createElement('a');optical.className='opt';optical.href='optical-cavity.html';optical.dataset.experiment='optical-cavity';optical.textContent='Optical cavity · Ikeda map →';root.append(optical);
  root.append(heading('Other fractals'));
  const other=document.createElement('div');other.className='family-pair';
  for(const f of FRACTALS.filter(f=>!SPACE_REGISTRY[f.v])){other.append(card(f.t,f.v));}
