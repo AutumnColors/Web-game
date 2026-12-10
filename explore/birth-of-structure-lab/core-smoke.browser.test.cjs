@@ -98,6 +98,17 @@ test('PR smoke: optical cavity experiment uses native viewer',()=>phone(async pa
   await page.locator('#detectorButton').click();
   assert.match(await page.locator('#detectorStats').textContent(),/1.986 mm/);
   await page.locator('#back').click();
+  await page.locator('#openCharges').click();
+  assert.equal(await page.locator('#timeControls').isVisible(),false);
+  assert.match(await page.locator('#forceReadout').textContent(),/22\.47/);
+  await page.locator('#chargePreset').selectOption('like');
+  assert.match(await page.locator('#forceReadout').textContent(),/-22\.47/);
+  await page.locator('#chargeAction').selectOption('addNegative');
+  await page.locator('#field').click({position:{x:40,y:40}});
+  assert.equal(await page.locator('#chargeSelect option').count(),3);
+  await page.locator('#removeCharge').click();
+  assert.equal(await page.locator('#chargeSelect option').count(),2);
+  await page.locator('#back').click();
   await page.locator('#menuBack').click();
   assert.ok(await page.locator('#chooseEM').isVisible());
  },'http://127.0.0.1:8765/explore/field-viewer/'));
