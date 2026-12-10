@@ -772,10 +772,10 @@ test('clean family launcher opens existing spaces without altering viewer layers
   const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   const url='http://127.0.0.1:8765/explore/birth-of-structure-lab/';
-  for(const [id,mode] of [['mandelbrot','escape'],['multibrot','escape'],['julia','escape'],['expparam','xperiodic'],['exponential','xexplore'],['carpet','construction']]){
+  for(const [id,mode] of [['mandelbrot','escape'],['multibrot','escape'],['julia','escape'],['expparam','xperiodic'],['exponential','xexplore'],['carpet','construction'],['zeta','ridges']]){
    await page.goto(url,{waitUntil:'load'});
-   // The launcher must expose all twelve families in the intended order.
-   assert.deepEqual(await page.locator('#familyLanding [data-family]').evaluateAll(es=>es.map(e=>e.dataset.family)),['polynomial','exponential','rational','composition','sine','mcmullen','tangent','newton','elliptic','anti','cubic','universality']);
+   // The launcher must expose all thirteen families in the intended order.
+   assert.deepEqual(await page.locator('#familyLanding [data-family]').evaluateAll(es=>es.map(e=>e.dataset.family)),['polynomial','exponential','rational','composition','sine','mcmullen','tangent','newton','elliptic','anti','cubic','zeta','universality']);
    assert.equal(await page.locator('#cfg .landing-section[open]').count(),0);
    assert.equal(await page.locator('#coordPicker').isVisible(),false);
    assert.equal(await page.locator('#gMode').isVisible(),false);

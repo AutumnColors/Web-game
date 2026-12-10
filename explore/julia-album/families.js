@@ -19,7 +19,7 @@ for(const id of ['accTab','combTab']) $(id).addEventListener('click',()=>{ $('sp
 // Kernel families: one tab and one collection each, generated from the registry (entries come from family-presets.json).
 const nav=tabs.poly.parentElement, kernel={};
 for(const F of Object.values(window.FamilyKernels?.FAMILIES||{})){
-  if(F.id==='universality')continue; // dedicated atlas tab
+  if(F.id==='universality'||F.id==='zeta')continue; // dedicated atlas tab or parameter-free explorer without album presets
   const b=document.createElement('button'); b.id='fam-'+F.id; b.setAttribute('aria-pressed','false'); b.textContent=F.title; nav.append(b); tabs[F.id]=b;
   const sec=document.createElement('section'); sec.id='col-'+F.id; sec.hidden=true; const p=document.createElement('p'); p.textContent=F.rule+' — distinguished orbits: '+F.distinguished+'. Status labels say what is proven, certified or only numerical.'; const grid=document.createElement('div'); grid.id='grid-'+F.id; sec.append(p,grid);
   $('bridgeCollection').after(sec); kernel[F.id]={sec,grid}; b.onclick=()=>family(F.id);
