@@ -43,3 +43,10 @@ test('analytic logarithmic derivative agrees with derivative of complex log sens
   assert.equal(M.sample(f,row,x,y,0,true).logDerivative.re,1);
  }
 });
+test('Euler anchors equal the unit circle at time zero and evolve through the native map',()=>{
+ for(const f of D.families){
+  const r=f.rows[7],a=M.anchorValues(f,r,0),b=M.anchorValues(f,r,1);
+  const expected=[[1,0],[0,1],[-1,0],[0,-1]];
+  a.forEach((v,i)=>{assert.ok(Math.hypot(v.value.re-expected[i][0],v.value.im-expected[i][1])<1e-12);const q=M.sample(f,r,v.x,v.y,1);assert.deepEqual(b[i].value,U.complex.scale(q.z,1/r.d));});
+ }
+});
