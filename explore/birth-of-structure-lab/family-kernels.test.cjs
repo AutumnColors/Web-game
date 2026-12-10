@@ -213,7 +213,7 @@ test('registry: spaces, layers, links and configuration keys',()=>{
   for(const f of Object.values(FK.FAMILIES)) for(const kind of Object.keys(f.spaces)){
     const s=f.spaces[kind]; assert.ok(s.layers.includes(s.defaultLayer));
     for(const m of s.layers) assert.ok(FK.MODE_IDS.has(m)||ENGINE_LAYERS.has(m),s.id+' '+m);
-    assert.ok(s.layers.includes('waves')&&s.layers.includes('ridges')&&s.layers.includes('ridgephase')&&s.layers.includes('ridgemagnitude')&&s.layers.includes('fradius')&&s.layers.includes('fsph'),s.id+': sensitivity, regions and spherical sensitivity available');
+    assert.ok(s.layers.includes('waves')&&s.layers.includes('ridges')&&(f.id==='ikeda'||s.layers.includes('ridgephase'))&&s.layers.includes('ridgemagnitude')&&s.layers.includes('fradius')&&s.layers.includes('fsph'),s.id+': sensitivity, regions and spherical sensitivity available');
     const c={fractal:s.id,fk:FK.defaults(),mode:s.defaultLayer}; c.fk[f.id]=FK.normalized(f.id,f.defaults);
     const q=Object.fromEntries(FK.hashFor(s.id,f.defaults).split('&').map(p=>p.split('=')));
     const back=FK.fromHash(q,{fractal:s.id,fk:FK.defaults(),mode:q.m}); assert.equal(FK.systemKey(back),FK.systemKey(c),s.id+' link round trip');
@@ -417,6 +417,20 @@ test('period-32 scaled rational radiation reproduces the original homogeneous fi
   }
   const diff=a=>a.reduce((sum,v,i)=>sum+Math.abs(v-fields[0][i]),0)/a.length;
   assert.ok(diff(fields[2])>diff(fields[1]),'b=.3 has stronger residual field than b=.1');
+});
+
+test('Ikeda native real Jacobian: spatial and parameter finite differences',()=>{
+ const F=FK.defaults(), h=1e-6,n=4,x=.7,y=-.4;
+ for(const id of ['ikeda','ikedaparam']){
+  const P=FK.workerParams(id,F,{maxIt:n}),out=new Float64Array(20);
+  K.sampleFamily(x,y,P,out);
+  const run=(u,v)=>{const p=FK.workerParams(id,F,{maxIt:n});if(id==='ikedaparam')K.familySetParam(p,u,v);return K.familyOrbit(p,...(id==='ikedaparam'?[0,0]:[u,v]),n).slice(-2);};
+  const [xp,xm,yp,ym]=[run(x+h,y),run(x-h,y),run(x,y+h),run(x,y-h)];
+  const a=(xp[0]-xm[0])/(2*h),b=(yp[0]-ym[0])/(2*h),c=(xp[1]-xm[1])/(2*h),d=(yp[1]-ym[1])/(2*h);
+  const aa=a*a+c*c,bb=b*b+d*d,ab=a*b+c*d,hi=Math.sqrt((aa+bb+Math.hypot(aa-bb,2*ab))/2);
+  assert.ok(Math.abs(out[2]-Math.log1p(hi))<1e-6,id);
+  assert.equal(out[4],7);assert.ok(Number.isNaN(out[3]));
+ }
 });
 
 test('native zeta: analytic continuation, derivative, pole and dynamical-only links',()=>{

@@ -29,7 +29,7 @@ test('phase is cyclic, fixed and neutral when undefined; every palette entry is 
  assert.equal(R.phaseColor(NaN),R.GRAY);assert.notEqual(R.phaseColor(0),R.phaseColor(Math.PI));
  for(const lut of [R.phase,R.magnitude])assert.ok(lut.every(c=>c!==R.BLACK));
 });
-test('all orbit-based parameter and dynamical spaces offer all ridge layers',()=>{
- for(const f of ['mandelbrot','multibrot','julia','expparam','exponential',...Object.keys(FK.SPACES)])for(const m of R.modes)assert.ok(G.layerAllowed(f,m),f+' '+m);
+test('orbit-based spaces offer ridge geometry and magnitude; complex phase only where defined',()=>{
+ for(const f of ['mandelbrot','multibrot','julia','expparam','exponential',...Object.keys(FK.SPACES)])for(const m of R.modes)assert.equal(G.layerAllowed(f,m),!(FK.SPACES[f]?.family==='ikeda'&&m==='ridgephase'),f+' '+m);
  for(const m of R.modes)assert.ok(!G.layerAllowed('koch',m));
 });

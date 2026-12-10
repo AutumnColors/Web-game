@@ -1640,6 +1640,78 @@
     },
     "tol": 1e-10
    }
+  },
+  {
+   "id": "ikeda-0",
+   "family": "ikeda",
+   "name": "Linear cavity",
+   "params": {
+    "c": {
+     "re": 1,
+     "im": 0
+    },
+    "retention": 0.9,
+    "theta": 0.4,
+    "kappa": 0
+   },
+   "layer": "waves",
+   "tags": [
+    "optical cavity"
+   ]
+  },
+  {
+   "id": "ikeda-1",
+   "family": "ikeda",
+   "name": "Low retention",
+   "params": {
+    "c": {
+     "re": 1,
+     "im": 0
+    },
+    "retention": 0.2,
+    "theta": 0.4,
+    "kappa": 1
+   },
+   "layer": "waves",
+   "tags": [
+    "optical cavity"
+   ]
+  },
+  {
+   "id": "ikeda-2",
+   "family": "ikeda",
+   "name": "Nonlinear feedback",
+   "params": {
+    "c": {
+     "re": 1,
+     "im": 0
+    },
+    "retention": 0.9,
+    "theta": 0.4,
+    "kappa": 1
+   },
+   "layer": "waves",
+   "tags": [
+    "optical cavity"
+   ]
+  },
+  {
+   "id": "ikeda-3",
+   "family": "ikeda",
+   "name": "Detuned cavity",
+   "params": {
+    "c": {
+     "re": 1,
+     "im": 0
+    },
+    "retention": 0.9,
+    "theta": 2,
+    "kappa": 1
+   },
+   "layer": "waves",
+   "tags": [
+    "optical cavity"
+   ]
   }
  ]
 }
