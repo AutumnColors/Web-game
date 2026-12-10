@@ -204,7 +204,7 @@ test('album presets: every stated property recomputes',()=>{
     } else if(e.classification) assert.equal(v.verified,true,e.id+': '+v.detail); else assert.equal(v.verified,null);
     if(e.classification) assert.ok(['exact','exact up to rounding','exact (roots); picture numerical','numerical','theorem + certified condition','certified condition, one hypothesis unchecked','comparison'].includes(e.classification.status),e.id+' status');
   }
-  for(const f of Object.keys(FK.FAMILIES).filter(f=>f!=='universality')) assert.ok(per[f]>=(f==='composition'?3:4),'a modest collection for '+f);
+  for(const f of Object.keys(FK.FAMILIES).filter(f=>!['universality','zeta'].includes(f))) assert.ok(per[f]>=(f==='composition'?3:4),'a modest collection for '+f);
   assert.ok(P.entries.some(e=>e.family==='mcmullen'&&e.params.n===3&&e.params.m===3),'McMullen n = m = 3'); assert.ok(P.entries.some(e=>e.family==='mcmullen'&&e.params.n===2&&e.params.m===2),'n = m = 2 comparison');
 });
 
@@ -431,4 +431,30 @@ test('Ikeda native real Jacobian: spatial and parameter finite differences',()=>
   assert.ok(Math.abs(out[2]-Math.log1p(hi))<1e-6,id);
   assert.equal(out[4],7);assert.ok(Number.isNaN(out[3]));
  }
+});
+
+test('native zeta: analytic continuation, derivative, pole and dynamical-only links',()=>{
+ const p=FK.workerParams('zeta',FK.defaults());
+ for(const [x,y,f,d] of [
+  [0,0,[-.5,0],[-.9189385332046727,0]],
+  [2,0,[Math.PI**2/6,0],[-.9375482543158438,0]],
+  [-1,0,[-1/12,0],[-.1654211437004509,0]],
+  [.5,14,[.0222411426099936,-.10325812326645],[.748233696120086,.204436533784997]],
+  [2,3,[.798021985146276,-.113744308052939],[.140129590117486,.0215146782791967]]
+ ]){const e=K.familyEval(p,x,y);assert.equal(e.status,0);close(e.f,f,1e-10,'zeta');close(e.d,d,1e-10,'zeta derivative');}
+ for(const t of [14.1347251417347,21.0220396387716,25.0108575801457]){
+  const a=K.familyEval(p,.5,t),b=K.familyEval(p,.5,-t);
+  close(a.f,[0,0],1e-10,'known zero');close(a.d,[b.d[0],-b.d[1]],1e-10,'conjugation');
+ }
+ assert.equal(K.familyEval(p,1,0).status,1);
+ assert.equal(K.familyRunOrbit(p,1,0,1,0,false,10).state,4);
+ assert.equal(K.familyRunOrbit(p,-9,0,1,0,false,10).state,5);
+ const attract=K.familyRunOrbit(p,0,0,1,0,false,100);
+ assert.equal(attract.state,2);assert.equal(attract.period,1);
+ close(attract.z,[-.2959050055752,0],1e-9,'fixed point');
+ assert.deepEqual(FK.normalized('zeta',{lambda:C(5)}),{});
+ assert.equal(FK.otherSpace('zeta'),null);
+ assert.equal(new URLSearchParams(FK.hashFor('zeta',{})).has('kp'),false);
+ const tile=FK.renderTile('zeta',FK.defaults(),{cx:.5,cy:14,w:8},32,32,'ridges',4);
+ assert.ok(tile.colors.o.some(c=>c===0xffffffff),'computed ridges');
 });

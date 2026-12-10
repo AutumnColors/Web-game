@@ -24,7 +24,7 @@
 function familyKernel(scope){
 'use strict';
 const TAU=6.283185307179586, PI=3.141592653589793, LN2=0.6931471805599453, LN10=2.302585092994046;
-const SINE=1, MCM=2, TAN=3, NEWTON=4, ELLIPTIC=5, ANTI=6, CUBIC=7, COMPOSITION=8, UNIVERSAL=9, RATIONAL=10, IKEDA=11;
+const SINE=1, MCM=2, TAN=3, NEWTON=4, ELLIPTIC=5, ANTI=6, CUBIC=7, COMPOSITION=8, UNIVERSAL=9, RATIONAL=10, ZETA=11, IKEDA=12;
 // States (see STATES in the registry for the wording shown to people)
 const S_ESCAPE=1, S_CYCLE=2, S_ROOT=3, S_POLE=4, S_EXCURSION=5, S_INVALID=6, S_BOUNDED=7, S_LARGE=8, S_DEGENERATE=9, S_EXPANDED=10;
 const PMAX=512;
@@ -110,8 +110,39 @@ function setParam(P,re,im){
 }
 
 /* ---------- one evaluation; returns 0 ok, 1 pole reached, 2 cannot be evaluated reliably ---------- */
+function zetaEval(x,y){
+  PDIST=Math.hypot(x-1,y); GX=GY=0;
+  if(PDIST===0){FX=FY=DX=DY=NaN;return 1;}
+  if(x < -8 || Math.abs(y)>128)return 2;
+  let r=0,i=0,dr=0,di=0;
+  const N=x>12?16:Math.max(20,Math.ceil(Math.abs(y)*0.65)+16);
+  for(let k=1;k<N;k++){
+    const l=ZLOG[k-1],a=Math.exp(-x*l),u=a*Math.cos(y*l),v=-a*Math.sin(y*l);
+    r+=u;i+=v;dr-=l*u;di-=l*v;
+  }
+  const l=ZLOG[N-1],a=Math.exp(-x*l),u=a*Math.cos(y*l),v=-a*Math.sin(y*l);
+  if(x>40){FX=r;FY=i;DX=dr;DY=di;return 0;}
+  const h=(x-1)**2+y*y,qr=(x-1)/h,qi=-y/h;
+  const tr=N*(u*qr-v*qi),ti=N*(u*qi+v*qr);
+  r+=tr+u/2;i+=ti+v/2;dr-=l*(tr+u/2)+tr*qr-ti*qi;di-=l*(ti+v/2)+tr*qi+ti*qr;
+  let pr=1,pi=0,pdr=0,pdi=0,scale=N;
+  for(let j=0;j<16;j++){
+    const b=x+j,t=pdr*b-pdi*y+pr; pdi=pdr*y+pdi*b+pi;pdr=t;
+    const w=pr*b-pi*y;pi=pr*y+pi*b;pr=w;
+    if(j%2===0){
+      const c=ZB[j/2]/scale,rr=c*(u*pr-v*pi),ii=c*(u*pi+v*pr);
+      r+=rr;i+=ii;dr+=c*(u*pdr-v*pdi)-l*rr;di+=c*(u*pdi+v*pdr)-l*ii;
+      scale*=N*N;
+    }
+  }
+  FX=r;FY=i;DX=dr;DY=di;
+  return [r,i,dr,di].every(Number.isFinite)?0:2;
+}
+
+/* ---------- one evaluation; returns 0 ok, 1 pole reached, 2 cannot be evaluated reliably ---------- */
 function evalF(P,x,y,wantG){
   const fam=P.fam, lr=P.lr, li=P.li;
+  if(fam===ZETA)return zetaEval(x,y);
   if(fam===IKEDA){
     const q=P.theta-P.kappa*(x*x+y*y), co=Math.cos(q),si=Math.sin(q);
     FX=lr+P.retention*(co*x-si*y); FY=li+P.retention*(si*x+co*y);
@@ -330,6 +361,7 @@ function runOrbit(P,x,y,dr,di,param,maxIt,fixed=false){
   for(n=0;;n++){
     const ax=Math.abs(x), ay=Math.abs(y);
     if(!(ax<Infinity&&ay<Infinity)){ state=S_INVALID; break; }
+    if(fam===ZETA&&(x < -8 || ay>128)){state=S_EXCURSION; oT=n; oConv=n; break;}
     if(fam===UNIVERSAL&&Math.hypot(x,y)>P.guard&&(!P.imported||n<maxIt||P.direct)){ state=S_EXCURSION; break; }
     if((fam===ANTI||fam===CUBIC||fam===RATIONAL&&!P.br&&!P.bi)&&x*x+y*y>P.R2){ state=S_ESCAPE; oT=n; oConv=n; break; }
     if(fam===MCM){
@@ -563,7 +595,7 @@ const K={}; familyKernel(K);
 const TAU=2*Math.PI;
 const C=(re,im=0)=>({re,im});
 const cAbs=z=>Math.hypot(z.re,z.im);
-const CODES={sine:1,mcmullen:2,tangent:3,newton:4,elliptic:5,anti:6,cubic:7,composition:8,universality:9,rational:10,ikeda:11};
+const CODES={sine:1,mcmullen:2,tangent:3,newton:4,elliptic:5,anti:6,cubic:7,composition:8,universality:9,rational:10,zeta:11,ikeda:12};
 const STATES=['','certified escape','attracting cycle (numerical)','converged to a root','pole reached (orbit ends at ∞)','large finite excursion (numerical cutoff, not proven escape)','overflow or invalid evaluation','iteration budget exhausted, bounded (unresolved)','iteration budget exhausted, large (unresolved)','degenerate parameter','strong expansion: |D| > e⁴⁰ before a decision (numerical cutoff, unresolved)'];
 const STATE_RGB=[[0,0,0],[90,130,235],[70,140,255],[255,214,120],[255,70,170],[210,120,60],[150,30,95],[120,120,128],[150,90,170],[60,60,60],[95,80,70]];
 const ROUTES=['','critical value beyond the certified radius R','critical value in the certified trap disk','critical orbit enters the trap disk later','critical orbit crosses R later, trap disk not seen'];
@@ -676,6 +708,7 @@ const FAMILIES={
     spaces:{
       parameter:{id:'cubicparam',title:'Parameter plane',catalogTitle:'Symmetric cubic parameter plane',description:'pixel = a, orbit of a critical value',defaultLayer:'escape',layers:polyLayers,view:{cx:0,cy:0,w:6},markers:['exceptional']},
       dynamical:{id:'cubic',title:'Dynamical plane',catalogTitle:'Symmetric cubic Julia',description:'z³ + az, a fixed',defaultLayer:'escape',layers:polyLayers,view:{cx:0,cy:0,w:4},markers:['critical-points','critical-values','orbit']}}},
+  zeta:{id:'zeta',title:'Riemann Zeta',rule:'z → ζ(z)',defaults:{},params:[],distinguished:'No parameter or distinguished orbit; each pixel is the initial point',spaces:{dynamical:{id:'zeta',title:'Julia',catalogTitle:'Riemann Zeta Julia',description:'Native ζ iteration; numerical domain Re z ≥ −8, |Im z| ≤ 128; excursions are not escape',defaultLayer:'ridges',layers:[...COMMON_SENS,SPH,'fstate','fbasin','fperiod','fpole','fspeed'],view:{cx:0.5,cy:15,w:12},markers:['poles','roots','zeta-lines','zeta-fixed','orbit']}}},
   universality:{id:'universality',title:'Universality',rule:'z → g(z) · finite universal model',album:'../julia-album/?view=universality',defaults:{model:UNIVERSAL_MODELS[0].id},params:[{key:'model',label:'Universal function',type:'select',options:UNIVERSAL_MODELS.map(m=>[m.id,m.name])}],distinguished:'critical point 0; finite polynomial approximation, not a certified universal function',spaces:{dynamical:{id:'universality',title:'Universal geometry',catalogTitle:'Universal geometry',description:'Iterate the universal polynomial approximation directly; no parameter plane',defaultLayer:'ugeometry',layers:['ugeometry','ufmag','ufphase','udmag','udphase',...COMMON_SENS,SPH,'fstate'],view:{cx:0,cy:0,w:2.4},markers:['orbit']}}}
 
   ,ikeda:{id:'ikeda',category:'experiment',title:'Optical cavity · Ikeda',rule:'c + ρ z exp(i(θ − κ|z|²))',album:'../julia-album/?family=ikeda',defaults:{c:C(1),retention:.9,theta:.4,kappa:1},params:[{key:'retention',label:'Field retention ρ (0 < ρ < 1)',type:'number',family:true},{key:'theta',label:'Detuning θ (radians)',type:'number',family:true},{key:'kappa',label:'Nonlinearity κ',type:'number',family:true},{key:'c',label:'Input field c',type:'complex'}],distinguished:'fixed zero-field probe; not a critical orbit',spaces:{parameter:{id:'ikedaparam',title:'Parameter plane',catalogTitle:'Optical cavity parameter plane',description:'pixel = input field c; fixed zero-field seed',defaultLayer:'waves',layers:[...COMMON_SENS,SPH,'freal','fimag','fminor','faxis','faniso','fstate'],view:{cx:1,cy:0,w:4},markers:[]},dynamical:{id:'ikeda',title:'Dynamical plane',catalogTitle:'Optical cavity',description:'pixel = initial electric field; time = cavity round trips',defaultLayer:'waves',layers:[...COMMON_SENS,SPH,'freal','fimag','fminor','faxis','faniso','fstate'],view:{cx:0,cy:0,w:6},markers:['orbit']}}}
@@ -728,6 +761,7 @@ function cloneParams(fk){ const d=defaults(); if(!fk) return d; for(const k of O
 const spaceOf=id=>SPACES[id]||null;
 const familyOf=id=>SPACES[id]?FAMILIES[SPACES[id].family]:null;
 function normalized(fam,p){
+  if(fam==='zeta')return {};
   const d=FAMILIES[fam].defaults, q={...d,...(p||{})};
   if(fam==='anti'){ q.n=Math.round(+q.n); if(!(q.n>=2&&q.n<=8)) q.n=d.n; }
   if(fam==='mcmullen'){ q.n=Math.round(+q.n); q.m=Math.round(+q.m); if(!(q.n>=2&&q.n<=8)) q.n=d.n; if(!(q.m>=1&&q.m<=8)) q.m=d.m; }
@@ -747,7 +781,7 @@ function normalized(fam,p){
 }
 function validate(fam,p){
   const q=normalized(fam,p), k=paramKey(fam);
-  if(fam==='universality')return null;
+  if(fam==='universality'||fam==='zeta')return null;
   if(!Number.isFinite(q[k].re)||!Number.isFinite(q[k].im)) return 'Parameter must be a finite complex number';
   if(fam==='ikeda'&&(!(q.retention>0&&q.retention<1)||!Number.isFinite(q.theta)||!Number.isFinite(q.kappa)))return 'Require 0 < retention < 1 and finite detuning/nonlinearity';
   if(fam==='rational'&&(!Number.isFinite(q.b.re)||!Number.isFinite(q.b.im)))return 'Family parameter b must be finite';
@@ -760,6 +794,7 @@ function workerParams(spaceId,fkAll,opt={}){
   const P={fam:CODES[fam],space:s.kind==='parameter'?0:1,maxIt:opt.maxIt||300,nch:fam==='ikeda'||fam==='anti'||fam==='elliptic'&&s.kind==='parameter'?12:6,imCut:64,reCut:1e8,dcut:['mcmullen','anti','cubic'].includes(fam)?0:DCUT,lr0:p[k]?.re||0,li0:p[k]?.im||0,ready:false,relativeBranch:spaceId==='composition'&&[1,-1].includes(opt.relativeBranch)?opt.relativeBranch:0,compare:!!opt.compare,dominance:spaceId==='composition'&&!!opt.dominance};
   if(fam==='universality'){const m=UNIVERSAL_MODELS.find(m=>m.id===p.model);P.coefficients=m.a;P.criticalDegree=m.d;P.guard=m.guard;P.dcut=0;if(p.imported){const u=p.imported;P.imported=true;P.criticalDegree=u.d;if(u.kind==='return'){P.direct=u;P.guard=1e6;}else{P.coefficients=u.b.flat();P.guard=u.radius;}}}
   if(fam==='rational'){ P.br=p.b.re;P.bi=p.b.im;P.dcut=0;const m=Math.hypot(P.br,P.bi),t=Math.atan2(P.bi,P.br);P.px=m?Math.cos((Math.PI-t)/2)/Math.sqrt(m):Infinity;P.py=m?Math.sin((Math.PI-t)/2)/Math.sqrt(m):Infinity; }
+  if(fam==='zeta'){P.dcut=0;P.imCut=128;}
   if(fam==='ikeda'){Object.assign(P,{retention:p.retention,theta:p.theta,kappa:p.kappa,dcut:0});}
   if(fam==='anti') P.n=p.n;
   if(fam==='mcmullen'){ P.n=p.n; P.m=p.m; }
@@ -785,6 +820,7 @@ function ruleText(spaceId,fkAll){
   const s=SPACES[spaceId], fam=s.family, p=normalized(fam,fkAll?.[fam]);
   if(fam==='universality')return p.imported?(p.imported.kind==='return'?'Imported exact finite return P'+p.imported.p:'Imported fitted series · degree '+p.imported.d):UNIVERSAL_MODELS.find(m=>m.id===p.model).name+' · finite polynomial';
   if(fam==='anti') return 'conj(z)'+sup(p.n)+' + c'+(s.kind==='dynamical'?' · c = '+cText(p.c):'');
+  if(fam==='zeta')return FAMILIES.zeta.rule;
   if(fam==='ikeda')return FAMILIES[fam].rule+(s.kind==='dynamical'?' · c = '+cText(p.c):'');
   if(fam==='rational')return FAMILIES[fam].rule+' · b = '+cText(p.b)+(s.kind==='dynamical'?' · c = '+cText(p.c):'');
   if(fam==='composition') return FAMILIES[fam].rule+(s.kind==='dynamical'?' · a = '+cText(p.lambda):'');
@@ -803,7 +839,7 @@ function engine(c,spaceId){
 }
 function iterations(spaceId,w,homeW,fk){
   if(spaceId==="universality")return UNIVERSAL_MODELS.find(m=>m.id===normalized("universality",fk?.universality).model).n;
-  const s=SPACES[spaceId], base={ikeda:40,rational:300,universality:27,composition:300,anti:300,cubic:300,sine:300,mcmullen:s.kind==='parameter'?500:300,tangent:300,newton:120,elliptic:s.kind==='parameter'?160:200}[s.family];
+  const s=SPACES[spaceId], base={zeta:24,ikeda:40,rational:300,universality:27,composition:300,anti:300,cubic:300,sine:300,mcmullen:s.kind==='parameter'?500:300,tangent:300,newton:120,elliptic:s.kind==='parameter'?160:200}[s.family];
   return Math.round(Math.min(4000,base*(1+0.6*Math.max(0,Math.log10(homeW/w)))));
 }
 
@@ -811,7 +847,7 @@ function iterations(spaceId,w,homeW,fk){
 const fmt=v=>String(+(+v).toPrecision(17));
 function hashParts(c){
   const s=SPACES[c.fractal]; if(!s) return {};
-  const fam=s.family, p=normalized(fam,c.fk?.[fam]), k=paramKey(fam); if(fam==='universality')return p.imported?{ku:p.model,kui:JSON.stringify(p.imported)}:{ku:p.model}; const q={kp:fmt(p[k].re)+','+fmt(p[k].im)};
+  const fam=s.family, p=normalized(fam,c.fk?.[fam]), k=paramKey(fam); if(fam==='zeta')return {}; if(fam==='universality')return p.imported?{ku:p.model,kui:JSON.stringify(p.imported)}:{ku:p.model}; const q={kp:fmt(p[k].re)+','+fmt(p[k].im)};
   if(fam==='ikeda'){q.kir=fmt(p.retention);q.kit=fmt(p.theta);q.kik=fmt(p.kappa);}
   if(fam==='rational')q.krb=fmt(p.b.re)+','+fmt(p.b.im);
   if(fam==='anti') q.kn=p.n;
@@ -871,7 +907,8 @@ function classifyPoint(c,re,im,maxIt=4000){
   if(st===2){ const mu=Math.hypot(out[6],out[7]); t+=' · period '+out[5]+(fam==='anti'&&out[5]%2?' · |antilinear coefficient| ':' · |μ| ')+(mu<1e-3?mu.toExponential(1):mu.toPrecision(4)); }
   if(st===3) t+=' r'+'₁₂₃'[out[10]-1]+' after '+out[9]+' steps';
   if(st===1) t+=' after '+out[0]+' steps'+(fam==='mcmullen'&&s.kind==='parameter'&&out[10]?' · '+ROUTES[out[10]]:out[10]===2?' · through the trap disk':'');
-  if(fam==='universality'&&st===5)t='Outside exploratory model guard (not escape)';
+  if(fam==='zeta'&&st===5)t='Outside numerical domain (not escape) at step '+out[0];
+  else if(fam==='universality'&&st===5)t='Outside exploratory model guard (not escape)';
   else if(st===4||st===5) t+=' at step '+out[0];
   if(st===7||st===8) t+=' after '+maxIt+' steps';
   if(fam==='elliptic'&&s.kind==='parameter') t+=' · orbits: '+[0,1,2].map(j=>{const code=out[17+j],k=Math.floor(code/1024),p=code%1024;return 'e'+'₁₂₃'[j]+' '+(k===2?'period '+p:STATES[k].split(' (')[0]);}).join(', ');
@@ -933,7 +970,7 @@ function verifyPreset(e){
 }
 
 /* ---------- markers (optional overlays; all off by default) ---------- */
-const MARKERS={symmetry:'Symmetry axes',exceptional:'Exceptional parameters','critical-points':'Critical points','critical-values':'Critical values','asymptotic-values':'Asymptotic values',poles:'Poles',roots:'Roots','escape-circle':'Certified escape circle and trap disk',cell:'Fundamental cell',lattice:'Lattice points (poles)','half-periods':'Half-periods (critical points)',orbit:'Orbit of the pin'};
+const MARKERS={'zeta-lines':'Critical line and strip','zeta-fixed':'Known fixed point',symmetry:'Symmetry axes',exceptional:'Exceptional parameters','critical-points':'Critical points','critical-values':'Critical values','asymptotic-values':'Asymptotic values',poles:'Poles',roots:'Roots','escape-circle':'Certified escape circle and trap disk',cell:'Fundamental cell',lattice:'Lattice points (poles)','half-periods':'Half-periods (critical points)',orbit:'Orbit of the pin'};
 // points/segments inside the box [x0,x1]×[y0,y1] (world coordinates), capped
 function markers(c,kind,box){
   const s=SPACES[c.fractal]; if(!s) return [];
@@ -962,6 +999,12 @@ function markers(c,kind,box){
       if(kind==='critical-values'){out.push({x:p.c.re,y:p.c.im,label:'critical value c'});const m=P.br*P.br+P.bi*P.bi;if(m)out.push({x:P.br/m,y:-P.bi/m,label:'critical value 1/b'});}
       if(kind==='poles'&&(P.br||P.bi))out.push({x:P.px,y:P.py,label:'pole'},{x:-P.px,y:-P.py,label:'pole'});
     }
+  }
+  if(fam==='zeta'){
+    if(kind==='poles')out.push({x:1,y:0,label:'ζ pole'});
+    if(kind==='roots'){for(let n=1;n<=4;n++)out.push({x:-2*n,y:0,label:'trivial zero'});for(const t of [14.1347251417347,21.0220396387716,25.0108575801457,30.4248761258595,32.9350615877392])for(const sign of [-1,1])out.push({x:.5,y:sign*t,label:'ζ zero'});}
+    if(kind==='zeta-fixed')out.push({x:-0.2959050055752,y:0,label:'Attracting fixed point'});
+    if(kind==='zeta-lines')for(const x of [0,.5,1])out.push({segment:true,x,y:-128,x2:x,y2:128,label:x===.5?'Critical line':'Critical strip boundary'});
   }
   if(fam==='anti'){
     if(kind==='critical-points') out.push({x:0,y:0,label:'critical point 0'});
@@ -1136,7 +1179,9 @@ function renderTile(spaceId,fkAll,view,W,H,mode,maxIt){
     const ux=(x+.5-W/2)*sx, uy=-(y+.5-H/2)*sx, re=view.cx+ux*ca-uy*sa, im=view.cy+ux*sa+uy*ca, i=y*W+x;
     K.sampleFamily(re,im,P,out); writePixel(L,i,out);
   }
-  return {L,colors:colorize(L,mode||s.defaultLayer)};
+  const chosen=mode||s.defaultLayer;
+  const ridge=typeof RidgeColors!=='undefined'?RidgeColors:typeof require==='function'?require('./ridge-colors.js'):null;
+  return {L,colors:ridge?.modes.includes(chosen)?ridge.paint(L,chosen):colorize(L,chosen)};
 }
 // one sampler result into the layer arrays (also used by the Lab worker, inlined there)
 function writePixel(L,i,q){

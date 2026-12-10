@@ -7,9 +7,9 @@ const {geometryDepth:adaptiveDepth,geometryMinWidth}=require('./geometry.js');fo
 
 const {DYNAMICAL_FAMILIES,SPACE_REGISTRY}=require('./geometry.js');
 // Ten registered families: the two originals keep their place and order; the kernel families follow.
-assert.deepEqual(DYNAMICAL_FAMILIES.map(f=>f.id),['polynomial','exponential','rational','composition','sine','mcmullen','tangent','newton','elliptic','anti','cubic','universality','ikeda']);
+assert.deepEqual(DYNAMICAL_FAMILIES.map(f=>f.id),['polynomial','exponential','rational','composition','sine','mcmullen','tangent','newton','elliptic','anti','cubic','zeta','universality','ikeda']);
 for(const f of DYNAMICAL_FAMILIES){
- assert.equal(f.spaces.some(s=>s.space==='parameter'),f.id!=='universality');
+ assert.equal(f.spaces.some(s=>s.space==='parameter'),!['universality','zeta'].includes(f.id));
  assert.ok(f.spaces.some(s=>s.space==='dynamical'));
  for(const s of f.spaces){
   assert.equal(SPACE_REGISTRY[s.id].family,f.id);
