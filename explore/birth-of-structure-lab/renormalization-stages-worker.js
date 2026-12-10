@@ -1,9 +1,11 @@
 'use strict';
-importScripts('../../shared/universality/return-field.js','../../shared/field-raster.js');
+importScripts('../../shared/universality/return-field.js','../../shared/field-raster.js','../../shared/universality/return-family.js');
 const U=UniversalityReturnField;
 self.onmessage=({data:{system,n,k,camera,W,H,component,layer,angle=0,coordinates="cartesian",intrinsic=false}})=>{
  const X=U.complex,C=U.C,degree=system.d,N=system.p*system.m**n,parameter=C(...system.c);
- const s=U.iterateNative(parameter,degree,N),sn=k?U.iterateNative(parameter,degree,N*system.m):s;
+ const family=UniversalityReturnFamily.make(system),iterate=(N,z=C(0))=>family?family.iterate(N,z):U.iterateNative(parameter,degree,N,z);
+ const s=iterate(N),sn=k?iterate(N*system.m):s;
+ if(!s||!sn){self.postMessage({error:'Return unavailable for this family'});return;}
  const a=k?X.div(sn,s):C(1),input=k?sn:s,output=k===3?sn:s,iterations=k>=2?N*system.m:N;
  const finite=z=>Number.isFinite(z.re)&&Number.isFinite(z.im)&&X.abs(z)>1e-14;
  if(!finite(input)||!finite(output)){self.postMessage({error:'Return scale below precision limit'});return;}
@@ -11,6 +13,7 @@ self.onmessage=({data:{system,n,k,camera,W,H,component,layer,angle=0,coordinates
  const canonical=!intrinsic&&coordinates==='canonical';
  let base,b,valid=0,deformation=0;
  function evaluate(z){
+  if(family){const q=family.jet(iterations,X.mul(input,z),input);return q?{value:X.div(q.v,output),derivative:X.div(q.d,output)}:null;}
   const q=U.sampleNative(parameter,degree,iterations,input,z,1e150,true);
   if(!q.z)return null;
   const value=X.div(q.z,output);
@@ -22,8 +25,9 @@ self.onmessage=({data:{system,n,k,camera,W,H,component,layer,angle=0,coordinates
  const coreMask=intrinsic;
  let landmarks=null;
  if(intrinsic){
-  const roots=[],critical=[C(0)],normalizer=U.iterateNative(parameter,degree,iterations);
+  const roots=[],critical=[C(0)],normalizer=iterate(iterations);
   function jet(z){
+   if(family){const q=family.jet(iterations,X.mul(input,z),input);return q?{v:X.div(q.v,normalizer),d:X.div(q.d,normalizer),dd:X.div(q.dd,normalizer)}:null;}
    let q=X.mul(input,z),d=input,dd=C(0);
    for(let j=0;j<iterations;j++){
     const a=X.scale(X.powInt(q,degree-1),degree),b=X.scale(X.powInt(q,degree-2),degree*(degree-1));
@@ -72,7 +76,7 @@ self.onmessage=({data:{system,n,k,camera,W,H,component,layer,angle=0,coordinates
   for(let radius=.125;radius<=32;radius*=1.35){
    for(let j=0;j<24;j++){const t=2*Math.PI*(j+.173)/24;solve(C(radius*Math.cos(t),radius*Math.sin(t)),radius*1.2);}
    [r1,r2]=shells();
-   if(r1&&iterations===1){boundary=1.4*r1;checked=true;break;}
+   if(r1&&iterations===1&&!family){boundary=1.4*r1;checked=true;break;}
    if(r1&&r2&&radius>=r2){
     boundary=Math.sqrt(r1*r2);
     const firstCount=roots.filter(z=>X.abs(z)<boundary).length;
@@ -98,9 +102,9 @@ self.onmessage=({data:{system,n,k,camera,W,H,component,layer,angle=0,coordinates
  }
  if(canonical){
   // Coefficient of z^D from the critical orbit, not a fitted contour.
-  let z=parameter;b=X.div(X.powInt(input,degree),output);
+  if(family){const q=family.jet(iterations,C(0),input);if(!q){self.postMessage({error:'Canonical coefficient unavailable'});return;}base=X.div(q.v,output);b=X.scale(X.div(q.dd,output),.5);}else{let z=parameter;b=X.div(X.powInt(input,degree),output);
   for(let j=1;j<iterations;j++){b=X.mul(b,X.scale(X.powInt(z,degree-1),degree));z=X.add(X.powInt(z,degree),parameter);}
-  base=X.div(z,output);
+  base=X.div(z,output);}
   if(!finite(b)||!X.isFinite(base)){self.postMessage({error:'Canonical coefficient unavailable'});return;}
  }
  function canonicalSample(w){
@@ -130,6 +134,7 @@ self.onmessage=({data:{system,n,k,camera,W,H,component,layer,angle=0,coordinates
   const w=C(re,im);let z;
   if(intrinsic&&cameraMask&&X.abs(w)>landmarks.boundary){raw[y*W+x]=NaN;if(imag)imag[y*W+x]=NaN;continue;}
   if(canonical){const q=canonicalSample(w);z=q?.value;if(q){valid++;deformation+=X.abs(X.sub(q.z,w));}}
+  else if(family){const q=iterate(iterations,X.mul(input,w));z=q?X.div(q,output):null;}
   else {const q=U.sampleNative(parameter,degree,iterations,input,w,1e150,true);z=q.z?X.div(q.z,output):null;}
   if(z&&angle!==0)z=C(z.re*cos+z.im*sin,z.im*cos-z.re*sin);
   raw[y*W+x]=z?z[imag?"re":component]:NaN;

@@ -25,3 +25,22 @@ expeditionTest(["renormalization-stages-entry"],'Renormalization stages mobile: 
  await page.locator('#rsNext').click();await page.waitForFunction(()=>RenormalizationStages.status().ready&&RenormalizationStages.status().t===1);await page.locator('#rsPrev').click();await page.waitForFunction(()=>RenormalizationStages.status().ready&&RenormalizationStages.status().t===0);assert.deepEqual(errors,[]);
  }finally{await browser.close();}
 });
+
+require('node:test').test('family constructors deep-link sine and universal polynomial into existing replay',async()=>{
+ const browser=await chromium.launch({headless:true});try{
+ const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ for(const family of ['sine','universal']){
+  await page.goto('http://127.0.0.1:8765/explore/universality-machine/',{waitUntil:'load'});
+  await page.locator('#constructorFamily').selectOption(family);await page.locator('#familyLevels').fill('4');await page.locator('#familyRun').click();
+  await page.waitForFunction(()=>document.querySelector('#familyReplay').hasAttribute('href'));
+  await page.locator('#familyReplay').click();await page.waitForURL('**/birth-of-structure-lab/?renorm=*');
+  await page.waitForFunction(()=>RenormalizationStages.status().ready);
+  assert.equal(await page.evaluate(()=>RenormalizationStages.status().system.family),family);
+  assert.equal(await page.locator('#rsComponent').inputValue(),'combined');
+  await page.locator('#rsNext').click();await page.waitForFunction(()=>RenormalizationStages.status().ready&&RenormalizationStages.status().t===1);
+  await page.locator('#rsPrev').click();await page.waitForFunction(()=>RenormalizationStages.status().ready&&RenormalizationStages.status().t===0);
+ }
+ assert.deepEqual(errors,[]);
+ }finally{await browser.close();}
+});
