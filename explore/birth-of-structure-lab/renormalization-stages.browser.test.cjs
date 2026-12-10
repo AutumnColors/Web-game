@@ -8,11 +8,14 @@ expeditionTest(["renormalization-stages-entry"],'Renormalization stages mobile: 
  await page.goto('http://127.0.0.1:8765/explore/birth-of-structure-lab/',{waitUntil:'load'});
  await openExpedition(page,'#renormalization-stages-entry');
  await page.waitForFunction(()=>RenormalizationStages.status().ready);
+ assert.equal(await page.locator('#rsCoordinates').inputValue(),'cartesian');assert.equal(await page.locator('#rsAngle').inputValue(),'0');
  const a=await page.locator('#rsTime').boundingBox(),b=await page.locator('#rsCanvas').boundingBox();assert.ok(a.y+a.height<=b.y);
  await page.locator('#rsNext').click();await page.waitForFunction(()=>RenormalizationStages.status().ready&&RenormalizationStages.status().t===1);
  await page.locator('#rsPrev').click();await page.waitForFunction(()=>RenormalizationStages.status().ready&&RenormalizationStages.status().t===0);
  await page.locator('#rsComponent').selectOption('combined');await page.waitForFunction(()=>RenormalizationStages.status().ready&&RenormalizationStages.status().component==='combined');assert.ok(await page.locator('#rsLegend').isVisible());assert.ok(await page.locator('#rsLayer').isDisabled());
  const colors=await page.locator('#rsCanvas').evaluate(cv=>{const d=cv.getContext('2d').getImageData(0,0,cv.width,cv.height).data;let real=false,imag=false;for(let i=0;i<d.length;i+=4){if(d[i]===80&&d[i+1]===223)real=true;if(d[i]===243&&d[i+1]===170)imag=true;}return {real,imag};});assert.deepEqual(colors,{real:true,imag:true});
+ await page.locator('#rsAngle').evaluate(el=>{el.value='45';el.dispatchEvent(new Event('input',{bubbles:true}));});await page.waitForFunction(()=>RenormalizationStages.status().ready&&RenormalizationStages.status().angle===45);
+ await page.locator('#rsCoordinates').selectOption('canonical');await page.waitForFunction(()=>RenormalizationStages.status().ready&&RenormalizationStages.status().coordinates==='canonical');assert.match(await page.locator('#rsInfo').textContent(),/local inverse coverage/);
  await page.locator('#rsExit').click();assert.equal(await page.locator('#renormalization-stages-view').isVisible(),false);assert.deepEqual(errors,[]);
  const address={d:2,m:3,p:3,c:[-.12,.74],levels:2};
  await page.goto('http://127.0.0.1:8765/explore/birth-of-structure-lab/?'+new URLSearchParams({renorm:JSON.stringify(address)}),{waitUntil:'load'});
