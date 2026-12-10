@@ -20,13 +20,17 @@ test('intrinsic landmarks use measured root scale and preserve C/D geometry',()=
  const a=sample({});assert.ok(Math.abs(a.landmarks.radius-1/Math.sqrt(1.4011551893727354))<1e-10);assert.equal(a.landmarks.roots.length,2);assert.equal(a.landmarks.critical.length,1);
  const b=sample({n:3,k:2}),c=sample({n:3,k:3});assert.deepEqual(b.landmarks,c.landmarks);assert.ok(b.landmarks.roots.length>=2);
  const q=sample({system:{c:[-.0236411685377,.7836606508052],d:2,m:3,p:1},n:2});assert.ok(q.landmarks.radius>0);assert.equal(q.landmarks.roots.length,2);
- const frame=sample({n:4,k:2,camera:{cx:0,cy:0,w:4,fit:true}}),regression=frame.landmarks;assert.ok(Number.isNaN(frame.values[0]));
+ const frame=sample({n:4,k:2,camera:{cx:0,cy:0,w:4,fit:true}}),regression=frame.landmarks;assert.ok(Number.isNaN(frame.values[0]));assert.ok(frame.values.includes(1)&&frame.values.includes(2));const rotated=sample({n:4,k:2,angle:45,camera:{cx:0,cy:0,w:4,fit:true}});assert.deepEqual(rotated.landmarks,regression);assert.notDeepEqual(rotated.values,frame.values);
  assert.ok(regression.radius>.7&&regression.radius<1);assert.equal(regression.roots.length,2);
  assert.ok(regression.boundary>regression.radius);assert.ok(regression.boundary<regression.secondRadius);
  assert.ok(regression.width<10);
  assert.equal(regression.checked,true);assert.ok(Math.abs(regression.boundary-Math.sqrt(regression.radius*regression.secondRadius))<1e-10);
  const d=sample({n:4,k:3,camera:{cx:0,cy:0,w:4,fit:true}}).landmarks;assert.deepEqual(regression,d);
  const next=sample({n:5,k:0,camera:{cx:0,cy:0,w:4,fit:true}}).landmarks;assert.deepEqual(d,next);
+ for(const [n,k] of [[3,0],[4,3]]){
+  const f=sample({system:{...opts.system,p:2},n,k,camera:{cx:0,cy:0,w:4,fit:true}});
+  assert.ok(f.values.includes(1)&&f.values.includes(2));assert.ok(f.values.includes(0)&&Number.isNaN(f.values[0]));assert.equal(f.landmarks.roots.length,2);
+ }
  const a4=sample({n:4,k:0}).landmarks,b4=sample({n:4,k:1}).landmarks;
  assert.ok(Math.abs(b4.radius/a4.radius-1/Math.hypot(result.a.re,result.a.im))<1e-5);
  ctx.onmessage({data:{...opts,system:{c:[-.12,.74],d:2,m:3,p:1},n:2}});assert.match(result.error,/Core zero not resolved/);
