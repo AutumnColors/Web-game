@@ -29,7 +29,7 @@ Give each new expedition a stable unique ID and `data-added-at` (ISO creation da
 
 ### Fast versus nightly expedition coverage (mandatory)
 
-- PR gate is a bounded smoke suite, not the full integration suite. It runs the isolated core-smoke browser file and the three highest-ranked expeditions calculated using the production catalog allocator. All other browser tests run nightly (04:00 Vietnam) or on manual full dispatch.
+- PR gate is a bounded smoke suite, not the full integration suite. It runs the isolated core-smoke browser file and the three highest-ranked expeditions calculated using the production catalog allocator. All other browser tests run nightly (04:17 Vietnam) or on manual full dispatch.
 - Register new expedition tests with `expeditionTest(["stable-id"], name, fn)`. The runner labels selected tests automatically; missing latest coverage fails loudly. Do not use shared-file changes to fall back to all end-to-end tests in a PR.
 - Each smoke test starts with a fresh page and makes its own prerequisites explicit. Never conditionally remove setup actions within an existing multi-step test. Never rely on another test or a previously selected expedition to prepare its state.
 - Keep smoke checks short, with explicit waits and actionable assertions. The PR browser stage has a 90-second hard budget; long rendering, capture, sweeping all families, historical scenarios and full journeys belong to nightly. Run a dedicated affected full test locally or via manual dispatch when changing its feature.
