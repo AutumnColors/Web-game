@@ -1,5 +1,6 @@
 // Explicit public entry points. Add new labs deliberately; internal HTML is not a public app.
 window.PUBLIC_APPS = [
+  {"path":"explore/field-viewer/","title":"Field Viewer","badge":"E·B","status":"core"},
   {
     "path": "explore/universality-machine/",
     "title": "Universality Machine",
