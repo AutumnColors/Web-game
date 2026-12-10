@@ -14,5 +14,9 @@ expeditionTest(["renormalization-stages-entry"],'Renormalization stages mobile: 
  await page.locator('#rsComponent').selectOption('combined');await page.waitForFunction(()=>RenormalizationStages.status().ready&&RenormalizationStages.status().component==='combined');assert.ok(await page.locator('#rsLegend').isVisible());assert.ok(await page.locator('#rsLayer').isDisabled());
  const colors=await page.locator('#rsCanvas').evaluate(cv=>{const d=cv.getContext('2d').getImageData(0,0,cv.width,cv.height).data;let real=false,imag=false;for(let i=0;i<d.length;i+=4){if(d[i]===80&&d[i+1]===223)real=true;if(d[i]===243&&d[i+1]===170)imag=true;}return {real,imag};});assert.deepEqual(colors,{real:true,imag:true});
  await page.locator('#rsExit').click();assert.equal(await page.locator('#renormalization-stages-view').isVisible(),false);assert.deepEqual(errors,[]);
+ const address={d:2,m:3,p:3,c:[-.12,.74],levels:2};
+ await page.goto('http://127.0.0.1:8765/explore/birth-of-structure-lab/?'+new URLSearchParams({renorm:JSON.stringify(address)}),{waitUntil:'load'});
+ await page.waitForFunction(()=>RenormalizationStages.status().ready);assert.deepEqual((await page.evaluate(()=>RenormalizationStages.status())).system,address);assert.equal(await page.locator('#rsComponent').inputValue(),'combined');
+ await page.locator('#rsNext').click();await page.waitForFunction(()=>RenormalizationStages.status().ready&&RenormalizationStages.status().t===1);await page.locator('#rsPrev').click();await page.waitForFunction(()=>RenormalizationStages.status().ready&&RenormalizationStages.status().t===0);assert.deepEqual(errors,[]);
  }finally{await browser.close();}
 });
