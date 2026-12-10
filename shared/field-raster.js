@@ -1,6 +1,6 @@
 // Engine-neutral raster renderer. No dependency on Maxwell, orbit iteration or model configuration.
 (function(root){'use strict';
-function color(value,style,gain=1){let v=Math.min(1,Math.sqrt(Math.abs(value)*gain)),r=8,g=12,b=24;
+function color(value,style,gain=1){if(!Number.isFinite(value))return [5,8,15,255];let v=Math.min(1,Math.sqrt(Math.abs(value)*gain)),r=8,g=12,b=24;
  if(style==='signed'){r+=(value>=0?247:25)*v;g+=115*v;b+=(value>=0?30:230)*v}
  else if(style==='gray'){r+=235*v;g+=235*v;b+=225*v}
  else if(style==='cyan'){r+=25*v;g+=220*v;b+=205*v}

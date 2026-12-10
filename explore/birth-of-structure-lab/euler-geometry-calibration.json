@@ -1,0 +1,1301 @@
+{
+  "provenance": "Independently solved superstable centers; halfway-orbit scales and numerical sensitivity landmark candidates. 65-digit working precision for centers; double precision for landmarks.",
+  "families": [
+    {
+      "id": "quadratic",
+      "title": "Quadratic \u00b7 degree 2",
+      "degree": 2,
+      "rows": [
+        {
+          "n": 1,
+          "c": -1.0,
+          "d": -1.0,
+          "alpha": null,
+          "delta": null
+        },
+        {
+          "n": 2,
+          "c": -1.3107026413368328,
+          "d": 0.4072387726705175,
+          "alpha": -2.455561864707476,
+          "delta": 3.218511422038088
+        },
+        {
+          "n": 3,
+          "c": -1.3815474844320614,
+          "d": -0.1634253622082697,
+          "alpha": -2.4918945698987125,
+          "delta": 4.385677598568339,
+          "tips": [
+            {
+              "kind": "zero",
+              "x": 0,
+              "y": 0,
+              "label": "Halfway-orbit zero"
+            },
+            {
+              "kind": "zero",
+              "x": 0.8232383502976597,
+              "y": 0.0,
+              "label": "Sensitivity zero 2"
+            },
+            {
+              "kind": "zero",
+              "x": 0.5220262437439697,
+              "y": 0.6874363457771384,
+              "label": "Sensitivity zero 3"
+            },
+            {
+              "kind": "zero",
+              "x": 1.0218354184402336,
+              "y": 0.0,
+              "label": "Sensitivity zero 4"
+            },
+            {
+              "kind": "saddle",
+              "x": 0.5731452196770349,
+              "y": 0.0,
+              "label": "Stationary log-sensitivity 1"
+            },
+            {
+              "kind": "saddle",
+              "x": 0.4320822733732569,
+              "y": 0.6450032627296118,
+              "label": "Stationary log-sensitivity 2"
+            },
+            {
+              "kind": "saddle",
+              "x": 0.9263587521404514,
+              "y": 0.0,
+              "label": "Stationary log-sensitivity 3"
+            }
+          ]
+        },
+        {
+          "n": 4,
+          "c": -1.3969453597045607,
+          "d": 0.06536337318676459,
+          "alpha": -2.500259001953737,
+          "delta": 4.600949276538075,
+          "tips": [
+            {
+              "kind": "zero",
+              "x": 0,
+              "y": 0,
+              "label": "Halfway-orbit zero"
+            },
+            {
+              "kind": "zero",
+              "x": 0.8241719391301083,
+              "y": 0.0,
+              "label": "Sensitivity zero 2"
+            },
+            {
+              "kind": "zero",
+              "x": 0.528021154590351,
+              "y": 0.6914052374476847,
+              "label": "Sensitivity zero 3"
+            },
+            {
+              "kind": "zero",
+              "x": 1.0204897245350517,
+              "y": 0.0,
+              "label": "Sensitivity zero 4"
+            },
+            {
+              "kind": "saddle",
+              "x": 0.5727383937569323,
+              "y": 0.0,
+              "label": "Stationary log-sensitivity 1"
+            },
+            {
+              "kind": "saddle",
+              "x": 0.763937492635216,
+              "y": 0.7984028568083157,
+              "label": "Stationary log-sensitivity 2"
+            },
+            {
+              "kind": "saddle",
+              "x": 1.1105311732794712,
+              "y": 7.105427357601002e-15,
+              "label": "Stationary log-sensitivity 3"
+            }
+          ]
+        },
+        {
+          "n": 5,
+          "c": -1.4002530812147829,
+          "d": -0.02612126118250667,
+          "alpha": -2.5023054105265885,
+          "delta": 4.6551304953919805,
+          "tips": [
+            {
+              "kind": "zero",
+              "x": 0,
+              "y": 0,
+              "label": "Halfway-orbit zero"
+            },
+            {
+              "kind": "zero",
+              "x": 0.8237827862220656,
+              "y": 0.0,
+              "label": "Sensitivity zero 2"
+            },
+            {
+              "kind": "zero",
+              "x": 0.5274336507233123,
+              "y": 0.6907937129375572,
+              "label": "Sensitivity zero 3"
+            },
+            {
+              "kind": "zero",
+              "x": 1.0201983189636066,
+              "y": 0.0,
+              "label": "Sensitivity zero 4"
+            },
+            {
+              "kind": "saddle",
+              "x": 0.5724555937744195,
+              "y": 0.0,
+              "label": "Stationary log-sensitivity 1"
+            },
+            {
+              "kind": "saddle",
+              "x": 0.7585418833750917,
+              "y": 0.7957966847000679,
+              "label": "Stationary log-sensitivity 2"
+            },
+            {
+              "kind": "saddle",
+              "x": 1.1103114026189551,
+              "y": 6.217248937900877e-15,
+              "label": "Stationary log-sensitivity 3"
+            }
+          ]
+        },
+        {
+          "n": 6,
+          "c": -1.400961962944841,
+          "d": 0.010436922716234531,
+          "alpha": -2.5027742269160718,
+          "delta": 4.666111947828571,
+          "tips": [
+            {
+              "kind": "zero",
+              "x": 0,
+              "y": 0,
+              "label": "Halfway-orbit zero"
+            },
+            {
+              "kind": "zero",
+              "x": 0.823785626237076,
+              "y": 0.0,
+              "label": "Sensitivity zero 2"
+            },
+            {
+              "kind": "zero",
+              "x": 0.5275045122567281,
+              "y": 0.6908354236674388,
+              "label": "Sensitivity zero 3"
+            },
+            {
+              "kind": "zero",
+              "x": 1.0201631675869252,
+              "y": 0.0,
+              "label": "Sensitivity zero 4"
+            },
+            {
+              "kind": "saddle",
+              "x": 0.5724378123303996,
+              "y": 0.0,
+              "label": "Stationary log-sensitivity 1"
+            },
+            {
+              "kind": "saddle",
+              "x": 0.759222933796191,
+              "y": 0.7960715319073319,
+              "label": "Stationary log-sensitivity 2"
+            },
+            {
+              "kind": "saddle",
+              "x": 1.1102506029870847,
+              "y": 5.10702591327572e-15,
+              "label": "Stationary log-sensitivity 3"
+            }
+          ]
+        },
+        {
+          "n": 7,
+          "c": -1.4011138049397762,
+          "d": -0.00416996806030472,
+          "alpha": -2.5028783351093233,
+          "delta": 4.668548581446841,
+          "tips": [
+            {
+              "kind": "zero",
+              "x": 0,
+              "y": 0,
+              "label": "Halfway-orbit zero"
+            },
+            {
+              "kind": "zero",
+              "x": 0.8237781499088134,
+              "y": 0.0,
+              "label": "Sensitivity zero 2"
+            },
+            {
+              "kind": "zero",
+              "x": 0.5274969145096523,
+              "y": 0.6908256689180772,
+              "label": "Sensitivity zero 3"
+            },
+            {
+              "kind": "zero",
+              "x": 1.0201560850745015,
+              "y": 0.0,
+              "label": "Sensitivity zero 4"
+            },
+            {
+              "kind": "saddle",
+              "x": 0.5724315939713254,
+              "y": 0.0,
+              "label": "Stationary log-sensitivity 1"
+            },
+            {
+              "kind": "saddle",
+              "x": 0.7591530935788534,
+              "y": 0.7960345943290945,
+              "label": "Stationary log-sensitivity 2"
+            },
+            {
+              "kind": "saddle",
+              "x": 1.1102438930626621,
+              "y": 0.0,
+              "label": "Stationary log-sensitivity 3"
+            }
+          ]
+        },
+        {
+          "n": 8,
+          "c": -1.401146325826946,
+          "d": 0.0016660536487521067,
+          "alpha": -2.502901430231898,
+          "delta": 4.6690606606482685,
+          "tips": [
+            {
+              "kind": "zero",
+              "x": 0,
+              "y": 0,
+              "label": "Halfway-orbit zero"
+            },
+            {
+              "kind": "zero",
+              "x": 0.8237779322947927,
+              "y": 0.0,
+              "label": "Sensitivity zero 2"
+            },
+            {
+              "kind": "zero",
+              "x": 0.5274979574178891,
+              "y": 0.6908260959506225,
+              "label": "Sensitivity zero 3"
+            },
+            {
+              "kind": "zero",
+              "x": 1.020155141664508,
+              "y": 0.0,
+              "label": "Sensitivity zero 4"
+            },
+            {
+              "kind": "saddle",
+              "x": 0.5724310202918222,
+              "y": 0.0,
+              "label": "Stationary log-sensitivity 1"
+            },
+            {
+              "kind": "saddle",
+              "x": 0.7591632496492141,
+              "y": 0.796038396219851,
+              "label": "Stationary log-sensitivity 2"
+            },
+            {
+              "kind": "saddle",
+              "x": 1.1102424638501365,
+              "y": 1.3322676295501878e-15,
+              "label": "Stationary log-sensitivity 3"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sine",
+      "title": "Cosine \u00b7 degree 2",
+      "degree": 2,
+      "rows": [
+        {
+          "n": 1,
+          "c": 1.5707963267948966,
+          "d": 1.5707963267948966,
+          "alpha": null,
+          "delta": null
+        },
+        {
+          "n": 2,
+          "c": 1.8874079765964635,
+          "d": -0.5876414895189409,
+          "alpha": -2.6730521156373634,
+          "delta": 4.9612714117733105
+        },
+        {
+          "n": 3,
+          "c": 1.9556563137446175,
+          "d": 0.23216610110007485,
+          "alpha": -2.53112528803522,
+          "delta": 4.639111559806416,
+          "tips": [
+            {
+              "kind": "zero",
+              "x": 0,
+              "y": 0,
+              "label": "Halfway-orbit zero"
+            },
+            {
+              "kind": "zero",
+              "x": 0.8207502916756719,
+              "y": 0.0,
+              "label": "Sensitivity zero 2"
+            },
+            {
+              "kind": "zero",
+              "x": 0.5561649561886443,
+              "y": 0.7029276325027398,
+              "label": "Sensitivity zero 3"
+            },
+            {
+              "kind": "zero",
+              "x": 1.0111004599461313,
+              "y": 0.0,
+              "label": "Sensitivity zero 4"
+            },
+            {
+              "kind": "saddle",
+              "x": 0.5667882862966871,
+              "y": 0.0,
+              "label": "Stationary log-sensitivity 1"
+            },
+            {
+              "kind": "saddle",
+              "x": 0.4285152317114666,
+              "y": 0.645289310786858,
+              "label": "Stationary log-sensitivity 2"
+            },
+            {
+              "kind": "saddle",
+              "x": 0.9214211356648148,
+              "y": 6.8833827526759706e-15,
+              "label": "Stationary log-sensitivity 3"
+            }
+          ]
+        },
+        {
+          "n": 4,
+          "c": 1.97018143900985,
+          "d": -0.09242671896622731,
+          "alpha": -2.51189378674048,
+          "delta": 4.698640177067111,
+          "tips": [
+            {
+              "kind": "zero",
+              "x": 0,
+              "y": 0,
+              "label": "Halfway-orbit zero"
+            },
+            {
+              "kind": "zero",
+              "x": 0.8228519663991517,
+              "y": 0.0,
+              "label": "Sensitivity zero 2"
+            },
+            {
+              "kind": "zero",
+              "x": 0.5261868165643683,
+              "y": 0.689473873096043,
+              "label": "Sensitivity zero 3"
+            },
+            {
+              "kind": "zero",
+              "x": 1.0189875378977393,
+              "y": 0.0,
+              "label": "Sensitivity zero 4"
+            },
+            {
+              "kind": "saddle",
+              "x": 0.5715043078772494,
+              "y": 0.0,
+              "label": "Stationary log-sensitivity 1"
+            },
+            {
+              "kind": "saddle",
+              "x": 0.7476924941315312,
+              "y": 0.7906210847247381,
+              "label": "Stationary log-sensitivity 2"
+            },
+            {
+              "kind": "saddle",
+              "x": 1.1089281631817085,
+              "y": 0.0,
+              "label": "Stationary log-sensitivity 3"
+            }
+          ]
+        },
+        {
+          "n": 5,
+          "c": 1.9732885293980134,
+          "d": 0.03689821467647513,
+          "alpha": -2.504910326329555,
+          "delta": 4.674831900792587,
+          "tips": [
+            {
+              "kind": "zero",
+              "x": 0,
+              "y": 0,
+              "label": "Halfway-orbit zero"
+            },
+            {
+              "kind": "zero",
+              "x": 0.8236735992304155,
+              "y": 0.0,
+              "label": "Sensitivity zero 2"
+            },
+            {
+              "kind": "zero",
+              "x": 0.5276038727471704,
+              "y": 0.690805522668497,
+              "label": "Sensitivity zero 3"
+            },
+            {
+              "kind": "zero",
+              "x": 1.019961537211629,
+              "y": 0.0,
+              "label": "Sensitivity zero 4"
+            },
+            {
+              "kind": "saddle",
+              "x": 0.5722940023849696,
+              "y": 0.0,
+              "label": "Stationary log-sensitivity 1"
+            },
+            {
+              "kind": "saddle",
+              "x": 0.7601879424908711,
+              "y": 0.7963042950560908,
+              "label": "Stationary log-sensitivity 2"
+            },
+            {
+              "kind": "saddle",
+              "x": 1.1099900251907844,
+              "y": 7.549516567451064e-15,
+              "label": "Stationary log-sensitivity 3"
+            }
+          ]
+        },
+        {
+          "n": 6,
+          "c": 1.9739537920444237,
+          "d": -0.01473946800942992,
+          "alpha": -2.5033613596412456,
+          "delta": 4.6704717376358085,
+          "tips": [
+            {
+              "kind": "zero",
+              "x": 0,
+              "y": 0,
+              "label": "Halfway-orbit zero"
+            },
+            {
+              "kind": "zero",
+              "x": 0.8237568240619816,
+              "y": 0.0,
+              "label": "Sensitivity zero 2"
+            },
+            {
+              "kind": "zero",
+              "x": 0.5274928056498607,
+              "y": 0.6908079003661838,
+              "label": "Sensitivity zero 3"
+            },
+            {
+              "kind": "zero",
+              "x": 1.0201242408573075,
+              "y": 0.0,
+              "label": "Sensitivity zero 4"
+            },
+            {
+              "kind": "saddle",
+              "x": 0.5724076474995295,
+              "y": 0.0,
+              "label": "Stationary log-sensitivity 1"
+            },
+            {
+              "kind": "saddle",
+              "x": 0.7591256952945703,
+              "y": 0.7959988495010419,
+              "label": "Stationary log-sensitivity 2"
+            },
+            {
+              "kind": "saddle",
+              "x": 1.1102052783601046,
+              "y": 3.3306690738754696e-15,
+              "label": "Stationary log-sensitivity 3"
+            }
+          ]
+        },
+        {
+          "n": 7,
+          "c": 1.9740962628090235,
+          "d": 0.005888701625642899,
+          "alpha": -2.503008124107619,
+          "delta": 4.669467790663892,
+          "tips": [
+            {
+              "kind": "zero",
+              "x": 0,
+              "y": 0,
+              "label": "Halfway-orbit zero"
+            },
+            {
+              "kind": "zero",
+              "x": 0.8237749062321456,
+              "y": 0.0,
+              "label": "Sensitivity zero 2"
+            },
+            {
+              "kind": "zero",
+              "x": 0.5274988416077785,
+              "y": 0.690824360305557,
+              "label": "Sensitivity zero 3"
+            },
+            {
+              "kind": "zero",
+              "x": 1.0201500789379554,
+              "y": 0.0,
+              "label": "Sensitivity zero 4"
+            },
+            {
+              "kind": "saddle",
+              "x": 0.5724273345273602,
+              "y": 0.0,
+              "label": "Stationary log-sensitivity 1"
+            },
+            {
+              "kind": "saddle",
+              "x": 0.75917297839169,
+              "y": 0.7960385783928992,
+              "label": "Stationary log-sensitivity 2"
+            },
+            {
+              "kind": "saddle",
+              "x": 1.1102360718122257,
+              "y": 0.0,
+              "label": "Stationary log-sensitivity 3"
+            }
+          ]
+        },
+        {
+          "n": 8,
+          "c": 1.9741267753072471,
+          "d": -0.0023527233751241185,
+          "alpha": -2.502929876034508,
+          "delta": 4.669259250934442,
+          "tips": [
+            {
+              "kind": "zero",
+              "x": 0,
+              "y": 0,
+              "label": "Halfway-orbit zero"
+            },
+            {
+              "kind": "zero",
+              "x": 0.8237772505798383,
+              "y": 0.0,
+              "label": "Sensitivity zero 2"
+            },
+            {
+              "kind": "zero",
+              "x": 0.5274978531525267,
+              "y": 0.6908255372884211,
+              "label": "Sensitivity zero 3"
+            },
+            {
+              "kind": "zero",
+              "x": 1.0201541541741872,
+              "y": 0.0,
+              "label": "Sensitivity zero 4"
+            },
+            {
+              "kind": "saddle",
+              "x": 0.5724302713113694,
+              "y": 0.0,
+              "label": "Stationary log-sensitivity 1"
+            },
+            {
+              "kind": "saddle",
+              "x": 0.7591625528148612,
+              "y": 0.7960372964605629,
+              "label": "Stationary log-sensitivity 2"
+            },
+            {
+              "kind": "saddle",
+              "x": 1.110241280150101,
+              "y": 0.0,
+              "label": "Stationary log-sensitivity 3"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "quartic",
+      "title": "Quartic \u00b7 degree 4",
+      "degree": 4,
+      "rows": [
+        {
+          "n": 1,
+          "c": -1.0,
+          "d": -1.0,
+          "alpha": null,
+          "delta": null
+        },
+        {
+          "n": 2,
+          "c": -1.1457142071597122,
+          "d": 0.5773648105555853,
+          "alpha": -1.7320071845697043,
+          "delta": 6.8627487977471935
+        },
+        {
+          "n": 3,
+          "c": -1.1652666400608298,
+          "d": -0.3391823554609466,
+          "alpha": -1.7022253700990735,
+          "delta": 7.4524847059509876,
+          "tips": [
+            {
+              "kind": "zero",
+              "x": 0,
+              "y": 0,
+              "label": "Halfway-orbit zero"
+            },
+            {
+              "kind": "zero",
+              "x": 0.1506583105093112,
+              "y": 0.30047413084264285,
+              "label": "Sensitivity zero 2"
+            },
+            {
+              "kind": "zero",
+              "x": 0.5639212052802189,
+              "y": 0.0,
+              "label": "Sensitivity zero 3"
+            },
+            {
+              "kind": "zero",
+              "x": 0.7774573482181989,
+              "y": 0.0,
+              "label": "Sensitivity zero 4"
+            },
+            {
+              "kind": "saddle",
+              "x": 0.18850432524557487,
+              "y": 0.14022895828365578,
+              "label": "Stationary log-sensitivity 1"
+            },
+            {
+              "kind": "saddle",
+              "x": 0.45281553889085574,
+              "y": 0.0,
+              "label": "Stationary log-sensitivity 2"
+            },
+            {
+              "kind": "saddle",
+              "x": 0.4678208151626187,
+              "y": 0.1436243159138907,
+              "label": "Stationary log-sensitivity 3"
+            }
+          ]
+        },
+        {
+          "n": 4,
+          "c": -1.1679392129122041,
+          "d": 0.20021595227254474,
+          "alpha": -1.6940825723977944,
+          "delta": 7.3159588113988905,
+          "tips": [
+            {
+              "kind": "zero",
+              "x": 0,
+              "y": 0,
+              "label": "Halfway-orbit zero"
+            },
+            {
+              "kind": "zero",
+              "x": 0.5596522718128688,
+              "y": 0.0,
+              "label": "Sensitivity zero 2"
+            },
+            {
+              "kind": "zero",
+              "x": 0.756467374638144,
+              "y": 0.0,
+              "label": "Sensitivity zero 3"
+            },
+            {
+              "kind": "zero",
+              "x": -0.08939643235665432,
+              "y": 0.7853981633807332,
+              "label": "Sensitivity zero 4"
+            },
+            {
+              "kind": "saddle",
+              "x": 0.18877816679914156,
+              "y": 0.14146812718514545,
+              "label": "Stationary log-sensitivity 1"
+            },
+            {
+              "kind": "saddle",
+              "x": -0.07192579879995906,
+              "y": 0.35310344895040524,
+              "label": "Stationary log-sensitivity 2"
+            },
+            {
+              "kind": "saddle",
+              "x": 0.4548078273433975,
+              "y": 0.0,
+              "label": "Stationary log-sensitivity 3"
+            }
+          ]
+        },
+        {
+          "n": 5,
+          "c": -1.1683052010594497,
+          "d": -0.11837963165743526,
+          "alpha": -1.6913040653135827,
+          "delta": 7.302348099217873,
+          "tips": [
+            {
+              "kind": "zero",
+              "x": 0,
+              "y": 0,
+              "label": "Halfway-orbit zero"
+            },
+            {
+              "kind": "zero",
+              "x": 0.14749737916803984,
+              "y": 0.29848007982007685,
+              "label": "Sensitivity zero 2"
+            },
+            {
+              "kind": "zero",
+              "x": 0.5580978747660365,
+              "y": 0.0,
+              "label": "Sensitivity zero 3"
+            },
+            {
+              "kind": "zero",
+              "x": 0.7562110640986355,
+              "y": 0.0,
+              "label": "Sensitivity zero 4"
+            },
+            {
+              "kind": "saddle",
+              "x": 0.18773563107225216,
+              "y": 0.14067606721693737,
+              "label": "Stationary log-sensitivity 1"
+            },
+            {
+              "kind": "saddle",
+              "x": -0.07167942250053046,
+              "y": 0.35174564167145883,
+              "label": "Stationary log-sensitivity 2"
+            },
+            {
+              "kind": "saddle",
+              "x": 0.45295803255951733,
+              "y": 0.0,
+              "label": "Stationary log-sensitivity 3"
+            }
+          ]
+        },
+        {
+          "n": 6,
+          "c": -1.1683554090718167,
+          "d": 0.07002086936541628,
+          "alpha": -1.690633560112632,
+          "delta": 7.289437083652751,
+          "tips": [
+            {
+              "kind": "zero",
+              "x": 0,
+              "y": 0,
+              "label": "Halfway-orbit zero"
+            },
+            {
+              "kind": "zero",
+              "x": 0.14729123745664233,
+              "y": 0.29834548706946373,
+              "label": "Sensitivity zero 2"
+            },
+            {
+              "kind": "zero",
+              "x": 0.18999561229737594,
+              "y": 0.5235950163760665,
+              "label": "Sensitivity zero 3"
+            },
+            {
+              "kind": "zero",
+              "x": 0.5577618822060686,
+              "y": 0.0,
+              "label": "Sensitivity zero 4"
+            },
+            {
+              "kind": "saddle",
+              "x": 0.18766286103264945,
+              "y": 0.14068496076090764,
+              "label": "Stationary log-sensitivity 1"
+            },
+            {
+              "kind": "saddle",
+              "x": -0.0717304788309485,
+              "y": 0.35164292578345124,
+              "label": "Stationary log-sensitivity 2"
+            },
+            {
+              "kind": "saddle",
+              "x": 0.45294875251798605,
+              "y": 0.0,
+              "label": "Stationary log-sensitivity 3"
+            }
+          ]
+        },
+        {
+          "n": 7,
+          "c": -1.1683622998338385,
+          "d": -0.041422921353791636,
+          "alpha": -1.6903894529159502,
+          "delta": 7.286278673977179,
+          "tips": [
+            {
+              "kind": "zero",
+              "x": 0,
+              "y": 0,
+              "label": "Halfway-orbit zero"
+            },
+            {
+              "kind": "zero",
+              "x": 0.1472344387546485,
+              "y": 0.2982170710649803,
+              "label": "Sensitivity zero 2"
+            },
+            {
+              "kind": "zero",
+              "x": 0.5576335464849194,
+              "y": 0.0,
+              "label": "Sensitivity zero 3"
+            },
+            {
+              "kind": "zero",
+              "x": 0.48058083717559325,
+              "y": 0.3924309458843842,
+              "label": "Sensitivity zero 4"
+            },
+            {
+              "kind": "saddle",
+              "x": 0.18759608973303957,
+              "y": 0.14063831177045838,
+              "label": "Stationary log-sensitivity 1"
+            },
+            {
+              "kind": "saddle",
+              "x": -0.0717088753596874,
+              "y": 0.351560993178738,
+              "label": "Stationary log-sensitivity 2"
+            },
+            {
+              "kind": "saddle",
+              "x": 0.4528267184653974,
+              "y": 0.0,
+              "label": "Stationary log-sensitivity 3"
+            }
+          ]
+        },
+        {
+          "n": 8,
+          "c": -1.1683632456999147,
+          "d": 0.02450580374908125,
+          "alpha": -1.6903310651602126,
+          "delta": 7.285134964461349,
+          "tips": [
+            {
+              "kind": "zero",
+              "x": 0,
+              "y": 0,
+              "label": "Halfway-orbit zero"
+            },
+            {
+              "kind": "zero",
+              "x": 0.14721700130131338,
+              "y": 0.2982010254692802,
+              "label": "Sensitivity zero 2"
+            },
+            {
+              "kind": "zero",
+              "x": 0.557604505995568,
+              "y": 0.0,
+              "label": "Sensitivity zero 3"
+            },
+            {
+              "kind": "zero",
+              "x": 0.47967619355449226,
+              "y": 0.39295526827200344,
+              "label": "Sensitivity zero 4"
+            },
+            {
+              "kind": "saddle",
+              "x": 0.187586871689022,
+              "y": 0.1406359595996025,
+              "label": "Stationary log-sensitivity 1"
+            },
+            {
+              "kind": "saddle",
+              "x": -0.07171186203616432,
+              "y": 0.35154809094063433,
+              "label": "Stationary log-sensitivity 2"
+            },
+            {
+              "kind": "saddle",
+              "x": 0.45281945274594704,
+              "y": 0.0,
+              "label": "Stationary log-sensitivity 3"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sextic",
+      "title": "Sextic \u00b7 degree 6",
+      "degree": 6,
+      "rows": [
+        {
+          "n": 1,
+          "c": -1.0,
+          "d": -1.0,
+          "alpha": null,
+          "delta": null
+        },
+        {
+          "n": 2,
+          "c": -1.0986967272719703,
+          "d": 0.6603079133287694,
+          "alpha": -1.51444497304108,
+          "delta": 10.132048221258467
+        },
+        {
+          "n": 3,
+          "c": -1.1085938870498329,
+          "d": -0.4449985642250546,
+          "alpha": -1.4838427950406234,
+          "delta": 9.972227334626897,
+          "tips": [
+            {
+              "kind": "zero",
+              "x": 0,
+              "y": 0,
+              "label": "Halfway-orbit zero"
+            },
+            {
+              "kind": "zero",
+              "x": 0.23809754215091156,
+              "y": 0.0,
+              "label": "Sensitivity zero 2"
+            },
+            {
+              "kind": "zero",
+              "x": -0.09355252096009135,
+              "y": 0.27512159820396775,
+              "label": "Sensitivity zero 3"
+            },
+            {
+              "kind": "zero",
+              "x": 0.41068322793301626,
+              "y": 0.0,
+              "label": "Sensitivity zero 4"
+            },
+            {
+              "kind": "saddle",
+              "x": -0.30179806818262056,
+              "y": 2.220446049250313e-15,
+              "label": "Stationary log-sensitivity 1"
+            },
+            {
+              "kind": "saddle",
+              "x": 0.4907526737433968,
+              "y": 2.220446049250313e-16,
+              "label": "Stationary log-sensitivity 2"
+            },
+            {
+              "kind": "saddle",
+              "x": 0.768619080455151,
+              "y": 0.0,
+              "label": "Stationary log-sensitivity 3"
+            }
+          ]
+        },
+        {
+          "n": 4,
+          "c": -1.1096382583114797,
+          "d": 0.3019989763941538,
+          "alpha": -1.4735101739029242,
+          "delta": 9.476668059841096,
+          "tips": [
+            {
+              "kind": "zero",
+              "x": 0,
+              "y": 0,
+              "label": "Halfway-orbit zero"
+            },
+            {
+              "kind": "zero",
+              "x": 0.24278008689364,
+              "y": 0.0,
+              "label": "Sensitivity zero 2"
+            },
+            {
+              "kind": "zero",
+              "x": -0.08704052072061862,
+              "y": 0.2815664755279793,
+              "label": "Sensitivity zero 3"
+            },
+            {
+              "kind": "zero",
+              "x": 0.5006215018897858,
+              "y": 0.0,
+              "label": "Sensitivity zero 4"
+            },
+            {
+              "kind": "saddle",
+              "x": -0.30159664965669675,
+              "y": 2.220446049250313e-16,
+              "label": "Stationary log-sensitivity 1"
+            },
+            {
+              "kind": "saddle",
+              "x": 0.3066266677716521,
+              "y": 0.0,
+              "label": "Stationary log-sensitivity 2"
+            },
+            {
+              "kind": "saddle",
+              "x": -0.11125848074286641,
+              "y": 0.42988810197685656,
+              "label": "Stationary log-sensitivity 3"
+            }
+          ]
+        },
+        {
+          "n": 5,
+          "c": -1.1097496407742566,
+          "d": -0.20548218436289073,
+          "alpha": -1.4697088087247996,
+          "delta": 9.376442535097894,
+          "tips": [
+            {
+              "kind": "zero",
+              "x": 0,
+              "y": 0,
+              "label": "Halfway-orbit zero"
+            },
+            {
+              "kind": "zero",
+              "x": 0.24044056926207177,
+              "y": 0.0,
+              "label": "Sensitivity zero 2"
+            },
+            {
+              "kind": "zero",
+              "x": -0.0861264063871081,
+              "y": 0.27882388185377305,
+              "label": "Sensitivity zero 3"
+            },
+            {
+              "kind": "zero",
+              "x": -0.13745582118470587,
+              "y": 0.380971769532942,
+              "label": "Sensitivity zero 4"
+            },
+            {
+              "kind": "saddle",
+              "x": -0.3010243193498695,
+              "y": 6.661338147750939e-16,
+              "label": "Stationary log-sensitivity 1"
+            },
+            {
+              "kind": "saddle",
+              "x": -0.10989249206902649,
+              "y": 0.42929623215240265,
+              "label": "Stationary log-sensitivity 2"
+            },
+            {
+              "kind": "saddle",
+              "x": 0.4738783653569617,
+              "y": 0.0,
+              "label": "Stationary log-sensitivity 3"
+            }
+          ]
+        },
+        {
+          "n": 6,
+          "c": -1.109761586626517,
+          "d": 0.13992574897839066,
+          "alpha": -1.4685087331183355,
+          "delta": 9.323944441045217,
+          "tips": [
+            {
+              "kind": "zero",
+              "x": 0,
+              "y": 0,
+              "label": "Halfway-orbit zero"
+            },
+            {
+              "kind": "zero",
+              "x": 0.24059381803064636,
+              "y": 0.0,
+              "label": "Sensitivity zero 2"
+            },
+            {
+              "kind": "zero",
+              "x": 0.48368575217754045,
+              "y": 0.10515038691809153,
+              "label": "Sensitivity zero 3"
+            },
+            {
+              "kind": "zero",
+              "x": 0.4974918837725174,
+              "y": 0.0,
+              "label": "Sensitivity zero 4"
+            },
+            {
+              "kind": "saddle",
+              "x": -0.30093879969130805,
+              "y": 3.6193270602780103e-14,
+              "label": "Stationary log-sensitivity 1"
+            },
+            {
+              "kind": "saddle",
+              "x": 0.47253961579038695,
+              "y": 0.0,
+              "label": "Stationary log-sensitivity 2"
+            },
+            {
+              "kind": "saddle",
+              "x": 0.17848967109544836,
+              "y": 0.5235987755982988,
+              "label": "Stationary log-sensitivity 3"
+            }
+          ]
+        },
+        {
+          "n": 7,
+          "c": -1.1097628702069016,
+          "d": -0.09531693192243934,
+          "alpha": -1.4680051713398634,
+          "delta": 9.306664704050178,
+          "tips": [
+            {
+              "kind": "zero",
+              "x": 0,
+              "y": 0,
+              "label": "Halfway-orbit zero"
+            },
+            {
+              "kind": "zero",
+              "x": 0.24039103139432572,
+              "y": 0.0,
+              "label": "Sensitivity zero 2"
+            },
+            {
+              "kind": "zero",
+              "x": -0.08533250416452895,
+              "y": 0.27871866058245265,
+              "label": "Sensitivity zero 3"
+            },
+            {
+              "kind": "zero",
+              "x": -0.1411827769705539,
+              "y": 0.35725744476714216,
+              "label": "Sensitivity zero 4"
+            },
+            {
+              "kind": "saddle",
+              "x": -0.3008766126776363,
+              "y": 0.0,
+              "label": "Stationary log-sensitivity 1"
+            },
+            {
+              "kind": "saddle",
+              "x": 0.47220674442015376,
+              "y": 0.0,
+              "label": "Stationary log-sensitivity 2"
+            }
+          ]
+        },
+        {
+          "n": 8,
+          "c": -1.1097630082244732,
+          "d": 0.06493658809129856,
+          "alpha": -1.467846320912751,
+          "delta": 9.300122955488167,
+          "tips": [
+            {
+              "kind": "zero",
+              "x": 0,
+              "y": 0,
+              "label": "Halfway-orbit zero"
+            },
+            {
+              "kind": "zero",
+              "x": 0.24038895868135307,
+              "y": 0.0,
+              "label": "Sensitivity zero 2"
+            },
+            {
+              "kind": "zero",
+              "x": -0.08525894228689344,
+              "y": 0.27870212772178216,
+              "label": "Sensitivity zero 3"
+            },
+            {
+              "kind": "zero",
+              "x": 0.4829936233177818,
+              "y": 0.10499815168024884,
+              "label": "Sensitivity zero 4"
+            },
+            {
+              "kind": "saddle",
+              "x": -0.3008621347922063,
+              "y": 0.0,
+              "label": "Stationary log-sensitivity 1"
+            },
+            {
+              "kind": "saddle",
+              "x": 0.4720496341156106,
+              "y": 0.0,
+              "label": "Stationary log-sensitivity 2"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

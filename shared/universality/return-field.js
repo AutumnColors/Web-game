@@ -209,19 +209,19 @@ const FLAG={VALID:0,CRITICAL:1,GUARD:2,NONFINITE:3};
 const FLOOR=-12;   // critical-zero convention: log10|0| is shown at this floor and counted separately
 const LN10=Math.LN10;
 /* log10|(f^N)'(Z·u)| for f = z^d + c. Escaping orbits (|z| > escape) are gray, not extrapolated. */
-function sampleNative(c,d,N,Z,u,escape){
-  let zr=Z.re*u.re-Z.im*u.im,zi=Z.re*u.im+Z.im*u.re,L=0,critical=false;const ld=Math.log(d),e2=escape*escape;
+function sampleNative(c,d,N,Z,u,escape,withPhase=false){
+  let zr=Z.re*u.re-Z.im*u.im,zi=Z.re*u.im+Z.im*u.re,L=0,phase=0,critical=false;const ld=Math.log(d),e2=escape*escape;
   for(let i=0;i<N;i++){
     const r2=zr*zr+zi*zi;
     if(r2===0) critical=true;
     if(!(r2<=e2)) return {v:NaN,flag:Number.isFinite(r2)?FLAG.GUARD:FLAG.NONFINITE};
-    if(r2!==0) L+=ld+(d-1)*.5*Math.log(r2);
+    if(r2!==0){L+=ld+(d-1)*.5*Math.log(r2);if(withPhase)phase+=(d-1)*Math.atan2(zi,zr);}
     let pr=zr,pi=zi;for(let k=1;k<d;k++){const t=pr*zr-pi*zi;pi=pr*zi+pi*zr;pr=t;}
     zr=pr+c.re;zi=pi+c.im;
   }
   if(!Number.isFinite(L)||!Number.isFinite(zr)||!Number.isFinite(zi)) return {v:NaN,flag:FLAG.NONFINITE};
   if(zr*zr+zi*zi>e2) return {v:NaN,flag:FLAG.GUARD};
-  return critical?{v:FLOOR,flag:FLAG.CRITICAL}:{v:L/LN10,flag:FLAG.VALID};
+  return critical?{v:FLOOR,flag:FLAG.CRITICAL,...(withPhase?{phase:0,z:C(zr,zi)}:{})}:{v:L/LN10,flag:FLAG.VALID,...(withPhase?{phase,z:C(zr,zi)}:{})};
 }
 /* log10|(g^N)'(S·u)| by direct iteration of the model; arguments outside the guard radius are gray. */
 function sampleModel(pm,N,S,u,guard){

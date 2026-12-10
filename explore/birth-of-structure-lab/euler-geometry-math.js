@@ -1,0 +1,71 @@
+/* Euler observation coordinates on the existing native return and sine family kernels. */
+(function(root,factory){const api=factory(typeof module==='object'&&module.exports?require('../../shared/universality/return-field.js'):root.UniversalityReturnField,typeof module==='object'&&module.exports?require('./family-kernels.js'):root.FamilyKernels);if(typeof module==='object'&&module.exports)module.exports=api;else root.EulerGeometryMath=api;})(globalThis,(U,K)=>{
+'use strict';
+const TAU=2*Math.PI, X=U.complex;
+function sample(f,row,x,y,time=2**row.n){
+ const u=X.C(Math.exp(x)*Math.cos(y),Math.exp(x)*Math.sin(y));
+ let q;
+ if(f.id!=='sine')q=U.sampleNative(X.C(row.c),f.degree,time,X.C(row.d),u,10,true);
+ else{
+  // a cos z is an input-shift of the Lab's native a sin z kernel.
+  const P={fam:1,lr0:row.c,li0:0};let z=X.scale(u,row.d),L=0,phase=0;
+  let critical=false;for(let j=0;j<time;j++){
+   if(X.abs(z)>10)return null;
+   const v=K.kernel.familyEval(P,z.re+Math.PI/2,z.im);
+   if(v.status)return null;
+   const d=X.C(...v.d);if(X.abs(d)===0)critical=true;
+   if(X.abs(d)!==0){L+=Math.log(X.abs(d));phase+=X.arg(d);}z=X.C(...v.f);
+   if(!X.isFinite(z))return null;
+  }
+  if(X.abs(z)>10)return null;
+  q={v:L/Math.LN10,phase,flag:critical?U.FLAG.CRITICAL:U.FLAG.VALID,z};
+ }
+ if(q.flag===U.FLAG.CRITICAL)return {log:-Infinity,phase:0,z:q.z};
+ if(q.flag!==U.FLAG.VALID)return null;
+ return {log:q.v*Math.LN10+x,phase:q.phase+y,z:q.z};
+}
+function point(view,a,b,center,R){
+ if(view==='overview')return {x:-1.5+3.5*a,y:Math.PI*(1-2*b)};
+ if(view==='cart')return {x:center.x+R*(2*a-1),y:center.y+R*(1-2*b)};
+ const rho=R*Math.exp(-6+6*a),theta=Math.PI*(1-2*b);
+ return {x:center.x+rho*Math.cos(theta),y:center.y+rho*Math.sin(theta)};
+}
+function project(view,p,center,R){
+ if(view==='overview')return {a:(p.x+1.5)/3.5,b:(1-p.y/Math.PI)/2};
+ const x=p.x-center.x,y=p.y-center.y;
+ return view==='cart'?{a:(x/R+1)/2,b:(1-y/R)/2}:{a:1+Math.log(Math.hypot(x,y)/R)/6,b:(1-Math.atan2(y,x)/Math.PI)/2};
+}
+function residual(q,base){
+ if(!q||!base)return null;
+ const k=Math.max(q.log,base.log);
+ if(k===-Infinity)return null;
+ const a=Math.exp(q.log-k),b=Math.exp(base.log-k),re=a*Math.cos(q.phase)-b*Math.cos(base.phase),im=a*Math.sin(q.phase)-b*Math.sin(base.phase);
+ return {log:k+Math.log(Math.hypot(re,im)),phase:Math.atan2(im,re)};
+}
+function measure(f,row,center,R,time=2**row.n){
+ const base=sample(f,row,center.x,center.y,time);
+ if(!base)return null;
+ function ring(r){let prev=null,w=0,logs=0;
+  for(let i=0;i<=128;i++){const a=TAU*i/128,q=residual(sample(f,row,center.x+r*Math.cos(a),center.y+r*Math.sin(a),time),base);if(!q||!Number.isFinite(q.log))return null;if(prev!==null)w+=Math.atan2(Math.sin(q.phase-prev),Math.cos(q.phase-prev));prev=q.phase;logs+=q.log;}
+  return {w:w/TAU,mean:logs/129};
+ }
+ const radius=Math.min(R,.015),a=ring(radius),b=ring(radius/2);
+ return {log:base.log,winding:a?.w??NaN,order:a&&b?(a.mean-b.mean)/Math.LN2:NaN};
+}
+function grid(f,row,center,R,view,mode,N,time=2**row.n){
+ const base=sample(f,row,center.x,center.y,time),values=new Float32Array(N*N);
+ for(let j=0;j<N;j++)for(let i=0;i<N;i++){
+  const p=point(view,(i+.5)/N,(j+.5)/N,center,R),q=sample(f,row,p.x,p.y,time);
+  let v=NaN;
+  if(q){
+   if(view==='overview'||mode==='phase')v=q.phase;
+   else if(mode==='residual')v=residual(q,base)?.phase??NaN;
+   else if(mode==='ridges')v=Math.exp(-Math.pow(Math.sin(5*q.log)/.12,2));
+   else {const l=base&&Number.isFinite(base.log)&&center.kind!=='zero'?q.log-base.log:q.log;v=Math.tanh(l*10);}
+  }
+  values[j*N+i]=v;
+ }return values;
+}
+function trace(f,row,p,time){const out=[];for(let t=0;t<=time;t++){const q=sample(f,row,p.x,p.y,t);if(!q)break;out.push({t,...q});}return out;}
+return {sample,point,project,residual,measure,grid,trace};
+});
