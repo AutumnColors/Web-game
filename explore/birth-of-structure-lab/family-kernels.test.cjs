@@ -369,3 +369,16 @@ test('Rational slices: map, derivatives, poles, degeneration and links',()=>{
   assert.deepEqual(dyn.fk.rational,{c:C(.2,.3),b});
   assert.equal(K.familyRunOrbit(dynP('rational',C(0),{b:C(.5)}),100,0,1,0,false,5).state===1,false);
 });
+
+test('imported normalized returns and series share exact fixed-time fields',()=>{
+ for(const imported of [{kind:'return',d:2,c:[1,0],a:[1,0],p:1},{kind:'series',d:2,b:[[1,0],[1,0]],radius:4}]){
+  const c={fractal:'universality',fk:FK.defaults()};
+  FK.fromHash({kui:JSON.stringify(imported)},c);
+  assert.deepEqual(c.fk.universality.imported,imported);
+  assert.deepEqual(JSON.parse(FK.hashParts(c).kui),imported);
+  const P=FK.workerParams('universality',c.fk,{maxIt:2});
+  const r=K.sampleFamily(.5,0,P,new Float64Array(20));
+  assert.ok(Math.abs(r[6]-2.5625)<1e-12);
+  assert.ok(Math.abs(r[13]-Math.log(2.5))<1e-12);
+ }
+});

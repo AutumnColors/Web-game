@@ -1,8 +1,9 @@
 name: Nightly full regression
 on:
   schedule:
-    # 04:00 Vietnam time (UTC+7)
-    - cron: '0 21 * * *'
+    # 04:17 Vietnam time (UTC+7). Kept off minute 0: GitHub delays or drops
+    # scheduled runs under load, and the top of the hour is the busiest time.
+    - cron: '17 21 * * *'
   workflow_dispatch:
 permissions:
   contents: read

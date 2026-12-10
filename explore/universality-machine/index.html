@@ -7,13 +7,13 @@
 <small>UNIVERSAL LAB / ENGINE 04 / DIRECT RETURN</small><h1>Universality Machine</h1><p class="hint">Locate the cascade, then inspect the actual parameter and dynamical geometry. No scaling constants are supplied to the solver. Only literature-supported classes are enabled; finite-stage geometry remains visible regardless of convergence.</p>
 <section><h2>1 · Address</h2><p class="hint" id="classNote"></p><div class="inputs"><div><label for="m">Multiplier m</label><select id="m"></select></div><div><label for="d">Critical order d</label><select id="d"></select></div><div><label for="k">Rotation k/m</label><select id="k"></select></div></div>
 <div class="row" style="margin-top:10px"><div><label for="n">Generations (max period 1024)</label><select id="n"></select></div><div><label for="branch">Multiplier-root branch</label><select id="branch"></select></div></div>
-<details style="margin:12px 0"><summary>Mixed address / initial cycle</summary><p class="hint">Optional prefix for d=2, e.g. 1/3, 1/2. Higher degrees use only the real doubling route, with automatic real branch selection.</p><label for="prefix">Prefix (optional)</label><input id="prefix" placeholder="1/3, 1/2"></details>
+<div style="margin:14px 0;border-top:1px solid var(--line);padding-top:12px"><h2>Initial cycle</h2><div class="row"><div><label for="p0">Initial period p₀</label><input id="p0" type="number" min="1" max="128" step="1" value="1"></div><div><label for="budget">Discovery effort</label><select id="budget"><option value="24">Quick</option><option value="48" selected>Standard</option><option value="90">Deep</option></select></div></div><button id="findCycles" style="margin-top:8px">Find cycles dynamically</button><p class="hint" id="cycleStatus" role="status">Period 1: critical center c = 0.</p><label for="cycleChoice">Discovered initial center</label><select id="cycleChoice"><option value="0">P1 · c = 0</option></select><details><summary>Search near a specific parameter (optional)</summary><div class="row"><div><label for="seedRe">Real</label><input id="seedRe" type="number" step="any" placeholder="−1.75"></div><div><label for="seedIm">Imaginary</label><input id="seedIm" type="number" step="any" placeholder="0"></div></div><p class="hint">Newton-refine this seed as well as nearby points. Useful for high periods. Discovery is numerical, not an exhaustive catalog.</p></details></div><details style="margin:12px 0"><summary>Mixed satellite prefix (optional)</summary><p class="hint">Optional prefix for d=2, e.g. 1/3, 1/2. Higher degrees use only the real doubling route, with automatic real branch selection.</p><label for="prefix">Prefix (optional)</label><input id="prefix" placeholder="1/3, 1/2"></details>
 <button id="run" class="primary">Locate cascade</button><p id="status" role="status">Ready.</p><div id="routeList" aria-label="Select generation"></div></section>
 <section><h2>2 · Measurements</h2><div class="row"><div class="metric"><small>Selected center c</small><b id="center">—</b></div><div class="metric"><small>Measured α</small><b id="alpha">—</b></div><div class="metric"><small>Measured δ</small><b id="delta">—</b></div></div><p class="hint">Finite-generation ratios, not presumed limits. For mixed addresses or varying branch choices, convergence is not guaranteed.</p></section>
-<section><h2>3 · Universal function reconstruction</h2><p class="hint">Evaluate the actual normalized return map at the estimated accumulation parameter. Every finite stage is visible. The numerical convergence verdict is independent of the picture.</p><button id="extract" class="primary">Reconstruct function</button><p id="recStatus" role="status"></p><label for="gen">Return period</label><select id="gen"></select><p id="recMetrics"></p><label for="zoom">View half-width</label><select id="zoom"><option value="1.4">1.4 · original scale</option><option value="0.9">0.9 · central detail</option><option value="2">2.0 · wider</option></select><canvas hidden id="universal" width="320" height="320" aria-label="Direct dynamics of normalized return map"></canvas><a class="lab-link" id="universalLink" aria-disabled="true">Open in Universal Lab</a><div class="row"><button id="single">One-step sensitivity</button><button id="multi">Iterated sensitivity</button></div><p class="hint">Color encodes log derivative magnitude and phase of the exact finite return composition. Dark pixels exceed the numerical display cutoff. The view window is fixed across stages; pictures are not proof of convergence.</p><div class="scroll"><table><thead><tr><th>Period</th><th>Fixed-point residual</th><th>Map drift</th><th>α drift</th><th>Status</th></tr></thead><tbody id="recTable"></tbody></table></div><details><summary>Exact finite map</summary><pre id="coeff" style="white-space:pre-wrap"></pre></details></section><div class="views"><section><h2>4 · Parameter plane</h2><canvas id="param" width="420" height="330" aria-label="Computed Multibrot parameter plane with center path"></canvas><a class="lab-link" id="paramLink" aria-disabled="true">Open parameter plane in Universal Lab</a><p class="hint" id="paramCaption">Parameter space z₀=0</p><div class="row"><button id="wide">Whole set</button><button id="local">Local zoom</button></div><p class="hint">Diamonds = computed centers; hollow circles = attachment points. Tap a visible center to select.</p></section>
+<section><h2>3 · Universal function reconstruction</h2><p class="hint">Evaluate the actual normalized return map at the estimated accumulation parameter. Every finite stage is visible. The numerical convergence verdict is independent of the picture.</p><button id="extract" class="primary">Reconstruct function</button><p id="recStatus" role="status"></p><label for="gen">Return period</label><select id="gen"></select><p id="recMetrics"></p><label for="zoom">View half-width · normalized coordinates</label><input id="zoom" type="number" min="0" step="any" value="1.4" inputmode="decimal"><div class="row"><button id="zoomIn">Zoom in ×2</button><button id="zoomOut">Zoom out ×2</button><button id="zoomReset">Reset 1.4</button></div><p class="hint">Enter any positive finite half-width, or zoom out repeatedly to see the wider geometry. Both snapshots and Lab links use the same scale; the series validation mask remains active.</p><div class="views"><div><h3>Direct return map</h3><canvas hidden id="universal" width="320" height="320" aria-label="Direct dynamics of normalized return map"></canvas><a class="lab-link" id="universalLink" aria-disabled="true">Open in Universal Lab</a></div><div><h3>Independent power series</h3><canvas hidden id="seriesCanvas" width="320" height="320" aria-label="Reconstructed power series sensitivity"></canvas><p class="hint" id="seriesStatus"></p><a class="lab-link" id="seriesLink" aria-disabled="true">Open series in Universal Lab</a></div></div><div class="row"><div><label for="field">Display layer</label><select id="field"><option value="ufmag">Function magnitude</option><option value="ufphase">Function phase</option><option value="udmag">Sensitivity magnitude</option><option value="udphase">Sensitivity phase</option></select></div><div><label for="time">Iterations T (1–64)</label><input id="time" type="number" min="1" max="64" value="1"></div></div><div class="row"><button id="single">One step</button><button id="multi">12 steps</button></div><p class="hint">Layers show either the fixed-time function value or its derivative with respect to initial state. Dark pixels exceed the numerical display cutoff. The view window is fixed across stages; pictures are not proof of convergence.</p><div class="scroll"><table><thead><tr><th>Period</th><th>Fixed-point residual</th><th>Map drift</th><th>α drift</th><th>Status</th></tr></thead><tbody id="recTable"></tbody></table></div><h3>Reconstructed function</h3><p class="hint">G(z) = 1 + Σ bⱼ z^(dj). Coefficients are extracted independently from two sampling circles per stage. The series is a finite approximation, not a proven fixed point. The independent image uses only these coefficients, within the sampled validation disk.</p><pre id="formula" style="white-space:pre-wrap;overflow-wrap:anywhere"></pre><div class="row"><button id="copySeries" disabled>Copy expression</button><button id="exportSeries" disabled>Export coefficient CSV</button></div><details><summary>Coefficient convergence across all return periods</summary><div class="scroll"><table><thead><tr><th>Period</th><th>Power</th><th>Re(b)</th><th>Im(b)</th><th>Radius disagreement</th><th>Previous-stage change</th></tr></thead><tbody id="seriesTable"></tbody></table></div></details><details><summary>Exact finite map</summary><pre id="coeff" style="white-space:pre-wrap"></pre></details></section><div class="views"><section><h2>4 · Parameter plane</h2><canvas id="param" width="420" height="330" aria-label="Computed Multibrot parameter plane with center path"></canvas><a class="lab-link" id="paramLink" aria-disabled="true">Open parameter plane in Universal Lab</a><p class="hint" id="paramCaption">Parameter space z₀=0</p><div class="row"><button id="wide">Whole set</button><button id="local">Local zoom</button></div><p class="hint">Diamonds = computed centers; hollow circles = attachment points. Tap a visible center to select.</p></section>
 <section><h2>5 · Dynamical plane</h2><canvas id="julia" width="420" height="330" aria-label="Computed dynamical plane"></canvas><a class="lab-link" id="dynLink" aria-disabled="true">Open in Universal Lab</a><p class="hint" id="dynCaption">Native Julia escape-time view</p><div class="row"><button id="native">Native Julia</button><button id="normalized">Return X-ray</button></div><p class="hint">The X-ray evaluates the actual normalized finite return map G(x)=fᵖ(a·x)/a, not a zoom of the Julia image.</p></section></div>
 <section><h2>6 · Numerical trace</h2><div class="scroll"><table><thead><tr><th>Period</th><th>Center c</th><th>α</th><th>δ</th><th>|fᵖ(0)|</th><th>Attachment error*</th></tr></thead><tbody id="data"></tbody></table></div><p class="hint">* Relative distance between parent attachment point and child multiplier-ray endpoint at 0.999. This is a numerical consistency check, not a rigorous proof of combinatorial identity.</p><button id="csv">Export calculated trace (CSV)</button></section>
-<section><details><summary>How the locator works</summary><p>For a period-p parent, trace the attracting orbit from its center (multiplier 0) along a radial multiplier ray to exp(2πik/m). This gives a boundary attachment. Search locally on the outward side and Newton-refine fᵖᵐ(0)=0 using the chain-rule parameter derivative.</p><p>Reject lower periods, then follow the candidate child's multiplier toward 1 and compare its endpoint with the parent attachment. For d&gt;2 multiple inverse multiplier branches exist; select a branch or use Auto (real route for even d and real doubling, otherwise principal branch). Branch labels depend on the current center's phase.</p><p>For centers cₙ, aₙ=f at cₙ iterated to the preceding period, starting at zero. αₙ=aₙ₋₁/aₙ and δₙ=(cₙ₋₁−cₙ₋₂)/(cₙ−cₙ₋₁). Double precision and a period cap bound the search. A failed step is reported, not silently substituted.</p><p>Satellite addresses are supported here. Primitive components and irrational/Fibonacci combinatorics require other locators. The normalized X-ray is a finite return at a superstable center, not a certified universal fixed-point function.</p></details></section>
+<section><details><summary>How the locator works</summary><p>For a period-p parent, trace the attracting orbit from its center (multiplier 0) along a radial multiplier ray to exp(2πik/m). This gives a boundary attachment. Search locally on the outward side and Newton-refine fᵖᵐ(0)=0 using the chain-rule parameter derivative.</p><p>Reject lower periods, then follow the candidate child's multiplier toward 1 and compare its endpoint with the parent attachment. For d&gt;2 multiple inverse multiplier branches exist; select a branch or use Auto (real route for even d and real doubling, otherwise principal branch). Branch labels depend on the current center's phase.</p><p>For centers cₙ, aₙ=f at cₙ iterated to the preceding period, starting at zero. αₙ=aₙ₋₁/aₙ and δₙ=(cₙ₋₁−cₙ₋₂)/(cₙ−cₙ₋₁). Double precision and a period cap bound the search. A failed step is reported, not silently substituted.</p><p>Initial primitive and satellite centers are discovered numerically. Subsequent steps use satellite addresses; irrational/Fibonacci combinatorics require other locators. The normalized X-ray is a finite return at a superstable center, not a certified universal fixed-point function.</p></details></section>
 <section><details><summary>Literature and scope</summary><p><a style="color:var(--accent)" href="https://doi.org/10.5802/pmihes.2">Dudko &amp; Lyubich (2026), MLC at Feigenbaum points</a> — quadratic bounded-type scaling universality.</p><p><a style="color:var(--accent)" href="https://arxiv.org/abs/1005.4828">Avila &amp; Lyubich (2011), The full renormalization horseshoe</a> — even-degree real unimodal maps.</p><p><a style="color:var(--accent)" href="https://cns.gatech.edu/~predrag/papers/myrh2.pdf">Cvitanović &amp; Myrheim (1989), Complex Universality</a> — quadratic complex period multiplication. Odd degrees and higher-degree complex cascades are intentionally outside this edition. A withheld candidate means insufficient numerical evidence here, not nonexistence of universality.</p></details></section></main><script>
 const C=(r=0,i=0)=>[r,i],add=(a,b)=>[a[0]+b[0],a[1]+b[1]],sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],mul=(a,b)=>[a[0]*b[0]-a[1]*b[1],a[0]*b[1]+a[1]*b[0]],scale=(a,b)=>[a[0]*b,a[1]*b],abs=a=>Math.hypot(...a),div=(a,b)=>{let r=b[0]*b[0]+b[1]*b[1];return [(a[0]*b[0]+a[1]*b[1])/r,(a[1]*b[0]-a[0]*b[1])/r]},polar=(r,t)=>[r*Math.cos(t),r*Math.sin(t)],arg=a=>Math.atan2(a[1],a[0]),pow=(a,n)=>{let r=C(1);while(n--)r=mul(r,a);return r},gcd=(a,b)=>b?gcd(b,a%b):a;
 function jet(c,z,p,d){let A=C(1),B=C(),Az=C(),Ac=C();for(let j=0;j<p;j++){let h=scale(pow(z,d-1),d),hh=scale(pow(z,d-2),d*(d-1)); Az=add(mul(h,Az),mul(hh,mul(A,A)));Ac=add(mul(h,Ac),mul(hh,mul(B,A)));A=mul(h,A);B=add(mul(h,B),C(1));z=add(pow(z,d),c);if(!Number.isFinite(abs(z))||abs(z)>1e8)return null;}return {z,A,B,Az,Ac}}
@@ -24,7 +24,7 @@ function ray(c,p,d,theta,branch=0,end=1){let o=orbit(c,p,d);if(!o)return null;le
 function child(c,p,d,m,k,branch=0){let r=ray(c,p,d,2*Math.PI*k/m,branch,1);if(!r)return {error:'Parent multiplier continuation failed'};if(d%2===0&&branch===-1&&m===2&&Math.abs(c[1])<1e-10){r.c[1]=0;r.prev[1]=0;}let v=sub(r.c,c),L=abs(v),dir=arg(sub(r.c,r.prev)),q=p*m,seen=[];if(!Number.isFinite(L)||L<1e-10)return {error:'Precision limit'};let best=null,tries=0;
 for(let fac of [1,.5,1.5,.25,2,.125,3,.0625,4,.035,6])for(let a of [0,.22,-.22,.48,-.48,.8,-.8,1.2,-1.2]){let seed=add(r.c,polar(L*fac*3/(m*m+3),dir+a));let cand=center(seed,q,d);tries++;if(!cand||abs(sub(cand.c,r.c))>L*2||seen.some(x=>abs(sub(x,cand.c))<L*1e-6))continue;seen.push(cand.c);for(let b=0;b<d-1;b++){let chk=ray(cand.c,q,d,0,b,.999);if(!chk)continue;let mismatch=abs(sub(chk.c,r.c))/L;if(!best||mismatch<best.mismatch)best={...cand,root:r.c,mismatch,tries};if(mismatch<.003)return best}}
 return {error:'No matching child found',root:r.c,best,tries}}
-function locate(d,path,start=C(),p=1){let out=[{c:start,p,res:0}];for(let [m,k,b] of path){let ch=child(out.at(-1).c,p,d,m,k,b);if(ch.error){out.push(ch);break}p*=m;out.push({...ch,p,m,k});}return out}
+function locate(d,path,start=C(),p=1){let out=[{c:start,p,res:abs(orbit(start,p,d)?.z||[NaN,NaN])}];for(let [m,k,b] of path){let ch=child(out.at(-1).c,p,d,m,k,b);if(ch.error){out.push(ch);break}p*=m;out.push({...ch,p,m,k});}return out}
 if(typeof module!=='undefined')module.exports={locate,child,ray,center,orbit,C,add,sub,mul,div,scale,pow,abs,polar,arg,gcd};
 const $=id=>document.getElementById(id),fill=(el,opts)=>{el.innerHTML='';for(let [v,t] of opts){let o=document.createElement('option');o.value=v;o.textContent=t;el.append(o)}};
 fill($('m'),[2,3,4,5,6,7,8,9].map(v=>[v,v]));fill($('d'),[2,4,6,8].map(v=>[v,v]));fill($('n'),Array.from({length:9},(_,i)=>[i+1,i+1]));$('n').value=9;
@@ -33,9 +33,60 @@ function syncClass(){let d=+$('d').value,old=+$('m').value;fill($('m'),(d===2?[2
 syncClass();$('m').onchange=setK;$('d').onchange=syncClass;
 let rows=[],degree=2,selected=0,globalMap=true,dynMode='native',mapView=null;
 function fmt(z,dig=8){if(!z||!Number.isFinite(abs(z)))return '—';let a=Math.abs(z[0])<1e-12?0:z[0],b=Math.abs(z[1])<1e-12?0:z[1];return a.toPrecision(dig)+(b===0?'':(b>=0?' + ':' − ')+Math.abs(b).toPrecision(dig)+'i')}
-function run(){let m=+$('m').value,k=+$('k').value,d=+$('d').value,b=+$('branch').value,n=+$('n').value;if(!supported(d,m)||b!==-1||(d!==2&&$('prefix').value.trim())){$('status').textContent='Unsupported combination';return}let path=[];try{for(let v of $('prefix').value.trim().split(',').filter(x=>x.trim())){let a=v.trim().match(/^(\d+)\s*\/\s*(\d+)(?:@(\d+))?$/);if(!a||+a[1]<=0||+a[2]<=+a[1]||gcd(+a[1],+a[2])!==1||+a[2]>9||(a[3]!==undefined&&+a[3]>=d-1))throw Error('Invalid address: '+v);path.push([+a[2],+a[1],a[3]===undefined?b:+a[3]])}}catch(e){$('status').textContent=e.message;return}path.push(...Array.from({length:n},()=>[m,k,b]));let count=1,limited=false;path=path.filter(a=>{count*=a[0];if(count>1024){limited=true;return false}return true});$('status').textContent='Locating centers…';$('run').disabled=true;$('extract').disabled=true;setTimeout(()=>{try{let found=locate(d,path);degree=d;rows=found.filter(x=>x.p);for(let i=1;i<rows.length;i++){let row=rows[i];row.a=orbit(row.c,rows[i-1].p,d).z;if(i>=2){row.alpha=div(rows[i-1].a,row.a);row.delta=div(sub(rows[i-1].c,rows[i-2].c),sub(row.c,rows[i-1].c))}}let failure=found.at(-1).error;$('status').textContent=failure?'Stopped at period '+rows.at(-1).p+': '+failure:'Located '+rows.length+' centers through period '+rows.at(-1).p+(limited?' (period cap reached)':'')+'.';globalMap=true;selected=rows.length-1;update();$('extract').onclick()}catch(e){$('status').textContent='Solver stopped: '+e.message}finally{$('run').disabled=false;$('extract').disabled=false}},35)}
-// Universal Lab's current deep-link contract: native Multibrot/Julia for all
-// enabled degrees, normalized return map only for quadratic periods 1–12.
+// Deterministic multi-start Newton discovery for exact-period critical centers.
+function discover(p,d,N,seed=null){
+ if(p===1)return [{c:C(),res:0,points:[C(),C()]}];
+ const found=[],real=d!==2;
+ function probe(z){
+  if(real)z=[z[0],0];
+  let r=center(z,p,d);
+  if(!r||real&&Math.abs(r.c[1])>1e-10||found.some(q=>abs(sub(q.c,r.c))<1e-8))return;
+  found.push(r);
+  if(!real&&Math.abs(r.c[1])>1e-10){let other=center([r.c[0],-r.c[1]],p,d);if(other&&!found.some(q=>abs(sub(q.c,other.c))<1e-8))found.push(other)}
+ }
+ if(seed){probe(seed);for(let radius of [.00001,.0001,.001,.01,.03,.1])for(let j=0;j<24;j++)probe(add(seed,polar(radius,j*Math.PI/12)))}
+ if(real){for(let j=0;j<=N*18;j++)probe([-2+2*j/(N*18),0]);}
+ else{
+  for(let j=0;j<=N*4;j++)probe([-2+2.5*j/(N*4),0]);
+  for(let j=0;j<N;j++)for(let k=0;k<N;k++)probe([-2+2.6*(j+.5)/N,1.35*(k+.5)/N]);
+ }
+ return found.sort((a,b)=>a.c[0]-b.c[0]||a.c[1]-b.c[1]);
+}
+let initialCenters=[{c:C(),res:0}],initialKey='2:1',searchBusy=false;
+function initialPeriod(){const v=$('p0').value;return v===''?1:+v}
+function showInitial(){
+ const item=initialCenters[+$('cycleChoice').value];if(!item)return;
+ degree=+$('d').value;rows=[{...item,p:initialPeriod()}];selected=0;globalMap=true;update();clearUniversal();
+ $('recStatus').textContent='Locate a cascade from the selected initial center.';
+}
+function refreshCycles(){
+ const p=initialPeriod(),d=+$('d').value,key=d+':'+p;
+ if(key===initialKey&&initialCenters.length)return;
+ initialKey=key;initialCenters=p===1?[{c:C(),res:0}]:[];
+ fill($('cycleChoice'),initialCenters.map((r,j)=>[j,'P1 · c = 0']));
+ $('cycleStatus').textContent=p===1?'Period 1: critical center c = 0.':'Find centers for P'+p+' in degree '+d+' before locating a cascade.';
+ $('cycleChoice').disabled=!initialCenters.length;
+}
+$('p0').onchange=refreshCycles;
+$('cycleChoice').onchange=showInitial;
+$('findCycles').onclick=()=>{
+ if(searchBusy)return;
+ let p=initialPeriod(),d=+$('d').value,N=+$('budget').value||48;
+ if(!Number.isInteger(p)||p<1||p>128){$('cycleStatus').textContent='Choose integer period 1–128.';return}
+ let seed=$('seedRe').value!==''?[+$('seedRe').value,+$('seedIm').value||0]:null;
+ if(p>12&&!seed){$('cycleStatus').textContent='For periods above 12, enter a nearby parameter seed. A global grid is unlikely to find tiny components.';return}
+ if(d!==2&&seed&&Math.abs(seed[1])>1e-12){$('cycleStatus').textContent='Higher-degree discovery is restricted to real seeds.';return}
+ searchBusy=true;$('findCycles').disabled=true;$('run').disabled=true;$('cycleStatus').textContent='Searching and verifying exact-period roots…';
+ setTimeout(()=>{try{
+  let found=discover(p,d,p>12?Math.min(N,12):N,seed);if(p!==initialPeriod()||d!==+$('d').value)return;
+  initialKey=d+':'+p;initialCenters=found;
+  fill($('cycleChoice'),found.map((r,j)=>[j,'P'+p+' · '+fmt(r.c,10)]));$('cycleChoice').disabled=!found.length;
+  $('cycleStatus').textContent=found.length+' distinct verified numerical center(s) found. '+(d!==2?'Real slice only. ':'')+'Search is not exhaustive.';
+  if(found.length){$('cycleChoice').value=0;showInitial()}
+ }finally{searchBusy=false;$('findCycles').disabled=false;$('run').disabled=false}},30);
+};
+const priorDegreeChange=$('d').onchange;$('d').onchange=()=>{priorDegreeChange();refreshCycles()};
+function run(){let m=+$('m').value,k=+$('k').value,d=+$('d').value,b=+$('branch').value,n=+$('n').value;if(!supported(d,m)||b!==-1||(d!==2&&$('prefix').value.trim())){$('status').textContent='Unsupported combination';return}let p0=initialPeriod();if(!Number.isInteger(p0)||p0<1||p0>128){$("status").textContent="Initial period must be an integer 1–128.";return}refreshCycles();let initial=initialCenters[+$("cycleChoice").value];if(!initial||initialKey!==d+":"+p0){$("status").textContent="Find and select an exact-period initial cycle first.";return}let path=[];try{for(let v of $('prefix').value.trim().split(',').filter(x=>x.trim())){let a=v.trim().match(/^(\d+)\s*\/\s*(\d+)(?:@(\d+))?$/);if(!a||+a[1]<=0||+a[2]<=+a[1]||gcd(+a[1],+a[2])!==1||+a[2]>9||(a[3]!==undefined&&+a[3]>=d-1))throw Error('Invalid address: '+v);path.push([+a[2],+a[1],a[3]===undefined?b:+a[3]])}}catch(e){$('status').textContent=e.message;return}path.push(...Array.from({length:n},()=>[m,k,b]));let count=p0,limited=false;path=path.filter(a=>{count*=a[0];if(count>1024){limited=true;return false}return true});$('status').textContent='Locating centers…';$('run').disabled=true;$('extract').disabled=true;setTimeout(()=>{try{let found=locate(d,path,initial.c,p0);degree=d;rows=found.filter(x=>x.p);for(let i=1;i<rows.length;i++){let row=rows[i];row.a=orbit(row.c,rows[i-1].p,d).z;if(i>=2){row.alpha=div(rows[i-1].a,row.a);row.delta=div(sub(rows[i-1].c,rows[i-2].c),sub(row.c,rows[i-1].c))}}let failure=found.at(-1).error;$('status').textContent=failure?'Stopped at period '+rows.at(-1).p+': '+failure:'Located '+rows.length+' centers through period '+rows.at(-1).p+(limited?' (period cap reached)':'')+'.';globalMap=true;selected=rows.length-1;update();$('extract').onclick()}catch(e){$('status').textContent='Solver stopped: '+e.message}finally{$('run').disabled=false;$('extract').disabled=false}},35)}
 function labURL(kind,d,c,view={},p=0,a=null,it=12){
  const q=new URLSearchParams({f:kind==='param'?(d===2?'mandelbrot':'multibrot'):'julia',m:kind==='param'?'escape':kind==='return'?'sens':'escape'});
  if(kind==='param'){if(d!==2)q.set('n',d);}
@@ -62,7 +113,7 @@ function fit(c,p,d,order=14,r=1.8){let a=ret(c,C(),p,d),N=128,b=Array.from({leng
 const QUALITY={residual:1e-3,drift:1.5e-2,alpha:2e-2};
 function normalized(c,f,z,d){return div(ret(c,mul(f.a,z),f.p,d),f.a)}
 function reconstruct(rows,d,m){
- let n=rows.length-1;if(n<3)return null;
+ let n=rows.length-1;if(n<2)return null;
  let c=rows[n].c,prev=rows[n-1].c,delta=div(sub(prev,rows[n-2].c),sub(c,prev));
  let star=add(c,div(sub(c,prev),sub(delta,C(1)))),maps=[],start=n-1;
  while(start>0&&rows[start].m===rows[n].m&&rows[start].k===rows[n].k)start--;
@@ -78,11 +129,11 @@ function reconstruct(rows,d,m){
    err=Math.max(err,abs(sub(w,mul(alpha,v))));
    if(previous&&previous.p*m===p)drift=Math.max(drift,abs(sub(w,normalized(star,previous,z,d))));
   }
-  maps.push({...f,err,drift,alphaDrift,accepted:err<=QUALITY.residual&&drift<=QUALITY.drift&&alphaDrift<=QUALITY.alpha});
+  maps.push({...f,err,drift,alphaDrift,accepted:n>=3&&err<=QUALITY.residual&&drift<=QUALITY.drift&&alphaDrift<=QUALITY.alpha});
  }
  return {star,delta,maps,sampleRadius};
 }
-let rec=null,recD=2,recM=2,steps=12,renderId=0;
+let rec=null,recD=2,recM=2,steps=1,renderId=0;
 function direct(c,f,x,y,d){
  let ar=f.a[0],ai=f.a[1],den=ar*ar+ai*ai,u=ar*x-ai*y,v=ar*y+ai*x,log=0,phase=0;
  for(let j=0;j<f.p;j++){
@@ -94,34 +145,127 @@ function direct(c,f,x,y,d){
  }
  return [(u*ar+v*ai)/den,(v*ar-u*ai)/den,log,phase];
 }
+// Symmetry-reduced Cauchy/DFT extraction: sample a single angular sector.
+function seriesCoefficients(c,f,d,r,N=128,K=20){
+ const b=Array.from({length:K+1},()=>C());
+ for(let j=0;j<N;j++){
+  const theta=2*Math.PI*(j+.37)/N,v=normalized(c,f,polar(r,theta/d),d);
+  if(!Number.isFinite(abs(v)))return null;
+  for(let k=0;k<=K;k++)b[k]=add(b[k],mul(v,polar(1/N/r**(d*k),-k*theta)));
+ }
+ return b;
+}
+function seriesStep(b,z,d){
+ const w=pow(z,d);let value=b.at(-1),der=C();
+ for(let j=b.length-2;j>=0;j--){der=add(mul(der,w),value);value=add(mul(value,w),b[j]);}
+ return {z:value,der:mul(der,scale(pow(z,d-1),d))};
+}
+function extractSeries(c,f,d){
+ let best=null;
+ for(const r of [1.5,1.35,1.2,1.1,1,.85,.7]){
+  const a=seriesCoefficients(c,f,d,r),b=seriesCoefficients(c,f,d,r*.94);
+  if(!a||!b)continue;
+  const disagreement=a.map((x,j)=>abs(sub(x,b[j]))),radius=r*.85;
+  // Validate values AND derivatives on independent samples, not the fitting circles.
+  for(const K of [20,16,12,8,6,4,3,2,1]){
+   const coeff=a.slice(0,K+1);coeff[0]=C(1);
+   let error=0,derError=0;
+   for(const frac of [.25,.55,1])for(let j=0;j<24;j++){
+    const z=polar(radius*frac,2*Math.PI*(j+.19)/(24*d)),actual=direct(c,f,z[0],z[1],d),approx=seriesStep(coeff,z,d);
+    if(!actual){error=Infinity;break}
+    error=Math.max(error,abs(sub(approx.z,actual.slice(0,2))));
+    const derivative=polar(Math.exp(actual[2]),actual[3]);
+    derError=Math.max(derError,abs(sub(approx.der,derivative))/Math.max(1,abs(derivative)));
+   }
+   if(error<=1e-6&&derError<=1e-5)return {b:coeff,raw:a,disagreement,radius,error,derError};
+   if(!best||error<best.error)best={b:coeff,raw:a,disagreement,radius,error,derError};
+  }
+ }
+ return best&&best.error<=1e-6&&best.derError<=1e-5?best:null;
+}
+function seriesResidual(s,alpha,d,m,r){
+ let error=0;
+ for(let j=0;j<48;j++){
+  const z=polar(r,2*Math.PI*(j+.17)/48);let v=div(z,alpha);
+  for(let k=0;k<m;k++){if(abs(v)>s.radius)return null;v=seriesStep(s.b,v,d).z}
+  if(!Number.isFinite(abs(v)))return null;
+  error=Math.max(error,abs(sub(seriesStep(s.b,z,d).z,mul(alpha,v))));
+ }
+ return error;
+}
+function seriesFormula(s,d){
+ return 'G(z) = 1'+s.b.slice(1).map((b,i)=>' + ('+b[0].toExponential(12)+(b[1]<0?' - ':' + ')+Math.abs(b[1]).toExponential(12)+'i) z^'+((i+1)*d)).join('\n');
+}
+function seriesCSV(){
+ if(!rec)return '';
+ return 'period,power,re,im,radius_disagreement,previous_stage_change,used_in_series\n'+rec.maps.flatMap((f,i)=>f.series?f.series.raw.map((b,j)=>[f.p,j*recD,...b,f.series.disagreement[j],rec.maps[i-1]?.series?abs(sub(b,rec.maps[i-1].series.raw[j])):'',j<f.series.b.length].join(',')):[]).join('\n');
+}
+function renderSeriesTable(){
+ const table=$('seriesTable');table.replaceChildren();
+ rec.maps.forEach((f,i)=>{if(!f.series)return;f.series.raw.forEach((b,j)=>{
+ const prev=rec.maps[i-1]?.series, tr=document.createElement('tr');
+ for(const v of [f.p,j*recD,b[0].toExponential(8),b[1].toExponential(8),f.series.disagreement[j].toExponential(2),prev?abs(sub(b,prev.raw[j])).toExponential(2):'—']){
+ const td=document.createElement('td');td.textContent=v;tr.append(td)}table.append(tr)
+ })});
+}
+function snapshotHalf(){const v=Number($('zoom').value);return Number.isFinite(v)&&v>0&&Number.isFinite(2*v)?v:1.4}
+function setSnapshotHalf(v){if(Number.isFinite(v)&&v>0&&Number.isFinite(2*v))$('zoom').value=v;drawUniversal()}
+function fieldMode(){return $('field').value||'ufmag'}
+function modelURL(model,half,T){return '../birth-of-structure-lab/#'+new URLSearchParams({f:'universality',kui:JSON.stringify(model),m:fieldMode(),it:T,x:0,y:0,w:2*half}).toString()}
+function fieldPixel(im,i,ok,z,log,phase){
+ const mode=fieldMode();
+ for(let k=0;k<3;k++){
+  let a=mode==='ufphase'?arg(z):phase;
+  let v=mode==='ufmag'?Math.log1p(abs(z)):log;
+  im.data[i+k]=!ok?12:mode.endsWith('phase')?Math.round(25+200*(.55+.45*Math.cos(a+2*Math.PI*k/3))):Math.round(25+200*(.5+.5*Math.tanh(v/2)));
+ }im.data[i+3]=255;
+}
+function drawSeries(f,half,T,id){
+ const cv=$('seriesCanvas'),s=f.series;
+ cv.hidden=!s;const link=$('seriesLink');if(s){link.href=modelURL({kind:'series',d:recD,b:s.b,radius:s.radius},half,T);link.removeAttribute('aria-disabled')}else{link.removeAttribute('href');link.setAttribute('aria-disabled','true')}$('copySeries').disabled=!s;$('formula').textContent=s?seriesFormula(s,recD):'No independently validated power series at this stage.';
+ if(!s){$('seriesStatus').textContent='Series unavailable; direct return remains visible.';return}
+ $('seriesStatus').textContent='Sampled validation radius '+s.radius.toFixed(3)+' · '+(s.b.length-1)+' terms · value error '+s.error.toExponential(2)+' · derivative error '+s.derError.toExponential(2)+' · series fixed-point residual '+(s.fixedError===null?'outside validation disk':s.fixedError.toExponential(2))+'. Outside validated disk (including later iterates) is masked.';
+ const ctx=cv.getContext('2d'),W=cv.width,H=cv.height,im=ctx.createImageData(W,H),d=recD;let y=0;
+ function chunk(){if(id!==renderId)return;let end=Math.min(H,y+8);
+ for(;y<end;y++)for(let x=0;x<W;x++){
+  let z=C((x-(W-1)/2)*2*half/W,((H-1)/2-y)*2*half/W),log=0,phase=0,ok=true;
+  for(let t=0;t<T;t++){if(abs(z)>s.radius){ok=false;break}const q=seriesStep(s.b,z,d);if(!Number.isFinite(abs(q.z))){ok=false;break}log+=Math.log(Math.max(abs(q.der),1e-30));phase+=arg(q.der);z=q.z;}
+  let i=(y*W+x)*4,v=.5+.5*Math.tanh(log/(T*2)),ridge=.5+.5*Math.cos(log*5);
+  fieldPixel(im,i,ok,z,log,phase);
+ }ctx.putImageData(im,0,0);if(y<H)setTimeout(chunk,0)}chunk();
+}
+$('copySeries').onclick=()=>{if(rec?.maps[+$('gen').value]?.series)navigator.clipboard?.writeText($('formula').textContent).catch(()=>{});};
+$('exportSeries').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([seriesCSV()],{type:'text/csv'}));a.download='universal_coefficients.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};
 function drawUniversal(){
  if(!rec)return;let f=rec.maps[+$('gen').value];if(!f)return;
- linkView('universalLink','return',recD,rec.star,{x:0,y:0,w:2*(+$('zoom').value||1.4)},f.p,f.a,steps);let id=++renderId,cv=$('universal');cv.hidden=false;
- let ctx=cv.getContext('2d'),W=cv.width,H=cv.height,im=ctx.createImageData(W,H),half=+$('zoom').value||1.4,star=rec.star,d=recD,T=steps,y=0;
+ $('universalLink').href=modelURL({kind:'return',d:recD,c:rec.star,a:f.a,p:f.p},snapshotHalf(),steps);$('universalLink').textContent='Open exact return in Universal Lab';$('universalLink').removeAttribute('aria-disabled');let id=++renderId,cv=$('universal');cv.hidden=false;
+ let ctx=cv.getContext('2d'),W=cv.width,H=cv.height,im=ctx.createImageData(W,H),half=snapshotHalf(),star=rec.star,d=recD,T=steps,y=0;
  $('recMetrics').textContent='α = '+fmt(f.alpha,8)+' | residual = '+f.err.toExponential(3)+' | '+(f.accepted?'Sampled convergence supported':'Finite stage · not yet verified');
  $('coeff').textContent='G(z) = F_c^'+f.p+'(a z) / a\nc = '+fmt(star,15)+'\na = '+fmt(f.a,15)+'\nF_c(z) = z^'+d+' + c\nSymmetry: G(ωz) = G(z), ω^'+d+' = 1.';
+ drawSeries(f,half,T,id);
  function chunk(){if(id!==renderId)return;let end=Math.min(H,y+8);for(;y<end;y++)for(let x=0;x<W;x++){
   let u=(x-(W-1)/2)*2*half/W,v=((H-1)/2-y)*2*half/W,log=0,phase=0,ok=true;
   for(let t=0;t<T;t++){let q=direct(star,f,u,v,d);if(!q||Math.hypot(q[0],q[1])>1e6){ok=false;break}u=q[0];v=q[1];log+=q[2];phase+=q[3]}
   let i=(y*W+x)*4,s=.5+.5*Math.tanh(log/(T*2)),ridge=.5+.5*Math.cos(log*5);
-  for(let k=0;k<3;k++)im.data[i+k]=ok?25+200*(.25+.75*s)*(.55+.45*Math.cos(phase+2*Math.PI*k/3))*(.65+.35*ridge):12;im.data[i+3]=255;
+  fieldPixel(im,i,ok,[u,v],log,phase);
  }ctx.putImageData(im,0,0);if(y<H)setTimeout(chunk,0)}chunk();
 }
-function clearUniversal(){$('universalLink').removeAttribute('href');$('universalLink').setAttribute('aria-disabled','true');++renderId;rec=null;$('universal').hidden=true;$('gen').innerHTML='';$('gen').disabled=true;$('single').disabled=true;$('multi').disabled=true;$('recMetrics').textContent='';$('coeff').textContent='';$('recTable').replaceChildren()}
+function clearUniversal(){$('universalLink').removeAttribute('href');$('universalLink').setAttribute('aria-disabled','true');$('seriesLink').removeAttribute('href');$('seriesLink').setAttribute('aria-disabled','true');++renderId;rec=null;$('seriesCanvas').hidden=true;$('formula').textContent='';$('seriesStatus').textContent='';$('seriesTable').replaceChildren();$('copySeries').disabled=true;$('exportSeries').disabled=true;$('universal').hidden=true;$('gen').innerHTML='';$('gen').disabled=true;$('single').disabled=true;$('multi').disabled=true;$('recMetrics').textContent='';$('coeff').textContent='';$('recTable').replaceChildren()}
 $('extract').onclick=()=>{
  clearUniversal();
- if(rows.length<4)return $('recStatus').textContent='Locate at least four centers first.';
+ if(rows.length<3)return $('recStatus').textContent='Locate at least three centers for a provisional reconstruction.';
  if(rows.at(-1).m!==rows.at(-2).m||rows.at(-1).k!==rows.at(-2).k)return $('recStatus').textContent='Need at least two identical final satellite steps.';
  recD=degree;recM=rows.at(-1).m;rec=reconstruct(rows,recD,recM);
  if(!rec||!rec.maps.length)return $('recStatus').textContent='Reconstruction unresolved.';
+ rec.maps.forEach(f=>{f.series=extractSeries(rec.star,f,recD);if(f.series)f.series.fixedError=seriesResidual(f.series,f.alpha,recD,recM,Math.min(rec.sampleRadius,f.series.radius))});renderSeriesTable();$('exportSeries').disabled=!rec.maps.some(f=>f.series);
  const fnum=v=>Number.isFinite(v)?v.toExponential(2):'—';
  rec.maps.forEach(f=>{let tr=document.createElement('tr');for(let v of [f.p,fnum(f.err),fnum(f.drift),fnum(f.alphaDrift),f.accepted?'Supported':'Finite stage']){let td=document.createElement('td');td.textContent=v;tr.append(td)}$('recTable').append(tr)});
  let all=rec.maps.map((f,j)=>[f,j]),accepted=all.filter(([f])=>f.accepted),pool=accepted.length?accepted:all;
  fill($('gen'),all.map(([f,j])=>[j,'P'+f.p+(f.accepted?' · supported':' · finite')]));$('gen').disabled=false;$('single').disabled=false;$('multi').disabled=false;
  let best=pool.reduce((a,b)=>Number.isFinite(b[0].err)&&(!Number.isFinite(a[0].err)||b[0].err<a[0].err)?b:a);
- $('gen').value=best[1];$('recStatus').textContent='Estimated c* = '+fmt(rec.star,12)+' · '+accepted.length+' supported stage(s) · all finite stages visible · test radius '+rec.sampleRadius+'.';drawUniversal()
+ $('gen').value=best[1];$('recStatus').textContent='Estimated c* = '+fmt(rec.star,12)+(rows.length===3?' · Provisional estimate (three centers; four required for convergence verdict)':'')+' · '+accepted.length+' supported stage(s) · all finite stages visible · test radius '+rec.sampleRadius+'.';drawUniversal()
 };
-$('gen').onchange=drawUniversal;$('zoom').onchange=drawUniversal;$('single').onclick=()=>{steps=1;drawUniversal()};$('multi').onclick=()=>{steps=12;drawUniversal()};
+$('gen').onchange=drawUniversal;$('zoom').onchange=()=>setSnapshotHalf(snapshotHalf());$('zoomIn').onclick=()=>setSnapshotHalf(snapshotHalf()/2);$('zoomOut').onclick=()=>setSnapshotHalf(snapshotHalf()*2);$('zoomReset').onclick=()=>setSnapshotHalf(1.4);$('field').onchange=drawUniversal;$('time').onchange=()=>{steps=Math.min(64,Math.max(1,Math.round(+$('time').value)||1));$('time').value=steps;drawUniversal()};$('single').onclick=()=>{$('time').value=1; $('time').onchange()};$('multi').onclick=()=>{$('time').value=12;$('time').onchange()};
 $('run').onclick=()=>{clearUniversal();$('recStatus').textContent='Reconstruct after locating the new cascade.';run()};
 clearUniversal();run();
 </script><script src="../../site-chrome.js" defer></script></html>

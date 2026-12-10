@@ -10,7 +10,7 @@ class Element {
  setAttribute(k,v){this.attrs[k]=v}
  removeAttribute(k){delete this.attrs[k];if(k==='href')delete this.href}
 }
-test('cascade renders and links actual selected systems; unsupported normalized links are explicit',()=>{
+test('cascade renders and links actual selected systems; normalized maps transfer exactly',()=>{
  const els=new Map(),get=id=>{if(!els.has(id))els.set(id,new Element());return els.get(id)};
  const ctx=vm.createContext({document:{getElementById:get,createElement:()=>new Element()},setTimeout:fn=>fn(),URLSearchParams,console});
  vm.runInContext(script,ctx);
@@ -18,13 +18,42 @@ test('cascade renders and links actual selected systems; unsupported normalized 
  assert.equal(q('paramLink').get('f'),'mandelbrot');
  assert.equal(q('dynLink').get('jp'),'2');
  assert.ok(get('universal').pixels.length);
+ assert.ok(get('seriesCanvas').pixels.length);
+ assert.match(get('formula').textContent,/G\(z\) = 1/);
+ const series=vm.runInContext('rec.maps.filter(f=>f.series).map(f=>({p:f.p,b:f.series.b[1],error:f.series.error,derError:f.series.derError}))',ctx);
+ assert.ok(series.length>2);assert.ok(series.every(f=>f.error<=1e-6&&f.derError<=1e-5));
+ assert.ok(Math.abs(series.at(-1).b[0]+1.5276)<.01);
+ assert.ok(vm.runInContext('seriesCSV().includes("radius_disagreement")',ctx));
  get('gen').value='1';get('gen').onchange();
- assert.equal(q('universalLink').get('rk'),'2');
- assert.ok(q('universalLink').get('rs'));
+ assert.equal(JSON.parse(q('universalLink').get('kui')).d,2);
+ assert.equal(JSON.parse(q('seriesLink').get('kui')).kind,'series');
+ get('zoom').value='5';get('zoom').onchange();
+ assert.equal(q('universalLink').get('w'),'10');assert.equal(q('seriesLink').get('w'),'10');
+ get('zoomOut').onclick();assert.equal(q('universalLink').get('w'),'20');
+ get('zoomIn').onclick();assert.equal(q('universalLink').get('w'),'10');
+ get('zoom').value='-1';get('zoom').onchange();assert.equal(q('universalLink').get('w'),'2.8');
+ get('zoomReset').onclick();assert.equal(q('universalLink').get('w'),'2.8');
+
+ get('field').value='udphase';get('field').onchange();get('time').value='3';get('time').onchange();
+ assert.equal(q('universalLink').get('m'),'udphase');assert.equal(q('universalLink').get('it'),'3');
  get('d').value='6';get('d').onchange();get('n').value='9';get('run').onclick();
  assert.equal(q('paramLink').get('f'),'multibrot');assert.equal(q('paramLink').get('n'),'6');
- assert.equal(q('universalLink').get('jp'),'6');
- assert.equal(q('universalLink').has('rk'),false);
- assert.match(get('universalLink').textContent,/source Julia/);
+ assert.equal(JSON.parse(q('universalLink').get('kui')).d,6);
+ assert.equal(JSON.parse(q('universalLink').get('kui')).kind,'return');
  assert.ok(vm.runInContext('rec.maps.some(f=>f.accepted)',ctx));
+ assert.ok(vm.runInContext('rec.maps.some(f=>f.series)',ctx));
+ get('d').value='2';get('d').onchange();get('p0').value='3';get('p0').onchange();get('budget').value='24';get('findCycles').onclick();
+ assert.equal(get('cycleChoice').children.length,3);
+ get('n').value='4';get('run').onclick();
+ assert.deepEqual(Array.from(vm.runInContext('rows.map(r=>r.p)',ctx)),[3,6,12,24,48]);
+ get('m').value='3';get('m').onchange();get('n').value='3';get('run').onclick();
+ assert.deepEqual(Array.from(vm.runInContext('rows.map(r=>r.p)',ctx)),[3,9,27,81]);
+ assert.equal(vm.runInContext('rec.maps[0].p',ctx),3);
+ get('cycleChoice').value=String(vm.runInContext('initialCenters.findIndex(r=>r.c[1]<-.7)',ctx));
+ get('m').value='7';get('m').onchange();get('k').value='2';get('n').value='9';get('run').onclick();
+ assert.deepEqual(Array.from(vm.runInContext('rows.map(r=>r.p)',ctx)),[3,21,147]);
+ assert.match(get('recStatus').textContent,/Provisional estimate/);
+ assert.ok(vm.runInContext('rec.maps.length>0 && rec.maps.every(f=>!f.accepted)',ctx));
+ assert.ok(get('universal').pixels.length);
+ assert.equal(JSON.parse(q('universalLink').get('kui')).kind,'return');
 });
