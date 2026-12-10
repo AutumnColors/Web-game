@@ -80,6 +80,9 @@ test('PR smoke: optical cavity experiment uses native viewer',()=>phone(async pa
 
  test('PR smoke: standalone field viewer evolves on mobile',()=>phone(async page=>{
   await page.locator('#chooseEM').click();
+  await page.locator('#startingField').selectOption('twoNegative');
+  await page.locator('#openExplore').click();
+  assert.equal(await page.locator('#seed').inputValue(),'twoNegative');
   await page.locator('#step').click();
   assert.equal(await page.locator('#timeValue').textContent(),'0.10');
   await page.getByRole('button',{name:'Layers',exact:true}).click();
@@ -87,6 +90,14 @@ test('PR smoke: optical cavity experiment uses native viewer',()=>phone(async pa
   assert.ok(await page.locator('#field').evaluate(c=>c.getContext('2d').getImageData(0,0,c.width,c.height).data.some((v,i)=>i%4===1&&v>20)));
   await page.getByRole('button',{name:'Coordinates',exact:true}).click();
   await page.locator('#coord').selectOption('polar');
-  await page.getByRole('button',{name:'Choose field'}).click();
+  await page.locator('#back').click();
+  assert.ok(await page.locator('#openDoubleSlit').isVisible());
+  await page.locator('#openDoubleSlit').click();
+  await page.locator('#step').click();
+  assert.equal(await page.locator('#timeValue').textContent(),'0.076 m');
+  await page.locator('#detectorButton').click();
+  assert.match(await page.locator('#detectorStats').textContent(),/1.986 mm/);
+  await page.locator('#back').click();
+  await page.locator('#menuBack').click();
   assert.ok(await page.locator('#chooseEM').isVisible());
  },'http://127.0.0.1:8765/explore/field-viewer/'));

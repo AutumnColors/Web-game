@@ -4,15 +4,22 @@ const $=id=>document.getElementById(id),canvas=$('field'),N=canvas.width;
 let camera={cx:0,cy:0,w:16},model,t=0,playing=false,last=0,optical=false,optics=null,cache=null;
 function stop(){playing=false;$('play').textContent='▶ Play'}
 function setup(){
- stop();t=0;let mode=$('seed').value;optical=mode==='slits';
+ stop();t=0;let mode=$('seed').value;
  camera={cx:0,cy:0,w:optical?25:16};cache=null;
- if(optical){$('layer').value='U';optics=OpticalField.create();$('time').max=1;$('time').step=.005;$('coord').value='cartesian';$('coord').disabled=true}
- else{model=FieldEngine.create({seeds:mode==='one'?[{x:0,y:0,a:1}]:[{x:-1.25,y:0,a:.5},{x:1.25,y:0,a:mode==='two'?.5:-.5}]});$('time').max=6;$('time').step=.025;$('coord').disabled=false}
+ if(optical){$('gain').value='.8';$('layer').value='U';optics=OpticalField.create();$('time').max=1;$('time').step=.005;$('coord').value='cartesian';$('coord').disabled=true}
+ else{$('gain').value='0';let d=+$('separation').value/2,signs={two:[1,1],twoNegative:[-1,-1],opposite:[1,-1],reverse:[-1,1]};model=FieldEngine.create({seeds:mode==='one'||mode==='negative'?[{x:0,y:0,a:mode==='one'?1:-1}]:[{x:-d,y:0,a:signs[mode][0]*.5},{x:d,y:0,a:signs[mode][1]*.5}]});$('time').max=6;$('time').step=.025;$('coord').disabled=false}
  $('layer').querySelector('[value=U]').textContent=optical?'Relative intensity':'Energy density';
  for(const o of $('layer').options)o.disabled=optical?['B','S'].includes(o.value):o.value==='phase';
  if($('layer').selectedOptions[0].disabled)$('layer').value='E';
- $('description').textContent=optical?'810 nm · 0.62 mm separation · 0.13 mm slit width · 1.52 m lens. Scalar paraxial Maxwell limit; detector averages over 0.70 mm. Time is optical cycles, not moving wavefront. Longitudinal axis is stretched independently; only electric amplitude, phase and relative intensity are available.':'Source-free Maxwell TE field, c = 1, periodic square of side 16. Physical time in normalized units. No renormalization.';
- draw();
+ $('description').textContent=optical?'810 nm · 0.62 mm separation · 0.13 mm slit width · 1.52 m lens. Scalar paraxial Maxwell limit; detector averages over 0.70 mm. Play reveals the stationary optical field along the apparatus, not a photon trajectory. Optical phase is separately adjustable. Longitudinal axis is stretched independently; only electric amplitude, phase and relative intensity are available.':'Source-free Maxwell TE field, c = 1, periodic square of side 16. Physical time in normalized units. No renormalization.';
+ $('initialOptions').hidden=optical;$('experimentOptions').hidden=!optical;$('detectorButton').hidden=!optical;$('viewerTitle').textContent=optical?'Double slit · calibrated':'Electromagnetic field · Explore';$('time').setAttribute('aria-label',optical?'Propagation distance':'Physical time');
+ if(optical)drawDetector();draw();
+}
+function drawDetector(){
+ const c=$('detectorPlot'),ctx=c.getContext('2d'),w=c.width,h=c.height,xs=Array.from({length:w},(_,i)=>(i+.5-w/2)*25/w),a=xs.map(optics.detector),b=xs.map(optics.detectorReference),ma=Math.max(...a),mb=Math.max(...b);
+ ctx.fillStyle='#080c18';ctx.fillRect(0,0,w,h);
+ for(const [v,m,col] of [[a,ma,'#eebd64'],[b,mb,'#79baff']]){ctx.strokeStyle=col;ctx.beginPath();v.forEach((y,i)=>i?ctx.lineTo(i,h-4-(h-8)*y/m):ctx.moveTo(i,h-4-(h-8)*y/m));ctx.stroke()}
+ let rms=Math.sqrt(a.reduce((q,v,i)=>q+(v/ma-b[i]/mb)**2,0)/w);$('detectorStats').textContent='Fringe spacing 1.986 mm · numerical/reference RMS '+(rms*100).toFixed(4)+'%';
 }
 function opticalCache(){
  if(cache)return cache;let a=new Float32Array(N*N*3),p=optics.p;
@@ -29,18 +36,21 @@ function draw(){
  const layer=$('layer').value,palette=$('palette').value,gain=10**+$('gain').value,values=new Float32Array(N*N);let f=optical?null:model.frame(t),a=optical?opticalCache():vacuumTile(f);
  for(let i=0;i<values.length;i++){
  let e=a[3*i],bx=a[3*i+1],by=a[3*i+2];
- if(optical){let angle=2*Math.PI*t;values[i]=layer==='phase'?Math.atan2(bx,e)-angle:layer==='U'?by:e*Math.cos(angle)+bx*Math.sin(angle)}
+ if(optical){let angle=2*Math.PI*(+$('opticalPhase').value);values[i]=layer==='phase'?Math.atan2(bx,e)-angle:layer==='U'?by:e*Math.cos(angle)+bx*Math.sin(angle)}
  else{let b=Math.hypot(bx,by);values[i]=layer==='E'?e:layer==='B'?b:layer==='S'?Math.abs(e)*b:(e*e+b*b)/2}
  }
  FieldRaster.paint(canvas,values,{style:palette==='auto'?(layer==='E'?'signed':layer==='B'?'cyan':layer==='phase'?'phase':'gold'):palette,gain});
- $('timeValue').textContent=t.toFixed(2)+(optical?' cycles':'');$('time').value=t;
+ if(optical){let c=canvas.getContext('2d'),p=optics.p,row=N/2+(t*p.length-p.length/2+camera.cy*p.length/25)*N/(camera.w*p.length/25),y=Math.max(0,Math.min(N,row));c.fillStyle='#080c18';c.fillRect(0,y,N,N-y);let lens=N/2+(camera.cy*p.length/25)*N/(camera.w*p.length/25);if(lens>=0&&lens<=y){c.strokeStyle='#a7b5ce';c.setLineDash([4,4]);c.beginPath();c.moveTo(0,lens);c.lineTo(N,lens);c.stroke();c.setLineDash([])}let slitRow=N/2+(-p.length/2+camera.cy*p.length/25)*N/(camera.w*p.length/25);if(slitRow>=-1&&slitRow<=N){c.fillStyle='#a7b5ce';for(let i=0;i<N;i++){let x=camera.cx+(i+.5-N/2)*camera.w/N;if(Math.abs(x-p.d/2)>p.b/2&&Math.abs(x+p.d/2)>p.b/2)c.fillRect(i,slitRow,1,3)}}c.strokeStyle='#fff';c.beginPath();c.moveTo(0,y);c.lineTo(N,y);c.stroke()}
+ $('timeValue').textContent=optical?(t*optics.p.length/1000).toFixed(3)+' m':t.toFixed(2);$('time').value=t;
  $('readout').textContent=optical?'Paraxial field · x span '+camera.w.toFixed(2)+' mm · envelope phase (carrier omitted)':'Maxwell TE · Energy '+model.energy(f).toFixed(6)+' · Width '+camera.w.toFixed(2);
 }
 function time(v){t=Math.max(0,Math.min(+$('time').max,v));draw()}
-$('chooseEM').onclick=()=>{$('chooser').hidden=true;$('viewer').hidden=false;setup()};$('back').onclick=()=>{stop();$('viewer').hidden=true;$('chooser').hidden=false;document.body.classList.remove('clean')};
+$('chooseEM').onclick=()=>{$('chooser').hidden=true;$('fieldMenu').hidden=false};$('menuBack').onclick=()=>{$('fieldMenu').hidden=true;$('chooser').hidden=false};
+function open(isExperiment){optical=isExperiment;if(!optical){$('seed').value=$('startingField').value;$('layer').value='E';}$('fieldMenu').hidden=true;$('viewer').hidden=false;for(const q of document.querySelectorAll('.options'))q.hidden=true;setup()}
+$('openExplore').onclick=()=>open(false);$('openDoubleSlit').onclick=()=>open(true);$('back').onclick=()=>{stop();$('viewer').hidden=true;$('fieldMenu').hidden=false;document.body.classList.remove('clean')};
 $('play').onclick=()=>{if(playing){stop();return}if(t>=+$('time').max)t=0;playing=true;last=0;$('play').textContent='Ⅱ Pause';requestAnimationFrame(loop)};
 function loop(now){if(!playing)return;if(!last||now-last>65){last=now;time(t+(optical?.015:.05)*+$('speed').value)}if(t>=+$('time').max)stop();else requestAnimationFrame(loop)}
-$('step').onclick=()=>{stop();time(t+(optical?.025:.1))};$('reset').onclick=()=>{stop();time(0)};$('time').oninput=()=>{stop();time(+$('time').value)};$('seed').onchange=setup;
+$('step').onclick=()=>{stop();time(t+(optical?.025:.1))};$('reset').onclick=()=>{stop();time(0)};$('time').oninput=()=>{stop();time(+$('time').value)};$('seed').onchange=()=>{$('startingField').value=$('seed').value;setup()};$('separation').onchange=setup;$('opticalPhase').oninput=draw;
 for(let id of ['layer','palette','coord','gain'])$(id).oninput=draw;
 for(let b of document.querySelectorAll('[data-panel]'))b.onclick=()=>{let panel=$(b.dataset.panel),show=panel.hidden;for(let q of document.querySelectorAll('.options'))q.hidden=true;panel.hidden=!show};
 function cameraChanged(){cache=null;draw()}
