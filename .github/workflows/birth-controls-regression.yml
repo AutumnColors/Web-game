@@ -2,7 +2,7 @@ name: Birth controls regression
 on:
   pull_request:
     branches: [main]
-    paths: ['explore/birth-of-structure-lab/**', 'shared/universality/**', 'explore/renormalization-atlas/**', 'explore/julia-album/**', '.github/workflows/birth-controls-regression.yml', 'scripts/regression-scope.py', 'site-chrome.js', 'shared/studio/**', 'shared/progress.js']
+    paths: ['explore/birth-of-structure-lab/**', 'shared/universality/**', 'explore/renormalization-atlas/**', 'explore/julia-album/**', '.github/workflows/birth-controls-regression.yml', 'scripts/regression-scope.py', 'site-chrome.js', 'explore/field-viewer/**', 'shared/field-raster.js', 'shared/studio/**', 'shared/progress.js']
   workflow_dispatch:
   workflow_call:
 concurrency:
@@ -35,7 +35,9 @@ jobs:
           echo "thumbs=$(grep -Eq 'family-kernels|family-thumbs|family-presets' /tmp/changed-regression-files && echo true || echo false)" >> "$GITHUB_OUTPUT"
       - name: JavaScript syntax
         run: |
-          find explore/birth-of-structure-lab shared/universality -name '*.js' -print0 | xargs -0 -n1 node --check
+          find explore/birth-of-structure-lab explore/field-viewer shared/universality -name '*.js' -print0 | xargs -0 -n1 node --check
+      - name: Shared field renderer syntax
+        run: node --check shared/field-raster.js
       - name: Inline JavaScript syntax
         run: |
           python3 - <<'PY'
@@ -63,7 +65,7 @@ jobs:
         if: github.event_name != 'pull_request' || steps.changes.outputs.thumbs == 'true'
         run: node explore/birth-of-structure-lab/family-thumbs/generate.cjs --check
       - name: Maxwell physical field mathematics
-        run: node --test explore/birth-of-structure-lab/fields/field-engine.test.cjs
+        run: node --test explore/field-viewer/field-engine.test.cjs explore/field-viewer/optical-engine.test.cjs
       - name: Geometry and scalar-field regression
         run: node --test explore/birth-of-structure-lab/geometry.test.cjs explore/birth-of-structure-lab/scalar-fields.test.cjs explore/birth-of-structure-lab/ridge-colors.test.cjs
       - name: Anchor primitive-period regression

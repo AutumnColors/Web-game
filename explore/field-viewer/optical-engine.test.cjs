@@ -1,0 +1,2 @@
+const test=require('node:test'),assert=require('node:assert/strict'),{create,defaults}=require('./optical-engine.js');
+test('calibrated numerical aperture propagation agrees with Fourier-plane detector reference',()=>{let m=create(),xs=Array.from({length:201},(_,i)=>(i-100)*.125),a=xs.map(m.detector),b=xs.map(m.detectorReference),ma=Math.max(...a),mb=Math.max(...b),rms=Math.sqrt(a.reduce((s,v,i)=>s+(v/ma-b[i]/mb)**2,0)/a.length);assert.ok(rms<.0001,rms);assert.ok(Math.abs(defaults.lambda*defaults.f/defaults.d-1.986)<.001)});
