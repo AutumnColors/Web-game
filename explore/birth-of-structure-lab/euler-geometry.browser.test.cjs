@@ -20,6 +20,7 @@ expeditionTest(["euler-geometry-entry"],'Euler geometry mobile: three native vie
  const bottom=page.locator('#egCart'),b=await bottom.boundingBox();await bottom.tap({position:{x:b.width*.65,y:b.height*.5}});
  assert.ok((await page.evaluate(()=>EulerGeometry.status())).probe);
  await page.locator('#egPrev').click();await page.waitForFunction(()=>EulerGeometry.status().ready&&EulerGeometry.status().time===255);assert.ok((await page.evaluate(()=>EulerGeometry.status())).probe);await page.locator('#egReturn').click();await page.waitForFunction(()=>EulerGeometry.status().ready&&EulerGeometry.status().time===256);await page.locator('#egReset').click();assert.equal((await page.evaluate(()=>EulerGeometry.status().center)).kind,'saddle');
+ await page.locator('#egEulerStart').click();await page.waitForFunction(()=>EulerGeometry.status().ready&&EulerGeometry.status().time===0);assert.equal((await page.evaluate(()=>EulerGeometry.status().center)).y,Math.PI);assert.match(await page.locator('#egAnchors').textContent(),/iπ → -1/);await page.locator('#egNext').click();await page.waitForFunction(()=>EulerGeometry.status().ready&&EulerGeometry.status().time===1);assert.match(await page.locator('#egAnchors').textContent(),/t=1/);
  await page.locator('#egExit').click();assert.equal(await page.locator('#euler-geometry-stage').isVisible(),false);
  assert.deepEqual(errors,[]);
  }finally{await browser.close();}

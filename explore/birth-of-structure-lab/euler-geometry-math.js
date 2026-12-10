@@ -26,6 +26,8 @@ function sample(f,row,x,y,time=2**row.n,withLogDerivative=false){
  if(q.flag!==U.FLAG.VALID)return null;
  return {log:q.v*Math.LN10+x,phase:q.phase+y,z:q.z,logDerivative:q.logDerivative};
 }
+const anchors=[{x:0,y:0,label:"1",input:"0"},{x:0,y:Math.PI/2,label:"i",input:"iπ/2"},{x:0,y:Math.PI,label:"−1",input:"iπ"},{x:0,y:-Math.PI/2,label:"−i",input:"−iπ/2"}];
+function anchorValues(f,row,time){return anchors.map(a=>{const q=sample(f,row,a.x,a.y,time);return {...a,value:q?X.scale(q.z,1/row.d):null};});}
 function point(view,a,b,center,R){
  if(view==='overview')return {x:-1.5+3.5*a,y:Math.PI*(1-2*b)};
  if(view==='cart')return {x:center.x+R*(2*a-1),y:center.y+R*(1-2*b)};
@@ -93,5 +95,5 @@ function grid(f,row,center,R,view,mode,N,time=2**row.n){
  }return values;
 }
 function trace(f,row,p,time){const out=[];for(let t=0;t<=time;t++){const q=sample(f,row,p.x,p.y,t);if(!q)break;out.push({t,...q});}return out;}
-return {sample,point,project,residual,measure,grid,trace,layers,observable};
+return {anchors,anchorValues,sample,point,project,residual,measure,grid,trace,layers,observable};
 });
