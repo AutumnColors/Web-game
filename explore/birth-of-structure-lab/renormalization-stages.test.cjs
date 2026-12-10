@@ -35,3 +35,23 @@ test('intrinsic landmarks use measured root scale and preserve C/D geometry',()=
  assert.ok(Math.abs(b4.radius/a4.radius-1/Math.hypot(result.a.re,result.a.im))<1e-5);
  ctx.onmessage({data:{...opts,system:{c:[-.12,.74],d:2,m:3,p:1},n:2}});assert.match(result.error,/Core zero not resolved/);
 });
+
+test('sine and universal polynomial use actual family composition and the same contour replay',()=>{
+ const F=require('../../shared/universality/return-family.js'),U=require('../../shared/universality/return-field.js'),X=U.complex;
+ const cascade=F.sineCascade(9),last=cascade.rows.at(-1);
+ assert.equal(last.p,512);assert.ok(Math.abs(last.alpha+2.5029)<1e-4);assert.ok(Math.abs(last.delta-4.6692)<1e-4);assert.ok(Math.abs(cascade.star-.8655792688)<1e-9);
+ const coefficients=require('../../shared/universality/classes.json').classes.find(x=>x.id==='real-doubling-2').function.coefficients.map(q=>q.value);
+ const sine={family:'sine',d:2,m:2,p:1,c:[cascade.star,0],levels:9},universal={family:'universal',d:2,m:2,p:1,c:[0,0],coefficients,levels:5};
+ for(const system of [sine,universal]){
+  assert.ok(F.valid(system));const f=F.make(system),z=U.C(.37,.24),q=f.step(z,true),h=1e-5;
+  const d=X.scale(X.sub(f.step(X.add(z,U.C(h))).v,f.step(X.sub(z,U.C(h))).v),1/(2*h));assert.ok(X.abs(X.sub(q.d,d))<1e-7);
+  const dd=X.scale(X.sub(f.step(X.add(z,U.C(h)),true).d,f.step(X.sub(z,U.C(h)),true).d),1/(2*h));assert.ok(X.abs(X.sub(q.dd,dd))<1e-6);
+  const ctx=vm.createContext({});ctx.self=ctx;ctx.importScripts=(...files)=>files.forEach(file=>vm.runInContext(fs.readFileSync(path.join(__dirname,file),'utf8'),ctx));let result;ctx.postMessage=x=>result=x;
+  vm.runInContext(fs.readFileSync(path.join(__dirname,'renormalization-stages-worker.js'),'utf8'),ctx);
+  const opts={system,camera:{cx:0,cy:0,w:2.5},W:80,H:80,component:'combined',layer:'signed'};
+  function sample(n,k,extra={}){ctx.onmessage({data:{...opts,n,k,...extra}});assert.ok(result.values,result.error);return result;}
+  const a=sample(3,0),b=sample(2,3);assert.deepEqual(a.values,b.values);assert.ok(a.values.includes(1)&&a.values.includes(2));
+  const core=sample(3,0,{intrinsic:true,W:40,H:40,camera:{cx:0,cy:0,w:4,fit:true}});assert.ok(Math.abs(core.landmarks.radius-.83237)<.03);assert.equal(core.landmarks.roots.length,2);
+  const normal=sample(1,0,{coordinates:'canonical',W:24,H:24});assert.ok(normal.coverage>0);
+ }
+});

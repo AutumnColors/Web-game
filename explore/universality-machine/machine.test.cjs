@@ -10,9 +10,9 @@ class Element {
  setAttribute(k,v){this.attrs[k]=v}
  removeAttribute(k){delete this.attrs[k];if(k==='href')delete this.href}
 }
-test('cascade renders and links actual selected systems; normalized maps transfer exactly',()=>{
+test('cascade renders and links actual selected systems; normalized maps transfer exactly',async()=>{
  const els=new Map(),get=id=>{if(!els.has(id))els.set(id,new Element());return els.get(id)};
- const ctx=vm.createContext({document:{getElementById:get,createElement:()=>new Element()},setTimeout:fn=>fn(),URLSearchParams,console});
+ const ctx=vm.createContext({document:{getElementById:get,createElement:()=>new Element()},setTimeout:fn=>fn(),URLSearchParams,console,UniversalityReturnFamily:require('../../shared/universality/return-family.js'),fetch:async()=>({ok:true,json:async()=>require('../../shared/universality/classes.json')})});
  vm.runInContext(script,ctx);
  const q=id=>new URLSearchParams(get(id).href.split('#')[1]);
  assert.equal(q('paramLink').get('f'),'mandelbrot');
@@ -57,4 +57,10 @@ test('cascade renders and links actual selected systems; normalized maps transfe
  assert.ok(vm.runInContext('rec.maps.length>0 && rec.maps.every(f=>!f.accepted)',ctx));
  assert.ok(get('universal').pixels.length);
  assert.equal(JSON.parse(q('universalLink').get('kui')).kind,'return');
+ get('constructorFamily').value='sine';get('constructorFamily').onchange();assert.equal(get('polynomialConstructor').hidden,true);get('familyLevels').value='9';await get('familyRun').onclick();
+ const sine=JSON.parse(new URLSearchParams(get('familyReplay').href.split('?')[1]).get('renorm'));assert.equal(sine.family,'sine');assert.equal(sine.levels,9);assert.ok(Math.abs(sine.c[0]-.8655792688)<1e-9);assert.equal(get('familyRows').children.length,10);
+ get('constructorFamily').value='universal';get('constructorFamily').onchange();await get('familyRun').onclick();
+ const model=JSON.parse(new URLSearchParams(get('familyReplay').href.split('?')[1]).get('renorm'));assert.equal(model.family,'universal');assert.equal(model.coefficients.length,6);
+ get('constructorFamily').value='polynomial';get('constructorFamily').onchange();assert.equal(get('polynomialConstructor').hidden,false);
+
 });
