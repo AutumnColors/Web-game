@@ -10,7 +10,7 @@
 const C=(re,im=0)=>({re,im}), add=(a,b)=>C(a.re+b.re,a.im+b.im), mul=(a,b)=>C(a.re*b.re-a.im*b.im,a.re*b.im+a.im*b.re);
 const abs=a=>Math.hypot(a.re,a.im), arg=a=>Math.atan2(a.im,a.re);
 const div=(a,b)=>{const d=b.re*b.re+b.im*b.im;return C((a.re*b.re+a.im*b.im)/d,(a.im*b.re-a.re*b.im)/d);};
-const SYSTEM_KEYS=['f','c','jp','n','ef','el','en','eA','gd','rk','rs','kp','kn','km','kL','kt','ks','ka'];   // what defines the system; everything else in a lab link is the view
+const SYSTEM_KEYS=['f','c','jp','n','ef','el','en','eA','gd','rk','rs','kp','kn','km','kL','kt','ks','ka','krb'];   // what defines the system; everything else in a lab link is the view
 
 /* ---------- renormalization of z → z² + c ---------- */
 // the polynomial f^k(s u)/s up to order 8, as coefficients in u (k ≤ 12)
@@ -150,7 +150,7 @@ function systems({combinatorial=[],accumulation=[],exponential=[],period8=[],spe
     out.push({ref:'fk:'+e.id,name:e.name,family:e.family,degree:null,period:e.period??null,tags:e.tags||[],group:fam.title+' · '+(status==='exact'||status==='exact up to rounding'?'exact':status==='numerical'?'numerical':status?status:'unclassified'),
       image:null,record:{...e,verification:v},
       classification:e.classification?e.classification.label+' ['+e.classification.status+']'+(v.verified===true?' [verified]':v.verified===false?' [check failed]':''):'no classification',
-      reps:{global:{label:'Dynamical plane',hash:FKS.hashFor(dyn,p,{layer:e.layer,view:e.view||undefined})},
+      reps:{global:{label:'Dynamical plane',hash:FKS.hashFor(dyn,p,{layer:e.layer,view:e.view||undefined,iterations:e.iterations})},
         parameter:{label:'Parameter plane at this '+(k==='c'?'c':'λ'),hash:FKS.hashFor(par,p,{view:{cx:p[k].re,cy:p[k].im,w:home.w/4}})}},defaultRep:'global'});
   }
   return out;

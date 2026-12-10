@@ -382,3 +382,39 @@ test('imported normalized returns and series share exact fixed-time fields',()=>
   assert.ok(Math.abs(r[13]-Math.log(2.5))<1e-12);
  }
 });
+
+test('period-32 scaled rational radiation reproduces the original homogeneous field',()=>{
+  const catalog=JSON.parse(fs.readFileSync(path.join(__dirname,'../julia-album/family-presets.json'),'utf8'));
+  const entries=catalog.entries.filter(e=>e.id.startsWith('rational-p32-'));
+  assert.equal(entries.length,3);
+  // Independent reference: original rational_lab.html real-coefficient recurrence.
+  function reference(x,y,c,b,n){
+    let s=Math.hypot(x,y,1),pr=x/s,pi=y/s,qr=1/s,qi=0,log=0;
+    for(let j=0;j<n;j++){
+      const ar=pr*pr-pi*pi,ai=2*pr*pi,dr=qr*qr-qi*qi,di=2*qr*qi;
+      const ur=ar+c*dr,ui=ai+c*di,vr=b*ar+dr,vi=b*ai+di;
+      s=Math.hypot(ur,ui,vr,vi);
+      log+=Math.log(Math.max(1e-300,2*Math.abs(1-b*c)*Math.hypot(pr,pi)*Math.hypot(qr,qi)/(s*s)));
+      pr=ur/s;pi=ui/s;qr=vr/s;qi=vi/s;
+    }
+    return log;
+  }
+  let fields=[];
+  for(const e of entries){
+    const {b,c}=e.params, ret=n=>{let z=0;for(let k=0;k<n;k++)z=(z*z+c.re)/(1+b.re*z*z);return z;};
+    assert.ok(Math.abs(ret(32))<1e-10);assert.ok(Math.abs(ret(16))>1e-3);
+    assert.ok(Math.abs(e.view.w-4*Math.abs(ret(16)))<1e-12);
+    const fk=FK.defaults();fk.rational=e.params;
+    const R=FK.renderTile('rational',fk,e.view,64,64,e.layer,e.iterations), values=[];
+    for(let j=0;j<64;j++)for(let i=0;i<64;i++){
+      const x=(i+.5-32)*e.view.w/64,y=(32-j-.5)*e.view.w/64,expected=reference(x,y,c.re,b.re,32),actual=R.L.Y[(j*64+i)*R.L.nch+5];
+      assert.ok(Math.abs(actual-expected)<1e-5*Math.max(1,Math.abs(expected)));
+      values.push(actual);
+    }
+    const hash=new URLSearchParams(FK.hashFor('rational',e.params,{layer:e.layer,view:e.view,iterations:e.iterations}));
+    assert.equal(hash.get('it'),'32');assert.equal(hash.get('m'),'fratsph');
+    fields.push(values);
+  }
+  const diff=a=>a.reduce((sum,v,i)=>sum+Math.abs(v-fields[0][i]),0)/a.length;
+  assert.ok(diff(fields[2])>diff(fields[1]),'b=.3 has stronger residual field than b=.1');
+});

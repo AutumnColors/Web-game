@@ -409,6 +409,22 @@ scope.relativeLift=relativeLift;scope.relativeForward=relativeForward;
         [4] state  [5] period  [6,7] multiplier μ (cycle) or last point  [8] spherical S  [9] steps to a decision
         [10] destination (root index / escape route / attracted-orbit mask)  [11] log₁₀ pole distance  [12] FTLE
         [13] agreement code  [14..16] per-orbit S  [17..19] per-orbit state·1024 + period */
+// Signed fixed-time spherical derivative on CP¹. Rescale [p:q] at every
+// step so poles and infinity are ordinary points, not stopping conditions.
+function rationalSpherical(x,y,P,n){
+  let norm=Math.hypot(x,y,1),pr=x/norm,pi=y/norm,qr=1/norm,qi=0,log=0;
+  const br=P.br,bi=P.bi,cr=P.lr,ci=P.li,det=Math.hypot(1-br*cr+bi*ci,br*ci+bi*cr);
+  for(let j=0;j<n;j++){
+    const a=pr*pr-pi*pi,b=2*pr*pi,d=qr*qr-qi*qi,e=2*qr*qi;
+    const ur=a+cr*d-ci*e,ui=b+cr*e+ci*d,vr=br*a-bi*b+d,vi=br*b+bi*a+e;
+    const s=Math.hypot(ur,ui,vr,vi);
+    if(!(s>0)||!Number.isFinite(s))return NaN;
+    const der=2*det*Math.hypot(pr,pi)*Math.hypot(qr,qi)/(s*s);
+    log+=Math.log(Math.max(1e-300,der));
+    pr=ur/s;pi=ui/s;qr=vr/s;qi=vi/s;
+  }
+  return log;
+}
 function sampleFamily(pr,pq,P,out){
   const maxIt=P.maxIt, fam=P.fam;
   for(let k=0;k<20;k++) out[k]=NaN;
@@ -429,6 +445,7 @@ function sampleFamily(pr,pq,P,out){
     }
     runOrbit(P,pr,pq,1,0,false,maxIt,fam===UNIVERSAL);
     pack(out,pr,pq,false);
+    if(fam===RATIONAL)out[13]=rationalSpherical(pr,pq,P,maxIt);
     if(fam===UNIVERSAL&&(oState===S_EXCURSION||P.imported&&oN!==maxIt)){out[2]=out[3]=out[8]=out[12]=out[6]=out[7]=NaN;}
     if(fam===UNIVERSAL&&oN===maxIt&&oState!==S_EXCURSION){out[13]=oL;}
     if(fam===ANTI) packAnti(out);
@@ -577,7 +594,7 @@ const antiLayers=[...polyLayers,'freal','fimag','fminor'];
 // Snapshot of the supported shared registry; tested against classes.json.
 const UNIVERSAL_MODELS=[{"id":"quadratic-doubling","name":"Quadratic period doubling","d":2,"a":[1,0,-1.5276330719415283,0,0.10481007944230959,0,0.026734399388028098,0,-0.0035890658989487997,0,0.00014239822106209762,0],"n":64,"guard":1.2},{"id":"quadratic-tripling-upper","name":"Complex period tripling · upper (GSK)","d":2,"a":[1,0,0.0547724617,0.749228631,-0.024537583,0.0524123604,-0.00256588791,0.00112735564,-0.0000815880438,-0.000151206879,0.0000022836677,-0.0000287991655],"n":81,"guard":2},{"id":"quadratic-tripling-lower","name":"Complex period tripling · lower (exact conjugate)","d":2,"a":[1,0,0.0547724617,-0.749228631,-0.024537583,-0.0524123604,-0.00256588791,-0.00112735564,-0.0000815880438,0.000151206879,0.0000022836677,0.0000287991655],"n":81,"guard":2},{"id":"quartic-doubling","name":"Quartic period doubling","d":4,"a":[1,0,-1.8339788883350117,0,0.009191643907823396,0,0.3320398054397978,0,-0.10629589818732678,0,0.007437192110243837,0],"n":64,"guard":1.2},{"id":"sextic-doubling","name":"Sextic period doubling","d":6,"a":[1,0,-1.906630963603157,0,-0.3632435535829063,0,0.8716316373754234,0,-0.297195591723342,0,0.014142595255961565,0],"n":64,"guard":1.2}];
 const FAMILIES={
-  rational:{id:'rational',title:'Rational quadratic',rule:'(z² + c)/(1 + bz²)',album:'../julia-album/?family=rational',defaults:{c:C(-1),b:C(0.1)},params:[{key:'b',label:'Family parameter b',type:'complex',family:true},{key:'c',label:'Parameter c',type:'complex'}],distinguished:'critical orbit of 0 only; second critical point ∞ for b ≠ 0; bc = 1 is degree-degenerate',spaces:{parameter:{id:'rationalparam',title:'Parameter plane',catalogTitle:'Rational parameter plane',description:'pixel = c; b fixed; critical orbit of 0 only',defaultLayer:'fperiod',layers:[...COMMON_SENS,SPH,'fstate','fperiod','fpole'],view:{cx:-0.5,cy:0,w:4},markers:['exceptional']},dynamical:{id:'rational',title:'Dynamical plane',catalogTitle:'Rational Julia',description:'b and c fixed; pixel = z₀; poles stop the finite-coordinate computation',defaultLayer:SPH,layers:[...COMMON_SENS,SPH,'fstate','fbasin','fperiod','fpole'],view:{cx:0,cy:0,w:4},markers:['critical-points','critical-values','poles','orbit']}}},
+  rational:{id:'rational',title:'Rational quadratic',rule:'(z² + c)/(1 + bz²)',album:'../julia-album/?family=rational',defaults:{c:C(-1),b:C(0.1)},params:[{key:'b',label:'Family parameter b',type:'complex',family:true},{key:'c',label:'Parameter c',type:'complex'}],distinguished:'critical orbit of 0 only; second critical point ∞ for b ≠ 0; bc = 1 is degree-degenerate',spaces:{parameter:{id:'rationalparam',title:'Parameter plane',catalogTitle:'Rational parameter plane',description:'pixel = c; b fixed; critical orbit of 0 only',defaultLayer:'fperiod',layers:[...COMMON_SENS,SPH,'fstate','fperiod','fpole'],view:{cx:-0.5,cy:0,w:4},markers:['exceptional']},dynamical:{id:'rational',title:'Dynamical plane',catalogTitle:'Rational Julia',description:'b and c fixed; pixel = z₀; poles stop the finite-coordinate computation',defaultLayer:SPH,layers:[...COMMON_SENS,SPH,'fratsph','fstate','fbasin','fperiod','fpole'],view:{cx:0,cy:0,w:4},markers:['critical-points','critical-values','poles','orbit']}}},
   composition:{id:'composition',title:'Composition',rule:'a exp(z²) + (1 − a) exp(2z)',album:'../julia-album/?family=composition',defaults:{lambda:C(0.5)},params:[{key:'lambda',label:'Mixing parameter a',type:'complex'}],distinguished:'fixed probe z₀ = 0 (not a universal critical orbit)',spaces:{parameter:{id:'compositionparam',title:'Parameter plane',catalogTitle:'Composition Parameter Plane',description:'pixel = a; fixed probe orbit starting at 0',defaultLayer:'waves',layers:[...COMMON_SENS,SPH,'fstate','fperiod'],view:{cx:0.5,cy:0,w:3},markers:['exceptional']},dynamical:{id:'composition',title:'Dynamical plane',catalogTitle:'Composition Julia',description:'a exp(z²) + (1 − a) exp(2z), a fixed; pixel = z₀',defaultLayer:'waves',layers:['fdominance',...COMMON_SENS,SPH,'fstate','fbasin','fperiod'],view:{cx:0,cy:0,w:5},markers:['orbit']}}},
   sine:{id:'sine',title:'Sine',rule:'λ sin z',album:'../julia-album/?family=sine',defaults:{lambda:C(1.5,0.2)},
     params:[{key:'lambda',label:'Parameter λ',type:'complex'}],
@@ -663,6 +680,7 @@ const MODES=[
   {v:'fspeed',t:'Convergence speed',s:'Steps until the orbit was decided (attracting cycle, root, certified escape, pole or cutoff), logarithmic; black where the budget ran out',tag:'Convergence speed'},
   {v:'fdominance',t:'Relative dominance',s:'Dₙ = ln|a/(1−a)| + Re(zₙ²−2zₙ); n = iteration budget − 1. Teal: linear exponent; purple: quadratic exponent; grey: equal; black: numerical cutoff.',tag:'Dominance'},
   {v:'fstate',t:'Numerical orbit states',s:'Every outcome kept apart: certified escape, attracting cycle, root, pole reached, large excursion, overflow, budget exhausted (bounded / large), degenerate parameter',tag:'Numerical states'},
+  {v:'fratsph',t:'Fixed-time spherical sensitivity',s:'Signed log spherical derivative after exactly N native iterations; homogeneous sphere coordinates, fixed shared contrast',tag:'Fixed-time spherical sensitivity'},
   {v:'fsph',t:'Spherical sensitivity',s:'ln(1 + σ), σ = |D|(1 + |z₀|²)/(1 + |zₙ|²) in a dynamical plane, σ = 2|∂zₙ/∂θ|/(1 + |zₙ|²) in a parameter plane (spherical output metric, Euclidean parameter metric)',tag:'Spherical sensitivity'},
   {v:'fradius',t:'Linear-response radius',s:'log₁₀ r with r = ε/|D|, ε = 10⁻³: a local linear approximation of the disc in which a perturbation moves the orbit by ε, not a guaranteed stability region',tag:'Linear-response radius'},
   {v:'fregions',t:'Sensitivity regions',s:'Fixed decade bands of the local linear-response radius: log₁₀(10⁻³/|D|). These are sensitivity contours, not certified stability domains.',tag:'Sensitivity regions'},
@@ -990,6 +1008,9 @@ function colorize(L,mode,pal={}){
       if(mode.endsWith('phase')){o[i]=Number.isFinite(phase)?rgb(...[0,1,2].map(k=>Math.round(25+200*(.55+.45*Math.cos(phase+2*Math.PI*k/3))))):rgb(12,12,12);}
       else {const v=Number.isNaN(mag)?0:.5+.5*Math.tanh(mag/2);const b=Math.round(25+200*v);o[i]=rgb(b,b,b);}
     }
+  } else if(mode==='fratsph'){
+    rng=[-16,16];
+    for(let i=0;i<N;i++){const a=ch(i,5);if(!Number.isFinite(a)){o[i]=BLACK;continue;}const v=.5+.5*Math.tanh(a/16);o[i]=rgb(Math.round(255*Math.min(1,v*2)),Math.round(220*Math.max(0,1-Math.abs(v-.55)*2)),Math.round(255*Math.max(0,1-v*2)));}
   } else if(mode==='fdominance'){rng=[-8,8];for(let i=0;i<N;i++){const v=ch(i,5);if(Number.isNaN(v)){o[i]=BLACK;continue;}const t=Math.tanh(v/4),a=Math.abs(t),c=t<0?[19,150,145]:[157,86,210];o[i]=rgb(205+(c[0]-205)*a,205+(c[1]-205)*a,205+(c[2]-205)*a);}}
   else if(mode==='fmajor'){ rng=seqPaint(i=>S[i]); }
   else if(mode==='faxis'){ rng=[-90,90]; for(let i=0;i<N;i++){ const a=ch(i,9); if(!Number.isFinite(a)){o[i]=rgb(45,45,45);continue;} const c=hsv((a/Math.PI*360+360)%360,.85,.95);o[i]=rgb(...c); } }
