@@ -204,7 +204,7 @@ test('album presets: every stated property recomputes',()=>{
     } else if(e.classification) assert.equal(v.verified,true,e.id+': '+v.detail); else assert.equal(v.verified,null);
     if(e.classification) assert.ok(['exact','exact up to rounding','exact (roots); picture numerical','numerical','theorem + certified condition','certified condition, one hypothesis unchecked','comparison'].includes(e.classification.status),e.id+' status');
   }
-  for(const f of Object.keys(FK.FAMILIES).filter(f=>!['universality','zeta'].includes(f))) assert.ok(per[f]>=(f==='composition'?3:4),'a modest collection for '+f);
+  for(const f of Object.keys(FK.FAMILIES).filter(f=>f!=='universality')) assert.ok(per[f]>=(f==='composition'?3:4),'a modest collection for '+f);
   assert.ok(P.entries.some(e=>e.family==='mcmullen'&&e.params.n===3&&e.params.m===3),'McMullen n = m = 3'); assert.ok(P.entries.some(e=>e.family==='mcmullen'&&e.params.n===2&&e.params.m===2),'n = m = 2 comparison');
 });
 
@@ -213,7 +213,7 @@ test('registry: spaces, layers, links and configuration keys',()=>{
   for(const f of Object.values(FK.FAMILIES)) for(const kind of Object.keys(f.spaces)){
     const s=f.spaces[kind]; assert.ok(s.layers.includes(s.defaultLayer));
     for(const m of s.layers) assert.ok(FK.MODE_IDS.has(m)||ENGINE_LAYERS.has(m),s.id+' '+m);
-    assert.ok(s.layers.includes('waves')&&s.layers.includes('ridges')&&s.layers.includes('ridgephase')&&s.layers.includes('ridgemagnitude')&&s.layers.includes('fradius')&&s.layers.includes('fsph'),s.id+': sensitivity, regions and spherical sensitivity available');
+    assert.ok(s.layers.includes('waves')&&s.layers.includes('ridges')&&(f.id==='ikeda'||s.layers.includes('ridgephase'))&&s.layers.includes('ridgemagnitude')&&s.layers.includes('fradius')&&s.layers.includes('fsph'),s.id+': sensitivity, regions and spherical sensitivity available');
     const c={fractal:s.id,fk:FK.defaults(),mode:s.defaultLayer}; c.fk[f.id]=FK.normalized(f.id,f.defaults);
     const q=Object.fromEntries(FK.hashFor(s.id,f.defaults).split('&').map(p=>p.split('=')));
     const back=FK.fromHash(q,{fractal:s.id,fk:FK.defaults(),mode:q.m}); assert.equal(FK.systemKey(back),FK.systemKey(c),s.id+' link round trip');
@@ -419,28 +419,16 @@ test('period-32 scaled rational radiation reproduces the original homogeneous fi
   assert.ok(diff(fields[2])>diff(fields[1]),'b=.3 has stronger residual field than b=.1');
 });
 
-test('native zeta: analytic continuation, derivative, pole and dynamical-only links',()=>{
- const p=FK.workerParams('zeta',FK.defaults());
- for(const [x,y,f,d] of [
-  [0,0,[-.5,0],[-.9189385332046727,0]],
-  [2,0,[Math.PI**2/6,0],[-.9375482543158438,0]],
-  [-1,0,[-1/12,0],[-.1654211437004509,0]],
-  [.5,14,[.0222411426099936,-.10325812326645],[.748233696120086,.204436533784997]],
-  [2,3,[.798021985146276,-.113744308052939],[.140129590117486,.0215146782791967]]
- ]){const e=K.familyEval(p,x,y);assert.equal(e.status,0);close(e.f,f,1e-10,'zeta');close(e.d,d,1e-10,'zeta derivative');}
- for(const t of [14.1347251417347,21.0220396387716,25.0108575801457]){
-  const a=K.familyEval(p,.5,t),b=K.familyEval(p,.5,-t);
-  close(a.f,[0,0],1e-10,'known zero');close(a.d,[b.d[0],-b.d[1]],1e-10,'conjugation');
+test('Ikeda native real Jacobian: spatial and parameter finite differences',()=>{
+ const F=FK.defaults(), h=1e-6,n=4,x=.7,y=-.4;
+ for(const id of ['ikeda','ikedaparam']){
+  const P=FK.workerParams(id,F,{maxIt:n}),out=new Float64Array(20);
+  K.sampleFamily(x,y,P,out);
+  const run=(u,v)=>{const p=FK.workerParams(id,F,{maxIt:n});if(id==='ikedaparam')K.familySetParam(p,u,v);return K.familyOrbit(p,...(id==='ikedaparam'?[0,0]:[u,v]),n).slice(-2);};
+  const [xp,xm,yp,ym]=[run(x+h,y),run(x-h,y),run(x,y+h),run(x,y-h)];
+  const a=(xp[0]-xm[0])/(2*h),b=(yp[0]-ym[0])/(2*h),c=(xp[1]-xm[1])/(2*h),d=(yp[1]-ym[1])/(2*h);
+  const aa=a*a+c*c,bb=b*b+d*d,ab=a*b+c*d,hi=Math.sqrt((aa+bb+Math.hypot(aa-bb,2*ab))/2);
+  assert.ok(Math.abs(out[2]-Math.log1p(hi))<1e-6,id);
+  assert.equal(out[4],7);assert.ok(Number.isNaN(out[3]));
  }
- assert.equal(K.familyEval(p,1,0).status,1);
- assert.equal(K.familyRunOrbit(p,1,0,1,0,false,10).state,4);
- assert.equal(K.familyRunOrbit(p,-9,0,1,0,false,10).state,5);
- const attract=K.familyRunOrbit(p,0,0,1,0,false,100);
- assert.equal(attract.state,2);assert.equal(attract.period,1);
- close(attract.z,[-.2959050055752,0],1e-9,'fixed point');
- assert.deepEqual(FK.normalized('zeta',{lambda:C(5)}),{});
- assert.equal(FK.otherSpace('zeta'),null);
- assert.equal(new URLSearchParams(FK.hashFor('zeta',{})).has('kp'),false);
- const tile=FK.renderTile('zeta',FK.defaults(),{cx:.5,cy:14,w:8},32,32,'ridges',4);
- assert.ok(tile.colors.o.some(c=>c===0xffffffff),'computed ridges');
 });

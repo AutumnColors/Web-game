@@ -33,9 +33,9 @@ const DYNAMICAL_FAMILIES=[
 // Kernel families (sine, McMullen, tangent, Newton, elliptic) register themselves from family-kernels.js:
 // spaces, default layers and allowed layers come from that registry, not from viewer code.
 const FAMILY_KERNELS=typeof FamilyKernels!=='undefined'?FamilyKernels:typeof require==='function'?require('./family-kernels.js'):null;
-if(FAMILY_KERNELS) for(const f of Object.values(FAMILY_KERNELS.FAMILIES)) DYNAMICAL_FAMILIES.push({id:f.id,title:f.title,album:f.album,rule:f.rule,kernel:true,
+if(FAMILY_KERNELS) for(const f of Object.values(FAMILY_KERNELS.FAMILIES)) DYNAMICAL_FAMILIES.push({id:f.id,title:f.title,album:f.album,rule:f.rule,category:f.category,kernel:true,
   spaces:Object.keys(f.spaces).map(kind=>{const s=f.spaces[kind],own=f.params.some(p=>p.family);return {id:s.id,title:s.title,catalogTitle:s.catalogTitle,description:s.description,space:kind,defaultLayer:s.defaultLayer,
-    allows:m=>s.layers.includes(m),kernel:true,thumbnail:s.thumbnail,picker:kind==='dynamical'&&f.params.length||own?'kernel:'+f.id+':'+kind:undefined,julia:kind==='parameter'?f.spaces.dynamical.id:undefined};})});
+    allows:m=>s.layers.includes(m),kernel:true,thumbnail:s.thumbnail,picker:kind==='dynamical'||own?'kernel:'+f.id+':'+kind:undefined,julia:kind==='parameter'?f.spaces.dynamical.id:undefined};})});
 const SPACE_REGISTRY=Object.fromEntries(DYNAMICAL_FAMILIES.flatMap(f=>f.spaces.map(s=>[s.id,{...s,family:f.id}])));
 const layerAllowed=(f,m)=>SPACE_REGISTRY[f]?SPACE_REGISTRY[f].allows(m):isGeometry(f)?['construction','binary','scalar','distance','sgrad','sdiv','scurl','shess'].includes(m):polynomialLayer(m);
 

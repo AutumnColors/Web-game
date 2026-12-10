@@ -52,6 +52,7 @@
  function heading(label){const h=document.createElement('h2');h.textContent=label;return h;}
  const explore=button('Explore →',()=>launch(DEFAULTS.fractal));explore.id='landingExplore';root.append(explore,heading('Families'));
  for(const family of DYNAMICAL_FAMILIES){
+   if(family.category==='experiment'&&!root.querySelector('#experiments-heading')){const h=heading('Experiments');h.id='experiments-heading';root.append(h);}
    const row=document.createElement('section');row.className='family-row';row.dataset.family=family.id;
    const title=document.createElement('div');title.className='family-heading';
    const name=document.createElement('b');name.textContent=family.title;const rule=document.createElement('small');rule.textContent=family.rule;title.append(name,rule);
@@ -68,8 +69,6 @@
  }
  const album=document.createElement('a');album.className='opt';album.href='../julia-album/';album.textContent='Julia Album →';advanced.append(album);
  const universal=document.createElement('a');universal.className='opt';universal.href='../julia-album/?view=universality';universal.textContent='Universal polynomials →';advanced.append(universal);
- root.append(heading('Experiments'));
- const optical=document.createElement('a');optical.className='opt';optical.href='optical-cavity.html';optical.dataset.experiment='optical-cavity';optical.textContent='Optical cavity · Ikeda map →';root.append(optical);
  root.append(heading('Other fractals'));
  const other=document.createElement('div');other.className='family-pair';
  for(const f of FRACTALS.filter(f=>!SPACE_REGISTRY[f.v])){other.append(card(f.t,f.v));}
