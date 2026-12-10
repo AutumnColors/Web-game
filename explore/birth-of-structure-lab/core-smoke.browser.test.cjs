@@ -77,3 +77,13 @@ test('PR smoke: optical cavity experiment uses native viewer',()=>phone(async pa
  await page.getByRole('button',{name:'Open default →'}).click();
  assert.equal(await page.evaluate(()=>cfg.fractal),'ikeda');
 }));
+
+ test('PR smoke: physical fields launch and evolve on mobile',()=>phone(async page=>{
+  await page.locator('#physical-fields-entry').click();
+  assert.ok(page.url().endsWith('/fields/'));
+  await page.locator('#step').click();
+  assert.equal(await page.locator('#timeValue').textContent(),'0.10');
+  await page.locator('#layer').selectOption('B');
+  assert.ok(await page.locator('#field').evaluate(c=>{const a=c.getContext('2d').getImageData(0,0,c.width,c.height).data;return a.some((v,i)=>i%4===1&&v>20)}));
+  assert.equal(await page.locator('a[href="double-slit.html"]').count(),1);
+ }));
