@@ -124,16 +124,15 @@ self.onmessage=({data:{system,n,k,camera,W,H,component,layer,angle=0,coordinates
   const q=evaluate(z);return q?{value:q.value,z}:null;
  }
  const cameraMask=intrinsic&&coreMask;
- const originMagnitude=intrinsic?X.abs(X.div(U.iterateNative(parameter,degree,iterations),output)):1;
- const raw=new Float64Array(W*H),imag=!intrinsic&&component==="combined"?new Float64Array(W*H):null;
+ const raw=new Float64Array(W*H),imag=(intrinsic||component==="combined")?new Float64Array(W*H):null;
  for(let y=0;y<H;y++)for(let x=0;x<W;x++){
   const [re,im]=FieldRaster.coordinates(camera,W,H,x,y);
   const w=C(re,im);let z;
-  if(intrinsic&&cameraMask&&X.abs(w)>landmarks.boundary){raw[y*W+x]=NaN;continue;}
+  if(intrinsic&&cameraMask&&X.abs(w)>landmarks.boundary){raw[y*W+x]=NaN;if(imag)imag[y*W+x]=NaN;continue;}
   if(canonical){const q=canonicalSample(w);z=q?.value;if(q){valid++;deformation+=X.abs(X.sub(q.z,w));}}
   else {const q=U.sampleNative(parameter,degree,iterations,input,w,1e150,true);z=q.z?X.div(q.z,output):null;}
-  if(z&&!intrinsic&&angle!==0)z=C(z.re*cos+z.im*sin,z.im*cos-z.re*sin);
-  raw[y*W+x]=z?(intrinsic?Math.log1p(X.abs(z)/originMagnitude):z[imag?"re":component]):NaN;
+  if(z&&angle!==0)z=C(z.re*cos+z.im*sin,z.im*cos-z.re*sin);
+  raw[y*W+x]=z?z[imag?"re":component]:NaN;
   if(imag)imag[y*W+x]=z?z.im:NaN;
  }
  const values=new Float32Array(raw.length);
