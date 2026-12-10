@@ -58,7 +58,7 @@ jobs:
       - name: Shared universality regression
         run: node --test shared/universality/universality.test.cjs
       - name: Universality view return-field mathematics
-        run: node --test shared/universality/return-field.test.cjs shared/universality/polynomial-system.test.cjs explore/birth-of-structure-lab/euler-geometry.test.cjs explore/birth-of-structure-lab/renormalization-stages.test.cjs
+        run: node --test shared/universality/return-field.test.cjs shared/universality/polynomial-system.test.cjs explore/birth-of-structure-lab/euler-geometry.test.cjs explore/birth-of-structure-lab/renormalization-stages.test.cjs explore/birth-of-structure-lab/return-contour-math.test.cjs
       - name: Kernel families (sine, McMullen, tangent, Newton, elliptic) mathematical regression
         run: node --test explore/birth-of-structure-lab/family-kernels.test.cjs
       - name: Kernel family thumbnails follow the mathematics

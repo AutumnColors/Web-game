@@ -859,3 +859,19 @@ test('universal geometry opens directly in native Lab from album',async()=>{
   assert.deepEqual(errors,[]);
  }finally{await browser.close();}
 });
+
+test('return contour overlay follows native camera without replacing Julia layer',async()=>{
+ const browser=await chromium.launch({headless:true});try{
+ const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto('http://127.0.0.1:8765/explore/birth-of-structure-lab/',{waitUntil:'load'});
+ await openExpedition(page,'[data-expedition=birth]');await page.locator('#useCfg').click();
+ await page.evaluate(()=>FractalLab.apply({...FractalLab.clone(cfg),fractal:'julia',juliaPower:2,seed:{re:-1.4011551890920506,im:0},mode:'waves',iter:40,polar:false,bottcher:false,clean:false},{cx:0,cy:0,w:.008,a:0}));
+ await page.getByRole('button',{name:'Layers',exact:true}).click();
+ assert.equal(await page.locator('#returnContours').isChecked(),false);await page.locator('#returnContours').check();
+ await page.waitForFunction(()=>{const s=ReturnContourOverlay.status();return s.ready&&s.real>0&&s.imag>0;});const n=await page.evaluate(()=>ReturnContourOverlay.status().N);
+ await page.evaluate(()=>FractalLab.apply(FractalLab.clone(cfg),{cx:0,cy:0,w:.0032,a:Math.PI/4}));
+ await page.waitForFunction(n=>{const s=ReturnContourOverlay.status();return s.ready&&s.N>n&&s.real>0&&s.imag>0;},n);
+ assert.equal(await page.evaluate(()=>cfg.mode),'waves');assert.ok(Math.abs(await page.evaluate(()=>view.a)-Math.PI/4)<1e-12);
+ await page.locator('#returnContours').uncheck();assert.equal(await page.evaluate(()=>ReturnContourOverlay.status().enabled),false);assert.deepEqual(errors,[]);
+ }finally{await browser.close();}
+});
