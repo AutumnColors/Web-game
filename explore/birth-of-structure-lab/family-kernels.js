@@ -110,6 +110,9 @@ function setParam(P,re,im){
 }
 
 /* ---------- one evaluation; returns 0 ok, 1 pole reached, 2 cannot be evaluated reliably ---------- */
+// Euler–Maclaurin analytic continuation, differentiated term by term.
+const ZB=[1/12,-1/720,1/30240,-1/1209600,1/47900160,-691/1307674368000,1/74724249600,-3617/10670622842880000];
+const ZLOG=Array.from({length:256},(_,k)=>Math.log(k+1));
 function zetaEval(x,y){
   PDIST=Math.hypot(x-1,y); GX=GY=0;
   if(PDIST===0){FX=FY=DX=DY=NaN;return 1;}
