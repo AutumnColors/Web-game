@@ -24,3 +24,22 @@ test('time slider is native iteration, including identity and full return',()=>{
  assert.deepEqual(M.sample(f,r,p.x,p.y),M.sample(f,r,p.x,p.y,256));
  const trace=M.trace(f,r,p,12);assert.equal(trace.length,13);assert.deepEqual(trace[12].z,M.sample(f,r,p.x,p.y,12).z);
 });
+test('all charts evaluate the identical observable at the same physical w',()=>{
+ const f=D.families[0],r=f.rows[4],center={x:.25,y:.2},R=.4,N=1;
+ for(const mode of Object.keys(M.layers)){
+  for(const view of ['overview','cart','log']){
+   const p=M.point(view,.5,.5,center,R),q=M.sample(f,r,p.x,p.y,4,true),base=M.sample(f,r,center.x,center.y,4);
+   const expected=M.observable(q,base,r,mode),actual=M.grid(f,r,center,R,view,mode,N,4)[0];
+   assert.ok(Object.is(actual,Math.fround(expected)),mode+' '+view);
+  }
+ }
+});
+test('analytic logarithmic derivative agrees with derivative of complex log sensitivity',()=>{
+ for(const f of D.families){
+  const row=f.rows[4],x=-.2,y=.6,h=1e-5,t=8;
+  const a=M.sample(f,row,x-h,y,t),b=M.sample(f,row,x+h,y,t),q=M.sample(f,row,x,y,t,true);
+  assert.ok(Math.abs(q.logDerivative.re-(b.log-a.log)/(2*h))<1e-4,f.id);
+  assert.ok(Math.abs(q.logDerivative.im-(b.phase-a.phase)/(2*h))<1e-4,f.id);
+  assert.equal(M.sample(f,row,x,y,0,true).logDerivative.re,1);
+ }
+});

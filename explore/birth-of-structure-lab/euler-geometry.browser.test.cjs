@@ -10,6 +10,9 @@ expeditionTest(["euler-geometry-entry"],'Euler geometry mobile: three native vie
  await openExpedition(page,'#euler-geometry-entry');
  await page.waitForFunction(()=>EulerGeometry.status().ready,{},{timeout:20000});
  assert.deepEqual((await page.evaluate(()=>EulerGeometry.status())).views,['overview','cart','log']);
+ await page.locator('#egLayer').selectOption('returnPhase');
+ await page.waitForFunction(()=>EulerGeometry.status().ready);
+ assert.deepEqual(await page.evaluate(()=>['egOverview','egCart','egLog'].map(id=>document.getElementById(id).dataset.layer)),['returnPhase','returnPhase','returnPhase']);
  const top=page.locator('#egOverview'),rect=await top.boundingBox();assert.ok(rect.width>50);
  await top.tap({position:{x:rect.width*.3,y:rect.height*.4}});
  await page.waitForFunction(()=>EulerGeometry.status().ready&&EulerGeometry.status().center.kind==='custom');
