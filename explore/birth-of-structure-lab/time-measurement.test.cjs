@@ -29,3 +29,11 @@ test('capability allowlist fails closed for unaudited contexts',()=>{
  for(const x of [{locked:true},{preview:true},{expedition:true},{needD:true}])assert.equal(supported(c,e,x),false);
  assert.equal(supported(c,{...e,pw:3}),false);
 });
+
+test('zero helper matches legacy worker zero budget on rotated strips and large seeds',()=>{
+ for(const kind of [0,1])for(const kr of [-1,-2.3,3]){
+  const m={...fixture(kind,0),kr,ki:.4,exr:.12,exi:.04,eyr:.04,eyi:-.12};
+  const a=zeroStrip(m),b=run(m);
+  assert.deepEqual([...a.T],[...b.T]);assert.deepEqual([...a.F],[...b.F]);
+ }
+});
