@@ -55,6 +55,9 @@ function trace(raw,inverse,measure){
  return {...angle,points,end,complete:!!end&&end.g<=1e-5,reason,tail,landing:known||candidate,known:!!known,candidate};
 }
 let result,cacheKey;
+const active=new Map();let selected=null;
+function results(){const url=getResult();return [...(url&&!active.has(url.label)?[url]:[]),...active.values()];}
+function send(raw){const angle=parse(raw);const r=trace(angle.label,parameterInverse,parameterRaySlope);active.set(r.label,r);selected=r.label;return r;}
 function getResult(){
  const raw=new URLSearchParams(location.search).get('ray');if(raw===null)return null;
  if(cacheKey!==raw){cacheKey=raw;try{result=trace(raw,parameterInverse,parameterRaySlope);}catch{result=null;}}
@@ -62,16 +65,38 @@ function getResult(){
 }
 function draw(ctx,cfg,spots){
  if(cfg.fractal!=='mandelbrot'||cfg.polar||cfg.bottcher||cfg.mode==='compare')return;
- const result=getResult();if(!result?.end)return;
+ for(const result of results()){if(!result?.end)continue;
  const pts=result.points.map(p=>spots(p.re,p.im)[0]),end=pts.at(-1);
- ctx.save();ctx.strokeStyle='#ffd166';ctx.lineWidth=2.2;ctx.beginPath();
+ ctx.save();ctx.strokeStyle='#ffd166';ctx.lineWidth=result.label===selected?2.8:2.0;ctx.beginPath();
  pts.forEach((p,i)=>i?ctx.lineTo(p.x,p.y):ctx.moveTo(p.x,p.y));ctx.stroke();
  ctx.fillStyle='#ffd166';ctx.strokeStyle='#12202e';ctx.beginPath();ctx.arc(end.x,end.y,5,0,2*Math.PI);ctx.fill();ctx.stroke();
  ctx.font='bold 13px system-ui';ctx.fillText(result.label,end.x+8,end.y-8);
  if(result.landing){const p=spots(result.landing.re,result.landing.im)[0];ctx.strokeStyle='#64e6ff';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(p.x-6,p.y);ctx.lineTo(p.x,p.y-6);ctx.lineTo(p.x+6,p.y);ctx.lineTo(p.x,p.y+6);ctx.closePath();ctx.stroke();}
  ctx.restore();
+ }
+}
+function mount(container,{redraw,focus,julia,cartesian}){
+ const detail=document.createElement('details');detail.id='native-external-rays';
+ const summary=document.createElement('summary');summary.textContent='External Rays';detail.append(summary);
+ const form=document.createElement('form');form.style.cssText='display:flex;gap:5px;flex-wrap:wrap;margin:8px 0';
+ const input=document.createElement('input');input.id='native-ray-angle';input.setAttribute('aria-label','External angle');input.placeholder='1/33';input.value=selected||'1/3';input.style.cssText='min-width:0;flex:1;width:90px';
+ const submit=document.createElement('button');submit.type='submit';submit.textContent='Send ray';form.append(input,submit);detail.append(form);
+ const status=document.createElement('output');status.id='native-ray-result';status.style.cssText='display:block;font:12px monospace;overflow-wrap:anywhere;margin:6px 0';status.setAttribute('aria-live','polite');detail.append(status);
+ const list=document.createElement('div');list.style.cssText='display:grid;gap:5px';detail.append(list);
+ const row=document.createElement('div');row.style.cssText='display:flex;flex-wrap:wrap;gap:5px;margin-top:7px';detail.append(row);
+ function button(label,fn,host=row){const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;host.append(b);return b;}
+ const zoom=button('Zoom to landing',()=>{const r=active.get(selected);if(r?.end)focus(r.landing||r.end);});
+ const open=button('Show Julia preview',()=>{const r=active.get(selected);if(r?.end)julia(r.landing||r.end);});
+ button('Clear rays',()=>{active.clear();selected=null;refresh();redraw();});
+ function refresh(){list.replaceChildren();for(const [key,r] of active){const item=document.createElement('div');item.style.cssText='display:flex;gap:5px';const b=button(key,()=>{selected=key;input.value=key;refresh();},item);b.style.flex='1';b.setAttribute('aria-pressed',String(key===selected));const remove=button('×',()=>{active.delete(key);if(selected===key)selected=Array.from(active.keys()).at(-1)||null;refresh();redraw();},item);remove.setAttribute('aria-label','Remove ray '+key);list.append(item);}
+ const r=active.get(selected);zoom.disabled=open.disabled=!r?.end;zoom.textContent=r?.landing?'Zoom to landing':'Zoom to endpoint';
+ if(!r?.end){status.textContent=r?'No numerical endpoint available.':'Enter an external angle in turns.';return;}
+ const p=r.landing||r.end;status.textContent=(r.known?'Known landing':r.candidate?'Numerical landing candidate':'Exterior endpoint')+' · '+p.re.toFixed(9)+(p.im<0?' − ':' + ')+Math.abs(p.im).toFixed(9)+'i · G='+r.end.actual.toExponential(2)+(r.candidate?' · period '+r.candidate.period+' · residual '+r.candidate.residual.toExponential(2):'');
+ }
+ form.onsubmit=e=>{e.preventDefault();try{parse(input.value);if(active.size>=12&&!active.has(parse(input.value).label))throw Error('Clear or remove a ray before adding more (maximum 12).');cartesian();const r=send(input.value);input.value=r.label;refresh();redraw();}catch(e){status.textContent=e.message;}};
+ refresh();container.append(detail);
 }
 
-const api={parse,reference,trace,refine,draw,getResult};
+const api={parse,reference,trace,refine,draw,getResult,mount,results};
 if(typeof module==='object'&&module.exports)module.exports=api;else root.ParameterRays=api;
 })(globalThis);

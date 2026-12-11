@@ -117,22 +117,24 @@ test('PR smoke: optical cavity experiment uses native viewer',()=>phone(async pa
   assert.ok(await page.locator('#chooseEM').isVisible());
  },'http://127.0.0.1:8765/explore/field-viewer/'));
 
-test('PR smoke: external angle probe opens native Mandelbrot and marks known landing',()=>phone(async page=>{
- const tutorials=page.locator('#landing-tutorials');
- if(!await tutorials.evaluate(e=>e.open))await tutorials.locator('summary').click();
- await page.locator('#parameter-rays-entry').click();
- const tutorial=page.frameLocator('#isolated-tutorial iframe');
- await tutorial.locator('#result').filter({hasText:'Known landing'}).waitFor();
- await tutorial.getByRole('button',{name:'1/7',exact:true}).click();
- await tutorial.locator('#result').filter({hasText:'0.649519'}).waitFor();
- const ray=await tutorial.frameLocator('#map').locator('body').evaluate(()=>ParameterRays.getResult());
- assert.equal(ray.label,'1/7');assert.equal(ray.complete,true);
- const navigation=page.waitForEvent('framenavigated',{predicate:frame=>frame.url().includes('w=0.12')});
- await tutorial.getByRole('button',{name:'Zoom to landing'}).click();
- await navigation;
- await tutorial.locator('#map[src*="w=0.12"]').waitFor();
- await tutorial.locator('#angle').fill('1/33');
- await tutorial.getByRole('button',{name:'Send ray'}).click();
- await tutorial.locator('#result').filter({hasText:'Numerical landing candidate'}).waitFor();
- assert.match(await tutorial.locator('#result').textContent(),/0\.441490290.*period 10/);
-}));
+test('PR smoke: external rays in native Mandelbrot navigation',()=>phone(async page=>{
+ assert.equal(await page.locator('#parameter-rays-entry').count(),0);
+ await page.getByRole('button',{name:'Navigation',exact:true}).click();
+ const rays=page.locator('#native-external-rays');
+ await rays.locator('summary').click();
+ await rays.getByLabel('External angle').fill('1/7');
+ await rays.getByRole('button',{name:'Send ray'}).click();
+ assert.match(await rays.locator('#native-ray-result').textContent(),/Known landing.*0\.649519/);
+ await rays.getByLabel('External angle').fill('1/33');
+ await rays.getByRole('button',{name:'Send ray'}).click();
+ assert.match(await rays.locator('#native-ray-result').textContent(),/Numerical landing candidate.*0\.441490290.*period 10/);
+ assert.deepEqual(await page.evaluate(()=>ParameterRays.results().map(r=>r.label)),['1/7','1/33']);
+ await rays.getByRole('button',{name:'Zoom to landing'}).click();
+ assert.ok(await page.evaluate(()=>Math.abs(FractalLab.view.cx-.44149029)<1e-7&&Math.abs(FractalLab.view.w-.12)<1e-7));
+ await page.getByRole('button',{name:'Navigation',exact:true}).click();
+ await rays.locator('summary').click();
+ await rays.getByRole('button',{name:'Remove ray 1/7'}).click();
+ assert.deepEqual(await page.evaluate(()=>ParameterRays.results().map(r=>r.label)),['1/33']);
+ await rays.getByRole('button',{name:'Clear rays'}).click();
+ assert.equal(await page.evaluate(()=>ParameterRays.results().length),0);
+},URL+'#f=mandelbrot&x=-0.65&y=0&w=3.8&m=escape'));
