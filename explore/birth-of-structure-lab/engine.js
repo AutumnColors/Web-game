@@ -889,7 +889,7 @@ function startJob(){
     const L=newLayer(tileView,tw,th,maxIt,d); L.ds=ds; cur.passes.push(L);
     strips(L,tileView,'main',{job,pass:p},eng.geometry?{...eng,geometryDepth:budget}:eng,false);
   });
-  if(time&&maxIt===0){
+  if(time&&maxIt===0&&!eng.expo&&!eng.expparam){
     const zero=queue.filter(q=>q.tag==='main'&&q.job===job);queue=queue.filter(q=>q.tag!=='main');
     for(const q of zero)mainStrip(window.LabTimeMeasurement.zeroStrip(q));
   }

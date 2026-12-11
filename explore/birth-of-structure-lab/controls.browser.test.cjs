@@ -941,3 +941,29 @@ test('native time dock Auto and large-seed Julia preserve intermediate frames an
  }
  }finally{await browser.close();}
 });
+
+test('native time dock exponential planes preserve final worker buffers',async()=>{
+ const browser=await chromium.launch({headless:true,...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{})});
+ try{
+ for(const hash of ['#f=exponential&ef=centered&el=0,1&m=xexplore&it=16&x=0&y=0&w=4','#f=exponential&ef=classical&el=1,0&m=xclass&it=16&x=1&y=0&w=12','#f=expparam&m=xperiodic&it=16&x=0&y=0&w=8']){
+  const page=await browser.newPage({viewport:{width:320,height:640},isMobile:true,hasTouch:true});
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  try{
+   await page.goto('http://127.0.0.1:8765/explore/birth-of-structure-lab/'+hash,{waitUntil:'load'});
+   await page.waitForFunction(()=>settled()&&window.labTime.supported());
+   const before=await page.evaluate(()=>({N:cur.maxIt,cfg:JSON.stringify(cfg),T:Array.from(base.T),K:Array.from(base.K),Pd:Array.from(base.Pd)}));
+   await page.getByRole('button',{name:'Tools',exact:true}).click();
+   await page.getByRole('button',{name:'Time',exact:true}).click();
+   for(const t of [0,1,before.N]){
+    await page.evaluate(t=>window.labTime.request(t),t);
+    await page.waitForFunction(t=>window.labTime.state()?.rendered===t&&!window.labTime.state()?.pending,t);
+    assert.equal(await page.evaluate(()=>!!base.K&&!!base.Pd&&!!base.X),true);
+   }
+   assert.deepEqual(await page.evaluate(()=>({N:cur.maxIt,cfg:JSON.stringify(cfg),T:Array.from(base.T),K:Array.from(base.K),Pd:Array.from(base.Pd)})),before);
+   await page.locator('#lab-time-controls').getByRole('button',{name:'Exit time'}).click();
+   await page.waitForFunction(()=>settled()&&!window.labTime.state());
+   assert.deepEqual(errors,[]);
+  }finally{await page.close();}
+ }
+ }finally{await browser.close();}
+});
