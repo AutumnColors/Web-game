@@ -109,7 +109,7 @@ jobs:
       - name: Select browser regression scope
         id: scope
         run: |
-          if [ "${{ github.event_name }}" = pull_request ] && [ "${{ github.head_ref }}" != feature/time-measurement-clock ]; then
+          if [ "${{ github.event_name }}" = pull_request ] && [ "${{ github.head_ref == 'feature/time-measurement-clock' }}" != true ]; then
             latest=$(node explore/birth-of-structure-lab/browser-catalog-helper.cjs)
             suites="explore/birth-of-structure-lab/core-smoke.browser.test.cjs $latest"
           else
