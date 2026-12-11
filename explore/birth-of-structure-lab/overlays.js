@@ -104,14 +104,15 @@ function draw(overlays=!cfg.clean){
   const four=cmp(), n=four?4:1;
   const spatial=!!window.birthPreviewQuality?.spatial && !!base && !ringView();
   // The whole-universe backdrop only while it is still reasonably sharp: magnified far, its square edges showed as strips.
-  const backdrop=home && !ringView() && home.sx/(view.w/Wd)<40;
+  const timeActive=!!window.labTime?.state();
+  const backdrop=!timeActive && home && !ringView() && home.sx/(view.w/Wd)<40;
   for(let k=0;k<n;k++){
     ctx.save();
     if(four){ const ox=(k&1)*Wd/2, oy=(k>>1)*Hd/2; ctx.beginPath(); ctx.rect(ox,oy,Wd/2,Hd/2); ctx.clip(); ctx.translate(ox,oy); ctx.scale(.5,.5); }
     if(backdrop) blit(home,k);
-    blitFallback(k,four);
+    if(!timeActive)blitFallback(k,four);
     if(under && under!==base) blit(under,k);
-    if(base) blit(base,k);
+    if(base){if(timeActive&&(!cur||base.job!==cur.id))ctx.globalAlpha=.45;blit(base,k);ctx.globalAlpha=1;}
     ctx.restore();
   }
   // Keep the composited map for the next frame, before annotations so the compass and labels never ghost.

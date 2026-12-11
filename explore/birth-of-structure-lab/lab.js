@@ -519,7 +519,7 @@ function readHash(hash=location.hash){
 let shotWanted=0, shotTaking=false, shots=null, shotLabels=true, shotURL='', shotName='', albumCapture=null;
 $('shot').onclick=()=>{ closePop(); requestShot(); };
 function shotBusy(on){for(const b of [$('shot'),document.querySelector('#tools.unified-tools button[aria-label="Picture"]')]){if(b){b.classList.toggle('busy',on);b.setAttribute('aria-busy',String(on));}}}
-function requestShot(){if(shotWanted||shotTaking){toast('Picture capture in progress');return;}shotWanted=performance.now();shotBusy(true);toast('Capturing picture…',2000);}
+function requestShot(){if(window.labTime?.state()){toast('Exit time before capturing a legacy Album record');return;}if(shotWanted||shotTaking){toast('Picture capture in progress');return;}shotWanted=performance.now();shotBusy(true);toast('Capturing picture…',2000);}
 function settled(){ return !dirty && cur && cur.passes.every(p=>p.left<=0) && !glide && !rotAnim && !back && ptrs.size===0; }
 function grab(overlays){
   draw(overlays);
@@ -621,6 +621,7 @@ window.birthSpatialCamera=(cam,first=false)=>{
   if(scaleChange>=Math.log(1.25)&&now-spatialKeyframeAt>=250&&!dirty&&cur&&cur.passes.every(p=>p.left<=0)){spatialKeyframeAt=now;spatialKeyframeWidth=cam.w;dirty=true;}
 };
 function frame(now){
+  timeCheck();
   const dt=Math.min(50,now-lastT); lastT=now;
   if(back) stepBack(now,dt);
   else {
@@ -636,6 +637,7 @@ function frame(now){
   if(logPlaying&&(!zeroLog()||window.birthExpeditionActive?.()||anySheet()))logPlaying=false;
   if(logPlaying&&settled()&&now-logLastStep>=100){logLastStep=now;shiftLog(.12);}
   updateZoomLimit();
+  timeCheck();
   const roughDone=cur && cur.passes[0].left<=0;
   if(dirty && (!cur || roughDone || (!back && now-lastStart>140))) startJob();
   if(!window.birthPreviewQuality?.spatial)spatialKeyframeWidth=null;
