@@ -142,7 +142,7 @@ jobs:
           server=$!
           trap 'kill "$server"' EXIT
           for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
-          timeout 120s node --test --test-name-pattern='^native time dock' explore/birth-of-structure-lab/controls.browser.test.cjs
+          timeout 120s node --test --test-name-pattern='^(native time dock|mobile toolbar shell and panel lifecycle|clean family launcher opens existing spaces)' explore/birth-of-structure-lab/controls.browser.test.cjs
 
       - name: Upload Universality view screenshots
         if: always()
