@@ -63,9 +63,11 @@ test('cascade renders and links actual selected systems; normalized maps transfe
  const model=JSON.parse(new URLSearchParams(get('familyReplay').href.split('?')[1]).get('renorm'));assert.equal(model.family,'universal');assert.equal(model.coefficients.length,6);
  get('constructorFamily').value='fibonacci';get('constructorFamily').onchange();
  assert.equal(get('fibConstructor').hidden,false);assert.equal(get('familyConstructor').hidden,true);
- assert.equal(get('fibRows').children.length,8);assert.ok(get('fibA').pixels.length);assert.ok(get('fibB').pixels.length);
- assert.deepEqual(Array.from(vm.runInContext('fibMaps.map(f=>f.p)',ctx)),[1,2,3,5,8,13,21,34]);
+ assert.equal(get('fibRows').children.length,10);assert.ok(get('fibA').pixels.length);assert.ok(get('fibB').pixels.length);
+ assert.deepEqual(Array.from(vm.runInContext('fibMaps.map(f=>f.p)',ctx)),[1,2,3,5,8,13,21,34,55,89]);
  assert.ok(vm.runInContext('fibMaps.every((f,i)=>!i||abs(f.a)<abs(fibMaps[i-1].a))',ctx));
+ assert.equal(JSON.parse(new URLSearchParams(get('fibReplay').href.split('?')[1]).get('renorm')).recurrence,'fibonacci');
+ assert.deepEqual(Array.from(vm.runInContext('(()=>{let z=C(),d=Infinity,records=[];for(let n=1;n<=89;n++){z=ret(fibC,z,1,2);if(abs(z)<d){d=abs(z);records.push(n)}}return records})()',ctx)),[1,2,3,5,8,13,21,34,55,89]);
  get('fibNext').onclick();assert.equal(JSON.parse(q('fibLinkB').get('kui')).p,3);
  get('fibPrev').onclick();assert.equal(JSON.parse(q('fibLinkA').get('kui')).p,1);
  get('fibCoordinates').value='raw';get('fibCoordinates').onchange();assert.ok(get('fibB').pixels.length);
