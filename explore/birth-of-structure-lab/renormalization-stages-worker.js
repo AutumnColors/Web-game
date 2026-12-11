@@ -2,11 +2,11 @@
 importScripts('../../shared/universality/return-field.js','../../shared/field-raster.js','../../shared/universality/return-family.js');
 const U=UniversalityReturnField;
 self.onmessage=({data:{system,n,k,camera,W,H,component,layer,angle=0,coordinates="cartesian",intrinsic=false,fundamental=false}})=>{
- const X=U.complex,C=U.C,degree=system.d,N=system.p*system.m**n,parameter=C(...system.c);
+ const X=U.complex,C=U.C,degree=system.d,N=UniversalityReturnFamily.returnTime(system,n),nextN=UniversalityReturnFamily.returnTime(system,n+1),parameter=C(...system.c);
  const family=UniversalityReturnFamily.make(system),iterate=(N,z=C(0))=>family?family.iterate(N,z):U.iterateNative(parameter,degree,N,z);
- const s=iterate(N),sn=k?iterate(N*system.m):s;
+ const s=iterate(N),sn=k?iterate(nextN):s;
  if(!s||!sn){self.postMessage({error:'Return unavailable for this family'});return;}
- const a=k?X.div(sn,s):C(1),input=k?sn:s,output=k===3?sn:s,iterations=k>=2?N*system.m:N;
+ const a=k?X.div(sn,s):C(1),input=k?sn:s,output=k===3?sn:s,iterations=k>=2?nextN:N;
  const finite=z=>Number.isFinite(z.re)&&Number.isFinite(z.im)&&X.abs(z)>1e-14;
  if(!finite(input)||!finite(output)){self.postMessage({error:'Return scale below precision limit'});return;}
  const theta=angle*Math.PI/180,cos=Math.cos(theta),sin=Math.sin(theta);
