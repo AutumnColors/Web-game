@@ -875,3 +875,30 @@ test('return contour overlay follows native camera without replacing Julia layer
  await page.locator('#returnContours').uncheck();assert.equal(await page.evaluate(()=>ReturnContourOverlay.status().enabled),false);assert.deepEqual(errors,[]);
  }finally{await browser.close();}
 });
+
+test('native time dock preserves budget and settles exact frames on mobile',async()=>{
+ const browser=await chromium.launch({headless:true,...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{})});
+ try{
+  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.goto('http://127.0.0.1:8765/explore/birth-of-structure-lab/#f=mandelbrot&m=escape&it=32&x=-0.5&y=0&w=3.4',{waitUntil:'load'});
+  await page.waitForFunction(()=>settled()&&window.labTime.supported());
+  const before=await page.evaluate(()=>({cfg:JSON.stringify(cfg),hash:currentLinkHash(),pixels:Array.from(base.T)}));
+  await page.getByRole('button',{name:'Tools',exact:true}).click();
+  await page.getByRole('button',{name:'Time',exact:true}).click();
+  const dock=page.locator('#lab-time-controls');
+  await dock.waitFor({state:'visible'});
+  await dock.getByRole('button',{name:'Zero',exact:true}).click();
+  await page.waitForFunction(()=>window.labTime.state()?.rendered===0&&!window.labTime.state()?.pending);
+  assert.equal(await page.evaluate(()=>base.T.every(x=>x===65535)),true);
+  await dock.getByRole('button',{name:'Next time'}).click();
+  await page.waitForFunction(()=>window.labTime.state()?.rendered===1&&!window.labTime.state()?.pending);
+  await dock.getByRole('button',{name:'Final',exact:true}).click();
+  await page.waitForFunction(()=>window.labTime.state()?.rendered===32&&!window.labTime.state()?.pending);
+  assert.deepEqual(await page.evaluate(()=>Array.from(base.T)),before.pixels);
+  await dock.getByRole('button',{name:'Exit time'}).click();
+  await page.waitForFunction(()=>settled()&&!window.labTime.state());
+  assert.deepEqual(await page.evaluate(()=>({cfg:JSON.stringify(cfg),hash:currentLinkHash(),pixels:Array.from(base.T)})),before);
+  assert.equal(await dock.isVisible(),false);assert.deepEqual(errors,[]);
+ }finally{await browser.close();}
+});
