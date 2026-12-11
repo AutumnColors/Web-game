@@ -31,12 +31,13 @@ test('album → viewer → reload → back keeps class, specimen, level, frame a
     await page.locator('#close').click();
     await page.locator('#uniTab').click();
     await page.waitForSelector('.uni-card');
-    assert.equal(await page.locator('.uni-card').count(),5);
+    assert.equal(await page.locator('.uni-card').count(),6);
     assert.ok(new URL(page.url()).searchParams.get('view')==='universality');
     assert.equal(await page.locator('.uni-card[data-class-id="quartic-doubling"] a[data-universality]').count(),0,'unsupported classes have no viewer link');
     assert.match(await page.locator('.uni-card[data-class-id="quartic-doubling"]').innerText(),/not been validated/);
     assert.match(await page.locator('.uni-card[data-class-id="quadratic-tripling-upper"]').innerText(),/agrees with the reference/);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'album fits the phone width');
+    const fib=page.locator('[data-experiment-id="fibonacci"] a');assert.match(await fib.getAttribute('href'),/family=fibonacci/);
     await shot(page,'album-universality');
     await page.locator('.uni-card[data-class-id="quadratic-tripling-upper"] a[data-universality]').click();
     await ready(page);await frameDone(page);
