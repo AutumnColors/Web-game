@@ -12,22 +12,52 @@ function parse(raw){
 function reference(label){
  const rotation={'0/1':0,'1/3':.5,'2/3':.5,'1/7':1/3,'2/7':1/3,'5/7':2/3,'6/7':2/3}[label];
  if(rotation!==undefined){const a=2*Math.PI*rotation;return {re:.5*Math.cos(a)-.25*Math.cos(2*a),im:.5*Math.sin(a)-.25*Math.sin(2*a)};}
+ if(label==='1/2')return {re:-2,im:0};
  if(label==='3/7'||label==='4/7')return {re:-1.75,im:0};
  return null;
 }
-function trace(raw,inverse){
- const angle=parse(raw),state={},points=[];
- for(let i=0;i<=100;i++){
-  const g=3*Math.pow(1e-5/3,i/100),p=inverse(g,angle.theta,state);
-  if(!p.every(Number.isFinite))break;
-  points.push({re:p[0],im:p[1],g});
+function refine(angle,end){
+ const [a,b]=angle.label.split('/').map(Number);if(b%2===0||b===1)return null;
+ let p=1,r=2%b;while(r!==1&&p<64){r=2*r%b;p++;}if(r!==1)return null;
+ const add=(a,b)=>[a[0]+b[0],a[1]+b[1]],sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],mul=(a,b)=>[a[0]*b[0]-a[1]*b[1],a[0]*b[1]+a[1]*b[0]],scale=(a,s)=>[a[0]*s,a[1]*s],abs=a=>Math.hypot(...a),div=(a,b)=>scale(mul(a,[b[0],-b[1]]),1/(b[0]*b[0]+b[1]*b[1]));
+ const origin=[end.re,end.im],orbit=[[0,0]];for(let i=0;i<64;i++){const z=orbit.at(-1);if(abs(z)>2.5)break;orbit.push(add(mul(z,z),origin));}
+ function jet(z,c,q){let A=[1,0],B=[0,0],C=[0,0],D=[0,0],w=z;
+ for(let i=0;i<q;i++){C=scale(add(mul(A,A),mul(w,C)),2);D=scale(add(mul(B,A),mul(w,D)),2);A=scale(mul(w,A),2);B=add(scale(mul(w,B),2),[1,0]);w=add(mul(w,w),c);}return {w,A,B,C,D};}
+ let best=null;
+ for(let q=1;q<=p;q++){if(p%q)continue;const m=p/q;
+ for(let k=0;k<m;k++){if(m>1&&(!k||gcd(k,m)!==1))continue;
+ const target=[Math.cos(2*Math.PI*k/m),Math.sin(2*Math.PI*k/m)];
+ const starts=orbit.map(z=>({z,j:jet(z,origin,q)})).filter(t=>Number.isFinite(abs(t.j.w))).sort((a,b)=>abs(sub(a.j.w,a.z))-abs(sub(b.j.w,b.z))).slice(0,5);
+ for(const start of starts){let z=start.z,c=origin;
+ for(let i=0;i<60;i++){const j=jet(z,c,q),F=sub(j.w,z),H=sub(j.A,target),err=Math.max(abs(F),abs(H));if(err<1e-12){const dist=abs(sub(c,origin));if(dist<.02&&(!best||dist<best.distance))best={re:c[0],im:c[1],distance:dist,residual:err,period:q,multiplierOrder:m};break;}
+ const A=sub(j.A,[1,0]),det=sub(mul(A,j.D),mul(j.B,j.C));if(abs(det)<1e-22)break;
+ const dz=div(sub(mul(F,j.D),mul(j.B,H)),det),dc=div(sub(mul(A,H),mul(F,j.C)),det);
+ const step=Math.max(abs(dz),abs(dc));if(!Number.isFinite(step))break;const t=Math.min(1,.05/step);z=sub(z,scale(dz,t));c=sub(c,scale(dc,t));if(abs(sub(c,origin))>.15)break;
  }
- return {...angle,points,end:points.at(-1),complete:points.length===101,landing:reference(angle.label)};
+ }}}return best;
+ function gcd(a,b){return b?gcd(b,a%b):a;}
+}
+function trace(raw,inverse,measure){
+ const angle=parse(raw),state={},points=[];
+ let g=3,step=.18,reason='potential limit',attempts=0;
+ while(attempts++<400){
+  const trial={...state},p=inverse(g,angle.theta,trial),actual=measure&&p.every(Number.isFinite)?measure(...p)?.[2]:g;
+  if(!p.every(Number.isFinite)||!Number.isFinite(actual)||Math.abs(actual/g-1)>.01){
+   if(!points.length||step<.015){reason='numerical precision limit';break;}
+   step/=2;g=points.at(-1).g*Math.exp(-step);continue;
+  }
+  Object.assign(state,trial);points.push({re:p[0],im:p[1],g,actual});
+  if(g<=1e-18)break;
+  g=Math.max(1e-18,g*Math.exp(-step));step=Math.min(.18,step*1.15);
+ }
+ const end=points.at(-1),known=reference(angle.label),candidate=!known&&end?refine(angle,end):null;
+ const tail=points.length>10?Math.hypot(end.re-points.at(-11).re,end.im-points.at(-11).im):null;
+ return {...angle,points,end,complete:!!end&&end.g<=1e-5,reason,tail,landing:known||candidate,known:!!known,candidate};
 }
 let result,cacheKey;
 function getResult(){
  const raw=new URLSearchParams(location.search).get('ray');if(raw===null)return null;
- if(cacheKey!==raw){cacheKey=raw;try{result=trace(raw,parameterInverse);}catch{result=null;}}
+ if(cacheKey!==raw){cacheKey=raw;try{result=trace(raw,parameterInverse,parameterRaySlope);}catch{result=null;}}
  return result;
 }
 function draw(ctx,cfg,spots){
@@ -42,6 +72,6 @@ function draw(ctx,cfg,spots){
  ctx.restore();
 }
 
-const api={parse,reference,trace,draw,getResult};
+const api={parse,reference,trace,refine,draw,getResult};
 if(typeof module==='object'&&module.exports)module.exports=api;else root.ParameterRays=api;
 })(globalThis);

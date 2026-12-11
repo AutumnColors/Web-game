@@ -131,4 +131,8 @@ test('PR smoke: external angle probe opens native Mandelbrot and marks known lan
  await tutorial.getByRole('button',{name:'Zoom to landing'}).click();
  await navigation;
  await tutorial.locator('#map[src*="w=0.12"]').waitFor();
+ await tutorial.locator('#angle').fill('1/33');
+ await tutorial.getByRole('button',{name:'Send ray'}).click();
+ await tutorial.locator('#result').filter({hasText:'Numerical landing candidate'}).waitFor();
+ assert.match(await tutorial.locator('#result').textContent(),/0\.441490290.*period 10/);
 }));
