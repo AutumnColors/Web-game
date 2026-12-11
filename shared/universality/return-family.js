@@ -24,7 +24,13 @@ function sineCascade(levels){
  const last=rows.at(-1),delta=last.delta;
  return {rows,star:delta>1?last.c+gap/(delta-1):null,levels:rows.length-1};
 }
+function returnTime(system,n){
+ if(system.recurrence!=='fibonacci')return system.p*system.m**n;
+ let a=1,b=2;for(let i=0;i<n;i++){const t=a+b;a=b;b=t;}return a;
+}
 function valid(system){
+ if(system.recurrence!==undefined&&system.recurrence!=='fibonacci')return false;
+ if(system.recurrence==='fibonacci'&&((system.family||'polynomial')!=='polynomial'||system.d!==2||system.p!==1||system.c[1]!==0))return false;
  const f=system.family||'polynomial';
  if(f==='polynomial')return true;
  if(system.d!==2||system.m!==2||system.p!==1)return false;
@@ -54,5 +60,5 @@ function make(system){
  }
  return {step,iterate,jet};
 }
-return {valid,make,sineCenter,sineCascade};
+return {valid,make,sineCenter,sineCascade,returnTime};
 });
