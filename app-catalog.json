@@ -1,6 +1,7 @@
 {
   "generatedAt": "2026-12-05T13:24:18.240Z",
   "apps": [
+    {"path":"explore/universality-polynomial-lab/","title":"Universality Polynomial Lab","category":"Explore","date":"2026-12-11T06:00:00Z","update":"Standalone coefficient geometry laboratory"},
     {
       "path": "explore/field-viewer/",
       "title": "Field Viewer",
