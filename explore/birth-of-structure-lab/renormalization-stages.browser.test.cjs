@@ -47,3 +47,19 @@ require('node:test').test('family constructors deep-link sine and universal poly
  assert.deepEqual(errors,[]);
  }finally{await browser.close();}
 });
+
+require('node:test').test('Fibonacci machine launches the same contour replay with additive return times',async()=>{
+ const browser=await chromium.launch({headless:true});try{
+ const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto('http://127.0.0.1:8765/explore/universality-machine/?family=fibonacci',{waitUntil:'load'});
+ await page.locator('#fibReplay').click();await page.waitForURL('**/birth-of-structure-lab/?renorm=*');
+ await page.waitForFunction(()=>RenormalizationStages.status().ready);
+ assert.equal(await page.evaluate(()=>RenormalizationStages.status().system.recurrence),'fibonacci');assert.equal(await page.locator('#rsComponent').inputValue(),'combined');
+ assert.match(await page.locator('#rsAddress').textContent(),/return 1$/);
+ await page.locator('#rsNext').click();await page.waitForFunction(()=>RenormalizationStages.status().ready&&RenormalizationStages.status().t===1);
+ await page.locator('#rsPrev').click();await page.waitForFunction(()=>RenormalizationStages.status().ready&&RenormalizationStages.status().t===0);
+ await page.locator('#rsTime').evaluate(el=>{el.value='8';el.dispatchEvent(new Event('input',{bubbles:true}));});
+ await page.waitForFunction(()=>RenormalizationStages.status().ready&&RenormalizationStages.status().t===8);
+ assert.match(await page.locator('#rsAddress').textContent(),/return 3$/);assert.deepEqual(errors,[]);
+ }finally{await browser.close();}
+});
