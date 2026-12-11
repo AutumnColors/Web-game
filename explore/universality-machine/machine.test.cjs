@@ -61,6 +61,14 @@ test('cascade renders and links actual selected systems; normalized maps transfe
  const sine=JSON.parse(new URLSearchParams(get('familyReplay').href.split('?')[1]).get('renorm'));assert.equal(sine.family,'sine');assert.equal(sine.levels,9);assert.ok(Math.abs(sine.c[0]-.8655792688)<1e-9);assert.equal(get('familyRows').children.length,10);
  get('constructorFamily').value='universal';get('constructorFamily').onchange();await get('familyRun').onclick();
  const model=JSON.parse(new URLSearchParams(get('familyReplay').href.split('?')[1]).get('renorm'));assert.equal(model.family,'universal');assert.equal(model.coefficients.length,6);
+ get('constructorFamily').value='fibonacci';get('constructorFamily').onchange();
+ assert.equal(get('fibConstructor').hidden,false);assert.equal(get('familyConstructor').hidden,true);
+ assert.equal(get('fibRows').children.length,8);assert.ok(get('fibA').pixels.length);assert.ok(get('fibB').pixels.length);
+ assert.deepEqual(Array.from(vm.runInContext('fibMaps.map(f=>f.p)',ctx)),[1,2,3,5,8,13,21,34]);
+ assert.ok(vm.runInContext('fibMaps.every((f,i)=>!i||abs(f.a)<abs(fibMaps[i-1].a))',ctx));
+ get('fibNext').onclick();assert.equal(JSON.parse(q('fibLinkB').get('kui')).p,3);
+ get('fibPrev').onclick();assert.equal(JSON.parse(q('fibLinkA').get('kui')).p,1);
+ get('fibCoordinates').value='raw';get('fibCoordinates').onchange();assert.ok(get('fibB').pixels.length);
  get('constructorFamily').value='polynomial';get('constructorFamily').onchange();assert.equal(get('polynomialConstructor').hidden,false);
 
 });
