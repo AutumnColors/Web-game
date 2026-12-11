@@ -9,6 +9,7 @@ test('combined native contours preserve both components and C/D invariance',()=>
  opts.angle=90;const rotated=sample(0,0);assert.deepEqual(rotated,base.map(v=>v===1?2:v===2?1:v));delete opts.angle;
  opts.coordinates='canonical';sample(0,0);assert.ok(result.coverage>.99);assert.ok(result.deformation<1e-8);sample(2,0);assert.ok(result.coverage>.3);assert.ok(result.deformation>0);delete opts.coordinates;for(const code of [1,2,3])assert.ok(base.includes(code));
  assert.deepEqual(sample(2,2),sample(2,3));assert.deepEqual(sample(2,3),sample(3,0));
+ opts.system={c:[-1.87052863216465,0],d:2,m:2,p:1,recurrence:'fibonacci'};assert.deepEqual(sample(2,3),sample(3,0));assert.deepEqual(sample(4,2),sample(4,3));assert.deepEqual(sample(4,3),sample(5,0));
  opts.system={c:[-.12,.74],d:2,m:3,p:3};assert.deepEqual(sample(0,3),sample(1,0));
  opts.system={c:[-1.25,0],d:4,m:2,p:2};assert.deepEqual(sample(0,3),sample(1,0));
 });
