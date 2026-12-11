@@ -32,6 +32,7 @@ jobs:
             : > /tmp/changed-regression-files
           fi
           echo "corn=$(grep -Eq 'corn-|shared/universality/' /tmp/changed-regression-files && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "time=$(grep -Eq 'birth-of-structure-lab/time-' /tmp/changed-regression-files && echo true || echo false)" >> "$GITHUB_OUTPUT"
           echo "thumbs=$(grep -Eq 'family-kernels|family-thumbs|family-presets' /tmp/changed-regression-files && echo true || echo false)" >> "$GITHUB_OUTPUT"
       - name: JavaScript syntax
         run: |
@@ -133,6 +134,15 @@ jobs:
           else
             node --test --test-concurrency=1 ${{ steps.scope.outputs.suites }}
           fi
+
+      - name: Targeted native time mobile regression
+        if: github.event_name == 'pull_request' && steps.changes.outputs.time == 'true'
+        run: |
+          python3 -m http.server 8765 > /tmp/time-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
+          timeout 60s node --test --test-name-pattern='^native time dock' explore/birth-of-structure-lab/controls.browser.test.cjs
 
       - name: Upload Universality view screenshots
         if: always()
