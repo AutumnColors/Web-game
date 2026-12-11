@@ -1,7 +1,7 @@
 'use strict';
 importScripts('../../shared/universality/return-field.js','../../shared/field-raster.js','../../shared/universality/return-family.js');
 const U=UniversalityReturnField;
-self.onmessage=({data:{system,n,k,camera,W,H,component,layer,angle=0,coordinates="cartesian",intrinsic=false}})=>{
+self.onmessage=({data:{system,n,k,camera,W,H,component,layer,angle=0,coordinates="cartesian",intrinsic=false,fundamental=false}})=>{
  const X=U.complex,C=U.C,degree=system.d,N=system.p*system.m**n,parameter=C(...system.c);
  const family=UniversalityReturnFamily.make(system),iterate=(N,z=C(0))=>family?family.iterate(N,z):U.iterateNative(parameter,degree,N,z);
  const s=iterate(N),sn=k?iterate(N*system.m):s;
@@ -23,6 +23,8 @@ self.onmessage=({data:{system,n,k,camera,W,H,component,layer,angle=0,coordinates
  // Search the actual normalized return map from the critical center outward.
  // A bounded inverse beam in physical coordinates can discard the core branch.
  const coreMask=intrinsic;
+ const sector=fundamental?(system.c[1]===0||family?Math.PI:2*Math.PI)/degree:null;
+ const inSector=z=>sector===null||X.abs(z)<1e-12||(X.arg(z)>=-1e-10&&X.arg(z)<=sector+1e-10);
  let landmarks=null;
  if(intrinsic){
   const roots=[],critical=[C(0)],normalizer=iterate(iterations);
@@ -96,9 +98,12 @@ self.onmessage=({data:{system,n,k,camera,W,H,component,layer,angle=0,coordinates
   const core=roots.filter(z=>X.abs(z)<=r1*(1+1e-5));
   for(let ring=1;ring<=4;ring++)for(let j=0;j<16;j++){const t=2*Math.PI*(j+.31)/16,r=boundary*ring/4;solve(C(r*Math.cos(t),r*Math.sin(t)),boundary,true);}
   landmarks={radius:r1,secondRadius:r2,boundary,checked,roots:core,critical:critical.filter(z=>X.abs(z)<boundary),truncated:!checked};
-  const scale=camera.fit?2.12*boundary/r1*Math.max(1,W/H):camera.w;
+  const R=boundary/r1;
+  const scale=camera.fit?(fundamental?1.18*R*Math.max(sector>Math.PI/2?1-Math.cos(sector):1,Math.sin(Math.min(sector,Math.PI/2))*W/H):2.12*R*Math.max(1,W/H)):camera.w;
+  if(fundamental&&camera.fit)camera={...camera,cx:R*(1+Math.min(0,Math.cos(sector)))/2,cy:R*Math.sin(Math.min(sector,Math.PI/2))/2};
   camera={cx:camera.cx*r1,cy:camera.cy*r1,w:scale*r1};
   landmarks.width=scale;
+  if(fundamental)Object.assign(landmarks,{sector,cx:camera.cx/r1,cy:camera.cy/r1,roots:core.filter(inSector),critical:landmarks.critical.filter(inSector)});
  }
  if(canonical){
   // Coefficient of z^D from the critical orbit, not a fitted contour.
@@ -147,6 +152,10 @@ self.onmessage=({data:{system,n,k,camera,W,H,component,layer,angle=0,coordinates
   if(imag){values[i]=!Number.isFinite(v)||!Number.isFinite(imag[i])?NaN:Number(crosses(raw,i))+2*Number(crosses(imag,i));}
   else if(!intrinsic&&layer==='zero'){const right=i%W<W-1?raw[i+1]:NaN,down=i+W<raw.length?raw[i+W]:NaN;values[i]=!Number.isFinite(v)?NaN:v===0||v*right<0||v*down<0?1:0;}
   else values[i]=Math.asinh(v);
+ }
+ if(fundamental)for(let y=0;y<H;y++)for(let x=0;x<W;x++){
+  const w=C(...FieldRaster.coordinates(camera,W,H,x,y));
+  if(!inSector(w))values[y*W+x]=NaN;
  }
  self.postMessage({a,values,N,iterations,landmarks,coverage:canonical?valid/raw.length:null,deformation:valid?deformation/valid:null},[values.buffer]);
 };
