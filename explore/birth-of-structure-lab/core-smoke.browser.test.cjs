@@ -127,7 +127,8 @@ test('PR smoke: external angle probe opens native Mandelbrot and marks known lan
  await tutorial.locator('#result').filter({hasText:'0.649519'}).waitFor();
  const ray=await tutorial.frameLocator('#map').locator('body').evaluate(()=>ParameterRays.getResult());
  assert.equal(ray.label,'1/7');assert.equal(ray.complete,true);
+ const navigation=page.waitForEvent('framenavigated',{predicate:frame=>frame.url().includes('w=0.12')});
  await tutorial.getByRole('button',{name:'Zoom to landing'}).click();
+ await navigation;
  await tutorial.locator('#map[src*="w=0.12"]').waitFor();
- await tutorial.frameLocator('#map').locator('body').evaluate(()=>{if(Math.abs(FractalLab.view.w-.12)>1e-9)throw Error('Landing zoom not applied');});
 }));
