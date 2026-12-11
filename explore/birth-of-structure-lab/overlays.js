@@ -112,7 +112,7 @@ function draw(overlays=!cfg.clean){
     if(backdrop) blit(home,k);
     if(!timeActive)blitFallback(k,four);
     if(under && under!==base) blit(under,k);
-    if(base) blit(base,k);
+    if(base){if(timeActive&&(!cur||base.job!==cur.id))ctx.globalAlpha=.45;blit(base,k);ctx.globalAlpha=1;}
     ctx.restore();
   }
   // Keep the composited map for the next frame, before annotations so the compass and labels never ghost.
