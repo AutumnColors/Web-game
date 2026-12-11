@@ -621,6 +621,7 @@ window.birthSpatialCamera=(cam,first=false)=>{
   if(scaleChange>=Math.log(1.25)&&now-spatialKeyframeAt>=250&&!dirty&&cur&&cur.passes.every(p=>p.left<=0)){spatialKeyframeAt=now;spatialKeyframeWidth=cam.w;dirty=true;}
 };
 function frame(now){
+  timeCheck();
   const dt=Math.min(50,now-lastT); lastT=now;
   if(back) stepBack(now,dt);
   else {
@@ -636,6 +637,7 @@ function frame(now){
   if(logPlaying&&(!zeroLog()||window.birthExpeditionActive?.()||anySheet()))logPlaying=false;
   if(logPlaying&&settled()&&now-logLastStep>=100){logLastStep=now;shiftLog(.12);}
   updateZoomLimit();
+  timeCheck();
   const roughDone=cur && cur.passes[0].left<=0;
   if(dirty && (!cur || roughDone || (!back && now-lastStart>140))) startJob();
   if(!window.birthPreviewQuality?.spatial)spatialKeyframeWidth=null;
