@@ -36,6 +36,7 @@ test('mobile toolbar shell and panel lifecycle',async()=>{
  await expandLanding(page,'expeditions');await page.locator('#expedition-more').click();
  assert.equal(await page.locator('#entryChoices > .opt:visible').count(),Math.min(3,ranked.length)+1);
  await selectExpedition(page,'corn-valley-function');assert.equal(await page.evaluate(()=>window.cornPotentialRequested),'outer');await selectExpedition(page,'birth');
+ await page.locator('#advancedSetup > summary').click();
  await page.locator('#seedCycle').click();
  await page.locator('#cyP').waitFor();
  assert.equal(await page.locator('#cyD').inputValue(),'2');
@@ -782,8 +783,10 @@ test('clean family launcher opens existing spaces without altering viewer layers
    assert.equal(await page.locator('#coordPicker').isVisible(),false);
    assert.equal(await page.locator('#gMode').isVisible(),false);
    assert.equal(await page.locator('#gPal').isVisible(),false);
+   await page.locator('#advancedSetup > summary').click();
    assert.equal(await page.getByRole('link',{name:'Julia Album →',exact:true}).getAttribute('href'),'../julia-album/');
    assert.equal(await page.getByRole('link',{name:'Universal polynomials →',exact:true}).getAttribute('href'),'../julia-album/?view=universality');
+   await page.locator('#advancedSetup > summary').click();
    await page.locator('#familyLanding [data-space="'+id+'"]').click();
    if(['julia','multibrot','exponential'].includes(id))await page.getByRole('button',{name:'Open default →'}).click();
    assert.deepEqual(await page.evaluate(()=>[cfg.fractal,cfg.mode,document.querySelector('#cfg').classList.contains('on')]),[id,mode,false]);
@@ -875,5 +878,66 @@ test('return contour overlay follows native camera without replacing Julia layer
  await page.waitForFunction(n=>{const s=ReturnContourOverlay.status();return s.ready&&s.N>n&&s.real>0&&s.imag>0;},n);
  assert.equal(await page.evaluate(()=>cfg.mode),'waves');assert.ok(Math.abs(await page.evaluate(()=>view.a)-Math.PI/4)<1e-12);
  await page.locator('#returnContours').uncheck();assert.equal(await page.evaluate(()=>ReturnContourOverlay.status().enabled),false);assert.deepEqual(errors,[]);
+ }finally{await browser.close();}
+});
+
+test('native time dock preserves budget and settles exact frames on mobile',async()=>{
+ const browser=await chromium.launch({headless:true,...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{})});
+ try{
+  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.goto('http://127.0.0.1:8765/explore/birth-of-structure-lab/#f=mandelbrot&m=escape&it=32&x=-0.5&y=0&w=3.4',{waitUntil:'load'});
+  await page.waitForFunction(()=>settled()&&window.labTime.supported());
+  const before=await page.evaluate(()=>({cfg:JSON.stringify(cfg),hash:currentLinkHash(),pixels:Array.from(base.T)}));
+  await page.getByRole('button',{name:'Tools',exact:true}).click();
+  await page.getByRole('button',{name:'Time',exact:true}).click();
+  const dock=page.locator('#lab-time-controls');
+  await dock.waitFor({state:'visible'});
+  await dock.getByRole('button',{name:'Zero',exact:true}).click();
+  await page.waitForFunction(()=>window.labTime.state()?.rendered===0&&!window.labTime.state()?.pending);
+  assert.equal(await page.evaluate(()=>base.T.every(x=>x===65535)),true);
+  await dock.getByRole('button',{name:'Next time'}).click();
+  await page.waitForFunction(()=>window.labTime.state()?.rendered===1&&!window.labTime.state()?.pending);
+  await dock.getByRole('button',{name:'Final',exact:true}).click();
+  await page.waitForFunction(()=>window.labTime.state()?.rendered===32&&!window.labTime.state()?.pending);
+  assert.deepEqual(await page.evaluate(()=>Array.from(base.T)),before.pixels);
+  await dock.getByRole('button',{name:'Exit time'}).click();
+  await page.waitForFunction(()=>settled()&&!window.labTime.state());
+  assert.deepEqual(await page.evaluate(()=>({cfg:JSON.stringify(cfg),hash:currentLinkHash(),pixels:Array.from(base.T)})),before);
+  assert.equal(await dock.isVisible(),false);assert.deepEqual(errors,[]);
+ }finally{await browser.close();}
+});
+
+test('native time dock Auto and large-seed Julia preserve intermediate frames and latest request',async()=>{
+ const browser=await chromium.launch({headless:true,...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{})});
+ try{
+ for(const hash of ['#f=mandelbrot&m=escape&it=0&x=-0.743643887037151&y=0.13182590420533&w=0.0001','#f=julia&jp=2&c=-2.3,0.4&m=escape&it=400&x=0&y=0&w=6']){
+  const page=await browser.newPage({viewport:{width:320,height:640},isMobile:true,hasTouch:true});
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  try{
+   await page.goto('http://127.0.0.1:8765/explore/birth-of-structure-lab/'+hash,{waitUntil:'load'});
+   await page.waitForFunction(()=>settled()&&window.labTime.supported()&&location.hash===currentLinkHash());
+   const initial=await page.evaluate(()=>{window.timeTestReference={T:base.T.slice(),F:base.F.slice()};return {N:cur.maxIt,cfg:JSON.stringify(cfg),view:JSON.stringify(view),hash:location.hash,lastMin,boost}});
+   await page.getByRole('button',{name:'Tools',exact:true}).click();
+   await page.getByRole('button',{name:'Time',exact:true}).click();
+   const dock=page.locator('#lab-time-controls');await dock.waitFor({state:'visible'});
+   assert.equal(await dock.evaluate(e=>[...e.querySelectorAll('button,input')].every(x=>x.getBoundingClientRect().height>=44)),true);
+   assert.equal(await dock.locator('output').evaluate(e=>e.scrollWidth<=e.clientWidth+1),true);
+   for(const t of [0,1,2,7,Math.floor(initial.N/2),initial.N-1,initial.N]){
+    await page.evaluate(t=>window.labTime.request(t),t);
+    await page.waitForFunction(t=>window.labTime.state()?.rendered===t&&!window.labTime.state()?.pending,t);
+    assert.equal(await page.evaluate(t=>{const r=window.timeTestReference;return base.T.every((v,i)=>v===(r.T[i]<=t?r.T[i]:65535)&&base.F[i]===(r.T[i]<=t?r.F[i]:0));},t),true,'raw T/F equivalence at '+t);
+    assert.equal(await page.evaluate(()=>location.hash),initial.hash);
+   }
+   await page.evaluate(()=>{for(let j=0;j<40;j++)window.labTime.request((j*29)%window.labTime.state().budget);window.labTime.request(13);});
+   await page.waitForFunction(()=>window.labTime.state()?.rendered===13&&!window.labTime.state()?.pending);
+   assert.equal(await page.evaluate(()=>{const r=window.timeTestReference;return base.T.every((v,i)=>v===(r.T[i]<=13?r.T[i]:65535)&&base.F[i]===(r.T[i]<=13?r.F[i]:0));}),true);
+   await dock.getByRole('button',{name:'Exit time'}).click();
+   await page.waitForFunction(()=>settled()&&!window.labTime.state());
+   assert.deepEqual(await page.evaluate(()=>({N:cur.maxIt,cfg:JSON.stringify(cfg),view:JSON.stringify(view),hash:location.hash,lastMin,boost})),initial);
+   assert.equal(await page.evaluate(()=>base.T.every((v,i)=>v===window.timeTestReference.T[i]&&base.F[i]===window.timeTestReference.F[i])),true);
+   assert.deepEqual(errors,[]);
+  }finally{await page.close();}
+ }
  }finally{await browser.close();}
 });

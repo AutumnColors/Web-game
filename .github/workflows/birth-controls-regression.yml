@@ -32,6 +32,7 @@ jobs:
             : > /tmp/changed-regression-files
           fi
           echo "corn=$(grep -Eq 'corn-|shared/universality/' /tmp/changed-regression-files && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "time=$(grep -Eq 'birth-of-structure-lab/(time-|engine\.js$|birth\.js$|lab\.js$|overlays\.js$|index\.html$|controls\.browser\.test\.cjs$)' /tmp/changed-regression-files && echo true || echo false)" >> "$GITHUB_OUTPUT"
           echo "thumbs=$(grep -Eq 'family-kernels|family-thumbs|family-presets' /tmp/changed-regression-files && echo true || echo false)" >> "$GITHUB_OUTPUT"
       - name: JavaScript syntax
         run: |
@@ -47,6 +48,8 @@ jobs:
               if script.strip():
                   subprocess.run(['node','--check','-'],input=script,text=True,check=True)
           PY
+      - name: Native measurement clock regression
+        run: node --test explore/birth-of-structure-lab/time-*.test.cjs
       - name: Expedition catalog and zero-deviation regression
         run: node --test explore/birth-of-structure-lab/scenario-engine.test.cjs explore/birth-of-structure-lab/expedition-index.test.cjs explore/birth-of-structure-lab/zero-deviation-test.cjs explore/birth-of-structure-lab/critical-orbits.test.cjs
       - name: Mandelbrot spatial scaling regression
@@ -131,6 +134,15 @@ jobs:
           else
             node --test --test-concurrency=1 ${{ steps.scope.outputs.suites }}
           fi
+
+      - name: Targeted native time mobile regression
+        if: github.event_name == 'pull_request' && steps.changes.outputs.time == 'true'
+        run: |
+          python3 -m http.server 8765 > /tmp/time-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
+          timeout 120s node --test --test-name-pattern='^(native time dock|mobile toolbar shell and panel lifecycle|clean family launcher opens existing spaces)' explore/birth-of-structure-lab/controls.browser.test.cjs
 
       - name: Upload Universality view screenshots
         if: always()
