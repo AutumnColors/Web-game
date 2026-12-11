@@ -194,6 +194,8 @@ timeControls.id='lab-time-controls';
 timeControls.style.cssText='display:none;flex:1;min-width:0;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap';
 timeControls.innerHTML='<output id="lab-time-status" aria-live="polite" style="font:12px monospace;flex-basis:100%;text-align:center"></output><button class="pill small" type="button" data-time="zero">Zero</button><button class="pill small" type="button" data-time="prev" aria-label="Previous time">−1</button><input id="lab-time-slider" type="range" min="0" step="1" aria-label="Time schedule" style="flex:1;min-width:55px;max-width:200px"><input id="lab-time-exact" type="number" min="0" step="1" inputmode="numeric" aria-label="Exact time" style="width:64px"><button class="pill small" type="button" data-time="next" aria-label="Next time">+1</button><button class="pill small" type="button" data-time="final">Final</button><button class="pill small" type="button" data-time="exit">Exit time</button>';
 stepBar.append(timeControls);
+for(const el of timeControls.querySelectorAll('button,input')){el.style.minHeight='44px';el.style.boxSizing='border-box';el.style.display='none';}
+timeControls.querySelector('output').style.whiteSpace='normal';
 const timeStatus=timeControls.querySelector('output'),timeSlider=timeControls.querySelector('input[type=range]'),timeExact=timeControls.querySelector('input[type=number]');
 const timeRequest=t=>{const s=window.labTime.state();if(s&&Number.isSafeInteger(t))window.labTime.request(Math.max(0,Math.min(s.budget,t)));};
 timeSlider.oninput=()=>{const s=window.labTime.state();if(s)timeRequest(s.times[Number(timeSlider.value)]);};
@@ -203,7 +205,7 @@ window.birthOpenTime=()=>{if(run||calibrating||!window.labTime?.begin())return f
 function syncTimeBar(){
   if(run||calibrating||document.body.classList.contains('clean-view')||document.body.classList.contains('clean')||document.querySelector('#cfg')?.classList.contains('on'))window.labTime?.end();
   const s=window.labTime?.state(),active=!!s;
-  if(stepBar.classList.contains('time-dock')!==active){stepBar.classList.toggle('time-dock',active);timeControls.style.display=active?'flex':'none';for(const el of stepBar.children)if(el!==timeControls){if(active){el.dataset.timePreviousDisplay=el.style.display;el.style.display='none';}else{el.style.display=el.dataset.timePreviousDisplay||'';delete el.dataset.timePreviousDisplay;}}}
+  if(stepBar.classList.contains('time-dock')!==active){stepBar.classList.toggle('time-dock',active);timeControls.style.display=active?'flex':'none';for(const control of timeControls.querySelectorAll('button,input'))control.style.display=active?'':'none';for(const el of stepBar.children)if(el!==timeControls){if(active){el.dataset.timePreviousDisplay=el.style.display;el.style.display='none';}else{el.style.display=el.dataset.timePreviousDisplay||'';delete el.dataset.timePreviousDisplay;}}}
   if(!s)return false;
   if(stepBar.hidden){stepBar.hidden=false;stepBar.style.display='flex';syncStepReserve();}
   stepBar.classList.remove('reconstruction-dock');
