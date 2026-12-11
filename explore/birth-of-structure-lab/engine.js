@@ -854,7 +854,7 @@ function timeEnd(){
   base=null;under=null;dirty=true;needDraw=true;return true;
 }
 function timeCheck(){
-  if(timeSession&&(!timeSupported()||timeSession.context!==timeContext()||back))timeEnd();
+  if(timeSession&&(!timeSupported()||timeSession.context!==timeContext()||back)){timeEnd();window.FractalLab?.toast?.('Time closed: viewer context changed');}
 }
 window.labTime={
   supported:timeSupported,
@@ -870,7 +870,7 @@ window.labTime={
     timeCheck();if(!timeSession)return false;
     timeSession.clock.request(t);
     job++;cur=null;queue=queue.filter(q=>q.tag!=='main');
-    base=null;under=null;dirty=true;needDraw=true;return true;
+    under=null;dirty=true;needDraw=true;return true;
   },
   end:timeEnd
 };
