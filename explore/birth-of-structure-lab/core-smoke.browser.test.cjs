@@ -116,3 +116,19 @@ test('PR smoke: optical cavity experiment uses native viewer',()=>phone(async pa
   await page.locator('#menuBack').click();
   assert.ok(await page.locator('#chooseEM').isVisible());
  },'http://127.0.0.1:8765/explore/field-viewer/'));
+
+test('PR smoke: external angle probe opens native Mandelbrot and marks known landing',()=>phone(async page=>{
+ const tutorials=page.locator('#landing-tutorials');
+ if(!await tutorials.evaluate(e=>e.open))await tutorials.locator('summary').click();
+ await page.locator('#parameter-rays-entry').click();
+ const tutorial=page.frameLocator('#isolated-tutorial iframe');
+ await tutorial.locator('#result').filter({hasText:'Known landing'}).waitFor();
+ await tutorial.getByRole('button',{name:'1/7',exact:true}).click();
+ await tutorial.locator('#result').filter({hasText:'0.649519'}).waitFor();
+ const ray=await tutorial.frameLocator('#map').locator('body').evaluate(()=>ParameterRays.getResult());
+ assert.equal(ray.label,'1/7');assert.equal(ray.complete,true);
+ const navigation=page.waitForEvent('framenavigated',{predicate:frame=>frame.url().includes('w=0.12')});
+ await tutorial.getByRole('button',{name:'Zoom to landing'}).click();
+ await navigation;
+ await tutorial.locator('#map[src*="w=0.12"]').waitFor();
+}));
