@@ -58,7 +58,7 @@ let rendered=false;
 async function render(){
   if(rendered)return;rendered=true;
   const grid=$('uniGrid'),status=$('uniStatus');
-  try{const reg=await ready;grid.replaceChildren(...reg.classes.map(card));status.textContent=reg.classes.length+' classes · '+reg.classes.filter(c=>c.readiness==='supported').length+' supported in the viewer';}
+  try{const reg=await ready;grid.replaceChildren(...reg.classes.map(card));const experiment=el('article',undefined,'comb-card uni-card');experiment.dataset.experimentId='fibonacci';experiment.append(el('b','Fibonacci · closest returns'),el('p','Quadratic finite specimen · paired returns 1, 2, 3, 5, 8, 13, 21, 34'));const link=el('a','Explore Fibonacci in Universality Machine ↗');link.href='../universality-machine/?family=fibonacci';experiment.append(link);grid.append(experiment);status.textContent=reg.classes.length+' classes · '+reg.classes.filter(c=>c.readiness==='supported').length+' supported in the viewer';}
   catch(e){status.textContent='Registry could not load: '+e.message;rendered=false;}
 }
 /* ---------- tabs ---------- */

@@ -749,6 +749,8 @@ test('Explore selects the actual Mandelbrot parameter plane and clears Julia ren
   assert.deepEqual(await page.evaluate(()=>({mode:cfg.mode,camera:{...view}})),before);
   const snapped=await page.evaluate(()=>{const [x,y]=toScreen(-1,0);pin=null;placePin(x+8*DPR,y);return [pin.re,pin.im];});
   assert.deepEqual(snapped,[-1,0]);
+  const accumulation=await page.evaluate(()=>{const c=FeigenbaumDirections.center,[x,y]=toScreen(c,0);const q=JuliaAlbumMarkers.snap(x/DPR,y/DPR,cfg,(re,im)=>spots(re,im));return q?.re;});
+  assert.equal(accumulation,-1.4011551890920506);
   await toggle.uncheck();
   const unsnapped=await page.evaluate(()=>{const [x,y]=toScreen(-1,0);pin=null;placePin(x+8*DPR,y);return pin.re;});
   assert.notEqual(unsnapped,-1);

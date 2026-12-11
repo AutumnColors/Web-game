@@ -95,7 +95,7 @@ jobs:
       - name: Renormalization error numerical regression
         run: node --test explore/birth-of-structure-lab/renormalization-error.test.cjs
       - name: Böttcher coordinate numerical regression
-        run: node --test explore/birth-of-structure-lab/bottcher-coordinates.test.cjs explore/birth-of-structure-lab/bottcher-ray.test.cjs explore/birth-of-structure-lab/fermat-landings.test.cjs
+        run: node --test explore/birth-of-structure-lab/bottcher-coordinates.test.cjs explore/birth-of-structure-lab/bottcher-ray.test.cjs explore/birth-of-structure-lab/fermat-landings.test.cjs explore/birth-of-structure-lab/feigenbaum-directions.test.cjs
       - name: Universality tutorial numerical regression
         run: node --test explore/birth-of-structure-lab/universality-tutorial-math.test.cjs
       - name: Infinite geometry numerical regression
