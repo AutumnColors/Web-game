@@ -519,7 +519,7 @@ function readHash(hash=location.hash){
 let shotWanted=0, shotTaking=false, shots=null, shotLabels=true, shotURL='', shotName='', albumCapture=null;
 $('shot').onclick=()=>{ closePop(); requestShot(); };
 function shotBusy(on){for(const b of [$('shot'),document.querySelector('#tools.unified-tools button[aria-label="Picture"]')]){if(b){b.classList.toggle('busy',on);b.setAttribute('aria-busy',String(on));}}}
-function requestShot(){if(shotWanted||shotTaking){toast('Picture capture in progress');return;}shotWanted=performance.now();shotBusy(true);toast('Capturing picture…',2000);}
+function requestShot(){if(window.labTime?.state()){toast('Exit time before capturing a legacy Album record');return;}if(shotWanted||shotTaking){toast('Picture capture in progress');return;}shotWanted=performance.now();shotBusy(true);toast('Capturing picture…',2000);}
 function settled(){ return !dirty && cur && cur.passes.every(p=>p.left<=0) && !glide && !rotAnim && !back && ptrs.size===0; }
 function grab(overlays){
   draw(overlays);
