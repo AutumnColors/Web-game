@@ -836,11 +836,51 @@ let job=0, cur=null, dirty=true, lastStart=0, roughMs=150, base=null, under=null
 // The final pass is exactly the screen: it dominates the cost (1.69× more pixels otherwise) and its numbers are what ⓘ measures.
 // Polar and Böttcher views map the whole layer onto the screen (360° across), so they are never overscanned.
 const OVERSCAN=1.3;
+// Session state is deliberately not part of cfg or any serialized record.
+let timeSession=null;
+function timeSupported(){
+  return window.LabTimeMeasurement?.supported(cfg,eng,{
+    locked:window.CornPhysicalAnchors?.lockedIterations()>0,
+    expedition:!!window.birthExpeditionActive?.()||!!window.birthRecordingActive?.(),
+    preview:!!window.birthPreviewQuality,needD:needD()
+  })===true;
+}
+function timeContext(){return JSON.stringify([cfg,view,Wd,Hd]);}
+function timeEnd(){
+  if(!timeSession)return false;
+  const s=timeSession;timeSession=null;s.clock.close();
+  if(s.context===timeContext()){lastMin=s.lastMin;boost=s.boost;}
+  job++;cur=null;queue=queue.filter(q=>q.tag!=='main');
+  base=null;under=null;dirty=true;needDraw=true;return true;
+}
+function timeCheck(){
+  if(timeSession&&(!timeSupported()||timeSession.context!==timeContext()||back))timeEnd();
+}
+window.labTime={
+  supported:timeSupported,
+  begin(){
+    if(timeSession)return true;
+    if(!timeSupported()||!settled()||!base||base.job!==cur.id||base.pass!==cur.passes.length-1)return false;
+    timeSession={clock:window.LabTimeClock.create(cur.maxIt),context:timeContext(),lastMin,boost};
+    return true;
+  },
+  state:()=>timeSession?.clock.snapshot()||null,
+  check:timeCheck,
+  request(t){
+    timeCheck();if(!timeSession)return false;
+    timeSession.clock.request(t);
+    job++;cur=null;queue=queue.filter(q=>q.tag!=='main');
+    base=null;under=null;dirty=true;needDraw=true;return true;
+  },
+  end:timeEnd
+};
 function startJob(){
+  timeCheck();
+  const time=timeSession?.clock.snapshot();
   job++; queue=queue.filter(q=>q.tag!=='main'); dirty=false; lastStart=performance.now();
-  const v= back ? backView(performance.now()+Math.min(500,Math.max(50,roughMs*1.15))) : {...view}, coherence=engMsg(eng).coherence, budget=itFor(v.w), maxIt=window.birthPreviewQuality?Math.min(budget,window.birthPreviewQuality.iterations):budget, div=cmp()?2:1, d=needD();
+  const v= back ? backView(performance.now()+Math.min(500,Math.max(50,roughMs*1.15))) : {...view}, coherence=engMsg(eng).coherence, budget=time?time.requested:itFor(v.w), maxIt=time?budget:window.birthPreviewQuality?Math.min(budget,window.birthPreviewQuality.iterations):budget, div=cmp()?2:1, d=needD();
   if(eng.geometry)eng.geometryDepth=budget;
-  cur={id:job,v,maxIt,coherence,passes:[]};
+  cur={id:job,v,maxIt,coherence,passes:[],...(time?{timeRevision:time.revision}: {})};
   const passes=window.birthPreviewQuality?[window.birthPreviewQuality.divisor]:back?[6]:PASSES, ring=cfg.polar||cfg.bottcher;
   passes.forEach((ds,p)=>{
     const overscan=ring?1:(back||p<passes.length-1)?OVERSCAN:1;
@@ -849,6 +889,10 @@ function startJob(){
     const L=newLayer(tileView,tw,th,maxIt,d); L.ds=ds; cur.passes.push(L);
     strips(L,tileView,'main',{job,pass:p},eng.geometry?{...eng,geometryDepth:budget}:eng,false);
   });
+  if(time&&maxIt===0){
+    const zero=queue.filter(q=>q.tag==='main'&&q.job===job);queue=queue.filter(q=>q.tag!=='main');
+    for(const q of zero)mainStrip(window.LabTimeMeasurement.zeroStrip(q));
+  }
   pump();
 }
 function onStrip(e){
@@ -859,11 +903,12 @@ function onStrip(e){
   pump();
 }
 function mainStrip(m){
+  timeCheck();
   if(!cur || m.job!==cur.id) return;
   const L=cur.passes[m.pass]; fill(L,m);
   if(L.left>0) return;
   if(m.pass===0) roughMs=0.6*roughMs+0.4*(performance.now()-lastStart);
-  if(cfg.mode!=='mandelLayers'&&!cfg.bottcher&&!eng.geometry&&!eng.expo&&!eng.expparam&&!eng.fam&&!cfg.iter&&!window.birthPreviewQuality&&!cur.coherence&&!distanceActive()&&m.pass===cur.passes.length-1){
+  if(cur.timeRevision===undefined&&cfg.mode!=='mandelLayers'&&!cfg.bottcher&&!eng.geometry&&!eng.expo&&!eng.expparam&&!eng.fam&&!cfg.iter&&!window.birthPreviewQuality&&!cur.coherence&&!distanceActive()&&m.pass===cur.passes.length-1){
     if(L.minN<1e9){ lastMin=L.minN; boost=1; }
     else if(!back){
       if(cur.maxIt<CAP){ boost*=3; dirty=true; }
@@ -879,8 +924,8 @@ function mainStrip(m){
     else if(cfg.mode==='ridgemagnitude'&&!ridgePlaybackRange)ridgePlaybackRange=lastRidgeRange||(final&&L.S?RidgeColors.range(L.S,RidgeColors.mask(L)):null);
     paintLayer(L); base=L; needDraw=true;
     if(final&&cfg.mode==='ridgemagnitude'&&L.rng.ridgemagnitude)lastRidgeRange=L.rng.ridgemagnitude;
-    if(final)window.syncRidgeColorControls?.();
-    if(m.pass===cur.passes.length-1 && !back && !window.birthPreviewQuality?.spatial){ stats=measure(L); writeHash(); if(infoOpen) fillInfo(); }
+    if(final){window.syncRidgeColorControls?.();if(cur.timeRevision!==undefined)timeSession?.clock.settle(cur.timeRevision);}
+    if(m.pass===cur.passes.length-1 && !back && !window.birthPreviewQuality?.spatial){ stats=measure(L); if(cur.timeRevision===undefined)writeHash(); if(infoOpen) fillInfo(); }
   }
 }
 function renderHome(){ if(window.birthPreviewQuality)return; // the whole universe as a backdrop, wide enough to fill the corners of a turned, zoomed-out view
