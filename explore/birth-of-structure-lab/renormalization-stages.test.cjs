@@ -55,3 +55,20 @@ test('sine and universal polynomial use actual family composition and the same c
   const normal=sample(1,0,{coordinates:'canonical',W:24,H:24});assert.ok(normal.coverage>0);
  }
 });
+
+test('fundamental sector masks only symmetry copies, with complex rotation-only fallback',()=>{
+ const ctx=vm.createContext({});ctx.self=ctx;ctx.importScripts=(...files)=>files.forEach(file=>vm.runInContext(fs.readFileSync(path.join(__dirname,file),'utf8'),ctx));let result;ctx.postMessage=x=>result=x;
+ vm.runInContext(fs.readFileSync(path.join(__dirname,'renormalization-stages-worker.js'),'utf8'),ctx);
+ const opts={system:{c:[-1.25,0],d:4,m:2,p:1},n:0,k:0,camera:{cx:0,cy:0,w:4},W:80,H:80,component:'combined',layer:'signed',intrinsic:true};
+ ctx.onmessage({data:opts});const full=result;
+ ctx.onmessage({data:{...opts,fundamental:true}});const sector=result;
+ assert.equal(sector.landmarks.sector,Math.PI/4);assert.equal(sector.landmarks.radius,full.landmarks.radius);
+ assert.equal(sector.landmarks.roots.length,1);
+ let count=0;for(let j=0;j<80;j++)for(let i=0;i<80;i++){
+  const x=i+.5-40,y=40-j-.5,k=j*80+i;
+  if(y>=0&&y<=x){assert.ok(Object.is(sector.values[k],full.values[k]));if(Number.isFinite(sector.values[k]))count++;}
+  else assert.ok(Number.isNaN(sector.values[k]));
+ }assert.ok(count>0);
+ ctx.onmessage({data:{...opts,system:{...opts.system,c:[-.1,.7],d:2},fundamental:true}});
+ assert.equal(result.landmarks.sector,Math.PI);
+});
