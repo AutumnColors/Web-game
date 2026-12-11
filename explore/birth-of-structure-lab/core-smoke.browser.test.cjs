@@ -138,3 +138,19 @@ test('PR smoke: external rays in native Mandelbrot navigation',()=>phone(async p
  await rays.getByRole('button',{name:'Clear rays'}).click();
  assert.equal(await page.evaluate(()=>ParameterRays.results().length),0);
 },URL+'#f=mandelbrot&x=-0.65&y=0&w=3.8&m=escape'));
+
+test('PR smoke: coordinate jump centers and pins exact Mandelbrot destination',()=>phone(async page=>{
+ await page.getByRole('button',{name:'Navigation',exact:true}).click();
+ const jump=page.locator('#navigation-goto');
+ await jump.locator('summary').click();
+ await jump.getByLabel('Go to coordinate',{exact:true}).fill('nonsense');
+ await jump.getByRole('button',{name:'Go to',exact:true}).click();
+ assert.match(await jump.getByRole('status').textContent(),/valid complex/);
+ await jump.getByLabel('Go to coordinate',{exact:true}).fill('i');
+ await jump.getByLabel('Go to view width').fill('0.12');
+ await jump.getByRole('button',{name:'Go to',exact:true}).click();
+ assert.deepEqual(await page.evaluate(()=>[view.cx,view.cy,view.w,pin.re,pin.im]),[0,1,.12,0,1]);
+ await page.waitForFunction(()=>location.hash.includes('x=0&y=1&w=0.12'));
+ await page.reload({waitUntil:'load'});
+ assert.deepEqual(await page.evaluate(()=>[view.cx,view.cy,view.w]),[0,1,.12]);
+},URL+'#f=mandelbrot&x=-0.65&y=0&w=3.8&m=escape'));
