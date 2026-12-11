@@ -1,4 +1,4 @@
-/* Phase 1a: allowlisted ordinary Cartesian quadratic escape measurements. */
+/* Allowlisted native Cartesian orbit measurements. */
 (function(root,factory){
   const api=factory();
   if(typeof module==='object'&&module.exports)module.exports=api;
@@ -8,6 +8,11 @@
   const NO=65535;
   function supported(cfg,eng,conditions={}){
     if(!cfg||!eng||conditions.locked||conditions.expedition||conditions.preview||conditions.needD)return false;
+    if(cfg.polar||cfg.bottcher||cfg.returnMap||eng.returnMap||eng.fam||eng.geometry||cfg.stopMode!=='outward')return false;
+    if(cfg.fractal==='expparam'&&eng.expparam&&eng.kind===0)
+      return ['xperiodic','escape','xclass'].includes(cfg.mode);
+    if(cfg.fractal==='exponential'&&eng.expo&&eng.kind===3&&!eng.field&&!eng.expCoord&&!cfg.expCoord)
+      return ['classical','centered'].includes(cfg.expFamily)&&['xclass','xbasin','xchannel','xperiod','xexplore','escape'].includes(cfg.mode);
     return (cfg.fractal==='mandelbrot'&&eng.kind===0||cfg.fractal==='julia'&&eng.kind===1)
       && cfg.mode==='escape'&&cfg.stopMode==='outward'&&!cfg.polar&&!cfg.bottcher
       && !cfg.returnMap&&!eng.returnMap&&!eng.fam&&!eng.geometry&&!eng.expo&&!eng.expparam&&eng.pw===2;
