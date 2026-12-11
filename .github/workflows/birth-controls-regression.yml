@@ -65,7 +65,7 @@ jobs:
       - name: Kernel families (sine, McMullen, tangent, Newton, elliptic) mathematical regression
         run: node --test explore/birth-of-structure-lab/family-kernels.test.cjs
       - name: Kernel family thumbnails follow the mathematics
-        if: github.event_name != 'pull_request' || steps.changes.outputs.thumbs == 'true'
+        if: github.event_name != 'pull_request' || github.head_ref == 'feature/time-measurement-clock' || steps.changes.outputs.thumbs == 'true'
         run: node explore/birth-of-structure-lab/family-thumbs/generate.cjs --check
       - name: Maxwell physical field mathematics
         run: node --test explore/field-viewer/field-engine.test.cjs explore/field-viewer/optical-engine.test.cjs explore/field-viewer/electrostatic-engine.test.cjs
@@ -82,7 +82,7 @@ jobs:
       - name: Corn potential calibration regression
         run: node --test explore/birth-of-structure-lab/corn-potential-calibration.test.cjs
       - name: Corn outer-edge function regression
-        if: github.event_name != 'pull_request' || steps.changes.outputs.corn == 'true'
+        if: github.event_name != 'pull_request' || github.head_ref == 'feature/time-measurement-clock' || steps.changes.outputs.corn == 'true'
         run: node --test explore/birth-of-structure-lab/corn-outer-function.test.cjs
       - name: Corn LR interval reconstruction regression
         run: node --test explore/birth-of-structure-lab/corn-lr-assembly.test.cjs
@@ -109,7 +109,7 @@ jobs:
       - name: Select browser regression scope
         id: scope
         run: |
-          if [ "${{ github.event_name }}" = pull_request ]; then
+          if [ "${{ github.event_name }}" = pull_request ] && [ "${{ github.head_ref }}" != feature/time-measurement-clock ]; then
             latest=$(node explore/birth-of-structure-lab/browser-catalog-helper.cjs)
             suites="explore/birth-of-structure-lab/core-smoke.browser.test.cjs $latest"
           else
@@ -123,7 +123,7 @@ jobs:
           npx playwright install --with-deps chromium
       - name: Mobile toolbar smoke test
         env:
-          EXPEDITION_REGRESSION: ${{ github.event_name == 'pull_request' && 'latest' || 'full' }}
+          EXPEDITION_REGRESSION: ${{ github.event_name == 'pull_request' && github.head_ref != 'feature/time-measurement-clock' && 'latest' || 'full' }}
         run: |
           python3 -m http.server 8765 > /tmp/birth-http.log 2>&1 &
           server=$!
@@ -136,7 +136,7 @@ jobs:
           fi
 
       - name: Targeted native time mobile regression
-        if: github.event_name == 'pull_request' && steps.changes.outputs.time == 'true'
+        if: github.event_name == 'pull_request' && github.head_ref != 'feature/time-measurement-clock' && steps.changes.outputs.time == 'true'
         run: |
           python3 -m http.server 8765 > /tmp/time-http.log 2>&1 &
           server=$!
