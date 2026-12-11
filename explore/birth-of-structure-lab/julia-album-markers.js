@@ -12,6 +12,7 @@ const JuliaAlbumMarkers=(()=>{
    if(!Array.isArray(data.records))throw Error('Invalid center dictionary');
    points=data.records.filter(r=>r.degree===2&&Number.isFinite(r.c?.re)&&Number.isFinite(r.c?.im)).map(r=>r.c);
    if(!points.length)throw Error('Empty center dictionary');
+   points.push({re:FeigenbaumDirections.center,im:0,accumulation:true});
    return points;
   }).finally(()=>{inFlight=null;});
   return inFlight;
@@ -20,7 +21,7 @@ const JuliaAlbumMarkers=(()=>{
   const label=document.createElement('label'),input=document.createElement('input');
   label.style.cssText='display:flex;align-items:center;gap:9px;padding:8px 0';
   input.type='checkbox';input.id='juliaAlbumMarkers';input.checked=enabled;
-  label.append(input,document.createTextNode('◇ Julia Album centers'));
+  label.append(input,document.createTextNode('◇ Julia Album centers + Feigenbaum'));
   root.append(label);
   input.onchange=async()=>{
    enabled=input.checked;needDraw=true;
@@ -45,8 +46,9 @@ const JuliaAlbumMarkers=(()=>{
   g.fillStyle='#ffe5a3';g.strokeStyle='#251b14';g.lineWidth=1.25;
   for(const c of points)for(const p of project(c.re,c.im)){
    if(!visible(p))continue;
-   const {x,y}=p,r=4;
+   const {x,y}=p,r=c.accumulation?6:4;
    g.save();g.beginPath();g.rect(p.x0,p.y0,p.w,p.h);g.clip();
+   if(c.accumulation){g.fillStyle='#ff9f43';g.font='bold 11px system-ui';g.fillText('Feigenbaum ∞',x+8,y-8);}else g.fillStyle='#ffe5a3';
    g.beginPath();g.moveTo(x,y-r);g.lineTo(x+r,y);g.lineTo(x,y+r);g.lineTo(x-r,y);g.closePath();g.fill();g.stroke();g.restore();
   }
   g.restore();
