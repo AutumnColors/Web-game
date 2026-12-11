@@ -36,6 +36,7 @@ test('mobile toolbar shell and panel lifecycle',async()=>{
  await expandLanding(page,'expeditions');await page.locator('#expedition-more').click();
  assert.equal(await page.locator('#entryChoices > .opt:visible').count(),Math.min(3,ranked.length)+1);
  await selectExpedition(page,'corn-valley-function');assert.equal(await page.evaluate(()=>window.cornPotentialRequested),'outer');await selectExpedition(page,'birth');
+ await page.locator('#advancedSetup > summary').click();
  await page.locator('#seedCycle').click();
  await page.locator('#cyP').waitFor();
  assert.equal(await page.locator('#cyD').inputValue(),'2');
@@ -780,8 +781,10 @@ test('clean family launcher opens existing spaces without altering viewer layers
    assert.equal(await page.locator('#coordPicker').isVisible(),false);
    assert.equal(await page.locator('#gMode').isVisible(),false);
    assert.equal(await page.locator('#gPal').isVisible(),false);
+   await page.locator('#advancedSetup > summary').click();
    assert.equal(await page.getByRole('link',{name:'Julia Album →',exact:true}).getAttribute('href'),'../julia-album/');
    assert.equal(await page.getByRole('link',{name:'Universal polynomials →',exact:true}).getAttribute('href'),'../julia-album/?view=universality');
+   await page.locator('#advancedSetup > summary').click();
    await page.locator('#familyLanding [data-space="'+id+'"]').click();
    if(['julia','multibrot','exponential'].includes(id))await page.getByRole('button',{name:'Open default →'}).click();
    assert.deepEqual(await page.evaluate(()=>[cfg.fractal,cfg.mode,document.querySelector('#cfg').classList.contains('on')]),[id,mode,false]);
