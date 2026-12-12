@@ -25,6 +25,7 @@
    const title=el('b','Choose '+(space.kernel?space.catalogTitle:space.title));section.append(title);
    const back=btn('← Back',()=>{section.remove();root.hidden=false;});section.append(back);
    section.append(btn('Open default →',()=>launch(id)));
+   if(id==='julia')window.QuadraticPair.mount(section,launch,true);
    root.before(section);root.hidden=true;
    const body=el('div');body.className='picker-body';section.append(body);
    if(id==='universality'){for(const m of FamilyKernels.UNIVERSAL_MODELS)body.append(btn(m.name+' →',()=>launch(id,null,FamilyKernels.hashFor(id,{model:m.id},{iterations:m.n}))));return;}

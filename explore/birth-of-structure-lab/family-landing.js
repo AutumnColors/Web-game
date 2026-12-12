@@ -38,7 +38,7 @@
    draft=next;
    window.FractalCycle?.resetSetup?.();
    syncCfg();$('systemPicker')?.remove();root.hidden=false;$('useCfg').click();
-   if(saved?.cam&&!$('cfg').classList.contains('on'))applyConfig(next,saved.cam);
+   if(saved?.cam&&!$('cfg').classList.contains('on')){applyConfig(next,saved.cam);if(saved.selected)setMandelbrotPin(saved.selected);}
  }
  function button(label,fn){const b=document.createElement('button');b.type='button';b.className='opt';b.textContent=label;b.onclick=fn;return b;}
  function card(label,id){
@@ -65,7 +65,7 @@
      }
      pair.append(column);
    }
-   row.append(title,pair);root.append(row);
+   row.append(title,pair);if(family.id==='polynomial')window.QuadraticPair.mount(row,launch);root.append(row);
  }
  const album=document.createElement('a');album.className='opt';album.href='../julia-album/';album.textContent='Julia Album →';advanced.append(album);
  const universal=document.createElement('a');universal.className='opt';universal.href='../julia-album/?view=universality';universal.textContent='Universal polynomials →';advanced.append(universal);

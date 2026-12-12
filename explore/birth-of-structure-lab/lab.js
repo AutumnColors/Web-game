@@ -480,7 +480,7 @@ function currentLinkHash(){
     if(cfg.fractal==='exponential')Object.assign(q,expoHashParts(cfg),cfg.expCoord?{xc:1}:{});
     if(cfg.fractal==='expparam'){q.ec=cfg.expParamCoord==='additive'?'add':'mul';q.eb=+cfg.expBoundary;}
     if(SPACE_REGISTRY[cfg.fractal]?.kernel)Object.assign(q,FamilyKernels.hashParts(cfg));
-    if(cfg.fractal==='mandelbrot')Object.assign(q,mandelSelections(cfg));if(cmp()) q.ps=cfg.panels.join('.'); if(cfg.clean) q.clean=1;
+    if(cfg.fractal==='mandelbrot'){Object.assign(q,mandelSelections(cfg));if(pin)q.pc=pin.re+','+pin.im;}if(cmp()) q.ps=cfg.panels.join('.'); if(cfg.clean) q.clean=1;
   if(RidgeColors.validRange(cfg.ridgeMagnitudeRange))q.rmr=cfg.ridgeMagnitudeRange.join(',');
   return '#'+Object.entries(q).map(([k,v])=>k+'='+v).join('&');
 }
@@ -512,7 +512,7 @@ function readHash(hash=location.hash){
   if(['white','black','colored','green'].includes(q.cc))c.contourColor=q.cc;
   c.clean=q.clean==='1';
   const cam= isFinite(+q.x)&&isFinite(+q.y)&&+q.w>0 ? {cx:+q.x, cy:+q.y, w:+q.w, a:(+q.r||0)*Math.PI/180} : null;
-  return {c,cam};
+  return {c,cam,selected:c.fractal==='mandelbrot'&&q.pc?parseC(q.pc):null};
 }
 
 /* ---------- capture: the picture with labels, the picture alone, and the configuration inside both files ---------- */
@@ -647,7 +647,7 @@ function frame(now){
 }
 addEventListener('resize',resize);
 resize(); updateChip(); syncQuick(); syncCfg(); thumbs();
-(function(){ const h=readHash(); if(h){ $('cfg').classList.remove('on'); applyConfig(h.c,h.cam); } })();   // a link opens straight into its simulation
+(function(){ const h=readHash(); if(h){ $('cfg').classList.remove('on'); applyConfig(h.c,h.cam); if(h.selected)setMandelbrotPin(h.selected); } })();   // a link opens straight into its simulation
 requestAnimationFrame(frame);
 
 (function(){const items=[['sens','1 Sensitivity'],['sgrad','2 Gradient'],['vdiv','3 Divergence'],['vcurl','4 Curl'],['jointmag','Combined magnitude'],['jointphase','Combined phase'],['shess','5 Hessian'],['waves','Hide Set'],['maskdiff','Difference'],['phase','Rotation phase'],['stablephase','Stable phase'],['normphase','Normalized phase'],['scurl','Curl control']];const notes={normphase:'Local Böttcher angle after entry near zero · black = unavailable · entry bands may differ',stablephase:'Any centre c · no convergence stop · up to 20 periods · fine windings may alias',jointmag:'Joint strength √(div² + curl²) · 99th percentile scale',jointphase:'Hue = atan2(curl, divergence) · black = zero joint strength',phase:'Hue = rotation angle; black = zero derivative',vdiv:'Complex derivative field divergence · blue negative, orange positive',vcurl:'Complex derivative field curl · blue negative, orange positive',sens:'Original escape sensitivity',sgrad:'Gradient magnitude; arrows show direction',sdiv:'Blue negative · orange positive · dark zero',scurl:'Expected zero (discrete mixed partials commute); fixed ±1e−8 scale',shess:'Magnitude of Hessian, including escape-band discontinuities',waves:'Unmasked sensitivity · shared scale',maskdiff:'Absolute mask difference · fixed scale 0–10'};const bar=$('experimentButtons');for(const [m,t] of items){const b=document.createElement('button');b.className='opt';b.style.cssText='width:100%;min-width:0;min-height:34px;padding:6px 2px;font-size:12px;text-align:center;color:white;background:#263044;border-radius:7px';b.textContent=t;b.onclick=()=>{if((cfg.polar||cfg.bottcher)&&!logDerivativeAllowed(cfg,m)&&m!=='sens'){setCoord(cfg,'cartesian');dirty=true;}setMode(m);if(m==='sgrad'){vectorOverlay.enabled=true;vectorOverlay.source='sens';vectorOverlay.sign=-1;$('vectorSource').value='sens';$('vectorSign').textContent='Direction: −∇';}else vectorOverlay.enabled=false;needDraw=true;syncQuick();};bar.append(b);}let readoutKey='';const refresh=()=>{const exp=$('experiment'),key=[cfg.mode,cfg.clean,exp.dataset.collapsed].join(':');if(key!==readoutKey){readoutKey=key;$('experimentNote').textContent=notes[cfg.mode]||'Choose a test';exp.style.display=cfg.clean||exp.dataset.collapsed==='true'?'none':'block';[...bar.children].forEach((b,i)=>b.style.background=items[i]?.[0]===cfg.mode?'#526b9c':'#263044');}birthSchedulePassiveUI(refresh);};refresh();})();
