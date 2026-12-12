@@ -38,6 +38,18 @@ test('album → viewer → reload → back keeps class, specimen, level, frame a
     assert.match(await page.locator('.uni-card[data-class-id="quadratic-tripling-upper"]').innerText(),/agrees with the reference/);
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'album fits the phone width');
     const fib=page.locator('[data-experiment-id="fibonacci"] a');assert.match(await fib.getAttribute('href'),/family=fibonacci/);
+    const rotations=page.locator('#fibonacci-rotation-collection');
+    await rotations.locator('summary').click();
+    assert.equal(await rotations.locator('[data-fibonacci-order]').count(),11);
+    for(const order of ['13','21','34','55','89','144','233','377','610','987','limit']){
+      const hashes=await rotations.locator('[data-fibonacci-order="'+order+'"] a').evaluateAll(as=>as.map(a=>new URL(a.href).hash.slice(1)));
+      assert.equal(hashes.length,4);
+      const [m,j,dm,dj]=hashes.map(s=>new URLSearchParams(s));
+      assert.equal(m.get('pc'),j.get('c'));assert.equal(dm.get('pc'),dj.get('c'));
+      assert.notEqual(m.get('pc'),dm.get('pc'));assert.equal(m.get('w'),dm.get('w'));
+      assert.equal(j.get('w'),dj.get('w'));
+    }
+    await rotations.locator('summary').click();
     await shot(page,'album-universality');
     await page.locator('.uni-card[data-class-id="quadratic-tripling-upper"] a[data-universality]').click();
     await ready(page);await frameDone(page);
