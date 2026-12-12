@@ -154,3 +154,31 @@ test('PR smoke: coordinate jump centers and pins exact Mandelbrot destination',(
  await page.reload({waitUntil:'load'});
  assert.deepEqual(await page.evaluate(()=>[view.cx,view.cy,view.w]),[0,1,.12]);
 },URL+'#f=mandelbrot&x=-0.65&y=0&w=3.8&m=escape'));
+
+test('PR smoke: rotation resonance and reciprocal quadratic navigation',()=>phone(async page=>{
+ const launcher=page.locator('#familyLanding [data-family=polynomial]');
+ await launcher.locator('[data-space=julia]').click();
+ const picker=page.locator('#systemPicker .resonance-picker');
+ assert.ok(await picker.isVisible());
+ await picker.getByLabel('Numerator p').fill('3');await picker.getByLabel('Denominator q').fill('9');
+ assert.match(await picker.getByRole('status').textContent(),/primitive order 3, not 9/);
+ await picker.getByLabel('Numerator p').fill('9');assert.ok(await picker.getByRole('button',{name:'Open resonance Julia →'}).isDisabled());
+ await picker.getByRole('button',{name:'6/11',exact:true}).click();
+ await picker.getByRole('button',{name:'Conjugate (q − p)/q'}).click();
+ assert.equal(await picker.getByLabel('Numerator p').inputValue(),'5');
+ await picker.getByRole('button',{name:'Open resonance Julia →'}).click();
+ const initial=await page.evaluate(()=>({seed:{...cfg.seed},mode:cfg.mode,iter:cfg.iter,view:{...view},expected:ResonanceLab.probe(5,11,true)}));
+ assert.deepEqual(initial.seed,initial.expected.c);assert.equal(initial.mode,'ridges');assert.equal(initial.iter,40000);
+ assert.ok(Math.abs(initial.view.cx-initial.expected.fixed.re)<1e-12&&Math.abs(initial.view.cy-initial.expected.fixed.im)<1e-12);
+ const nav=page.getByRole('button',{name:'Navigation',exact:true});
+ await nav.click();await page.getByRole('button',{name:'Open Mandelbrot at this c'}).click();
+ assert.deepEqual(await page.evaluate(()=>[cfg.fractal,pin.re,pin.im,view.cx,view.cy]),['mandelbrot',initial.seed.re,initial.seed.im,initial.seed.re,initial.seed.im]);
+ await nav.click();await page.getByRole('button',{name:'Open Julia at pinned c'}).click();
+ assert.deepEqual(await page.evaluate(()=>[cfg.fractal,cfg.mode,cfg.iter,cfg.seed,view.cx,view.cy]),['julia','ridges',40000,initial.seed,initial.view.cx,initial.view.cy]);
+ await nav.click();await page.getByRole('button',{name:'Open Mandelbrot at this c'}).click();
+ await page.waitForFunction(()=>location.hash.includes('pc='));
+ await page.reload({waitUntil:'load'});
+ assert.deepEqual(await page.evaluate(()=>[cfg.fractal,pin.re,pin.im]),['mandelbrot',initial.seed.re,initial.seed.im]);
+ await nav.click();await page.getByRole('button',{name:'Open Julia at pinned c'}).click();
+ assert.deepEqual(await page.evaluate(()=>[cfg.fractal,cfg.seed]),['julia',initial.seed]);
+}));

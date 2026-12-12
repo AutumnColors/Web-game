@@ -287,13 +287,17 @@ function classify(pr,pq,e){
   }
   return {kind:'open',n};
 }
+function setMandelbrotPin(p){
+  if(cfg.fractal!=='mandelbrot'||!p||!Number.isFinite(p.re)||!Number.isFinite(p.im))return;
+  pin={re:p.re,im:p.im,d:15,r:classify(p.re,p.im,eng)};window.JuliaLens?.picked(pin);needDraw=true;writeHash();
+}
 function placePin(px,py){
   if(cfg.bottcher){toast('Point probes in Böttcher view need inverse screen projection; use Cartesian for probes.',3200);return;}
-  if(pin){ const [sx,sy]=toScreen(pin.re,pin.im); if(Math.hypot(sx-px,sy-py)<26*DPR*(cmp()?2:1)){ pin=null; window.JuliaLens?.clear(); needDraw=true; return; } }
+  if(pin){ const [sx,sy]=toScreen(pin.re,pin.im); if(Math.hypot(sx-px,sy-py)<26*DPR*(cmp()?2:1)){ pin=null; window.JuliaLens?.clear(); needDraw=true; if(cfg.fractal==='mandelbrot')writeHash(); return; } }
   const project=(re,im)=>{const [x,y]=toScreen(re,im);return [{x:x/DPR,y:y/DPR,x0:0,y0:0,w:Wd/DPR,h:Hd/DPR}];};
   const snapped=JuliaAlbumMarkers.snap(px/DPR,py/DPR,cfg,project,16*(cmp()?2:1));
   const [re,im]=snapped?[snapped.re,snapped.im]:toWorld(px,py), pix=view.w/Wd*DPR*(cmp()?2:1);
-  pin={re,im,d:snapped?15:digitsFor(pix),r:classify(re,im,eng)}; window.JuliaLens?.picked(pin); needDraw=true;
+  pin={re,im,d:snapped?15:digitsFor(pix),r:classify(re,im,eng)}; window.JuliaLens?.picked(pin); needDraw=true; if(cfg.fractal==='mandelbrot')writeHash();
 }
 function orbitText(r){
   if(r.kind==='family')return r.text;

@@ -9,14 +9,15 @@ document.body.append(panel);
 const style=document.createElement('style');style.textContent='body.clean #julia-lens,body.clean-view #julia-lens,body:has(#cfg.on) #julia-lens,#julia-lens[hidden]{display:none!important}';document.head.append(style);
 const canvas=panel.querySelector('canvas'),g=canvas.getContext('2d'),readout=panel.lastElementChild;
 let live=false,selected=null,frame=0;
+const fullJulia=document.createElement('button');fullJulia.type='button';fullJulia.textContent='Open full Julia →';fullJulia.hidden=true;fullJulia.style.cssText='width:100%;margin-top:5px;min-height:34px;background:#294953;color:#fff;border:0;border-radius:8px';fullJulia.onclick=()=>window.QuadraticPair?.openJulia(selected);panel.append(fullJulia);
 const lensFractal=()=>cfg.fractal==='mandelbrot'||cfg.fractal==='expparam'||!!window.FamilyUI?.lensSpace();
 // exponential parameter plane: the lens shows the Julia set of z → λe^z (λ = e^c in the additive coordinate)
 const lambdaOf=p=>cfg.expParamCoord==='additive'?{re:Math.exp(p.re)*Math.cos(p.im),im:Math.exp(p.re)*Math.sin(p.im)}:{re:p.re,im:p.im};
 function clear(){selected=null;panel.hidden=true;cancelAnimationFrame(frame);frame=0;}
-function sync(){if(!lensFractal())clear();}
+function sync(){fullJulia.hidden=cfg.fractal!=='mandelbrot';if(!lensFractal())clear();}
 function show(p){
  if(!lensFractal()||!p||!Number.isFinite(p.re)||!Number.isFinite(p.im))return;
- selected={re:p.re,im:p.im};panel.hidden=false;
+ selected={re:p.re,im:p.im};panel.hidden=false;fullJulia.hidden=cfg.fractal!=='mandelbrot';
  // kernel families: the dynamical plane of the probed parameter, drawn by the family's own preview (FamilyUI)
  if(window.FamilyUI?.lensSpace()){cancelAnimationFrame(frame);g.clearRect(0,0,canvas.width,canvas.height);readout.textContent=FamilyUI.lensText(selected);frame=requestAnimationFrame(()=>{frame=0;if(selected&&lensFractal())FamilyUI.lensDraw(g,canvas.width,selected,readout);});return;}
  {const l=cfg.fractal==='expparam'?lambdaOf(p):p,name=cfg.fractal==='expparam'?'λ':'c';readout.textContent=name+' = '+l.re.toPrecision(12)+(l.im<0?' − ':' + ')+Math.abs(l.im).toPrecision(12)+'i'+(cfg.fractal==='expparam'?' · z → λe^z':'');}
