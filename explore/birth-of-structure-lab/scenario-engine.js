@@ -44,7 +44,7 @@ const flipRoots=[
  [16,-1.3996312388737840242,-.0133819947978831110],
  [32,-1.4008287423709234265,.00534710073550721450]
 ];
-function twoSidedFrames(){
+function twoSidedLandmarks(){
  const frames=[];
  function frame([parentPeriod,bifurcation,witness],side){
   const angle=Math.PI/parentPeriod,multiplier=parentPeriod===1?[-1,0]:[Math.cos(angle),Math.sin(angle)];
@@ -66,12 +66,36 @@ function twoSidedFrames(){
   frames.push(frame(root,'temporal'));
  }
  frames.push({generation:'Feigenbaum',side:'limit',parentPeriod:null,angle:null,multiplier:null,cycleMultiplier:null,K:null,at:[-1.4011551890920506,0],fixed:[0,0],width:4.2,iterations:1600});
+ return frames.map(f=>({...f,landmark:true}));
+}
+// Sample the actual cardioid boundary, not a linear chord between roots.
+// Preserve every original landmark verbatim; resolve real-cycle multipliers
+// by continuation from the superattracting center, not interpolation.
+const geometry=typeof module==='object'&&module.exports?require('./infinite-geometry.js'):root.InfiniteGeometry;
+const angularSteps=64,realSubsteps=6,tailSubsteps=4,cascadeFrameMs=600;
+function twoSidedFrames(){
+ const landmarks=twoSidedLandmarks(),frames=[landmarks[0]];
+ for(let i=1;i<landmarks.length;i++){
+  const a=landmarks[i-1],b=landmarks[i],angular=b.side==='angular'||b.side==='junction';
+  const count=angular?Math.round((b.angle-a.angle)*angularSteps/Math.PI):b.side==='limit'?tailSubsteps:realSubsteps;
+  for(let j=1;j<count;j++){
+   const t=j/count,common={generation:null,landmark:false,K:null,fixed:b.fixed.slice(),width:b.width,iterations:b.iterations};
+   if(angular){
+    const angle=lerp(a.angle,b.angle,t);
+    frames.push({...common,side:'angular-transition',label:'Angle '+(angle*180/Math.PI).toFixed(3)+'°',angle,parentPeriod:1,cycleMultiplier:[Math.cos(angle),Math.sin(angle)],at:card(1,angle)});
+   }else{
+    const at=mix(a.at,b.at,t),p=b.parentPeriod,r=p?geometry.cycleAt(at[0],p):null;
+    frames.push({...common,side:p?'real-transition':'limit-transition',label:p?'Period '+p+' · evolution':'Toward Feigenbaum',angle:null,parentPeriod:p,cycleMultiplier:r?[r.multiplier,0]:null,witness:r?.x??null,at});
+   }
+  }
+  frames.push(b);
+ }
  return frames;
 }
 const cascadeFrames=twoSidedFrames();
-const twoSided={schemaVersion:1,id:'two-sided-cascade',title:'The Two-Sided Cascade',family:'quadratic',paired:true,
+const twoSided={schemaVersion:1,id:'two-sided-cascade',title:'The Two-Sided Cascade',family:'quadratic',paired:true,frameMs:cascadeFrameMs,
  initialState:{iterations:cascadeFrames[0].iterations,zoom:1},frames:cascadeFrames,
- segments:cascadeFrames.slice(1).map(f=>({type:'hold',at:f.at,duration:3}))};
+ segments:cascadeFrames.slice(1).map(f=>({type:'hold',at:f.at,duration:cascadeFrameMs/1000}))};
 const scenarios=[make('inside','Through cardioid',.92),make('boundary','Cardioid boundary',1),make('direct','Straight line',null),{schemaVersion:1,id:'survival',title:'Survival of Dynamics',family:'composition',initialState:{iterations:1,zoom:1},segments:[{type:'orbit-time',from:0,to:16,duration:32}]},fibonacci,twoSided];
 function duration(s){return s.segments.reduce((sum,x)=>sum+x.duration,0)}
 function sampleSegment(s,t){switch(s.type){

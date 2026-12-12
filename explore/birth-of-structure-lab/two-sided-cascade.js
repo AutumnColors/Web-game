@@ -39,7 +39,7 @@ function deactivate(){enabled=false;syncToggle(null);needDraw=true;}
 function current(c){return enabled&&c.fractal==='julia'&&c.juliaPower===2&&!c.returnMap&&!c.polar&&!c.bottcher&&!c.logPolar
  ?scene.frames.find(f=>f.at[0]===c.seed.re&&f.at[1]===c.seed.im)||null:null;}
 function ready(){return !!mapImage;}
-function status(){const f=current(cfg);return {active:!!f,ready:ready(),generation:f?.generation??null,parameter:f?.at.slice()??null,K:f?.K??null,multiplier:f?.cycleMultiplier??null,collapsed};}
+function status(){const f=current(cfg);return {active:!!f,ready:ready(),generation:f?.generation??null,label:f?.label??null,landmark:f?.landmark??false,parameter:f?.at.slice()??null,K:f?.K??null,multiplier:f?.cycleMultiplier??null,collapsed};}
 function draw(g,c,W,H,dpr){
  const f=current(c);syncToggle(f);if(!f||collapsed||W<80||H<80)return;
  g.save();
@@ -52,22 +52,22 @@ function draw(g,c,W,H,dpr){
  g.strokeStyle='#ffffff70';g.lineWidth=1;g.strokeRect(x+.5,y+.5,panelW-1,panelH-1);
  const tx=x+padding,my=y+header;
  g.font='600 12px system-ui';g.fillStyle='#fff';
- g.fillText(f.side==='cusp'?'Cusp · period 1':f.side==='limit'?'Feigenbaum':('Generation '+f.generation),tx,y+15,inner-50);
+ g.fillText(f.side==='cusp'?'Cusp · period 1':f.side==='limit'?'Feigenbaum':(f.label||'Generation '+f.generation),tx,y+15,inner-50);
  g.font='11px system-ui';g.fillStyle='#c5d3e5';
  g.fillText('Mandelbrot · linked c',tx,y+31);
  if(mapImage)g.drawImage(mapImage,tx,my,inner,mapH);
  else{g.fillStyle='#080e19';g.fillRect(tx,my,inner,mapH);g.fillStyle='#ccd7e5';g.fillText('Computing…',tx+5,my+16);}
  const spot=([re,im])=>[tx+inner*(.5+(re-camera.cx)/camera.w),my+mapH/2-inner*(im-camera.cy)/camera.w];
  // All checkpoints are actual parameters, not an interpolated path.
- for(const point of scene.frames){
+ for(const point of scene.frames.filter(f=>f.landmark)){
   const [px,py]=spot(point.at);g.beginPath();g.arc(px,py,2.3,0,2*Math.PI);
   g.fillStyle=point.side==='angular'?'#c4a5ff':point.side==='temporal'?'#5eead4':'#fff';g.fill();
  }
  const [px,py]=spot(f.at);g.beginPath();g.arc(px,py,5,0,2*Math.PI);g.strokeStyle='#fff';g.lineWidth=1.7;g.stroke();g.beginPath();g.arc(px,py,2,0,2*Math.PI);g.fillStyle='#fff';g.fill();
- const details=f.side==='cusp'?'Birth · period 1':f.side==='limit'?'Infinite cascade · estimate':f.side==='center'?'Superattracting period '+f.parentPeriod:f.side==='angular'?f.petals+' petals':f.side==='junction'?'Basilica root → period 2':'Period '+f.parentPeriod+' → '+f.childPeriod;
+ const details=f.side==='angular-transition'?'Cardioid boundary':f.side==='real-transition'?'Inside period '+f.parentPeriod:f.side==='limit-transition'?'Accumulation approach':f.side==='cusp'?'Birth · period 1':f.side==='limit'?'Infinite cascade · estimate':f.side==='center'?'Superattracting period '+f.parentPeriod:f.side==='angular'?f.petals+' petals':f.side==='junction'?'Basilica root → period 2':'Period '+f.parentPeriod+' → '+f.childPeriod;
  g.font='11px system-ui';g.fillStyle='#fff';g.fillText(details,tx,my+mapH+14);
  g.font='11px monospace';g.fillStyle='#f2cf83';const m=f.cycleMultiplier;
- const lambda=!m?'No finite attracting λ':f.side==='angular'?'λ phase '+(f.angle*180/Math.PI).toFixed(3)+'°':'λ '+(m[0]>0?'+':'')+m[0]+(f.side==='temporal'||f.side==='junction'?' → +1':'');
+ const lambda=!m?(f.side==='limit'?'No finite attracting λ':'λ not resolved'):f.side.startsWith('angular')?'λ phase '+(f.angle*180/Math.PI).toFixed(3)+'°':'λ '+(m[0]>0?'+':'')+(f.side==='real-transition'?m[0].toFixed(6):m[0])+(f.side==='temporal'||f.side==='junction'?' → +1':'');
  g.fillText(lambda,tx,my+mapH+28,inner);
  if(Number.isFinite(f.K))g.fillText((f.KLimit?'K → ':'K ')+f.K.toFixed(6),tx,my+mapH+40,inner);
  g.font='10px monospace';g.fillStyle='#c5d3e5';g.fillText('c '+f.at[0].toFixed(6)+(f.at[1]>=0?'+':'')+f.at[1].toFixed(6)+'i',tx,my+mapH+53,inner);

@@ -6,13 +6,25 @@ test('Fibonacci checkpoints preserve rational angles and radial perturbation',()
 test('two-sided cascade pairs principal flip roots and verifies exact discrete checkpoint order',()=>{
  const s=E.scenarios.find(s=>s.id==='two-sided-cascade');
  assert.equal(s.paired,true);
- assert.deepEqual(s.frames.map(f=>f.generation),['0 · cusp','1/32','1/16','1/8','1/4','1/2','1','2 · center','2','4 · center','4','8 · center','8','16 · center','16','32 · center','32','Feigenbaum']);
- assert.equal(E.duration(s),51);
+ assert.deepEqual(s.frames.filter(f=>f.landmark).map(f=>f.generation),['0 · cusp','1/32','1/16','1/8','1/4','1/2','1','2 · center','2','4 · center','4','8 · center','8','16 · center','16','32 · center','32','Feigenbaum']);
+ assert.equal(s.frames.length,129);assert.equal(s.frameMs,600);assert.ok(Math.abs(E.duration(s)-76.8)<1e-10);
  for(let i=0;i<s.frames.length;i++){
   const f=s.frames[i],p=f.parentPeriod;
   assert.deepEqual(E.sample(s,i/(s.frames.length-1)),f.at);
   assert.deepEqual(f.fixed,[0,0]);assert.equal(f.width,4.2);
   assert.equal(f.iterations,s.initialState.iterations);
+  if(!f.landmark){
+   assert.equal(f.K,null);
+   if(f.side==='angular-transition'){
+    assert.deepEqual(f.at,E.card(1,f.angle));assert.deepEqual(f.cycleMultiplier,[Math.cos(f.angle),Math.sin(f.angle)]);
+   }else if(f.side==='real-transition'){
+    assert.ok(f.at[0]<s.frames[i-1].at[0]&&f.at[1]===0);
+    let z=f.witness,D=1;
+    for(let j=0;j<p;j++){D*=2*z;z=z*z+f.at[0];}
+    assert.ok(Math.abs(z-f.witness)<1e-10);assert.ok(Math.abs(D-f.cycleMultiplier[0])<1e-10);assert.ok(Math.abs(D)<1);
+   }else{assert.equal(f.side,'limit-transition');assert.equal(f.cycleMultiplier,null);}
+   continue;
+  }
   if(f.side==='cusp'){
    assert.deepEqual(f.at,[.25,0]);assert.deepEqual(f.cycleMultiplier,[1,0]);
    assert.equal(f.K,Math.PI**2);assert.equal(f.KLimit,true);
@@ -45,8 +57,11 @@ test('two-sided cascade pairs principal flip roots and verifies exact discrete c
    assert.ok(Math.abs(D+1)<1e-10,'parent flip multiplier residual');
   }
  }
- assert.deepEqual(s.frames[6].at,[-.75,0]);
- assert.ok(s.frames[1].K<Math.PI**2);
+ assert.deepEqual(s.frames[64].at,[-.75,0]);
+ assert.equal(s.frames[32].generation,'1/2');
+ for(let i=1;i<=64;i++)assert.ok(Math.abs(s.frames[i].angle-s.frames[i-1].angle-Math.PI/64)<1e-14);
+ for(let i=65;i<s.frames.length;i++)assert.ok(s.frames[i].at[0]<s.frames[i-1].at[0]);
+ assert.ok(s.frames[2].K<Math.PI**2);
 });
 
 test('paired observer uses one native parameter render and follows the current Julia seed',()=>{

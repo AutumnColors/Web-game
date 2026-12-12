@@ -19,7 +19,7 @@ expeditionTest(["two-sided-cascade-entry"],'Two-sided cascade opens, synchronize
   const cp=await page.evaluate(()=>window.birthGetInitialCheckpoint());
   assert.deepEqual(errors,[],'prepared link has no page errors');
   assert.equal(cp.scenario.id,'two-sided-cascade');
-  assert.equal(cp.scenario.frames.length,18);
+  assert.equal(cp.scenario.frames.length,129);
   assert.equal(cp.cfg.mode,'ridges');
   assert.deepEqual((await status(page)).parameter,cp.scenario.frames[0].at);
   assert.equal(await page.evaluate(()=>window.birthPrepareStepPreview()),true);
@@ -27,8 +27,10 @@ expeditionTest(["two-sided-cascade-entry"],'Two-sided cascade opens, synchronize
   const hide=page.getByRole('button',{name:'Hide Mandelbrot overlay'});await hide.click();assert.equal((await status(page)).collapsed,true);
   await next(page);await stepReady(page,1);
   assert.deepEqual((await status(page)).parameter,cp.scenario.frames[1].at);
-  assert.equal((await status(page)).K,cp.scenario.frames[1].K);assert.equal((await status(page)).generation,'1/32');assert.equal((await status(page)).collapsed,true);
+  assert.equal((await status(page)).K,cp.scenario.frames[1].K);assert.equal((await status(page)).landmark,false);assert.equal((await status(page)).label,'Angle 2.813°');assert.equal((await status(page)).collapsed,true);
   await page.getByRole('button',{name:'Show Mandelbrot overlay'}).click();assert.equal((await status(page)).collapsed,false);
+  await next(page);await stepReady(page,2);assert.equal((await status(page)).generation,'1/32');
+  await previous(page);await stepReady(page,1);assert.equal((await status(page)).label,'Angle 2.813°');
   await previous(page);await stepReady(page,0);
   assert.deepEqual((await status(page)).parameter,cp.scenario.frames[0].at);
   assert.deepEqual(errors,[]);
@@ -37,10 +39,10 @@ expeditionTest(["two-sided-cascade-entry"],'Two-sided cascade opens, synchronize
 
 // Full/nightly test: check the actual shared scheduler across every checkpoint,
 // including the junction and terminal frame, without expensive production resolution.
-test('Two-sided cascade records all eighteen discrete paired frames and ends normally',async()=>{
+test('Two-sided cascade records all 129 discrete paired frames and ends normally',async()=>{
  const browser=await chromium.launch({headless:true});
  try{
-  const page=await browser.newPage({viewport:{width:850,height:600},acceptDownloads:true}),errors=[];
+  const page=await browser.newPage({viewport:{width:480,height:400},acceptDownloads:true}),errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   await page.goto(base+'?scenario=two-sided-cascade',{waitUntil:'load'});
   const cp=await page.evaluate(()=>window.birthGetInitialCheckpoint());
@@ -53,7 +55,7 @@ test('Two-sided cascade records all eighteen discrete paired frames and ends nor
    return s.frames.map(f=>({generation:f.generation,at:f.at,K:f.K}));
   });
   assert.equal(await page.evaluate(()=>window.birthLaunchCheckpoint(true)),true);
-  await page.waitForFunction(()=>window.birthExpeditionStatus().stage==='idle'&&!window.birthRecordingActive(),undefined,{timeout:120000});
+  await page.waitForFunction(()=>window.birthExpeditionStatus().stage==='idle'&&!window.birthRecordingActive(),undefined,{timeout:240000});
   assert.equal((await status(page)).generation,'Feigenbaum');
   const json=await page.evaluate(async()=>{
    const link=document.querySelector('#birth-record-dock a[download]');
@@ -61,9 +63,9 @@ test('Two-sided cascade records all eighteen discrete paired frames and ends nor
    return await (await fetch(link.href)).json();
   });
   assert.equal(json.completion,'completed');
-  assert.equal(json.samples.length,18);
-  assert.equal(json.intervalMs,3000);
-  assert.deepEqual(json.samples.map(x=>x.t),Array.from({length:18},(_,i)=>3000*i));
+  assert.equal(json.samples.length,129);
+  assert.equal(json.intervalMs,600);
+  assert.deepEqual(json.samples.map(x=>x.t),Array.from({length:129},(_,i)=>600*i));
   assert.deepEqual(json.samples.map(x=>({generation:x.evolution.frame.generation,at:[x.config.seed.re,x.config.seed.im],K:x.evolution.frame.K})),frames);
   assert.ok(json.samples.every(x=>x.image.startsWith('data:image/')));
   assert.deepEqual(errors,[]);
