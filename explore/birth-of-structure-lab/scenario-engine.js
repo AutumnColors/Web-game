@@ -33,7 +33,37 @@ function fibonacciFrame(rotation,p,q,r=1.001,spacing=null){
 }
 const fibFrames=fibonacciFrames();
 const fibonacci={schemaVersion:1,id:'fibonacci-flowers',title:'Fibonacci · Birth of the Golden Flower',family:'quadratic',initialState:{iterations:4000,zoom:1},frames:fibFrames,segments:fibFrames.slice(1).map(f=>({type:'hold',at:f.at,duration:3}))};
-const scenarios=[make('inside','Through cardioid',.92),make('boundary','Cardioid boundary',1),make('direct','Straight line',null),{schemaVersion:1,id:'survival',title:'Survival of Dynamics',family:'composition',initialState:{iterations:1,zoom:1},segments:[{type:'orbit-time',from:0,to:16,duration:32}]},fibonacci];
+// The angular and temporal branches are paired by the principal p-th root
+// of the flip multiplier -1. This is a phase correspondence, NOT a spatial
+// conjugacy or a claim that the two parameter cascades share a limit.
+const flipRoots=[
+ [1,-.75,-.5],
+ [2,-1.25,.2071067811865475244],
+ [4,-1.3680989393912580257,-.0836220541723711549],
+ [8,-1.3940461566007627126,.0334781318687044327],
+ [16,-1.3996312388737840242,-.0133819947978831110],
+ [32,-1.4008287423709234265,.00534710073550721450]
+];
+function twoSidedFrames(){
+ const frames=[];
+ function frame([parentPeriod,bifurcation,witness],side){
+  const angle=Math.PI/parentPeriod,multiplier=parentPeriod===1?[-1,0]:[Math.cos(angle),Math.sin(angle)];
+  const K=(2*parentPeriod*Math.sin(angle/2))**2,angular=side==='angular';
+  const generation=angular?'1/'+parentPeriod:String(parentPeriod);
+  return {generation,side,parentPeriod,childPeriod:angular?null:2*parentPeriod,petals:angular?2*parentPeriod:null,
+   angle,multiplier,K,at:angular?card(1,angle):[bifurcation,0],witness:angular?null:witness,
+   fixed:[0,0],width:4.2,iterations:1600};
+ }
+ for(const root of flipRoots.slice(1).reverse())frames.push(frame(root,'angular'));
+ frames.push(frame(flipRoots[0],'junction'));
+ for(const root of flipRoots.slice(1))frames.push(frame(root,'temporal'));
+ return frames;
+}
+const cascadeFrames=twoSidedFrames();
+const twoSided={schemaVersion:1,id:'two-sided-cascade',title:'The Two-Sided Cascade',family:'quadratic',paired:true,
+ initialState:{iterations:cascadeFrames[0].iterations,zoom:1},frames:cascadeFrames,
+ segments:cascadeFrames.slice(1).map(f=>({type:'hold',at:f.at,duration:3}))};
+const scenarios=[make('inside','Through cardioid',.92),make('boundary','Cardioid boundary',1),make('direct','Straight line',null),{schemaVersion:1,id:'survival',title:'Survival of Dynamics',family:'composition',initialState:{iterations:1,zoom:1},segments:[{type:'orbit-time',from:0,to:16,duration:32}]},fibonacci,twoSided];
 function duration(s){return s.segments.reduce((sum,x)=>sum+x.duration,0)}
 function sampleSegment(s,t){switch(s.type){
 case 'orbit-time':return [Math.round(lerp(s.from,s.to,t)),0];

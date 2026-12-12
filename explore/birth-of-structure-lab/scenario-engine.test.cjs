@@ -2,3 +2,66 @@ const {test}=require('node:test');const assert=require('node:assert/strict');con
 test('Survival advances discrete orbit time',()=>{const s=E.scenarios.find(s=>s.id==='survival');assert.deepEqual(E.sample(s,0),[0,0]);assert.deepEqual(E.sample(s,.5),[8,0]);assert.deepEqual(E.sample(s,1),[16,0]);});
 
 test('Fibonacci checkpoints preserve rational angles and radial perturbation',()=>{const s=E.scenarios.find(s=>s.id==='fibonacci-flowers');assert.deepEqual(s.frames.map(f=>f.q),[2,3,5,8,13,21,34,55,89,144]);for(let i=0;i<s.frames.length;i++){const f=s.frames[i];assert.deepEqual(E.sample(s,i/(s.frames.length-1)),f.at);assert.ok(Math.abs(Math.hypot(...f.fixed)*2-f.r)<1e-12);assert.ok(f.width>0);}assert.equal(s.frames.at(-1).iterations,40000);for(const f of s.frames){const a=2*Math.PI*f.rotation,c=E.card(1,a),old=E.card(1.001,a);const max=Math.hypot(old[0]-c[0],old[1]-c[1]);assert.ok(Math.abs(f.disturbance-Math.min(.05*f.spacing,max))<1e-12);assert.ok(f.r>1&&f.r<=1.001);}assert.ok(s.frames.at(-1).disturbance<1e-5);});
+
+test('two-sided cascade pairs principal flip roots and verifies exact discrete checkpoint order',()=>{
+ const s=E.scenarios.find(s=>s.id==='two-sided-cascade');
+ assert.equal(s.paired,true);
+ assert.deepEqual(s.frames.map(f=>f.generation),['1/32','1/16','1/8','1/4','1/2','1','2','4','8','16','32']);
+ assert.equal(E.duration(s),30);
+ for(let i=0;i<s.frames.length;i++){
+  const f=s.frames[i],p=f.parentPeriod;
+  assert.deepEqual(E.sample(s,i/10),f.at);
+  assert.deepEqual(f.fixed,[0,0]);assert.equal(f.width,4.2);
+  assert.equal(f.iterations,s.initialState.iterations);
+  assert.equal(f.angle,Math.PI/p);
+  assert.ok(Math.abs(f.K-p*p*((1-f.multiplier[0])**2+f.multiplier[1]**2))<1e-12);
+  assert.equal(f.K,s.frames[10-i].K);
+  let x=1,y=0;
+  for(let j=0;j<p;j++){[x,y]=[x*f.multiplier[0]-y*f.multiplier[1],x*f.multiplier[1]+y*f.multiplier[0]];}
+  assert.ok(Math.hypot(x+1,y)<1e-12);
+  if(f.side==='angular'){
+   assert.equal(f.petals,2*p);
+   assert.deepEqual(f.at,E.card(1,f.angle));
+   assert.ok(Math.abs((2*p)**2*Math.hypot(f.at[0]-.25,f.at[1])-f.K)<1e-10);
+  }else{
+   assert.equal(f.childPeriod,2*p);
+   let z=f.witness,D=1;
+   for(let j=0;j<p;j++){
+    D*=2*z;z=z*z+f.at[0];
+    if(j<p-1)assert.ok(Math.abs(z-f.witness)>1e-5,'primitive parent period');
+   }
+   assert.ok(Math.abs(z-f.witness)<1e-12,'periodic orbit residual');
+   assert.ok(Math.abs(D+1)<1e-10,'parent flip multiplier residual');
+  }
+ }
+ assert.deepEqual(s.frames[5].at,[-.75,0]);
+ assert.ok(s.frames[0].K<Math.PI**2);
+});
+
+test('paired observer uses one native parameter render and follows the current Julia seed',()=>{
+ const fs=require('node:fs'),vm=require('node:vm'),path=require('node:path');
+ const s=E.scenarios.find(s=>s.id==='two-sided-cascade');
+ const calls=[],marks=[],labels=[],image={nativeMap:true};
+ const local={fractal:'julia',juliaPower:2,returnMap:null,seed:{re:s.frames[0].at[0],im:s.frames[0].at[1]}};
+ const win={},context={window:win,ScenarioEngine:E,cfg:local,DEFAULTS:{},clone:v=>({...v}),needDraw:false,
+  engineOf:c=>{assert.equal(c.fractal,'mandelbrot');return c;},
+  render:(tag,cam,W,H,N,engine,needD,complete)=>{calls.push({tag,cam,W,H,N,needD});complete({});},
+  paint:(_L,mode)=>{assert.equal(mode,'escape');return image;},
+ };
+ vm.runInNewContext(fs.readFileSync(path.join(__dirname,'two-sided-cascade.js'),'utf8'),context);
+ const observer=win.TwoSidedCascade;
+ observer.activate();observer.activate();
+ assert.equal(calls.length,1);assert.equal(calls[0].tag,'cascade-map');
+ assert.equal(observer.status().generation,'1/32');assert.equal(observer.ready(),true);
+ const g={save(){},restore(){},scale(){},fillRect(){},strokeRect(){},beginPath(){},fill(){},stroke(){},
+  fillText(t){labels.push(t);},drawImage(im){assert.equal(im,image);},arc(x,y,r){if(r===5)marks.push([x,y]);}};
+ observer.draw(g,local,390,844,1);
+ assert.ok(labels.includes('Generation 1/32'));
+ Object.assign(local.seed,{re:-.75,im:0});
+ observer.draw(g,local,390,844,1);
+ assert.ok(labels.includes('Basilica root → period 2'));assert.notDeepEqual(marks[0],marks[1]);
+ assert.equal(observer.status().K,4);
+ observer.deactivate();assert.equal(observer.status().active,false);
+ observer.activate();assert.equal(calls.length,1,'reuses the native Mandelbrot raster');
+ local.seed.re=0;assert.equal(observer.status().active,false,'unrelated Julia parameters cannot show a stale marker');
+});

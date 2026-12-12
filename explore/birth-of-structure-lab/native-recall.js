@@ -11,7 +11,9 @@ function prepare(id){
  if(window.birthExpeditionActive?.()||window.birthRecordingActive?.())return false;
  const s=E.scenarios.find(x=>x.id===id)||E.scenarios[0];
  const [re,im]=E.sample(s,0);
+ if(!s.paired)window.TwoSidedCascade?.deactivate();
  if(s.frames){const f=s.frames[0];restore({schemaVersion:1,config:{...clone(DEFAULTS),fractal:'julia',juliaPower:2,mode:'ridges',iter:f.iterations,radius:2,stopMode:'outward',returnMap:null,seed:{re,im}},camera:{cx:f.fixed[0],cy:f.fixed[1],w:f.width,a:0}});}else if(s.family==='composition')restore({schemaVersion:1,config:{...clone(DEFAULTS),fractal:'composition',mode:'fdominance',iter:1,relativeBranch:0,returnMap:null},camera:{cx:0,cy:0,w:5,a:0}});else restore({schemaVersion:1,config:{...clone(DEFAULTS),fractal:'julia',juliaPower:2,mode:'sens',iter:96,returnMap:null,seed:{re,im}},camera:{cx:0,cy:0,w:3.5,a:0}});
+ if(s.paired)window.TwoSidedCascade.activate();
  document.getElementById('cfg').classList.remove('on');
  if(!window.birthSelectExpedition('scenario-two-three'))return false;
  return window.birthSaveInitialCheckpoint({scenarioId:s.id});
