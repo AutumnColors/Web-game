@@ -34,3 +34,31 @@ test('normalized returns at accumulation use signed displacement and converge nu
  assert.ok(A.mismatch(r[7],r[6])<1e-6);assert.ok(A.mismatch(r[7],r[6])<A.mismatch(r[1],r[0]));
  assert.ok(Math.abs(r[7].ratio+0.39953528)<1e-6);
 });
+
+test('cusp journey preserves every center and verified flip, with live multipliers between them',()=>{
+ assert.equal(A.route.length,14);
+ assert.equal(A.route[0].c,.25);assert.equal(A.route.at(-1).c,A.accumulation);
+ assert.equal(A.route.at(-1).multiplier,null);
+ for(let i=0;i<A.route.length-1;i++){
+  const a=A.route[i],b=A.route[i+1];
+  assert.ok(a.c>b.c);
+  const r=A.periodic(a.c,a.p,a.witness);
+  assert.ok(r&&r.residual<1e-11);
+  assert.ok(Math.abs(r.multiplier-a.multiplier)<1e-9);
+  if(a.kind==='center')assert.equal(a.c,A.centers[Math.log2(a.p)]);
+  if(a.kind==='flip'){
+   assert.equal(a.child,2*a.p);
+   assert.ok(Math.abs(r.multiplier*r.multiplier-1)<1e-9);
+  }
+  if(b.kind!=='limit'){
+   for(const t of [.1,.5,.9]){
+    const s=A.routeSample(i,t);
+    assert.equal(s.p,b.p);
+    assert.ok(s.multiplier!==null&&Math.abs(s.multiplier)<1);
+    assert.ok(Math.abs(A.iterate(s.c,s.p,s.witness)-s.witness)<1e-10);
+    if(s.p>1)assert.ok(Math.abs(A.iterate(s.c,s.p/2,s.witness)-s.witness)>1e-8);
+    assert.ok(b.kind==='center'?s.multiplier>0:s.multiplier<0);
+   }
+  }
+ }
+});

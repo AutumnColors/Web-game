@@ -3,6 +3,42 @@
 'use strict';
 const centers=[0,-1,-1.310702641336833,-1.3815474844320614,-1.3969453597045605,-1.400253081214783];
 const accumulation=-1.4011551890920506,TAU=2*Math.PI;
+// Real flip parameters and cycle witnesses, also used by the two-sided cascade.
+const flips=[
+ [-.75,-.5],[-1.25,.2071067811865475244],
+ [-1.3680989393912580257,-.0836220541723711549],
+ [-1.3940461566007627126,.0334781318687044327],
+ [-1.3996312388737840242,-.0133819947978831110],
+ [-1.4008287423709234265,.00534710073550721450]
+];
+const route=[{kind:'cusp',c:.25,p:1,witness:.5,multiplier:1,title:'Birth · period 1'}];
+for(let n=0;n<centers.length;n++){
+ const p=2**n;
+ route.push({kind:'center',c:centers[n],p,witness:0,multiplier:0,title:'Center · period '+p});
+ route.push({kind:'flip',c:flips[n][0],p,witness:flips[n][1],multiplier:-1,child:2*p,title:'Bifurcation · '+p+' → '+2*p});
+}
+route.push({kind:'limit',c:accumulation,p:null,multiplier:null,title:'Feigenbaum accumulation'});
+// Continue the primitive attracting cycle from its superstable center.
+// Never infer the multiplier by interpolating its endpoint values.
+function cycleAt(c,p){
+ const n=Math.log2(p),center=centers[n];if(center===undefined)return null;
+ if(p===1){const x=(1-Math.sqrt(1-4*c))/2;return {x,multiplier:2*x,residual:Math.abs(x*x+c-x)};}
+ let x=0,r=null;
+ for(let i=1;i<=64;i++){
+  const at=center+(c-center)*i/64;r=periodic(at,p,x);
+  if(!r)return null;x=r.x;
+ }
+ if(Math.abs(iterate(c,p/2,x)-x)<1e-8||Math.abs(r.multiplier)>1+1e-5)return null;
+ return r;
+}
+function routeSample(index,t=0){
+ const a=route[index],b=route[index+1];if(!a)return null;
+ if(t<=0||!b||b.kind==='limit')return {...a,index,t:0};
+ if(t>=1)return {...b,index:index+1,t:0};
+ const p=b.p,c=a.c+(b.c-a.c)*t,r=cycleAt(c,p);
+ return {kind:'interior',index,t,c,p,multiplier:r?.multiplier??null,witness:r?.x??null,title:'Inside period '+p};
+}
+
 const add=(a,b)=>[a[0]+b[0],a[1]+b[1]],sub=(a,b)=>[a[0]-b[0],a[1]-b[1]],mul=(a,b)=>[a[0]*b[0]-a[1]*b[1],a[0]*b[1]+a[1]*b[0]],scale=(a,k)=>[a[0]*k,a[1]*k],abs=a=>Math.hypot(...a);
 const div=(a,b)=>{const d=b[0]*b[0]+b[1]*b[1];return [(a[0]*b[0]+a[1]*b[1])/d,(a[1]*b[0]-a[0]*b[1])/d];};
 const polar=(r,t)=>[r*Math.cos(TAU*t),r*Math.sin(TAU*t)];
@@ -54,5 +90,5 @@ function internal(c,p,theta,max=.995,samples=100){
  return {points,radii,complete:true};
 }
 function internalCycle(c,p,theta){const a=internal(c,p,theta),rays=[a.points];for(let i=1;i<p;i++)rays.push(rays[i-1].map(z=>f(z,c)));return {...a,rays};}
-return {centers,accumulation,orbit,iterate,word,pair,ray,attachment,returnData,mismatch,internal,internalCycle,f,abs,sub};
+return {centers,accumulation,route,routeSample,cycleAt,periodic,orbit,iterate,word,pair,ray,attachment,returnData,mismatch,internal,internalCycle,f,abs,sub};
 });
