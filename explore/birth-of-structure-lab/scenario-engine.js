@@ -9,15 +9,14 @@ const make=(id,title,r)=>({schemaVersion:1,id,title,family:'quadratic',initialSt
 {type:'cardioid-arc',radius:r,angle:[Math.PI,2*Math.PI/3],duration:12.8},
 {type:'cardioid-radial',angle:2*Math.PI/3,radius:[r,1],duration:1.6},
 {type:'linear',from:card(1,2*Math.PI/3),to:B,duration:8}]});
-// Rational approximants to 1/phi, followed by the irrational limit.
+// First ten rational approximants to 1/phi.
 // Each checkpoint is an actual quadratic parameter, not an interpolated fraction.
 function fibonacciFrames(){
  const frames=[];let p=1,q=2;
- const golden=(Math.sqrt(5)-1)/2, distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+ const distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
  const neutral=t=>card(1,2*Math.PI*t);
- while(q<=987){const rotation=p/q,d=distance(neutral(rotation),neutral(q/(p+q)));frames.push(fibonacciFrame(rotation,p,q,localRadius(rotation,d),d));[p,q]=[q,p+q];}
- const d=distance(neutral(golden),neutral(frames.at(-1).rotation));
- frames.push(fibonacciFrame(golden,null,null,localRadius(golden,d),d));frames.push(fibonacciFrame(golden,null,null,1,d));return frames;
+ while(frames.length<10){const rotation=p/q,d=distance(neutral(rotation),neutral(q/(p+q)));frames.push(fibonacciFrame(rotation,p,q,localRadius(rotation,d),d));[p,q]=[q,p+q];}
+ return frames;
 }
 // Match a Euclidean parameter-space offset to 5% of the local root spacing.
 // Cap the outward multiplier at the original 1.001 so early flowers do not become more disturbed.
