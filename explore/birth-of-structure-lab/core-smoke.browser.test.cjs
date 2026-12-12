@@ -199,11 +199,28 @@ test('PR smoke: exact rational root opens paired native planes',()=>phone(async 
 }));
 
 test('PR smoke: Farey arithmetic launch, generators and silver replay',()=>phone(async page=>{
+ assert.equal(await page.locator('#landing-tutorials > summary').textContent(),'Laboratories');
  await page.locator('#landing-tutorials > summary').click();
  await page.locator('#farey-arithmetic-entry').click();
  const f=page.frameLocator('#isolated-tutorial iframe');
  await f.locator('#a').waitFor();
  assert.equal(await f.locator('#a').textContent(),'1/2');
+ assert.equal(await f.locator('#markers').evaluate(c=>getComputedStyle(c).backgroundColor),'rgba(0, 0, 0, 0)');
+ assert.ok(await f.locator('#field').evaluate(c=>{
+  const ctx=c.getContext('2d'),d=ctx.getImageData(0,0,c.width,c.height).data;
+  return d.some((v,i)=>i%4===0&&v<20)&&d.some((v,i)=>i%4===0&&v>180);
+ }));
+ await f.locator('#U').click();
+ assert.match(await f.locator('#parent').textContent(),/Basilica/);
+ assert.equal(await f.locator('#a').textContent(),'1/2');
+ assert.equal(await f.locator('#a-period').textContent(),'Period 4');
+ assert.equal(await f.locator('#med-period').textContent(),'Period 6');
+ await f.locator('#U').click();
+ assert.match(await f.locator('#parent').textContent(),/P = 4/);
+ await f.locator('#up').click();
+ assert.match(await f.locator('#parent').textContent(),/P = 2/);
+ await f.locator('#up').click();
+ assert.match(await f.locator('#parent').textContent(),/P = 1/);
  await f.locator('#T').click();
  assert.equal(await f.locator('#a').textContent(),'1/3');
  await f.locator('#S').click();
@@ -220,6 +237,6 @@ test('PR smoke: Farey arithmetic launch, generators and silver replay',()=>phone
  await f.locator('#camera').selectOption('follow');
  assert.ok(await f.locator('#field').evaluate(c=>{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;return new Set(d.filter((_,i)=>i%4===0)).size>10;}));
  assert.ok(await f.locator('body').evaluate(b=>b.scrollWidth<=innerWidth));
- await page.getByRole('button',{name:'Close tutorial ✕'}).click();
+ await page.getByRole('button',{name:'Close laboratory ✕'}).click();
  assert.equal(await page.locator('#isolated-tutorial').isVisible(),false);
 }));
