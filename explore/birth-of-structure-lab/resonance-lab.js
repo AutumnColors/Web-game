@@ -4,13 +4,14 @@
 'use strict';
 const RETURN_MAG=1.0158762126923968, RETURN_PHASE_DEG=-0.018981721965758425, MAX_Q=1024;
 function gcd(a,b){while(b){const r=a%b;a=b;b=r;}return a;}
-function probe(p,q,mirror=false){
- if(!Number.isSafeInteger(p)||!Number.isSafeInteger(q)||q<2||q>MAX_Q||p<1||p>=q)return null;
- const d=gcd(p,q), phase=RETURN_PHASE_DEG*(mirror?-1:1);
- const magnitude=RETURN_MAG**(1/q),theta=(2*Math.PI*p+phase*Math.PI/180)/q;
+function probe(p,q,mirror=false,mode='resonance'){
+ if(!Number.isSafeInteger(p)||!Number.isSafeInteger(q)||q<2||q>MAX_Q||p<1||p>=q||!['exact','resonance'].includes(mode))return null;
+ const d=gcd(p,q),exact=mode==='exact',phase=exact?0:RETURN_PHASE_DEG*(mirror?-1:1);
+ const returnMagnitude=exact?1:RETURN_MAG,magnitude=returnMagnitude**(1/q);
+ const theta=exact?2*Math.PI*(p/d)/(q/d):(2*Math.PI*p+phase*Math.PI/180)/q;
  const fixed={re:magnitude*Math.cos(theta)/2,im:magnitude*Math.sin(theta)/2};
  const {re:x,im:y}=fixed;
- return {p,q,primitiveP:p/d,primitiveQ:q/d,mirror:!!mirror,fixed,c:{re:x-x*x+y*y,im:y-2*x*y},magnitude,theta,returnMagnitude:RETURN_MAG,returnPhase:phase};
+ return {p,q,primitiveP:p/d,primitiveQ:q/d,mirror:!!mirror,mode,fixed,c:{re:x-x*x+y*y,im:y-2*x*y},magnitude,theta,returnMagnitude,returnPhase:phase};
 }
 function hash(s,plane){
  if(!s||!['julia','mandelbrot'].includes(plane))return null;

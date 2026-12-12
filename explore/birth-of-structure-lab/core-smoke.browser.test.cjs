@@ -182,3 +182,18 @@ test('PR smoke: rotation resonance and reciprocal quadratic navigation',()=>phon
  await nav.click();await page.getByRole('button',{name:'Open Julia at pinned c'}).click();
  assert.deepEqual(await page.evaluate(()=>[cfg.fractal,cfg.seed]),['julia',initial.seed]);
 }));
+
+test('PR smoke: exact rational root opens paired native planes',()=>phone(async page=>{
+ const picker=page.locator('#familyLanding [data-family=polynomial] .resonance-picker');
+ await picker.locator('summary').click();
+ await picker.getByRole('button',{name:'1/5',exact:true}).click();
+ const mode=picker.getByLabel('Rotation mode');
+ await mode.selectOption('exact');assert.match(await picker.getByRole('status').textContent(),/exact rotation.*no detuning/);
+ await mode.selectOption('resonance');assert.match(await picker.getByRole('status').textContent(),/angular detuning/);
+ await mode.selectOption('exact');
+ await picker.getByRole('button',{name:'Open exact Mandelbrot →'}).click();
+ const s=await page.evaluate(()=>({p:ResonanceLab.probe(1,5,false,'exact'),f:cfg.fractal,pin:{re:pin.re,im:pin.im}}));
+ assert.equal(s.f,'mandelbrot');assert.deepEqual(s.pin,s.p.c);
+ const nav=page.getByRole('button',{name:'Navigation',exact:true});await nav.click();await page.getByRole('button',{name:'Open Julia at pinned c'}).click();
+ assert.deepEqual(await page.evaluate(()=>[cfg.fractal,cfg.seed,cfg.mode,cfg.iter,view.cx,view.cy]),['julia',s.p.c,'ridges',40000,s.p.fixed.re,s.p.fixed.im]);
+}));

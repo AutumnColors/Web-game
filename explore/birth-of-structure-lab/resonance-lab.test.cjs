@@ -32,3 +32,18 @@ test('deep links use the native viewer, exact coordinates, ridge settings and a 
   assert.equal(q.get('it'),plane==='julia'?'40000':'1400');assert.equal(q.get('m'),plane==='julia'?'ridges':'escape');
  }
 });
+
+test('exact rotation is the parabolic attachment, not the detuned probe',()=>{
+ for(const [p,q] of [[1,5],[5,8],[7,11],[17,31]]){
+  const a=R.probe(p,q,false,'exact'),b=R.probe(p,q);
+  assert.equal(a.mode,'exact');assert.equal(a.magnitude,1);assert.equal(a.returnMagnitude,1);assert.equal(a.returnPhase,0);
+  near(a.theta,2*Math.PI*p/q);
+  near(Math.hypot(a.fixed.re,a.fixed.im),.5);
+  const y=iterate(a.fixed,a.c);near(y.re,a.fixed.re);near(y.im,a.fixed.im);
+  assert.ok(Math.hypot(a.c.re-b.c.re,a.c.im-b.c.im)>1e-6);
+  const conjugate=R.probe(q-p,q,true,'exact');near(a.c.re,conjugate.c.re);near(a.c.im,-conjugate.c.im);
+  const h=new URLSearchParams(R.hash(a,'julia').slice(1));assert.equal(h.get('c'),a.c.re+','+a.c.im);assert.equal(h.get('m'),'ridges');assert.equal(h.get('it'),'40000');
+ }
+ assert.deepEqual(R.probe(3,9,false,'exact').c,R.probe(1,3,false,'exact').c);
+ assert.equal(R.probe(1,5,false,'unknown'),null);
+});
