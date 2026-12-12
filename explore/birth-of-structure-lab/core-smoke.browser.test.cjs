@@ -240,3 +240,17 @@ test('PR smoke: Farey arithmetic launch, generators and silver replay',()=>phone
  await page.getByRole('button',{name:'Close laboratory ✕'}).click();
  assert.equal(await page.locator('#isolated-tutorial').isVisible(),false);
 }));
+
+ test('PR smoke: research notes reader and return on mobile',()=>phone(async page=>{
+ const section=page.locator('#landing-research-notes');
+ assert.equal(await section.evaluate(e=>e.open),false);
+ await section.locator('summary').click();
+ await page.locator('#research-notes-entry').click();
+ await page.getByRole('link',{name:/Periodic transitions and rational rotation/}).click();
+ assert.equal(await page.locator('h1').textContent(),'Periodic transitions and rational rotation');
+ assert.equal(await page.locator('.grid svg').count(),4);
+ assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+ await page.getByRole('link',{name:'Research Notes',exact:true}).click();
+ await page.getByRole('link',{name:'← Universal Lab',exact:true}).click();
+ assert.equal(await page.locator('#landing-research-notes').count(),1);
+ }));
