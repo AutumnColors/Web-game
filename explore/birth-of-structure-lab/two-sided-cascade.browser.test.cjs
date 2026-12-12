@@ -19,14 +19,16 @@ expeditionTest(["two-sided-cascade-entry"],'Two-sided cascade opens, synchronize
   const cp=await page.evaluate(()=>window.birthGetInitialCheckpoint());
   assert.deepEqual(errors,[],'prepared link has no page errors');
   assert.equal(cp.scenario.id,'two-sided-cascade');
-  assert.equal(cp.scenario.frames.length,11);
+  assert.equal(cp.scenario.frames.length,18);
   assert.equal(cp.cfg.mode,'ridges');
   assert.deepEqual((await status(page)).parameter,cp.scenario.frames[0].at);
   assert.equal(await page.evaluate(()=>window.birthPrepareStepPreview()),true);
-  await stepReady(page,0);assert.equal((await status(page)).generation,'1/32');
+  await stepReady(page,0);assert.equal((await status(page)).generation,'0 · cusp');assert.deepEqual((await status(page)).multiplier,[1,0]);
+  const hide=page.getByRole('button',{name:'Hide Mandelbrot overlay'});await hide.click();assert.equal((await status(page)).collapsed,true);
   await next(page);await stepReady(page,1);
   assert.deepEqual((await status(page)).parameter,cp.scenario.frames[1].at);
-  assert.equal((await status(page)).K,cp.scenario.frames[1].K);
+  assert.equal((await status(page)).K,cp.scenario.frames[1].K);assert.equal((await status(page)).generation,'1/32');assert.equal((await status(page)).collapsed,true);
+  await page.getByRole('button',{name:'Show Mandelbrot overlay'}).click();assert.equal((await status(page)).collapsed,false);
   await previous(page);await stepReady(page,0);
   assert.deepEqual((await status(page)).parameter,cp.scenario.frames[0].at);
   assert.deepEqual(errors,[]);
@@ -35,7 +37,7 @@ expeditionTest(["two-sided-cascade-entry"],'Two-sided cascade opens, synchronize
 
 // Full/nightly test: check the actual shared scheduler across every checkpoint,
 // including the junction and terminal frame, without expensive production resolution.
-test('Two-sided cascade records all eleven discrete paired frames and ends normally',async()=>{
+test('Two-sided cascade records all eighteen discrete paired frames and ends normally',async()=>{
  const browser=await chromium.launch({headless:true});
  try{
   const page=await browser.newPage({viewport:{width:850,height:600},acceptDownloads:true}),errors=[];
@@ -52,16 +54,16 @@ test('Two-sided cascade records all eleven discrete paired frames and ends norma
   });
   assert.equal(await page.evaluate(()=>window.birthLaunchCheckpoint(true)),true);
   await page.waitForFunction(()=>window.birthExpeditionStatus().stage==='idle'&&!window.birthRecordingActive(),undefined,{timeout:120000});
-  assert.equal((await status(page)).generation,'32');
+  assert.equal((await status(page)).generation,'Feigenbaum');
   const json=await page.evaluate(async()=>{
    const link=document.querySelector('#birth-record-dock a[download]');
    if(!link?.href)throw Error('No recording JSON');
    return await (await fetch(link.href)).json();
   });
   assert.equal(json.completion,'completed');
-  assert.equal(json.samples.length,11);
+  assert.equal(json.samples.length,18);
   assert.equal(json.intervalMs,3000);
-  assert.deepEqual(json.samples.map(x=>x.t),Array.from({length:11},(_,i)=>3000*i));
+  assert.deepEqual(json.samples.map(x=>x.t),Array.from({length:18},(_,i)=>3000*i));
   assert.deepEqual(json.samples.map(x=>({generation:x.evolution.frame.generation,at:[x.config.seed.re,x.config.seed.im],K:x.evolution.frame.K})),frames);
   assert.ok(json.samples.every(x=>x.image.startsWith('data:image/')));
   assert.deepEqual(errors,[]);

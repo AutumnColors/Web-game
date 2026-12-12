@@ -12,7 +12,8 @@ window.PUBLIC_APPS = [
     "path": "explore/julia-album/",
     "title": "Julia Album",
     "badge": "J",
-    "status": "core"
+    "status": "core",
+    "pin": 1
   },
   {
     "path": "explore/circle-rotation-lab/",
@@ -54,8 +55,7 @@ window.PUBLIC_APPS = [
     "path": "explore/renormalization-atlas/decoder.html",
     "title": "Universality Decoder",
     "badge": "αδ",
-    "status": "core",
-    "pin": 1
+    "status": "core"
   },
   {
     "path": "explore/birth-of-structure-lab/",
@@ -110,7 +110,8 @@ window.PUBLIC_APPS = [
     "path": "explore/simple-groups/",
     "title": "Periodic Table of Finite Simple Groups",
     "badge": "FSG",
-    "status": "core"
+    "status": "core",
+    "pin": 3
   },
   {
     "path": "explore/group-evolution-lab/",
