@@ -6,25 +6,36 @@ test('Fibonacci checkpoints preserve rational angles and radial perturbation',()
 test('two-sided cascade pairs principal flip roots and verifies exact discrete checkpoint order',()=>{
  const s=E.scenarios.find(s=>s.id==='two-sided-cascade');
  assert.equal(s.paired,true);
- assert.deepEqual(s.frames.map(f=>f.generation),['1/32','1/16','1/8','1/4','1/2','1','2','4','8','16','32']);
- assert.equal(E.duration(s),30);
+ assert.deepEqual(s.frames.map(f=>f.generation),['0 · cusp','1/32','1/16','1/8','1/4','1/2','1','2 · center','2','4 · center','4','8 · center','8','16 · center','16','32 · center','32','Feigenbaum']);
+ assert.equal(E.duration(s),51);
  for(let i=0;i<s.frames.length;i++){
   const f=s.frames[i],p=f.parentPeriod;
-  assert.deepEqual(E.sample(s,i/10),f.at);
+  assert.deepEqual(E.sample(s,i/(s.frames.length-1)),f.at);
   assert.deepEqual(f.fixed,[0,0]);assert.equal(f.width,4.2);
   assert.equal(f.iterations,s.initialState.iterations);
+  if(f.side==='cusp'){
+   assert.deepEqual(f.at,[.25,0]);assert.deepEqual(f.cycleMultiplier,[1,0]);
+   assert.equal(f.K,Math.PI**2);assert.equal(f.KLimit,true);
+   assert.equal(f.witness**2+f.at[0],f.witness);continue;
+  }
+  if(f.side==='center'){
+   assert.deepEqual(f.cycleMultiplier,[0,0]);assert.equal(f.K,null);
+   let z=0;for(let j=0;j<p;j++){z=z*z+f.at[0];if(j<p-1)assert.ok(Math.abs(z)>1e-8);}
+   assert.ok(Math.abs(z)<1e-10);continue;
+  }
+  if(f.side==='limit'){assert.ok(Math.abs(f.at[0]+1.401155189092)<1e-12);assert.equal(f.cycleMultiplier,null);continue;}
   assert.equal(f.angle,Math.PI/p);
   assert.ok(Math.abs(f.K-p*p*((1-f.multiplier[0])**2+f.multiplier[1]**2))<1e-12);
-  assert.equal(f.K,s.frames[10-i].K);
+  const pair=s.frames.find(g=>g.parentPeriod===p&&g.side===(f.side==='angular'?'temporal':'angular'));if(pair)assert.equal(f.K,pair.K);
   let x=1,y=0;
   for(let j=0;j<p;j++){[x,y]=[x*f.multiplier[0]-y*f.multiplier[1],x*f.multiplier[1]+y*f.multiplier[0]];}
   assert.ok(Math.hypot(x+1,y)<1e-12);
   if(f.side==='angular'){
-   assert.equal(f.petals,2*p);
+   assert.equal(f.petals,2*p);assert.deepEqual(f.cycleMultiplier,f.multiplier);
    assert.deepEqual(f.at,E.card(1,f.angle));
    assert.ok(Math.abs((2*p)**2*Math.hypot(f.at[0]-.25,f.at[1])-f.K)<1e-10);
   }else{
-   assert.equal(f.childPeriod,2*p);
+   assert.equal(f.childPeriod,2*p);assert.deepEqual(f.cycleMultiplier,[-1,0]);
    let z=f.witness,D=1;
    for(let j=0;j<p;j++){
     D*=2*z;z=z*z+f.at[0];
@@ -34,8 +45,8 @@ test('two-sided cascade pairs principal flip roots and verifies exact discrete c
    assert.ok(Math.abs(D+1)<1e-10,'parent flip multiplier residual');
   }
  }
- assert.deepEqual(s.frames[5].at,[-.75,0]);
- assert.ok(s.frames[0].K<Math.PI**2);
+ assert.deepEqual(s.frames[6].at,[-.75,0]);
+ assert.ok(s.frames[1].K<Math.PI**2);
 });
 
 test('paired observer uses one native parameter render and follows the current Julia seed',()=>{
@@ -52,12 +63,13 @@ test('paired observer uses one native parameter render and follows the current J
  const observer=win.TwoSidedCascade;
  observer.activate();observer.activate();
  assert.equal(calls.length,1);assert.equal(calls[0].tag,'cascade-map');
- assert.equal(observer.status().generation,'1/32');assert.equal(observer.ready(),true);
+ assert.equal(observer.status().generation,'0 · cusp');assert.equal(observer.ready(),true);
  const g={save(){},restore(){},scale(){},fillRect(){},strokeRect(){},beginPath(){},fill(){},stroke(){},
   fillText(t){labels.push(t);},drawImage(im){assert.equal(im,image);},arc(x,y,r){if(r===5)marks.push([x,y]);}};
  observer.draw(g,local,390,844,1);
- assert.ok(labels.includes('Generation 1/32'));
- Object.assign(local.seed,{re:-.75,im:0});
+ assert.ok(labels.includes('Cusp · period 1'));
+ observer.setCollapsed(true);const count=labels.length;observer.draw(g,local,390,844,1);assert.equal(labels.length,count);assert.equal(observer.status().collapsed,true);
+ Object.assign(local.seed,{re:-.75,im:0});assert.equal(observer.status().collapsed,true);observer.setCollapsed(false);
  observer.draw(g,local,390,844,1);
  assert.ok(labels.includes('Basilica root → period 2'));assert.notDeepEqual(marks[0],marks[1]);
  assert.equal(observer.status().K,4);

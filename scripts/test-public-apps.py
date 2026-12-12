@@ -5,7 +5,7 @@ class CatalogTests(unittest.TestCase):
         apps=json.loads((root/'public-apps.js').read_text().split('window.PUBLIC_APPS = ',1)[1].strip().removesuffix(';'))
         paths=[a['path'] for a in apps]
         self.assertEqual(len(paths),len(set(paths)))
-        self.assertEqual([a['path'] for a in apps if a.get('pin')],['explore/renormalization-atlas/decoder.html','explore/birth-of-structure-lab/'])
+        self.assertEqual([(a['path'],a['pin']) for a in apps if a.get('pin')],[('explore/julia-album/',1),('explore/birth-of-structure-lab/',2),('explore/simple-groups/',3)])
         for a in apps:
             p=a['path']
             self.assertIn(a['status'],['core','incubator'])

@@ -51,12 +51,21 @@ function twoSidedFrames(){
   const K=(2*parentPeriod*Math.sin(angle/2))**2,angular=side==='angular';
   const generation=angular?'1/'+parentPeriod:String(parentPeriod);
   return {generation,side,parentPeriod,childPeriod:angular?null:2*parentPeriod,petals:angular?2*parentPeriod:null,
-   angle,multiplier,K,at:angular?card(1,angle):[bifurcation,0],witness:angular?null:witness,
+   angle,multiplier,K,cycleMultiplier:angular?multiplier:[-1,0],at:angular?card(1,angle):[bifurcation,0],witness:angular?null:witness,
    fixed:[0,0],width:4.2,iterations:1600};
  }
+ // Cusp and angular branch live on the principal cardioid's boundary.
+ frames.push({generation:'0 · cusp',side:'cusp',parentPeriod:1,angle:0,multiplier:[1,0],cycleMultiplier:[1,0],K:Math.PI**2,KLimit:true,at:card(1,0),witness:.5,fixed:[0,0],width:4.2,iterations:1600});
  for(const root of flipRoots.slice(1).reverse())frames.push(frame(root,'angular'));
  frames.push(frame(flipRoots[0],'junction'));
- for(const root of flipRoots.slice(1))frames.push(frame(root,'temporal'));
+ // Preserve the original flip-root pairing; insert superattracting centers on the real branch.
+ const centers=[-1,-1.310702641336833,-1.3815474844320614,-1.3969453597045605,-1.400253081214783];
+ for(const [i,root] of flipRoots.slice(1).entries()){
+  const p=root[0];
+  frames.push({generation:p+' · center',side:'center',parentPeriod:p,angle:null,multiplier:null,cycleMultiplier:[0,0],K:null,at:[centers[i],0],witness:0,fixed:[0,0],width:4.2,iterations:1600});
+  frames.push(frame(root,'temporal'));
+ }
+ frames.push({generation:'Feigenbaum',side:'limit',parentPeriod:null,angle:null,multiplier:null,cycleMultiplier:null,K:null,at:[-1.4011551890920506,0],fixed:[0,0],width:4.2,iterations:1600});
  return frames;
 }
 const cascadeFrames=twoSidedFrames();
