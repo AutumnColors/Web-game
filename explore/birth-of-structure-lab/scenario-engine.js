@@ -18,7 +18,7 @@ function fibonacciFrames(){
 }
 function fibonacciFrame(rotation,p,q,r=1.001){
  const a=2*Math.PI*rotation,at=card(r,a),fixed=[r*Math.cos(a)/2,r*Math.sin(a)/2];
- return {p,q,rotation,r,at,fixed,width:1.25*Math.min(1,Math.sqrt(34/(q||987))),iterations:q&&q<13?4000:40000};
+ return {p,q,rotation,r,at,fixed,width:1.25*Math.min(1,Math.sqrt(34/(q||987))),iterations:r===1||q&&q<13?4000:40000};
 }
 const fibFrames=fibonacciFrames();
 const fibonacci={schemaVersion:1,id:'fibonacci-flowers',title:'Fibonacci · Birth of the Golden Flower',family:'quadratic',initialState:{iterations:4000,zoom:1},frames:fibFrames,segments:fibFrames.slice(1).map(f=>({type:'hold',at:f.at,duration:3}))};
