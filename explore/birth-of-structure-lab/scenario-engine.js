@@ -13,12 +13,24 @@ const make=(id,title,r)=>({schemaVersion:1,id,title,family:'quadratic',initialSt
 // Each checkpoint is an actual quadratic parameter, not an interpolated fraction.
 function fibonacciFrames(){
  const frames=[];let p=1,q=2;
- while(q<=987){frames.push(fibonacciFrame(p/q,p,q));[p,q]=[q,p+q];}
- frames.push(fibonacciFrame((Math.sqrt(5)-1)/2,null,null));frames.push(fibonacciFrame((Math.sqrt(5)-1)/2,null,null,1));return frames;
+ const golden=(Math.sqrt(5)-1)/2, distance=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+ const neutral=t=>card(1,2*Math.PI*t);
+ while(q<=987){const rotation=p/q,d=distance(neutral(rotation),neutral(q/(p+q)));frames.push(fibonacciFrame(rotation,p,q,localRadius(rotation,d),d));[p,q]=[q,p+q];}
+ const d=distance(neutral(golden),neutral(frames.at(-1).rotation));
+ frames.push(fibonacciFrame(golden,null,null,localRadius(golden,d),d));frames.push(fibonacciFrame(golden,null,null,1,d));return frames;
 }
-function fibonacciFrame(rotation,p,q,r=1.001){
+// Match a Euclidean parameter-space offset to 5% of the local root spacing.
+// Cap the outward multiplier at the original 1.001 so early flowers do not become more disturbed.
+function localRadius(rotation,spacing){
+ const a=2*Math.PI*rotation,c=card(1,a),target=.05*spacing;
+ const distance=r=>{const p=card(r,a);return Math.hypot(p[0]-c[0],p[1]-c[1]);};
+ let lo=1,hi=1.001;if(distance(hi)<=target)return hi;
+ for(let i=0;i<48;i++){const mid=(lo+hi)/2;if(distance(mid)<target)lo=mid;else hi=mid;}
+ return (lo+hi)/2;
+}
+function fibonacciFrame(rotation,p,q,r=1.001,spacing=null){
  const a=2*Math.PI*rotation,at=card(r,a),fixed=[r*Math.cos(a)/2,r*Math.sin(a)/2];
- return {p,q,rotation,r,at,fixed,width:1.25*Math.min(1,Math.sqrt(34/(q||987))),iterations:r===1||q&&q<13?4000:40000};
+ return {p,q,rotation,r,at,fixed,spacing,disturbance:Math.hypot(...at.map((v,i)=>v-card(1,a)[i])),width:1.25*Math.min(1,Math.sqrt(34/(q||987))),iterations:r===1||q&&q<13?4000:40000};
 }
 const fibFrames=fibonacciFrames();
 const fibonacci={schemaVersion:1,id:'fibonacci-flowers',title:'Fibonacci · Birth of the Golden Flower',family:'quadratic',initialState:{iterations:4000,zoom:1},frames:fibFrames,segments:fibFrames.slice(1).map(f=>({type:'hold',at:f.at,duration:3}))};
