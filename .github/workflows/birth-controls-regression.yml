@@ -33,6 +33,7 @@ jobs:
           fi
           echo "corn=$(grep -Eq 'corn-|shared/universality/' /tmp/changed-regression-files && echo true || echo false)" >> "$GITHUB_OUTPUT"
           echo "time=$(grep -Eq 'birth-of-structure-lab/(time-|engine\.js$|birth\.js$|lab\.js$|overlays\.js$|index\.html$|controls\.browser\.test\.cjs$)' /tmp/changed-regression-files && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "golden=$(grep -Eq 'birth-of-structure-lab/golden-bridge' /tmp/changed-regression-files && echo true || echo false)" >> "$GITHUB_OUTPUT"
           echo "thumbs=$(grep -Eq 'family-kernels|family-thumbs|family-presets' /tmp/changed-regression-files && echo true || echo false)" >> "$GITHUB_OUTPUT"
       - name: JavaScript syntax
         run: |
@@ -95,7 +96,7 @@ jobs:
       - name: Renormalization error numerical regression
         run: node --test explore/birth-of-structure-lab/renormalization-error.test.cjs
       - name: Böttcher coordinate numerical regression
-        run: node --test explore/birth-of-structure-lab/bottcher-coordinates.test.cjs explore/birth-of-structure-lab/bottcher-ray.test.cjs explore/birth-of-structure-lab/parameter-rays.test.cjs explore/birth-of-structure-lab/fermat-landings.test.cjs explore/birth-of-structure-lab/feigenbaum-directions.test.cjs
+        run: node --test explore/birth-of-structure-lab/bottcher-coordinates.test.cjs explore/birth-of-structure-lab/bottcher-ray.test.cjs explore/birth-of-structure-lab/parameter-rays.test.cjs explore/birth-of-structure-lab/fermat-landings.test.cjs explore/birth-of-structure-lab/feigenbaum-directions.test.cjs explore/birth-of-structure-lab/golden-bridge.test.cjs
       - name: Universality tutorial numerical regression
         run: node --test explore/birth-of-structure-lab/universality-tutorial-math.test.cjs
       - name: Infinite geometry numerical regression
@@ -143,6 +144,15 @@ jobs:
           trap 'kill "$server"' EXIT
           for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
           timeout 120s node --test --test-name-pattern='^(native time dock|mobile toolbar shell and panel lifecycle|clean family launcher opens existing spaces)' explore/birth-of-structure-lab/controls.browser.test.cjs
+
+      - name: Targeted Golden Bridge mobile regression
+        if: github.event_name == 'pull_request' && steps.changes.outputs.golden == 'true'
+        run: |
+          python3 -m http.server 8765 > /tmp/golden-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
+          timeout 90s node --test explore/birth-of-structure-lab/golden-bridge.browser.test.cjs
 
       - name: Upload Universality view screenshots
         if: always()

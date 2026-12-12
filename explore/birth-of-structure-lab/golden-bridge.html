@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Golden Bridge · Universal Lab</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#08121a;color:#e6edf7;font:14px system-ui;padding:12px}h1{font-size:22px;margin:8px 0}h2{font-size:15px;margin:0}p{color:#b4c4d2;margin:8px 0}a{color:#85caff}button,select{background:#182a39;color:white;border:1px solid #42586a;border-radius:8px;padding:9px;font:inherit}button:disabled{opacity:.45}input[type=range]{width:100%;accent-color:#fbbf24}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.controls{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}label{display:block}select{max-width:100%}.views{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}section{border:1px solid #344650;border-radius:10px;min-width:0;overflow:hidden}header{padding:9px;display:flex;justify-content:space-between;gap:8px;align-items:center}iframe{width:100%;height:43vh;min-height:300px;display:block;border:0}svg{width:100%;height:43vh;min-height:300px;display:block}.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:10px 0}.data{background:#14232f;border-radius:8px;padding:9px;min-width:0;overflow-wrap:anywhere}.data output{display:block;font:600 14px monospace;margin-top:5px}.amber{color:#fbbf24}.blue{color:#60a5fa}.green{color:#a3e635}.purple{color:#a78bfa}small{color:#b4c4d2} @media(max-width:760px){.views{grid-template-columns:1fr}.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}svg{height:280px;min-height:0}iframe{height:43vh;min-height:310px}}
+</style></head><body>
+<a href="./" target="_top">← Universal Lab</a> <button id="close" hidden>Close experiment</button>
+<h1>Golden Bridge</h1><p>Keep the circle origin fixed. Refine the rotation through Fibonacci approximants, then follow the corresponding parameters and finite Julia orbits.</p>
+<div class="controls">
+<label>Construction <select id="mode"><option value="golden">Fibonacci approximants</option><option value="limit">Golden limit (fixed c)</option><option value="fermat">Fermat external rays · control</option></select></label>
+<label>Julia probe <select id="probe"><option value="critical">Critical orbit · z₀ = 0</option><option value="perturbed">Near fixed point · z₀ = λ/2 + 0.001</option></select></label>
+<label>Generation <output id="generation-value"></output><input id="generation" type="range" min="0" max="9" value="3"></label>
+<label>Time <output id="time-value"></output><input id="time" type="range" min="0" max="8" value="8"></label>
+</div>
+<div class="row"><button id="prev">Previous generation</button><button id="next">Next generation</button><button id="reset">Reset time</button><button id="step">+1 iteration</button><button id="play">Play</button><label>Native layer <select id="layer"><option value="escape">Escape time</option><option value="sens">Sensitivity</option><option value="ridges">Sensitivity ridges</option></select></label></div>
+<p id="summary" role="status"></p>
+<div class="views">
+<section><header><h2>1 · Circle</h2></header><svg id="circle" viewBox="0 0 320 300" role="img" aria-label="Golden circle and signed return directions"></svg><header><small id="circle-legend"></small></header></section>
+<section><header><h2>2 · Mandelbrot</h2><a id="m-open" target="_blank" rel="noopener">Full Lab ↗</a></header><iframe id="m" title="Native Mandelbrot renderer"></iframe></section>
+<section><header><h2>3 · Julia</h2><a id="j-open" target="_blank" rel="noopener">Full Lab ↗</a></header><iframe id="j" title="Native Julia renderer"></iframe></section>
+</div>
+<div class="metrics">
+<div class="data">Signed golden return at q<output id="signed"></output></div>
+<div class="data">Golden angular contraction<output id="angular"></output></div>
+<div class="data">Distance to golden parameter<output id="spatial"></output></div>
+<div class="data">Parameter contraction to limit<output id="spatial-ratio"></output></div>
+<div class="data">Consecutive parameter step<output id="step-ratio"></output></div>
+<div class="data">Critical return at q<output id="critical"></output></div>
+<div class="data">Critical return ratio (previous / current)<output id="critical-ratio"></output></div>
+<div class="data">Selected orbit displacement at t<output id="orbit"></output></div>
+<div class="data">Linearized signed turn at t<output id="linear"></output></div>
+</div>
+<p id="coordinates"></p><p id="explanation"></p>
+<p>Orange and blue indicate the alternating signs of qω − p on the circle and the corresponding approximant parameters. These signs do not establish a physical ray, nor a universal Julia spatial ratio. The circle's rational cycle closes exactly at q; the neutral fixed point itself is stationary. The near-fixed-point probe follows actual nonlinear iterates, not an exact rotation. The native escape/sensitivity fields are static parameter views; the orbit overlay advances one iterate at a time.</p>
+<script src="fermat-landings.js"></script><script src="golden-bridge.js"></script><script>
+'use strict';
+const el=id=>document.getElementById(id),api=GoldenBridge,ns='http://www.w3.org/2000/svg';
+let s,timer=null;
+const fmt=v=>v===null||!Number.isFinite(v)?'—':v.toPrecision(7);
+const signed=v=>(v>0?'+':'')+fmt(v);
+function svg(tag,attrs,text){const e=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);if(text)e.textContent=text;el('circle').append(e);return e}
+const pos=theta=>[160+105*Math.sin(2*Math.PI*theta),145-105*Math.cos(2*Math.PI*theta)];
+function dot(theta,color,r){const [cx,cy]=pos(theta);svg('circle',{cx,cy,r,fill:color})}
+function line(a,b,color,width,opacity=1){svg('line',{x1:a[0],y1:a[1],x2:b[0],y2:b[1],stroke:color,'stroke-width':width,opacity})}
+function circle(t){
+ el('circle').replaceChildren();svg('circle',{cx:160,cy:145,r:105,fill:'none',stroke:'#607285'});
+ if(s.mode==='fermat'){
+  FermatLandings.points.forEach((p,i)=>{line([160,145],pos(1/p.den),'#a78bfa',i===s.index?3:1,i===s.index?1:.35);dot(1/p.den,'#a78bfa',i===s.index?5:2)});
+  el('circle-legend').textContent='Purple: external ray angles, NOT a circle orbit. Time advances the Julia orbit only.';
+ }else{
+  const theta=s.mode==='limit'?api.omega:s.theta;
+  for(let i=0;i<t;i++)line(pos(i*theta),pos((i+1)*theta),'#55c8ba',1,.55);
+  for(let i=0;i<=t;i++)dot(i*theta,'#55c8ba',2);
+  for(let i=0;i<=s.index;i++){const q=api.fib[i+1];if(q>t)continue;const e=q*api.omega-api.fib[i],color=e>0?'#fbbf24':'#60a5fa';line([160,145],pos(e),color,1.5);dot(e,color,4)}
+  dot(t*theta,'#fff',5);
+  el('circle-legend').textContent='Teal: selected rotation orbit. Orange/blue: signed returns of the exact golden rotation at Fibonacci times.';
+ }
+ dot(0,'#a3e635',4);svg('text',{x:160,y:24,fill:'#a3e635','text-anchor':'middle','font-size':12},'Origin · 0');
+ svg('text',{x:160,y:283,fill:'#d4e5ef','text-anchor':'middle','font-size':13},s.mode==='fermat'?'External angle 1/'+s.den:t===s.q&&s.mode==='golden'?'Rational cycle closed': 't = '+t);
+}
+function pause(){clearInterval(timer);timer=null;el('play').textContent='Play'}
+function updateTime(){
+ const t=+el('time').value,kind=el('probe').value;
+ el('time-value').textContent=t+' / '+s.q;el('step').disabled=t===s.q;circle(t);
+ const path=api.orbit(s,t,kind);el('orbit').textContent=fmt(api.displacement(path))+(path.length-1<t?' (escaped earlier)':'');
+ el('linear').textContent=s.mode==='fermat'?'Not an internal rotation':signed(api.signedTurn(t*(s.mode==='limit'?api.omega:s.theta)))+' turns';
+ for(const [id,plane] of [['m','mandelbrot'],['j','julia']]){el(id+'-open').href=api.link(s,plane,el('layer').value,kind,t);el(id).contentWindow?.GoldenBridge?.setTime(t)}
+}
+function update(reset=true){
+ pause();const mode=el('mode').value;el('generation').max=mode==='fermat'?FermatLandings.points.length-1:api.fib.length-2;
+ el('generation').value=Math.min(+el('generation').value,+el('generation').max);
+ s=api.stage(+el('generation').value,mode);el('generation-value').textContent=mode==='fermat'?'1/'+s.den:s.p+'/'+s.q;
+ el('prev').disabled=s.index===0;el('next').disabled=s.index===+el('generation').max;
+ el('probe').disabled=mode==='fermat';if(mode==='fermat')el('probe').value='critical';
+ el('time').max=s.q;if(reset)el('time').value=s.q;
+ const m=api.metrics(s);
+ el('summary').textContent=mode==='fermat'?'External ray 1/'+s.den+' · matched time q = '+s.q+' (not the ray period)':(mode==='limit'?'Exact golden rotation ω · fixed parameter':'Internal rotation '+s.p+'/'+s.q+' · bulb attachment')+' · q = '+s.q;
+ el('signed').textContent=mode==='fermat'?'—':signed(s.error)+' turns';el('angular').textContent=mode==='fermat'?'—':fmt(m.angularRatio);
+ el('spatial').textContent=fmt(m.spatial);el('spatial-ratio').textContent=fmt(m.spatialRatio);
+ el('step-ratio').textContent=fmt(m.step)+' · ratio '+fmt(m.stepRatio);
+ el('critical').textContent=fmt(m.critical);el('critical-ratio').textContent=fmt(m.criticalRatio);
+ el('coordinates').textContent='c = '+s.cr.toPrecision(15)+' '+(s.ci<0?'−':'+')+' '+Math.abs(s.ci).toPrecision(15)+'i';
+ el('explanation').textContent=mode==='fermat'?'Control uses the existing numerical parabolic landing candidates for 1/3, 1/5, 1/17, 1/257, 1/65537. Compare consecutive parameter steps and critical returns at matched Fibonacci times; no common fixed point or convergence target is assumed.':mode==='limit'?'At the exact golden parameter, the critical orbit and its returns are measured at increasing Fibonacci times without changing c.':'Each parameter uses λ = exp(2πip/q), c = λ/2 − λ²/4. The measured parameter contraction compares distance to the exact golden parameter; the critical return ratio compares different parameters. The angular return ratio tends to φ; the parameter contraction tends to φ² because the rotation error per step is |qω − p|/q.';
+ for(const [id,plane] of [['m','mandelbrot'],['j','julia']])el(id).src=api.link(s,plane,el('layer').value,el('probe').value,+el('time').value);
+ updateTime();
+}
+for(const id of ['m','j'])el(id).addEventListener('load',()=>el(id).contentWindow?.GoldenBridge?.setTime(+el('time').value));
+for(const id of ['mode','generation'])el(id).onchange=()=>update();
+for(const id of ['layer','probe'])el(id).onchange=()=>update(false);
+el('time').oninput=()=>{pause();updateTime()};
+for(const [id,v] of [['prev',-1],['next',1]])el(id).onclick=()=>{el('generation').value=+el('generation').value+v;update()};
+el('reset').onclick=()=>{pause();el('time').value=0;updateTime()};el('step').onclick=()=>{pause();el('time').value=+el('time').value+1;updateTime()};
+el('play').onclick=()=>{if(timer)return pause();if(+el('time').value===s.q)el('time').value=0;updateTime();el('play').textContent='Pause';timer=setInterval(()=>{el('time').value=+el('time').value+1;updateTime();if(+el('time').value===s.q)pause()},160)};
+if(parent!==window){el('close').hidden=false;el('close').onclick=()=>parent.postMessage({type:'close-lab-tutorial'},location.origin)}
+update();
+</script></body></html>
