@@ -197,3 +197,29 @@ test('PR smoke: exact rational root opens paired native planes',()=>phone(async 
  const nav=page.getByRole('button',{name:'Navigation',exact:true});await nav.click();await page.getByRole('button',{name:'Open Julia at pinned c'}).click();
  assert.deepEqual(await page.evaluate(()=>[cfg.fractal,cfg.seed,cfg.mode,cfg.iter,view.cx,view.cy]),['julia',s.p.c,'ridges',40000,s.p.fixed.re,s.p.fixed.im]);
 }));
+
+test('PR smoke: Farey arithmetic launch, generators and silver replay',()=>phone(async page=>{
+ await page.locator('#landing-tutorials > summary').click();
+ await page.locator('#farey-arithmetic-entry').click();
+ const f=page.frameLocator('#isolated-tutorial iframe');
+ await f.locator('#a').waitFor();
+ assert.equal(await f.locator('#a').textContent(),'1/2');
+ await f.locator('#T').click();
+ assert.equal(await f.locator('#a').textContent(),'1/3');
+ await f.locator('#S').click();
+ assert.equal(await f.locator('#a').textContent(),'0/1');
+ assert.equal(await f.locator('#b').textContent(),'1/3');
+ await f.locator('#undo').click();
+ assert.equal(await f.locator('#a').textContent(),'1/3');
+ await f.locator('#mode').selectOption('2');
+ await f.locator('#next').click();
+ assert.equal(await f.locator('#a').textContent(),'2/5');
+ await f.locator('#next').click();
+ assert.equal(await f.locator('#a').textContent(),'5/12');
+ assert.match(await f.locator('#det').textContent(),/\|det\| = 1/);
+ await f.locator('#camera').selectOption('follow');
+ assert.ok(await f.locator('#field').evaluate(c=>{const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;return new Set(d.filter((_,i)=>i%4===0)).size>10;}));
+ assert.ok(await f.locator('body').evaluate(b=>b.scrollWidth<=innerWidth));
+ await page.getByRole('button',{name:'Close tutorial ✕'}).click();
+ assert.equal(await page.locator('#isolated-tutorial').isVisible(),false);
+}));
