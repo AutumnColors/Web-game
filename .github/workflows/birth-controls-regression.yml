@@ -33,6 +33,7 @@ jobs:
           fi
           echo "corn=$(grep -Eq 'corn-|shared/universality/' /tmp/changed-regression-files && echo true || echo false)" >> "$GITHUB_OUTPUT"
           echo "time=$(grep -Eq 'birth-of-structure-lab/(time-|engine\.js$|birth\.js$|lab\.js$|overlays\.js$|index\.html$|controls\.browser\.test\.cjs$)' /tmp/changed-regression-files && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "infinite=$(grep -Eq 'birth-of-structure-lab/(infinite-|course-catalog)' /tmp/changed-regression-files && echo true || echo false)" >> "$GITHUB_OUTPUT"
           echo "golden=$(grep -Eq 'birth-of-structure-lab/golden-bridge' /tmp/changed-regression-files && echo true || echo false)" >> "$GITHUB_OUTPUT"
           echo "thumbs=$(grep -Eq 'family-kernels|family-thumbs|family-presets' /tmp/changed-regression-files && echo true || echo false)" >> "$GITHUB_OUTPUT"
       - name: JavaScript syntax
@@ -153,6 +154,15 @@ jobs:
           trap 'kill "$server"' EXIT
           for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
           timeout 90s node --test explore/birth-of-structure-lab/golden-bridge.browser.test.cjs
+
+      - name: Targeted Infinite Geometry mobile regression
+        if: github.event_name == 'pull_request' && steps.changes.outputs.infinite == 'true'
+        run: |
+          python3 -m http.server 8765 > /tmp/infinite-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
+          timeout 120s node --test --test-concurrency=1 explore/birth-of-structure-lab/infinite-tutorial.browser.test.cjs explore/birth-of-structure-lab/tutorial-course.browser.test.cjs
 
       - name: Upload Universality view screenshots
         if: always()

@@ -4,7 +4,7 @@
 const F=window.FractalLab,root=document.getElementById('courseChoices');
 const parts=[
  {title:'Hidden Geometry of the Basilica',api:()=>window.BasilicaTutorial,count:10},
- {title:'The Birth of Infinite Geometry',api:()=>window.InfiniteTutorial,count:8},
+ {title:'The Birth of Infinite Geometry',api:()=>window.InfiniteTutorial,count:9},
  {title:'The Geometry of Universality',api:()=>window.UniversalityTutorial,count:8}
 ];
 let session=null,launching=false;
