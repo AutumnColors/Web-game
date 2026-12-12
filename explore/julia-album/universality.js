@@ -54,11 +54,39 @@ function card(cls){
   }
   return box;
 }
+
+// Rotation roots on the main cardioid, distinct from the real Fibonacci closest-return specimen.
+function fibonacciRotations(){
+  const box=el('details',undefined,'comb-card');box.id='fibonacci-rotation-collection';
+  box.append(el('summary','Fibonacci rotation roots · 13–987 + golden limit'),
+    el('p','Exact neutral fixed-point multipliers and a nearby outward radial disturbance. The same zoom width is used within each pair. Zoom widths are chosen for comparison, not measured stick scaling.','comb-note'));
+  function specimen(p,q){
+    const theta=2*Math.PI*(q?p/q:(Math.sqrt(5)-1)/2);
+    const mw=q ? .12*(13/q)**2:.12*(13/987)**2,jw=13/(q||987);
+    const section=el('div',undefined,'uni-spec');section.dataset.fibonacciOrder=q?String(q):'limit';
+    section.append(el('b',q?p+'/'+q+' · order '+q:'Golden limit · irrational rotation'));
+    // Radial multiplier increment, scaled by the parameter camera width and capped.
+    const eps=Math.min(.001,mw*.1);
+    for(const [label,r] of [['Exact',1],['Disturbed',1+eps]]){
+      const x=r*Math.cos(theta)/2,y=r*Math.sin(theta)/2,c=[x-x*x+y*y,y-2*x*y].join(',');
+      const row=el('div',undefined,'actions');row.append(el('span',label+' · |λ| = '+r.toPrecision(9),'comb-note'));
+      const m=el('a','Mandelbrot ↗'),j=el('a','Julia ↗');
+      m.dataset.variant=j.dataset.variant=label.toLowerCase();
+      m.href=LAB+'#f=mandelbrot&x='+c.split(',')[0]+'&y='+c.split(',')[1]+'&w='+mw+'&pc='+c+'&it=40000';
+      j.href=LAB+'#f=julia&jp=2&c='+c+'&x='+x+'&y='+y+'&w='+jw+'&m=ridges&it=40000&R=2';
+      row.append(m,j);section.append(row);
+    }
+    return section;
+  }
+  let p=8,q=13;for(let i=0;i<10;i++){box.append(specimen(p,q));[p,q]=[q,p+q];}
+  box.append(specimen(null,null));return box;
+}
+
 let rendered=false;
 async function render(){
   if(rendered)return;rendered=true;
   const grid=$('uniGrid'),status=$('uniStatus');
-  try{const reg=await ready;grid.replaceChildren(...reg.classes.map(card));const experiment=el('article',undefined,'comb-card uni-card');experiment.dataset.experimentId='fibonacci';experiment.append(el('b','Fibonacci · closest returns'),el('p','Quadratic finite specimen · paired returns 1, 2, 3, 5, 8, 13, 21, 34, 55, 89'));const link=el('a','Explore Fibonacci in Universality Machine ↗');link.href='../universality-machine/?family=fibonacci';experiment.append(link);grid.append(experiment);status.textContent=reg.classes.length+' classes · '+reg.classes.filter(c=>c.readiness==='supported').length+' supported in the viewer';}
+  try{const reg=await ready;grid.replaceChildren(...reg.classes.map(card));const experiment=el('article',undefined,'comb-card uni-card');experiment.dataset.experimentId='fibonacci';experiment.append(el('b','Fibonacci · closest returns'),el('p','Quadratic finite specimen · paired returns 1, 2, 3, 5, 8, 13, 21, 34, 55, 89'));const link=el('a','Explore Fibonacci in Universality Machine ↗');link.href='../universality-machine/?family=fibonacci';experiment.append(link);grid.append(experiment,fibonacciRotations());status.textContent=reg.classes.length+' classes · '+reg.classes.filter(c=>c.readiness==='supported').length+' supported in the viewer';}
   catch(e){status.textContent='Registry could not load: '+e.message;rendered=false;}
 }
 /* ---------- tabs ---------- */
