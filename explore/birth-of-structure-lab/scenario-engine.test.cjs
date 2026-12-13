@@ -104,3 +104,20 @@ test('directional portrait uses matched distances and frozen direction with incr
  }
  assert.equal(D.distance(0),2**-18);assert.equal(D.distance(1),2**-3);
 });
+
+test('regeneration advances each independent local pointer and preserves the common horizon',()=>{
+ const R=require('./regeneration.js'),s=E.scenarios.find(s=>s.id==='regeneration');
+ assert.equal(s.frames.length,11);
+ for(const [i,f] of s.frames.entries()){
+  assert.equal(f.iterations,128);assert.equal(f.radius,.25*.75**i);
+  assert.deepEqual(f.at,f.tracks[0].c);
+  for(const [j,t] of f.tracks.entries()){
+   assert.equal(t.rule,R.rules[j]);
+   assert.deepEqual(t.c,i?s.frames[i-1].tracks[j].next:[-1,0]);
+   assert.ok(Math.abs(Math.hypot(...t.eta)-f.radius)<1e-12);
+   assert.deepEqual(t.next,[t.c[0]+t.eta[0],t.c[1]+t.eta[1]]);
+   assert.deepEqual(t.next,R.choose(t.c,f.radius,t.rule).next);
+  }
+ }
+ assert.deepEqual(s.frames,R.frames());
+});
