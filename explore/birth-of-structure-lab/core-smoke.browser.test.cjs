@@ -254,3 +254,12 @@ test('PR smoke: Farey arithmetic launch, generators and silver replay',()=>phone
  await page.getByRole('link',{name:'← Universal Lab',exact:true}).click();
  assert.equal(await page.locator('#landing-research-notes').count(),1);
  }));
+
+ test('PR smoke: Julia probe verifies primitive period and global multiplier',()=>phone(async page=>{
+ const result=await page.evaluate(()=>{
+  const e={kind:1,pw:2,kr:-1.309395208302,ki:.06175421505,R2:4};
+  return [[-.0675321,-.02055],[-.0669965,-.0212578],[3,0]].map(([x,y])=>classify(x,y,e));
+ });
+ for(const r of result.slice(0,2)){assert.equal(r.kind,'inside');assert.equal(r.period,16);assert.ok(Math.abs(r.lam-.8988172263)<1e-7);assert.ok(Math.abs(r.theta-74.9443)<.001);assert.ok(Math.abs(r.gamma+Math.log(r.lam)/16)<1e-12);}
+ assert.notEqual(result[0].phase,result[1].phase);assert.equal(result[2].kind,'escape');
+},URL+'#f=julia&jp=2&c=-1.309395208302,0.06175421505&x=-.067&y=-.021&w=.00175&m=escape&it=1400'));

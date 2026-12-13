@@ -245,6 +245,40 @@ function roundRect(x,y,w,h,r,g=ctx){ g.beginPath(); g.moveTo(x+r,y); g.arcTo(x+w
 let pin=null, labelBox=null;
 const PIN_LIMIT=200000, PIN_PMAX=1024;
 // escape, inside (an attracting cycle of period p, multiplier |λ| < 1) or undecided. Independent of the zoom and of the frame's limit.
+// Numerically refine the candidate return, then verify its primitive period.
+function refineProbeCycle(zr,zi,cr,ci,pw,p){
+  function iterate(x,y,k){
+    let a=1,b=0;
+    for(let j=0;j<k;j++){
+      let u=1,v=0;
+      for(let h=1;h<pw;h++){const t=u*x-v*y;v=u*y+v*x;u=t;}
+      const t=pw*(a*u-b*v);b=pw*(a*v+b*u);a=t;
+      const q=u*x-v*y+cr;y=u*y+v*x+ci;x=q;
+    }
+    return {x,y,a,b};
+  }
+  for(let i=0;i<20;i++){
+    const r=iterate(zr,zi,p),u=r.x-zr,v=r.y-zi;
+    if(Math.hypot(u,v)<1e-13*(1+Math.hypot(zr,zi)))break;
+    const a=r.a-1,b=r.b,d=a*a+b*b;
+    if(!Number.isFinite(d)||d<1e-24)return null;
+    zr-=(u*a+v*b)/d;zi-=(v*a-u*b)/d;
+  }
+  const tol=1e-12*(1+Math.hypot(zr,zi));
+  for(let k=1;k<=p;k++){
+    if(p%k)continue;
+    const r=iterate(zr,zi,k),lam=Math.hypot(r.a,r.b);
+    if(Math.hypot(r.x-zr,r.y-zi)>tol)continue;
+    if(!(lam<1-1e-10))return null;
+    const points=[];let x=zr,y=zi;
+    for(let j=0;j<k;j++){points.push([x,y]);const q=iterate(x,y,1);x=q.x;y=q.y;}
+    const first=points.reduce((best,q,j)=>q[0]<points[best][0]?j:best,0);points.push(...points.splice(0,first));
+    return {period:k,lam,mu:{re:r.a,im:r.b},gamma:lam===0?Infinity:-Math.log(lam)/k,theta:lam===0?null:Math.atan2(r.b,r.a)*180/Math.PI,points};
+  }
+  return null;
+}
+// Cache only verified attracting cycles; this does not certify basin membership.
+let probeCycleCache=null;
 function classify(pr,pq,e){
   if(e.fam) return FamilyKernels.classifyPoint(cfg,pr,pq,Math.max(4000,itFor(view.w)))||{kind:'open',n:0};
   if(e.expCoord){[pr,pq]=ExponentialMath.exponentialLift(pr,pq);if(!Number.isFinite(pr))return {kind:'exp-origin'};}
@@ -273,19 +307,30 @@ function classify(pr,pq,e){
   }
   let zr,zi,cr,ci,n=0; const pw=e.pw;
   if(e.kind){ zr=pr; zi=pq; cr=e.kr; ci=e.ki; } else { cr=pr; ci=pq; zr=0; zi=0; }
-  let lr=1, li=0;
-  const step=track=>{ let wr=1, wi=0; for(let k=1;k<pw;k++){ const t=wr*zr-wi*zi; wi=wr*zi+wi*zr; wr=t; }   // w = z^(p−1)
-    if(track){ const tr=pw*(lr*wr-li*wi), ti=pw*(lr*wi+li*wr); lr=tr; li=ti; }                            // multiplier of the cycle: Π p·z^(p−1)
+  const key=[pw,cr,ci].join(',');
+  if(e.kind&&pw===2&&probeCycleCache?.key!==key){
+    const global=classify(cr,ci,{...e,kind:0});
+    probeCycleCache={key,cycle:global.kind==='inside'?global.cycle:null};
+  }
+  const step=()=>{ let wr=1, wi=0; for(let k=1;k<pw;k++){ const t=wr*zr-wi*zi; wi=wr*zi+wi*zr; wr=t; }   // w = z^(p−1)
     const t=wr*zr-wi*zi+cr; zi=wr*zi+wi*zr+ci; zr=t; n++; return zr*zr+zi*zi>e.R2; };
   if(zr*zr+zi*zi>e.R2) return {kind:'escape',n:0};
   while(n<PIN_LIMIT){
     for(let k=0;k<1000;k++) if(step()) return {kind:'escape',n};
+    const known=e.kind&&pw===2&&probeCycleCache?.key===key?probeCycleCache.cycle:null;
+    if(known){
+      const distances=known.points.map(([x,y])=>Math.hypot(zr-x,zi-y)), distance=Math.min(...distances);
+      if(distance<1e-9)return {kind:'inside',...known,n,distance,phase:(distances.indexOf(distance)-n%known.period+known.period)%known.period,cycle:known};
+    }
     const ar=zr, ai=zi;
     for(let p=1;p<=PIN_PMAX;p++){
       if(step()) return {kind:'escape',n};
       if(Math.abs(zr-ar)+Math.abs(zi-ai)<1e-10){
-        lr=1; li=0; for(let k=0;k<p;k++) step(true);
-        const lam=Math.hypot(lr,li); if(lam<1) return {kind:'inside',period:p,lam,n};
+        const cycle=refineProbeCycle(zr,zi,cr,ci,pw,p);
+        if(cycle){
+          const distance=Math.min(...cycle.points.map(([x,y])=>Math.hypot(zr-x,zi-y)));
+          if(distance<1e-9)return {kind:'inside',...cycle,n,distance,cycle};
+        }
         break;
       }
     }
@@ -318,7 +363,7 @@ function orbitText(r){
   if(r.returns&&r.kind==='escape') return 'escapes after '+num(r.n)+' returns';
   if(r.returns&&r.kind==='inside') return 'cycle of the return map · period '+r.period+' · |multiplier| '+(r.lam<0.995?r.lam.toFixed(2):r.lam.toFixed(4));
   if(r.kind==='escape') return 'escapes after '+num(r.n)+' steps';
-  if(r.kind==='inside') return 'inside · period-'+r.period+' cycle · |λ| '+(r.lam<0.995?r.lam.toFixed(2):r.lam.toFixed(4));
+  if(r.kind==='inside') return 'inside · period-'+r.period+' · |λ| '+(r.lam<0.995?r.lam.toFixed(3):r.lam.toFixed(5));
   return 'undecided after '+num(r.n)+' steps';
 }
 function cross(x,y){
@@ -339,20 +384,22 @@ function drawPin(){
   const f1='600 13px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace', f2='11px system-ui,sans-serif';
   const t1=(cfg.expCoord?'u = ':'')+fixed(pin.re,pin.d), t2=(pin.im<0?'− ':'+ ')+Math.abs(pin.im).toFixed(pin.d)+' i', t3=orbitText(pin.r);
   ctx.font=f1; const w1=Math.max(ctx.measureText(t1).width, ctx.measureText(t2).width);
-  ctx.font=f2; const w2=ctx.measureText(t3).width, bw=Math.max(w1,w2,lens?100:0)+20, bh=lens?96:62;
+  const extra=pin.r.cycle?['θ '+(pin.r.theta==null?'—':pin.r.theta.toFixed(1)+'°')+' · γ '+pin.r.gamma.toPrecision(3),...(cfg.fractal==='julia'?['Checked at '+num(pin.r.n)+' steps'+(pin.r.phase==null?'':' · phase '+pin.r.phase)]:[])]:[];
+  const shift=extra.length*15;
+  ctx.font=f2; const w2=Math.max(ctx.measureText(t3).width,...extra.map(s=>ctx.measureText(s).width)), bw=Math.max(w1,w2,lens?100:0)+20, bh=(lens?96:62)+shift;
   let bx=p.x+16, by=p.y-bh-10;
   if(bx+bw>cw-8) bx=p.x-16-bw; if(bx<8) bx=Math.max(8,Math.min(cw-8-bw,p.x-bw/2));
   const cr=$('chip').getBoundingClientRect();
   if(by<8+SA.t || (cr.width && by<cr.bottom+6 && bx<cr.right && bx+bw>cr.left)) by=p.y+18;
-  if(lens)by=Math.max(8,Math.min(Hd/DPR-bh-8,by));
+  if(lens||extra.length)by=Math.max(8,Math.min(Hd/DPR-bh-8,by));
   ctx.fillStyle='rgba(0,0,0,.7)'; roundRect(bx,by,bw,bh,9); ctx.fill(); ctx.strokeStyle='rgba(255,255,255,.25)'; ctx.lineWidth=1; ctx.stroke();
   ctx.textAlign='left'; ctx.textBaseline='alphabetic'; ctx.fillStyle='#fff';
   ctx.font=f1; ctx.fillText(t1,bx+10,by+20); ctx.fillText(t2,bx+10,by+37);
-  ctx.font=f2; ctx.fillStyle='rgba(255,255,255,.7)'; ctx.fillText(t3,bx+10,by+53);
+  ctx.font=f2; ctx.fillStyle='rgba(255,255,255,.7)'; ctx.fillText(t3,bx+10,by+53); extra.forEach((s,i)=>ctx.fillText(s,bx+10,by+68+i*15));
   if(lens){
-    ctx.fillStyle='#294953';roundRect(bx+5,by+61,bw-10,30,6);ctx.fill();
-    ctx.fillStyle='#fff';ctx.font='600 12px system-ui';ctx.fillText('Show Julia',bx+12,by+80);
-    window.JuliaLens.buttonBox={x:bx+5,y:by+61,w:bw-10,h:30};
+    ctx.fillStyle='#294953';roundRect(bx+5,by+61+shift,bw-10,30,6);ctx.fill();
+    ctx.fillStyle='#fff';ctx.font='600 12px system-ui';ctx.fillText('Show Julia',bx+12,by+80+shift);
+    window.JuliaLens.buttonBox={x:bx+5,y:by+61+shift,w:bw-10,h:30};
   }
   labelBox={x:bx,y:by,w:bw,h:bh};
 }
