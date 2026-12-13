@@ -136,6 +136,7 @@ function draw(overlays=!cfg.clean){
   if(window.BasilicaLogisticTutorial?.graphActive()||window.InfiniteTutorial?.graphActive()||window.UniversalityTutorial?.graphActive())return;
   tagBoxes=[]; labelBox=null; if(window.JuliaLens)window.JuliaLens.buttonBox=null;
   // The paired scenario is part of the image, including clean recordings.
+  if(window.Regeneration?.draw(ctx,cfg,Wd,Hd,DPR))return;
   if(window.DirectionalEvolution?.draw(ctx,cfg,Wd,Hd,DPR))return;
   window.TwoSidedCascade?.draw(ctx,cfg,Wd,Hd,DPR);
   if(!overlays) return;
