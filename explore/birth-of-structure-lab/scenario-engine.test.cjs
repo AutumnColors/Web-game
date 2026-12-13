@@ -121,3 +121,13 @@ test('regeneration advances each independent local pointer and preserves the com
  }
  assert.deepEqual(s.frames,R.frames());
 });
+
+test('composition clocks meet at 8 by independent composition trees and expose intermediate returns',()=>{
+ const C=require('./composition-clocks.js'),s=E.scenarios.find(s=>s.id==='composition-clocks');
+ assert.deepEqual(s.frames.map(f=>[f.generation,f.fibonacci,f.doubling]),[[1,1,1],[2,2,2],[3,3,2],[4,3,4],[5,5,4],[8,8,8]]);
+ assert.notDeepEqual(C.tree('fibonacci',8),C.tree('doubling',8));
+ for(const [x,y] of [[0,0],[.1,.3],[-.5,.1],[1,.2]]){
+  assert.deepEqual(C.evalTree(C.tree('fibonacci',8),x,y),C.evalTree(C.tree('doubling',8),x,y));
+  assert.notDeepEqual(C.evalTree(C.tree('fibonacci',3),x,y),C.evalTree(C.tree('doubling',4),x,y));
+ }
+});

@@ -101,7 +101,10 @@ const directional={schemaVersion:1,id:"directional-evolution",title:"Directional
 const regenMath=typeof module==="object"&&module.exports?require("./regeneration.js"):root.Regeneration;
 const regenFrames=regenMath.frames();
 const regeneration={schemaVersion:1,id:"regeneration",title:"Regeneration",family:"quadratic",regeneration:true,frames:regenFrames,frameMs:1400,initialState:{iterations:128,zoom:1},segments:regenFrames.slice(1).map(f=>({type:"hold",at:f.at,duration:1.4}))};
-const scenarios=[make('inside','Through cardioid',.92),make('boundary','Cardioid boundary',1),make('direct','Straight line',null),{schemaVersion:1,id:'survival',title:'Survival of Dynamics',family:'composition',initialState:{iterations:1,zoom:1},segments:[{type:'orbit-time',from:0,to:16,duration:32}]},fibonacci,twoSided,directional,regeneration];
+const clockMath=typeof module==="object"&&module.exports?require("./composition-clocks.js"):root.CompositionClocks;
+const clockFrames=clockMath.frames();
+const clocks={schemaVersion:1,id:"composition-clocks",title:"Fibonacci and Doubling · Composition Clocks",family:"quadratic",compositionClocks:true,frames:clockFrames,frameMs:1600,initialState:{iterations:1,zoom:1},segments:clockFrames.slice(1).map(f=>({type:"hold",at:f.at,duration:1.6}))};
+const scenarios=[make('inside','Through cardioid',.92),make('boundary','Cardioid boundary',1),make('direct','Straight line',null),{schemaVersion:1,id:'survival',title:'Survival of Dynamics',family:'composition',initialState:{iterations:1,zoom:1},segments:[{type:'orbit-time',from:0,to:16,duration:32}]},fibonacci,twoSided,directional,regeneration,clocks];
 function duration(s){return s.segments.reduce((sum,x)=>sum+x.duration,0)}
 function sampleSegment(s,t){switch(s.type){
 case 'orbit-time':return [Math.round(lerp(s.from,s.to,t)),0];
