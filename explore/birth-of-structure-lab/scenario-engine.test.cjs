@@ -92,3 +92,15 @@ test('paired observer uses one native parameter render and follows the current J
  observer.activate();assert.equal(calls.length,1,'reuses the native Mandelbrot raster');
  local.seed.re=0;assert.equal(observer.status().active,false,'unrelated Julia parameters cannot show a stale marker');
 });
+
+test('directional portrait uses matched distances and frozen direction with increasing observation horizon',()=>{
+ const D=require('./directional-evolution.js'),s=E.scenarios.find(s=>s.id==='directional-evolution');
+ assert.deepEqual(s.frames.map(f=>f.iterations),Array.from({length:11},(_,i)=>2**i));
+ for(const x of [-2,-1.4,-1,-.75,0,.25]){
+  const d=D.direction(x),r=D.distance(.5),a=D.parameter(x,r,1,d),b=D.parameter(x,r,-1,d);
+  assert.ok(Math.abs(Math.hypot(a[0]-x,a[1])-r)<1e-14);
+  assert.ok(Math.abs(a[0]+b[0]-2*x)<1e-14);assert.equal(a[1],b[1]);
+  assert.ok(D.orbit(...a,2).sensitivity>=0);
+ }
+ assert.equal(D.distance(0),2**-18);assert.equal(D.distance(1),2**-3);
+});
