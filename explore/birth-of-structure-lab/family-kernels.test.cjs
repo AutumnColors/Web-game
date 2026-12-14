@@ -213,7 +213,7 @@ test('registry: spaces, layers, links and configuration keys',()=>{
   for(const f of Object.values(FK.FAMILIES)) for(const kind of Object.keys(f.spaces)){
     const s=f.spaces[kind]; assert.ok(s.layers.includes(s.defaultLayer));
     for(const m of s.layers) assert.ok(FK.MODE_IDS.has(m)||ENGINE_LAYERS.has(m),s.id+' '+m);
-    assert.ok(s.layers.includes('waves')&&s.layers.includes('ridges')&&(f.id==='ikeda'||s.layers.includes('ridgephase'))&&s.layers.includes('ridgemagnitude')&&s.layers.includes('fradius')&&s.layers.includes('fsph'),s.id+': sensitivity, regions and spherical sensitivity available');
+    if(f.id==='henon')assert.deepEqual(s.layers,['fhenonplus','fhenonminus','fhenonboth','fhenonproduct','fhenondust']);else assert.ok(s.layers.includes('waves')&&s.layers.includes('ridges')&&(f.id==='ikeda'||s.layers.includes('ridgephase'))&&s.layers.includes('ridgemagnitude')&&s.layers.includes('fradius')&&s.layers.includes('fsph'),s.id+': sensitivity, regions and spherical sensitivity available');
     const c={fractal:s.id,fk:FK.defaults(),mode:s.defaultLayer}; c.fk[f.id]=FK.normalized(f.id,f.defaults);
     const q=Object.fromEntries(FK.hashFor(s.id,f.defaults).split('&').map(p=>p.split('=')));
     const back=FK.fromHash(q,{fractal:s.id,fk:FK.defaults(),mode:q.m}); assert.equal(FK.systemKey(back),FK.systemKey(c),s.id+' link round trip');
@@ -264,7 +264,7 @@ test('review: expansion threshold and exact pole are classified consistently',()
   const out=new Float64Array(20);
   K.sampleFamily(0,0,dynP('mcmullen',C(.1)),out);
   assert.equal(out[4],1); assert.equal(out[0],1); assert.ok(Number.isNaN(out[2])); assert.ok(Number.isFinite(out[1]));
-  for(const sp of Object.values(FK.SPACES)){
+  for(const sp of Object.values(FK.SPACES).filter(s=>s.family!=='henon')){
     assert.ok(sp.layers.includes('fregions')); assert.ok(sp.layers.includes('fcalibrated'));
   }
   const L={W:2,H:1,S:Float32Array.of(10,20),K:Uint8Array.of(7,7)};
@@ -457,4 +457,39 @@ test('native zeta: analytic continuation, derivative, pole and dynamical-only li
  assert.equal(new URLSearchParams(FK.hashFor('zeta',{})).has('kp'),false);
  const tile=FK.renderTile('zeta',FK.defaults(),{cx:.5,cy:14,w:8},32,32,'ridges',4);
  assert.ok(tile.colors.o.some(c=>c===0xffffffff),'computed ridges');
+});
+
+
+test('Hénon full-state memory, Green potentials, slices, and album comparison parameters',()=>{
+ const c=[-1,0],s=[.25,.2,.1,-.3],h=1e-6;
+ for(const a of [0,.001,.01,.1,.5,1]){
+  const p={c:C(-1),memory:a,w:C(.1,-.3)},fk=FK.defaults();fk.henon=p;
+  const P=FK.workerParams('henon',fk,{maxIt:48}),q=K.familyEval(P,s[0],s[1]);
+  close(q.state,K.henonStep(s,c,a),1e-13,'full state');
+  const dz=K.henonStep([s[0]+h,s[1],s[2],s[3]],c,a).map((v,i)=>(v-q.state[i])/h);
+  close(dz,[2*s[0]+h,2*s[1],1,0],1e-8,'full state derivative');
+  const dw=K.henonStep([s[0],s[1],s[2]+h,s[3]],c,a).map((v,i)=>(v-q.state[i])/h);
+  close(dw,[-a,0,0,0],1e-8,'previous state derivative');
+  const da=K.henonStep(s,c,a+h).map((v,i)=>(v-q.state[i])/h);
+  close(da,[-s[2],-s[3],0,0],1e-8,'memory parameter derivative');
+  const data=K.sampleFamily(s[0],s[1],P,new Float64Array(20));
+  assert.equal(data[8],K.henonGreen(s,c,a,false,48));
+  if(a===0){assert.ok(Number.isNaN(data[9]));assert.equal(data[13],0);}
+  else close(K.henonStep(q.state,c,a,true),s,1e-10,'inverse');
+  const orbit=FK.orbit({fractal:'henon',fk},s[0],s[1],2);
+  close(orbit.slice(2,4),q.state.slice(0,2),1e-12,'projected orbit');
+  const next=K.henonStep(q.state,c,a);close(orbit.slice(4,6),next.slice(0,2),1e-12,'memory is carried forward');
+  const hash=Object.fromEntries(FK.hashFor('henon',p).split('&').map(x=>x.split('=')));
+  assert.deepEqual(FK.fromHash(hash,{fractal:'henon',fk:FK.defaults(),mode:hash.m}).fk.henon,p);
+ }
+ const presets=require('../julia-album/family-presets.json').entries.filter(e=>e.family==='henon');
+ assert.deepEqual(presets.map(e=>e.params.memory),[0,.001,.01,.1,.5,1]);assert.ok(presets.every(e=>!e.classification&&FK.verifyPreset(e).verified===null));
+ const a=.5, z=[2.5,.1,1.8,.2],next=K.henonStep(z,c,a);
+ const gp=K.henonGreen(z,c,a),gm=K.henonGreen(z,c,a,true);
+ assert.ok(gp>0&&gm>0);assert.ok(Math.abs(K.henonGreen(next,c,a)-2*gp)<1e-8);assert.ok(Math.abs(K.henonGreen(next,c,a,true)-gm/2)<1e-8);
+});
+
+test('Hénon fixed-window comparison measures memory disturbance against itself at a=0',()=>{
+ const z=K.henonSliceMetrics([-1,0],0);assert.equal(z.samples,441);assert.equal(z.meanAbsoluteDelta,0);assert.equal(z.changedEscapeFraction,0);assert.equal(z.pairSeparation,0);
+ const a=K.henonSliceMetrics([-1,0],.1);assert.equal(a.samples,441);assert.ok(a.meanAbsoluteDelta>0&&a.changedEscapeFraction>0);assert.ok(Math.abs(a.pairSeparation-.02)<1e-15);
 });

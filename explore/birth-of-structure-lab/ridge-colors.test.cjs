@@ -30,6 +30,6 @@ test('phase is cyclic, fixed and neutral when undefined; every palette entry is 
  for(const lut of [R.phase,R.magnitude])assert.ok(lut.every(c=>c!==R.BLACK));
 });
 test('orbit-based spaces offer ridge geometry and magnitude; complex phase only where defined',()=>{
- for(const f of ['mandelbrot','multibrot','julia','expparam','exponential',...Object.keys(FK.SPACES)])for(const m of R.modes)assert.equal(G.layerAllowed(f,m),!(FK.SPACES[f]?.family==='ikeda'&&m==='ridgephase'),f+' '+m);
+ for(const f of ['mandelbrot','multibrot','julia','expparam','exponential',...Object.keys(FK.SPACES)])for(const m of R.modes)assert.equal(G.layerAllowed(f,m),!(FK.SPACES[f]?.family==='henon'||FK.SPACES[f]?.family==='ikeda'&&m==='ridgephase'),f+' '+m);
  for(const m of R.modes)assert.ok(!G.layerAllowed('koch',m));
 });

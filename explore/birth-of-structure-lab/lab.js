@@ -435,7 +435,7 @@ function snapshot(){ // everything needed to reproduce this frame
 }
 function fillInfo(){
   const d=digitsFor(view.w/Wd*DPR), D=depthOf(view.w), deg=view.a*180/Math.PI, s=stats, sg=x=>(x>0?'+':x<0?'−':'')+Math.abs(x).toFixed(1).replace(/\.0$/,'')+'°';
-  const what= eng.fam?(eng.kind?(eng.fam==='universality'?'pixel = z₀ · fixed universal polynomial':'pixel = z₀, parameter fixed'):'pixel = parameter · '+FamilyKernels.FAMILIES[eng.fam].distinguished):eng.geometry?'finite recursive construction':eng.returnMap?'pixel = u, z = s·u; one step = '+eng.returnMap.period+' steps of z² + c':eng.expparam?(eng.expparam.coord?'pixel = c, w₀ = c, w → e^w + c (λ = e^c)':'pixel = λ, z₀ = 0, z → λe^z'):eng.kind ? 'pixel = z₀, c fixed' : 'pixel = c, z₀ = 0';
+  const what= eng.fam?(eng.kind?(eng.fam==='universality'?'pixel = z₀ · fixed universal polynomial':eng.fam==='henon'?'pixel = initial z; previous state w fixed (complex 4D state)':'pixel = z₀, parameter fixed'):'pixel = parameter · '+FamilyKernels.FAMILIES[eng.fam].distinguished):eng.geometry?'finite recursive construction':eng.returnMap?'pixel = u, z = s·u; one step = '+eng.returnMap.period+' steps of z² + c':eng.expparam?(eng.expparam.coord?'pixel = c, w₀ = c, w → e^w + c (λ = e^c)':'pixel = λ, z₀ = 0, z → λe^z'):eng.kind ? 'pixel = z₀, c fixed' : 'pixel = c, z₀ = 0';
   const rows=[
     ['Fractal', eng.name],
     ['Rule', eng.rule+' <i>· '+what+'</i>'],
@@ -447,11 +447,11 @@ function fillInfo(){
     ['Rotation', 'camera '+sg(deg)+' <i>· the plane appears turned '+sg(-deg)+'</i>'],
     ['Zoom depth', 'D = '+minus(D.toFixed(2))+' <i>· ×'+sci(Math.pow(2,D),3)+' · limit '+(cfg.depth||'none')+'</i>'],
     [eng.geometry?'Construction depth':'Iteration limit', num(itFor(view.w))+' <i>· '+(eng.geometry?'finite recursion':cfg.iter?'fixed':'auto, rises with depth')+'</i>'],
-    eng.geometry?null:['Escape radius', String(+Math.sqrt(eng.R2).toFixed(4))],
+    (eng.geometry||eng.fam==='henon')?null:['Escape radius', String(+Math.sqrt(eng.R2).toFixed(4))],
     s ? ['Image', num(s.W)+' × '+num(s.H)+' px'+(cmp()?' <i>per panel</i>':'')+' <i>· pixel</i> '+sci(s.pix,3)] : null,
-    eng.geometry&&s?['Covered pixels',(100*s.esc/s.N).toFixed(2)+'% · finite construction']:s ? ['Escaped', (100*s.esc/s.N).toFixed(s.esc===s.N?0:2)+' % <i>of '+num(s.N)+' pixels. Black means no escape detected in '+num(s.maxIt)+' steps, not proven membership.</i>'] : null,
-    !eng.geometry&&s&&s.esc ? ['Escape step T', num(s.tmin)+' … '+num(s.tmax)] : null,
-    !eng.geometry&&s&&s.esc ? ['Resolution check', (100*s.multi).toFixed(1)+' % <i>of neighbouring pixels differ by more than one step: fine structure there is below the pixel grid</i>'] : null,
+    eng.fam==='henon'?['Memory diagnostic','G+ and G− are finite-horizon estimates; zero means unresolved. ΔG+ compares a with a=0 at fixed coordinates.']:eng.geometry&&s?['Covered pixels',(100*s.esc/s.N).toFixed(2)+'% · finite construction']:s ? ['Escaped', (100*s.esc/s.N).toFixed(s.esc===s.N?0:2)+' % <i>of '+num(s.N)+' pixels. Black means no escape detected in '+num(s.maxIt)+' steps, not proven membership.</i>'] : null,
+    !eng.geometry&&eng.fam!=='henon'&&s&&s.esc ? ['Escape step T', num(s.tmin)+' … '+num(s.tmax)] : null,
+    !eng.geometry&&eng.fam!=='henon'&&s&&s.esc ? ['Resolution check', (100*s.multi).toFixed(1)+' % <i>of neighbouring pixels differ by more than one step: fine structure there is below the pixel grid</i>'] : null,
     s&&isFinite(s.rTS) ? ['r(T, S)', r3(s.rTS)+' <i>escape step vs sensitivity, this frame</i>'] : null,
     s&&isFinite(s.rTR) ? ['r(T, S/T)', r3(s.rTR)+' <i>escape step vs stretch per step</i>'] : null,
     pin ? ['Pin', cFixed(pin.re,pin.im,pin.d)+'<br><i>'+orbitText(pin.r)+'</i>'] : null

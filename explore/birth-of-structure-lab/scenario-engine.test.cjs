@@ -131,3 +131,9 @@ test('composition clocks meet at 8 by independent composition trees and expose i
   assert.notDeepEqual(C.evalTree(C.tree('fibonacci',3),x,y),C.evalTree(C.tree('doubling',4),x,y));
  }
 });
+
+test('Hénon expedition isolates memory with a fixed Basilica, camera and horizon',()=>{
+ const s=E.scenarios.find(s=>s.id==='henon-memory');assert.equal(s.family,'henon');
+ assert.deepEqual(s.frames.map(f=>f.memory),[0,.001,.01,.1,.5,1]);
+ for(const f of s.frames){assert.deepEqual(f.at,[-1,0]);assert.deepEqual(f.fixed,[0,0]);assert.equal(f.width,3.5);assert.equal(f.iterations,48);}
+});
