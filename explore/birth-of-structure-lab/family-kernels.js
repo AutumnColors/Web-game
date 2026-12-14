@@ -518,7 +518,7 @@ function henonSliceMetrics(c,a,w=[0,0],steps=48){
 }
 scope.henonSliceMetrics=henonSliceMetrics;
 function henonSample(P,pr,pq,out){
- const c=[P.lr,P.li],z=P.space===0?[0,0,P.wr,P.wi]:[pr,pq,P.wr,P.wi],a=P.memory,n=P.maxIt;
+ const c=[P.lr,P.li],z=P.space===0?[0,0,P.wr,P.wi]:P.henonFixedZ?[...P.henonFixedZ,pr,pq]:[pr,pq,P.wr,P.wi],a=P.memory,n=P.maxIt;
  const f=henonGreen(z,c,a,false,n),b=henonGreen(z,c,a,true,n),base=henonGreen(z,c,0,false,n);
  out[4]=Number.isFinite(f)?f>0?S_ESCAPE:S_BOUNDED:S_INVALID;out[8]=f;out[9]=b===null?NaN:b;
  out[10]=b===null?NaN:f*b;out[13]=f-base;out[6]=z[0];out[7]=z[1];return out;
@@ -849,7 +849,10 @@ function workerParams(spaceId,fkAll,opt={}){
   if(fam==='universality'){const m=UNIVERSAL_MODELS.find(m=>m.id===p.model);P.coefficients=m.a;P.criticalDegree=m.d;P.guard=m.guard;P.dcut=0;if(p.imported){const u=p.imported;P.imported=true;P.criticalDegree=u.d;if(u.kind==='return'){P.direct=u;P.guard=1e6;}else{P.coefficients=u.b.flat();P.guard=u.radius;}}}
   if(fam==='rational'){ P.br=p.b.re;P.bi=p.b.im;P.dcut=0;const m=Math.hypot(P.br,P.bi),t=Math.atan2(P.bi,P.br);P.px=m?Math.cos((Math.PI-t)/2)/Math.sqrt(m):Infinity;P.py=m?Math.sin((Math.PI-t)/2)/Math.sqrt(m):Infinity; }
   if(fam==='zeta'){P.dcut=0;P.imCut=128;}
-  if(fam==='henon')Object.assign(P,{memory:p.memory,wr:p.w.re,wi:p.w.im,dcut:0});
+  if(fam==='henon'){
+    Object.assign(P,{memory:p.memory,wr:p.w.re,wi:p.w.im,dcut:0});
+    if(P.space===1&&Array.isArray(opt.henonFixedZ)&&opt.henonFixedZ.length===2&&opt.henonFixedZ.every(Number.isFinite))P.henonFixedZ=opt.henonFixedZ.slice();
+  }
   if(fam==='ikeda'){Object.assign(P,{retention:p.retention,theta:p.theta,kappa:p.kappa,dcut:0});}
   if(fam==='anti') P.n=p.n;
   if(fam==='mcmullen'){ P.n=p.n; P.m=p.m; }

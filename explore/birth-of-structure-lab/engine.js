@@ -575,6 +575,7 @@ const engMsg=e=>({fam:e.fam?familyParams(e):null,expCoord:!!e.expCoord,expparam:
 // Worker parameters of a kernel family; cached by the system key so a layer switch does not rebuild them.
 let famCache={key:'',P:null};
 function familyParams(e){
+  if(e.fam==='henon'&&e.henonFixedZ)return FamilyKernels.workerParams('henon',cfg.fk,{henonFixedZ:e.henonFixedZ});
   const key=FamilyKernels.systemKey(cfg);
   if(famCache.key!==key){ try{ famCache={key,P:FamilyKernels.workerParams(e.famSpace,cfg.fk,{...FamilyKernels.computeFlags(e.famSpace,cfg.mode),relativeBranch:cfg.relativeBranch})}; }catch(err){ famCache={key,P:null}; setTimeout(()=>typeof toast==='function'&&toast(err.message,3600),0); } }
   return famCache.P;
@@ -896,7 +897,7 @@ function startJob(){
   const v= back ? backView(performance.now()+Math.min(500,Math.max(50,roughMs*1.15))) : {...view}, coherence=engMsg(eng).coherence, budget=time?time.requested:itFor(v.w), maxIt=time?budget:window.birthPreviewQuality?Math.min(budget,window.birthPreviewQuality.iterations):budget, div=cmp()?2:1, d=needD();
   if(eng.geometry)eng.geometryDepth=budget;
   cur={id:job,v,maxIt,coherence,passes:[],...(time?{timeRevision:time.revision}: {})};
-  const passes=window.birthPreviewQuality?[window.birthPreviewQuality.divisor]:back?[6]:PASSES, ring=cfg.polar||cfg.bottcher;
+  const passes=window.HenonPlanes?.active()?[8]:window.birthPreviewQuality?[window.birthPreviewQuality.divisor]:back?[6]:PASSES, ring=cfg.polar||cfg.bottcher;
   passes.forEach((ds,p)=>{
     const overscan=ring?1:(back||p<passes.length-1)?OVERSCAN:1;
     const cap=cfg.bottcher?Math.max(1,Math.max(Wd,Hd)/(eng.kind===1?900:640)):1,eff=Math.max(ds,cap);const tw=Math.ceil(Wd*overscan/(eff*div)), th=Math.ceil(Hd*overscan/(eff*div));
@@ -943,7 +944,7 @@ function mainStrip(m){
     if(m.pass===cur.passes.length-1 && !back && !window.birthPreviewQuality?.spatial){ stats=measure(L); if(cur.timeRevision===undefined)writeHash(); if(infoOpen) fillInfo(); }
   }
 }
-function renderHome(){ if(window.birthPreviewQuality)return; // the whole universe as a backdrop, wide enough to fill the corners of a turned, zoomed-out view
+function renderHome(){ if(window.birthPreviewQuality||cfg.fractal==='henon'&&!cfg.polar)return; // the whole universe as a backdrop, wide enough to fill the corners of a turned, zoomed-out view
   cancel(homeId); home=null;
   const w=3*HOME.w*Math.max(1,Hd/Wd), v={cx:eng.cxm===undefined?HOME.cx:eng.cxm,cy:HOME.cy,w,a:0};
   homeId=render('home',v,440,440,cfg.iter||300,eng.geometry?{...eng,geometryDepth:geometryDepth(cfg,w,440)}:eng,true,L=>{ L.ring=false; home=L; paintLayer(L); needDraw=true; });   // always a flat (Cartesian) picture

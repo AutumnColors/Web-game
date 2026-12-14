@@ -98,6 +98,7 @@ function projectCircularLog(four){
 }
 function draw(overlays=!cfg.clean){
   needDraw=false;
+  if(window.HenonPlanes?.draw(ctx,overlays))return;
   ctx.setTransform(1,0,0,1,0,0); ctx.fillStyle='#000'; ctx.fillRect(0,0,Wd,Hd);
   ctx.imageSmoothingEnabled=true; ctx.imageSmoothingQuality='high';
   if(!base){ under=null; hasFallback=false; }   // a new universe: nothing of the old one may show through
