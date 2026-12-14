@@ -302,4 +302,66 @@ test('PR smoke: Measure tool reads distances in plane coordinates at the current
  assert.equal(await page.evaluate(()=>window.LabMeasure.state().result.distance),r.distance);
  await page.keyboard.press('Escape');
  assert.deepEqual(await page.evaluate(()=>{const s=window.LabMeasure.state();return [s.tool,s.A,s.B];}),[false,null,null]);
+ // Nearby rapid taps must complete a ruler without scheduling a camera glide.
+ await page.evaluate(()=>{const F=window.FractalLab;F.apply({...F.clone(F.cfg),polar:false},{...F.view});});
+ await page.waitForFunction(()=>settled(),null,{timeout:15000});
+ await page.keyboard.press('m');
+ const before=await page.evaluate(()=>({...view}));
+ await page.touchscreen.tap(box.x+160,box.y+350);
+ await page.touchscreen.tap(box.x+173,box.y+358);
+ const close=await page.evaluate(()=>({state:LabMeasure.state(),camera:{...view},glide:!!glide,pin:!!pin}));
+ assert.ok(close.state.A&&close.state.B,'rapid nearby taps set both endpoints immediately');
+ assert.deepEqual(close.camera,before);assert.equal(close.glide,false);assert.equal(close.pin,false);
+ // A vertical line longer than the portrait width is not a polar seam.
+ const stroke=await page.evaluate(()=>{
+  LabMeasure.clear();LabMeasure.tap(Wd*.5,Hd*.1);LabMeasure.tap(Wd*.5,Hd*.9);
+  const calls=[],original=ctx.lineTo,fill=ctx.fillText;let closeAt=null;
+  ctx.lineTo=function(x,y){calls.push([x,y]);return original.call(this,x,y);};
+  ctx.fillText=function(t,x,y,...args){if(t==='×')closeAt=[x*DPR,y*DPR];return fill.call(this,t,x,y,...args);};
+  ctx.save();try{LabMeasure.draw();}finally{ctx.restore();ctx.lineTo=original;ctx.fillText=fill;}
+  const match=(x,y)=>calls.some(p=>Math.hypot(p[0]-x,p[1]-y)<1e-6);
+  return {long:Hd*.8>Wd,mid:match(Wd/DPR*.5,Hd/DPR*.5),end:match(Wd/DPR*.5,Hd/DPR*.9),closeAt};
+ });
+ assert.ok(stroke.long&&stroke.mid&&stroke.end&&stroke.closeAt,JSON.stringify(stroke));
+ // Böttcher does not support this ruler: discard the previous points and hit targets.
+ await page.getByRole('button',{name:'Navigation',exact:true}).click();
+ await page.getByRole('combobox',{name:'Navigation coordinate system'}).selectOption('bottcher');
+ const inactive=await page.evaluate(closeAt=>{
+  const s=LabMeasure.state();
+  return {bottcher:cfg.bottcher,tool:s.tool,A:s.A,B:s.B,aim:cv.classList.contains('aim'),
+    hit:LabMeasure.hitLabel(...closeAt),button:document.getElementById('bMeasure').getAttribute('aria-label')};
+ },stroke.closeAt);
+ assert.deepEqual(inactive,{bottcher:true,tool:false,A:null,B:null,aim:false,hit:false,button:'Measure'});
+ // Configuration apply (including deep links/recall) follows the same lifecycle.
+ const applied=await page.evaluate(()=>{
+  const F=window.FractalLab;F.apply({...F.clone(F.cfg),bottcher:false},{...F.view});
+  LabMeasure.setTool(true);LabMeasure.tap(Wd*.2,Hd*.4);LabMeasure.tap(Wd*.3,Hd*.6);
+  F.apply({...F.clone(F.cfg),bottcher:true},{...F.view});
+  const s=LabMeasure.state();return [cfg.bottcher,s.tool,s.A,s.B];
+ });
+ assert.deepEqual(applied,[true,false,null,null]);
 },URL+'#f=mandelbrot&m=escape&it=64&x=-0.5&y=0&w=3.4'));
+
+test('PR smoke: circular ruler resolution remains conservative at both annulus edges',()=>phone(async page=>{
+ await page.waitForFunction(()=>settled(),null,{timeout:15000});
+ const edges=await page.evaluate(()=>{
+  const {inner,outer}=circularLogBounds(Wd,Hd),k=DPR;
+  // Check points just inside the outer and inner edges, with an invalid forward sample.
+  const check=(x,y)=>{
+   LabMeasure.clear();LabMeasure.tap(x,y);
+   const a=LabMeasure.state().A,p=toWorld(x,y),forward=toWorld(x+k,y);
+   let largest=0;
+   for(let j=0;j<360;j++){
+    const angle=j*Math.PI/180,q=toWorld(x+k*Math.cos(angle),y+k*Math.sin(angle));
+    if(q.every(Number.isFinite))largest=Math.max(largest,Math.hypot(q[0]-p[0],q[1]-p[1]));
+   }
+   return {pix:a.pix,largest,invalid:!forward.every(Number.isFinite)};
+  };
+  return [check(Wd/2+outer-k*.25,Hd/2),check(Wd/2-inner-k*.25,Hd/2)];
+ });
+ for(const e of edges){
+  assert.equal(e.invalid,true,'test must cross a radial boundary');
+  assert.ok(e.largest>1e-12,JSON.stringify(e));
+  assert.ok(e.pix>=e.largest*(1-1e-12)&&e.pix<e.largest*10,JSON.stringify(e));
+ }
+},URL+'#f=julia&jp=2&c=-1,0&m=escape&it=64&x=0&y=0&w=4&polar=1&lp=1&ld=circular&lo=0.693147181&ls=4.605170186'));

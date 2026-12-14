@@ -9,14 +9,25 @@
 let tool=false, A=null, B=null, hover=null, box=null, closeBox=null;
 const finite=p=>Array.isArray(p)&&Number.isFinite(p[0])&&Number.isFinite(p[1]);
 const button=()=>document.getElementById('bMeasure');
-const unavailable=()=>cfg.bottcher?'Böttcher view has no inverse screen projection for distances. Switch to Cartesian or polar to measure.':'';
+const unavailable=()=>cfg.bottcher?'Measure is unavailable in Böttcher coordinates. Switch to Cartesian or polar to measure.':'';
 
 // one screen pixel (CSS) in plane units at this place and this zoom; in the comparison a finger moves twice as far
 function pixelAt(x,y){
-  const k=DPR*(cmp()?2:1), p=toWorld(x,y), qx=toWorld(x+k,y), qy=toWorld(x,y+k);
-  const d=Math.max(Math.hypot(qx[0]-p[0],qx[1]-p[1]),Math.hypot(qy[0]-p[0],qy[1]-p[1]));
+  const k=DPR*(cmp()?2:1), p=toWorld(x,y);
   const floor=2.2e-16*Math.max(1,Math.abs(p[0]),Math.abs(p[1]));
-  return Number.isFinite(d)?Math.max(d,floor):floor;
+  if(circularLog()){
+    // At the annulus edge an adjacent screen pixel may have no inverse.
+    // Bound the change in log-radius and angle over a one-pixel disk instead.
+    const {inner,outer}=circularLogBounds(Wd,Hd);
+    const rho=Math.hypot(x-Wd/2,y-Hd/2), r=Math.hypot(p[0]-view.cx,p[1]-view.cy);
+    const dr=k*cfg.logSpan/(outer-inner);
+    const da=k<rho?Math.asin(k/rho):Math.PI;
+    // |exp(a+ib)-1| <= exp(|a|) hypot(a,b), for |a|<=dr, |b|<=da.
+    return Math.max(floor,r*Math.exp(dr)*Math.hypot(dr,da));
+  }
+  const ds=[[k,0],[-k,0],[0,k],[0,-k]].map(([dx,dy])=>toWorld(x+dx,y+dy))
+    .filter(finite).map(q=>Math.hypot(q[0]-p[0],q[1]-p[1]));
+  return Math.max(floor,...ds);
 }
 function pointAt(x,y){ const p=toWorld(x,y); return finite(p)?{re:p[0],im:p[1],pix:pixelAt(x,y)}:null; }
 
@@ -56,7 +67,9 @@ function setTool(on){
   on=!!on;
   if(on&&unavailable()){ toast(unavailable(),3200); on=false; }
   if(on&&typeof secTool!=='undefined'&&secTool) setSecTool(false);
-  tool=on; if(!on){ A=B=hover=null; }
+  // A tap queued before changing tools must not turn into a pin or a zoom.
+  if(tool!==on){ clearTimeout(pinTimer); tapT=0; }
+  tool=on; if(!on) clear();
   const b=button(); if(b){ b.classList.toggle('on',on); b.setAttribute('aria-label',on?'Stop measuring':'Measure'); b.title=on?'Stop measuring (M)':'Measure (M · right-click on desktop)'; }
   cv.classList.toggle('aim',on||(typeof secTool!=='undefined'&&secTool));
   if(on) toast('Tap point A, then point B. Distances are in the plane coordinates.',2800);
@@ -65,7 +78,7 @@ function setTool(on){
 function tap(x,y,how='tap'){
   if(unavailable()){ toast(unavailable(),3200); return false; }
   const p=pointAt(x,y); if(!p) return false;
-  if(!A||B){ A=p; B=null; hover=null; toast(how==='right'?'Point A set. Right-click point B.':'Point A set. Tap point B.',1800); }
+  if(!A||B){ clear(); A=p; toast(how==='right'?'Point A set. Right-click point B.':'Point A set. Tap point B.',1800); }
   else { B=p; hover=null; }
   needDraw=true; return true;
 }
@@ -81,7 +94,7 @@ function stroke(path,k,dashed){
   const go=(w,c)=>{ ctx.lineWidth=w; ctx.strokeStyle=c; ctx.beginPath(); let pen=false;
     let prev=null;
     for(const s of path){ const p=s[k]; if(!Number.isFinite(p.x)||!Number.isFinite(p.y)){ pen=false; prev=null; continue; }
-      if(prev&&Math.hypot(p.x-prev.x,p.y-prev.y)>p.w/2) pen=false;      // the polar angle wraps around: lift the pen at the seam
+      if(prev&&cfg.polar&&!circularLog()&&Math.abs(p.x-prev.x)>p.w/2) pen=false;      // the polar angle wraps around: lift the pen at the seam
       if(pen) ctx.lineTo(p.x,p.y); else { ctx.moveTo(p.x,p.y); pen=true; } prev=p; }
     ctx.stroke(); };
   ctx.lineCap='round'; ctx.lineJoin='round'; ctx.setLineDash(dashed?[6,5]:[]);
@@ -127,7 +140,9 @@ function draw(){
 const inside=(b,px,py)=>{ const x=px/DPR, y=py/DPR; return !!b&&x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h; };
 // a tap on the label: × ends measuring, anywhere else copies the full-precision numbers
 function hitLabel(px,py){
-  if(inside(closeBox,px,py)){ setTool(false); clear(); return true; }
+  // The preview label must not intercept the click that sets B.
+  if(!B||cfg.bottcher||cfg.clean) return false;
+  if(inside(closeBox,px,py)){ setTool(false); return true; }
   if(inside(box,px,py)){ const r=result(); if(r) copyText(text(r),'Copied measurement  |AB| = '+measured(r.distance,r.uncertainty)); return true; }
   return false;
 }
