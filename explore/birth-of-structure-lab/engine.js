@@ -76,7 +76,7 @@ const SEEDS=[['Rabbit',-0.122561166876654,0.744861766619744],['Basilica',-1,0],[
 const BASILICA_ACCUMULATION=-1.4011551890920506;
 const EXPO_DEFAULTS={expCoord:false,expParamCoord:'multiplicative',expBoundary:false,expFamily:'centered',expLambda:{re:0,im:1},expN:8,expA:{re:1,im:0},expAnchor:{re:0,im:0},expPeriod:1,expQ:4,expR:0.25,expNorm:'normalized',expMethod:'series',expExp:'auto',expShow:'complex',expEsc:700};
 const DEFAULTS={...EXPO_DEFAULTS,fk:FamilyKernels.defaults(),mandelInterior:'black',mandelExterior:'escape',mandelCommon:'none',scalarSource:'auto',ridgeMagnitudeRange:null,geometryDepth:0,fractal:'julia', power:3, juliaPower:2, seed:{re:BASILICA_ACCUMULATION,im:0}, mode:'escape', panels:['escape','sens','gradt','flat'],
-  depth:0, polar:false, bottcher:false, bottcherGMin:0.02, bottcherGMax:0.6, logPolar:false, logDomain:'fundamental', logAngleSpan:2*Math.PI, logOuter:Math.log(2), logSpan:Math.log(10000), palette:'classic', dldIterations:1000, dldContrast:2.5, iter:0, radius:2, stopMode:'outward', clean:false, contours:true, contourLevels:8, contourOpacity:70, contourColor:'white'};
+  depth:0, polar:false, bottcher:false, bottcherGMin:0.02, bottcherGMax:0.6, logPolar:false, logDomain:'fundamental', logAngleSpan:2*Math.PI, logOuter:Math.log(2), logSpan:Math.log(10000), palette:'classic', dldIterations:1000, dldContrast:2.5, iter:0, radius:2, stopMode:'outward', fullOrbit:false, clean:false, contours:true, contourLevels:8, contourOpacity:70, contourColor:'white'};
 const clone=c=>({...c, fk:FamilyKernels.cloneParams(c.fk), seed:{...c.seed}, panels:[...c.panels], expLambda:{...(c.expLambda||EXPO_DEFAULTS.expLambda)}, expA:{...(c.expA||EXPO_DEFAULTS.expA)}, expAnchor:{...(c.expAnchor||EXPO_DEFAULTS.expAnchor)}});
 const supportsExpCoord=c=>c.fractal==='exponential'&&['classical','centered'].includes(c.expFamily)&&!['xnonlin','xdrift'].includes(c.mode);
 const expoField=m=>m==='xnonlin'||m==='xdrift';
@@ -517,7 +517,7 @@ onmessage=e=>{
         }
         zr2=zr*zr; zi2=zi*zi; n++;
         if(!Number.isFinite(zr2+zi2)){ if(Number.isNaN(zr2+zi2)){inside=true;} break; }
-        if(!m.coherence && stopMode==='outward' && Math.abs(zr-qr)+Math.abs(zi-qi)<=eps){ inside=true; break; }
+        if(!m.fullOrbit && !m.coherence && stopMode==='outward' && Math.abs(zr-qr)+Math.abs(zi-qi)<=eps){ inside=true; break; }
         if(++cnt===lim){ cnt=0; lim<<=1; qr=zr; qi=zi; }
       }
       if(needD){S[i]=Math.log1p(Math.hypot(dr,di));A[i]=(dr===0&&di===0)?NaN:Math.atan2(di,dr);if(C)C[i]=monomial?calibrated:phaseCount>=2?Math.min(1,Math.hypot(sumCos,sumSin)/phaseCount):NaN;}
@@ -558,7 +558,7 @@ function expoParams(e){
   }
   return expoCache.P;
 }
-const engMsg=e=>({fam:e.fam?familyParams(e):null,expCoord:!!e.expCoord,expparam:e.expparam?ExponentialMath.parameterParams({coord:e.expparam.coord}):null,returnMap:e.returnMap,expo:expoParams(e),coherence:cfg.mode==='coherence'||(cfg.mode==='compare'&&cfg.panels.includes('coherence')),normalizedPhase:cfg.mode==='normphase'&&!!e.centre,stablePhase:cfg.mode==='stablephase'&&!!e.centre,centre:(cfg.mode==='normphase'||cfg.mode==='stablephase')&&e.centre?e.centre:null,geometry:e.geometry,geometryDepth:e.geometryDepth,geometryParams:e.geometryParams,kind:e.kind,pw:e.pw,kr:e.kr,ki:e.ki,R2:cfg.mode==='potential'?256:distanceActive()&&!e.geometry?Math.max(e.R2,4,(Math.hypot(e.kr,e.ki)+1)**2):e.R2,stopMode:cfg.mode==='potential'||distanceActive()?'outward':cfg.stopMode});
+const engMsg=e=>({fam:e.fam?familyParams(e):null,expCoord:!!e.expCoord,expparam:e.expparam?ExponentialMath.parameterParams({coord:e.expparam.coord}):null,returnMap:e.returnMap,expo:expoParams(e),coherence:cfg.mode==='coherence'||(cfg.mode==='compare'&&cfg.panels.includes('coherence')),normalizedPhase:cfg.mode==='normphase'&&!!e.centre,stablePhase:cfg.mode==='stablephase'&&!!e.centre,centre:(cfg.mode==='normphase'||cfg.mode==='stablephase')&&e.centre?e.centre:null,geometry:e.geometry,geometryDepth:e.geometryDepth,geometryParams:e.geometryParams,kind:e.kind,pw:e.pw,kr:e.kr,ki:e.ki,fullOrbit:!!cfg.fullOrbit&&e.kind===1&&!e.returnMap&&!e.fam&&!e.expo&&!e.geometry,R2:cfg.mode==='potential'?256:distanceActive()&&!e.geometry?Math.max(e.R2,4,(Math.hypot(e.kr,e.ki)+1)**2):e.R2,stopMode:cfg.mode==='potential'||distanceActive()?'outward':cfg.stopMode});
 
 // Worker parameters of a kernel family; cached by the system key so a layer switch does not rebuild them.
 let famCache={key:'',P:null};

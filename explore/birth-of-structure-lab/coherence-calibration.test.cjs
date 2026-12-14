@@ -38,3 +38,16 @@ test('actual worker preserves phase through numerical underflow',()=>{
  assert.equal(result.T[0],65535);
  assert.ok(Math.abs(result.C[0]-reference(theta,d,12,step/(Math.sqrt(12)*r))*12/N)<1e-8);
 });
+
+test('full orbit escapes after a false convergence near a repelling fixed point',()=>{
+ let result;context.postMessage=m=>{result=m;};
+ const data={W:1,y0row:0,rows:1,or:4.14e-9,oi:-5.46e-9,exr:1e-10,exi:0,eyr:0,eyi:1e-10,maxIt:400,kind:1,pw:2,kr:0.36636298342276434,ki:0.59153377326144523,R2:4,stopMode:'outward',needD:true};
+ const run=extra=>{context.onmessage({data:{...data,...extra}});return result;};
+ const fast=run({});assert.equal(fast.T[0],65535);assert.ok(Number.isFinite(fast.A[0]));
+ const full=run({fullOrbit:true});assert.ok(full.T[0]>100&&full.T[0]<400);
+ assert.ok(Number.isFinite(full.A[0])&&Number.isFinite(full.S[0]));
+ const potential=run({fullOrbit:true,R2:256});assert.ok(potential.T[0]>=full.T[0]&&potential.T[0]<400);
+ assert.ok(Number.isFinite(potential.F[0]));
+ assert.equal(run({fullOrbit:true,maxIt:100}).T[0],65535,'iteration limit still applies');
+ assert.equal(run({fullOrbit:true,kr:0,ki:0,or:0.1,oi:0}).T[0],65535,'bounded orbit remains unresolved at limit');
+});
