@@ -263,3 +263,19 @@ test('PR smoke: Farey arithmetic launch, generators and silver replay',()=>phone
  for(const r of result.slice(0,2)){assert.equal(r.kind,'inside');assert.equal(r.period,16);assert.ok(Math.abs(r.lam-.8988172263)<1e-7);assert.ok(Math.abs(r.theta-74.9443)<.001);assert.ok(Math.abs(r.gamma+Math.log(r.lam)/16)<1e-12);}
  assert.notEqual(result[0].phase,result[1].phase);assert.equal(result[2].kind,'escape');
 },URL+'#f=julia&jp=2&c=-1.309395208302,0.06175421505&x=-.067&y=-.021&w=.00175&m=escape&it=1400'));
+
+test('PR smoke: full Julia orbit reveals false convergence without moving camera',()=>phone(async page=>{
+ await page.waitForFunction(()=>settled(),null,{timeout:15000});
+ const snapshot=()=>page.evaluate(()=>({camera:[view.cx,view.cy,view.w,view.a],seed:[cfg.seed.re,cfg.seed.im],iter:cfg.iter,mode:cfg.mode,full:!!cfg.fullOrbit,centre:base.T[Math.floor(base.H/2)*base.W+Math.floor(base.W/2)]}));
+ const before=await snapshot();assert.equal(before.centre,65535);assert.equal(before.full,false);
+ const open=()=>page.getByRole('button',{name:'Fractal controls',exact:true}).click();
+ await open();await page.getByRole('checkbox',{name:'Full orbit (no early convergence)',exact:true}).check();
+ await page.getByRole('button',{name:'Apply changes',exact:true}).click();
+ await page.waitForFunction(()=>settled()&&cfg.fullOrbit,null,{timeout:15000});
+ const after=await snapshot();assert.deepEqual(after.camera,before.camera);assert.deepEqual(after.seed,before.seed);assert.equal(after.iter,before.iter);assert.equal(after.mode,before.mode);assert.ok(after.centre>100&&after.centre<400);
+ await page.waitForFunction(()=>location.hash.includes('fo=1'));
+ await page.reload({waitUntil:'load'});await page.waitForFunction(()=>settled(),null,{timeout:15000});
+ assert.deepEqual(await snapshot(),after);
+ await open();await page.getByRole('checkbox',{name:'Full orbit (no early convergence)',exact:true}).uncheck();await page.getByRole('button',{name:'Apply changes',exact:true}).click();
+ await page.waitForFunction(()=>settled()&&!cfg.fullOrbit,null,{timeout:15000});assert.deepEqual(await snapshot(),before);
+},URL+'#f=julia&jp=2&c=0.36636298342276434,0.59153377326144523&x=4.14e-9&y=-5.46e-9&w=4.49e-7&it=400&m=potential'));
