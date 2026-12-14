@@ -77,6 +77,7 @@ const BASILICA_ACCUMULATION=-1.4011551890920506;
 const EXPO_DEFAULTS={expCoord:false,expParamCoord:'multiplicative',expBoundary:false,expFamily:'centered',expLambda:{re:0,im:1},expN:8,expA:{re:1,im:0},expAnchor:{re:0,im:0},expPeriod:1,expQ:4,expR:0.25,expNorm:'normalized',expMethod:'series',expExp:'auto',expShow:'complex',expEsc:700};
 const DEFAULTS={...EXPO_DEFAULTS,fk:FamilyKernels.defaults(),mandelInterior:'black',mandelExterior:'escape',mandelCommon:'none',scalarSource:'auto',ridgeMagnitudeRange:null,geometryDepth:0,fractal:'julia', power:3, juliaPower:2, seed:{re:BASILICA_ACCUMULATION,im:0}, mode:'escape', panels:['escape','sens','gradt','flat'],
   depth:0, polar:false, bottcher:false, bottcherGMin:0.02, bottcherGMax:0.6, logPolar:false, logDomain:'fundamental', logAngleSpan:2*Math.PI, logOuter:Math.log(2), logSpan:Math.log(10000), palette:'classic', dldIterations:1000, dldContrast:2.5, iter:0, radius:2, stopMode:'outward', fullOrbit:false, clean:false, contours:true, contourLevels:8, contourOpacity:70, contourColor:'white'};
+const juliaSeedParts=s=>['re','im'].map(k=>typeof s[k+'Text']==='string'&&Number(s[k+'Text'])===s[k]?s[k+'Text']:String(s[k]));
 const clone=c=>({...c, fk:FamilyKernels.cloneParams(c.fk), seed:{...c.seed}, panels:[...c.panels], expLambda:{...(c.expLambda||EXPO_DEFAULTS.expLambda)}, expA:{...(c.expA||EXPO_DEFAULTS.expA)}, expAnchor:{...(c.expAnchor||EXPO_DEFAULTS.expAnchor)}});
 const supportsExpCoord=c=>c.fractal==='exponential'&&['classical','centered'].includes(c.expFamily)&&!['xnonlin','xdrift'].includes(c.mode);
 const expoField=m=>m==='xnonlin'||m==='xdrift';
@@ -447,6 +448,10 @@ onmessage=e=>{
   let minN=1e9;
   const monomial=m.coherence&&julia&&!polar&&!bottcher&&kr===0&&ki===0&&Number.isInteger(pw)&&pw>=2;
   const pixelStep=Math.max(Math.hypot(exr,exi),Math.hypot(eyr,eyi));
+  // Precision mode uses compensated arithmetic on detailed native quadratic views.
+  // Coarse previews retain binary64; the full-orbit stop rule is unchanged.
+  const precise=!!m.fullOrbit&&julia&&pw===2&&!bottcher&&m.tag!=='home'&&pixelStep<1e-7&&typeof JuliaPrecision!=='undefined';
+  const preciseC=precise?JuliaPrecision.parameter(kr,ki,m.seedText):null;
   const rayStates=bottcher?Array.from({length:W},()=>({})):null;
   for(let r=0;r<rows;r++){
     const Rw=y0row+r, rr=or+Rw*eyr, ri=oi+Rw*eyi;
@@ -478,8 +483,10 @@ onmessage=e=>{
       const angularSigma=monomial?Math.max(16*Number.EPSILON,pixelStep/(Math.sqrt(12)*Math.hypot(pr,pq))):0;
       const calibrated=monomial?monomialCoherence(pr,pq,pw,maxIt,R2,stopMode,angularSigma):NaN;
        let zr2=zr*zr, zi2=zi*zi, n=0, qr=zr, qi=zi, lim=8, cnt=0, inside=false;
+      const preciseZ=precise?[[zr,0],[zi,0]]:null;
       if(needDLD){
         let x=zr,y=zi,total=0;
+        const dlz=precise?[[x,0],[y,0]]:null;
         const sphere=(x,y)=>{
           const scale=Math.max(1,Math.abs(x),Math.abs(y)),u=x/scale,v=y/scale,t=1/scale,d=u*u+v*v+t*t;
           return [2*u*t/d,2*v*t/d,(u*u+v*v-t*t)/d];
@@ -490,7 +497,7 @@ onmessage=e=>{
           if(pw===2){wr=x*x-y*y;wi=2*x*y;}
           else if(!Number.isInteger(pw)||pw<2){[wr,wi]=principalPower(x,y,pw);}
           else {wr=x;wi=y;for(let q=2;q<pw;q++){const t=wr*x-wi*y;wi=wr*y+wi*x;wr=t;}}
-          x=wr+cr;y=wi+ci;
+          if(dlz){JuliaPrecision.step(dlz,preciseC);x=dlz[0][0];y=dlz[1][0];}else{x=wr+cr;y=wi+ci;}
           if(!Number.isFinite(x)||!Number.isFinite(y))break;
           const next=sphere(x,y);
           const dx=Math.abs(next[0]-prev[0]),dy=Math.abs(next[1]-prev[1]),dz=Math.abs(next[2]-prev[2]);
@@ -505,7 +512,7 @@ onmessage=e=>{
         if(m.coherence&&!monomial&&julia&&pw>0&&(zr!==0||zi!==0)){const a=(pw-1)*Math.atan2(zi,zr);sumCos+=Math.cos(a);sumSin+=Math.sin(a);phaseCount++;}
          if(pw===2){
           if(needD){ const t=2*(zr*dr-zi*di)+add; di=2*(zr*di+zi*dr); dr=t; }
-          zi=2*zr*zi+ci; zr=zr2-zi2+cr;
+          if(preciseZ){JuliaPrecision.step(preciseZ,preciseC);zr=preciseZ[0][0];zi=preciseZ[1][0];}else{zi=2*zr*zi+ci; zr=zr2-zi2+cr;}
         } else if(!Number.isInteger(pw) || pw<2){
           const [wr,wi]=principalPower(zr,zi,pw);
           if(needD){ const [ar,ai]=principalPower(zr,zi,pw-1); const t=pw*(ar*dr-ai*di)+add; di=pw*(ar*di+ai*dr); dr=t; }
@@ -539,7 +546,7 @@ function principalPower(zr,zi,p){
 }
 const EMBEDDED=/(?:^\?|&)embed=1(?:&|$)/.test(location.search);   // one screen of a multi-screen layout: fewer workers each
 const NW=EMBEDDED?2:Math.max(2,Math.min(8,(navigator.hardwareConcurrency||4)));
-const workerURL=URL.createObjectURL(new Blob(['('+FamilyKernels.kernelSource+')(self);\n',sampleReturnMap.toString(),'\n',geometrySample.toString(),'\n',ExponentialMath.exponentialLift.toString(),'\n',ExponentialMath.sampleExponential.toString(),'\n',ExponentialMath.sampleExponentialParameter.toString(),'\n',(typeof mandelProbe==='function'?mandelProbe.toString():''),'\n',WORKER_SRC],{type:'text/javascript'}));
+const workerURL=URL.createObjectURL(new Blob(['('+installJuliaPrecision.toString()+')(self);\n','('+FamilyKernels.kernelSource+')(self);\n',sampleReturnMap.toString(),'\n',geometrySample.toString(),'\n',ExponentialMath.exponentialLift.toString(),'\n',ExponentialMath.sampleExponential.toString(),'\n',ExponentialMath.sampleExponentialParameter.toString(),'\n',(typeof mandelProbe==='function'?mandelProbe.toString():''),'\n',WORKER_SRC],{type:'text/javascript'}));
 const idle=[]; let queue=[];
 for(let i=0;i<NW;i++){ const w=new Worker(workerURL); w.onmessage=onStrip; idle.push(w); }
 function pump(){ while(idle.length && queue.length){ idle.pop().postMessage(queue.shift()); } }
@@ -558,7 +565,7 @@ function expoParams(e){
   }
   return expoCache.P;
 }
-const engMsg=e=>({fam:e.fam?familyParams(e):null,expCoord:!!e.expCoord,expparam:e.expparam?ExponentialMath.parameterParams({coord:e.expparam.coord}):null,returnMap:e.returnMap,expo:expoParams(e),coherence:cfg.mode==='coherence'||(cfg.mode==='compare'&&cfg.panels.includes('coherence')),normalizedPhase:cfg.mode==='normphase'&&!!e.centre,stablePhase:cfg.mode==='stablephase'&&!!e.centre,centre:(cfg.mode==='normphase'||cfg.mode==='stablephase')&&e.centre?e.centre:null,geometry:e.geometry,geometryDepth:e.geometryDepth,geometryParams:e.geometryParams,kind:e.kind,pw:e.pw,kr:e.kr,ki:e.ki,fullOrbit:!!cfg.fullOrbit&&e.kind===1&&!e.returnMap&&!e.fam&&!e.expo&&!e.geometry,R2:cfg.mode==='potential'?256:distanceActive()&&!e.geometry?Math.max(e.R2,4,(Math.hypot(e.kr,e.ki)+1)**2):e.R2,stopMode:cfg.mode==='potential'||distanceActive()?'outward':cfg.stopMode});
+const engMsg=e=>({fam:e.fam?familyParams(e):null,expCoord:!!e.expCoord,expparam:e.expparam?ExponentialMath.parameterParams({coord:e.expparam.coord}):null,returnMap:e.returnMap,expo:expoParams(e),coherence:cfg.mode==='coherence'||(cfg.mode==='compare'&&cfg.panels.includes('coherence')),normalizedPhase:cfg.mode==='normphase'&&!!e.centre,stablePhase:cfg.mode==='stablephase'&&!!e.centre,centre:(cfg.mode==='normphase'||cfg.mode==='stablephase')&&e.centre?e.centre:null,geometry:e.geometry,geometryDepth:e.geometryDepth,geometryParams:e.geometryParams,kind:e.kind,pw:e.pw,kr:e.kr,ki:e.ki,seedText:e.kind===1&&e.kr===cfg.seed.re&&e.ki===cfg.seed.im?juliaSeedParts(cfg.seed):null,fullOrbit:!!cfg.fullOrbit&&e.kind===1&&!e.returnMap&&!e.fam&&!e.expo&&!e.geometry,R2:cfg.mode==='potential'?256:distanceActive()&&!e.geometry?Math.max(e.R2,4,(Math.hypot(e.kr,e.ki)+1)**2):e.R2,stopMode:cfg.mode==='potential'||distanceActive()?'outward':cfg.stopMode});
 
 // Worker parameters of a kernel family; cached by the system key so a layer switch does not rebuild them.
 let famCache={key:'',P:null};
@@ -575,16 +582,17 @@ function orbit(pr,pq,maxIt,e){
   let zr,zi,cr,ci,dr,di; const pw=e.pw, add=e.kind?0:1, eps=e.kind?1e-13:0;
   if(e.kind){ zr=pr; zi=pq; cr=e.kr; ci=e.ki; dr=1; di=0; } else { cr=pr; ci=pq; zr=0; zi=0; dr=0; di=0; }
   let n=0, qr=zr, qi=zi, lim=8, cnt=0;
+  const full=!!cfg.fullOrbit&&e.kind===1, pz=full&&pw===2?[[zr,0],[zi,0]]:null, pc=pz?JuliaPrecision.parameter(cr,ci,cr===cfg.seed.re&&ci===cfg.seed.im?juliaSeedParts(cfg.seed):null):null;
   const escapeR2=certifiedEscapeR2(e.R2,e.kind,pw,cr,ci);
   while(zr*zr+zi*zi<=escapeR2){
     if(n>=maxIt) return {esc:false,n};
-    if(pw===2){ const t=2*(zr*dr-zi*di)+add; di=2*(zr*di+zi*dr); dr=t; const u=zr*zr-zi*zi+cr; zi=2*zr*zi+ci; zr=u; }
+    if(pw===2){ const t=2*(zr*dr-zi*di)+add; di=2*(zr*di+zi*dr); dr=t; if(pz){JuliaPrecision.step(pz,pc);zr=pz[0][0];zi=pz[1][0];}else{const u=zr*zr-zi*zi+cr; zi=2*zr*zi+ci; zr=u;} }
     else if(!Number.isInteger(pw)||pw<2){const [wr,wi]=principalPower(zr,zi,pw);const [ar,ai]=principalPower(zr,zi,pw-1);const t=pw*(ar*dr-ai*di)+add;di=pw*(ar*di+ai*dr);dr=t;zr=wr+cr;zi=wi+ci;}
     else { let wr=zr, wi=zi; for(let k=2;k<pw;k++){ const t=wr*zr-wi*zi; wi=wr*zi+wi*zr; wr=t; }
       const t=pw*(wr*dr-wi*di)+add; di=pw*(wr*di+wi*dr); dr=t; const u=wr*zr-wi*zi+cr; zi=wr*zi+wi*zr+ci; zr=u; }
     n++;
     if(!Number.isFinite(zr)||!Number.isFinite(zi))return {esc:!Number.isNaN(zr+zi),n};
-    if(Math.abs(zr-qr)+Math.abs(zi-qi)<=eps) return {esc:false,n,cycle:true};
+    if(!full&&Math.abs(zr-qr)+Math.abs(zi-qi)<=eps) return {esc:false,n,cycle:true};
     if(++cnt===lim){ cnt=0; lim<<=1; qr=zr; qi=zi; }
   }
   const m=Math.hypot(zr,zi), ad=Math.hypot(dr,di), lp=Math.log(pw);
