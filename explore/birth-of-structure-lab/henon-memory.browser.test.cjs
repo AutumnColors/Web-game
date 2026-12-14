@@ -25,6 +25,9 @@ test('Hénon family launches both native slices, layer and memory deep-link roun
   assert.deepEqual(await page.evaluate(()=>[cfg.fractal,cfg.mode,cfg.fk.henon.memory]),[id,'fhenonplus',.12]);
  }
  const link=await page.evaluate(()=>FamilyKernels.hashFor('henon',{c:{re:-1,im:0},memory:.5,w:{re:.1,im:.2}},{layer:'fhenonboth'}));
+ // The viewer reads its hash on document initialization, not on same-document fragment changes.
+ // Match the existing family deep-link tests: leave the document before reopening the shared URL.
+ await page.goto('about:blank');
  await page.goto(URL+'#'+link,{waitUntil:'load'});
  assert.deepEqual(await page.evaluate(()=>[cfg.fractal,cfg.mode,cfg.fk.henon.memory,cfg.fk.henon.w]),['henon','fhenonboth',.5,{re:.1,im:.2}]);
  await page.waitForFunction(()=>FractalLab.settled());
