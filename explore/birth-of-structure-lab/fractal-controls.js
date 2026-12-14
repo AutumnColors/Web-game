@@ -21,7 +21,7 @@ function mountFractalControls(root,close){
   if(family==='julia'&&!next.returnMap){
    const row=document.createElement('label'),input=document.createElement('input'),help=document.createElement('small');
    row.style.cssText='display:grid;grid-template-columns:auto 1fr;gap:6px;font-size:13px;align-items:center';input.type='checkbox';input.checked=!!next.fullOrbit;input.setAttribute('aria-label','Precision mode');input.onchange=()=>{next.fullOrbit=input.checked;};
-   help.className='note';help.style.gridColumn='2';help.textContent='Disable early convergence. Detailed quadratic Julia views preserve small complex displacements with double-double arithmetic (~31 decimal digits). Coarse previews, specialized phase/coordinate modes, and other exponents use standard arithmetic. May be slower. Enter full decimal digits for c.';row.append(input,document.createTextNode('Precision mode'),help);form.append(row);
+   help.className='note';help.style.gridColumn='2';help.textContent='Disable early convergence. Detailed integer-degree Julia views adapt arithmetic precision to pixel scale and degree (up to 180 digits). Coarse previews and specialized phase/coordinate kernels may use standard arithmetic. Enter full decimal digits for c, or -cbrt(2) for the exact quartic cross. May be slower.';row.append(input,document.createTextNode('Precision mode'),help);form.append(row);
   }
   if(!kernel)addSelect('Stopping radius','radius',radii.map(v=>[v,String(v)]),next.radius);   // kernel families use their own escape or cutoff rules
  }
@@ -31,3 +31,4 @@ function mountFractalControls(root,close){
  addButton('Reset fractal controls',()=>{if(busy()){msg.textContent='Stop the active expedition or recording first.';return;}if(cfg.fractal!==family){msg.textContent='Fractal changed; reopen this panel.';return;}const reset=clone(cfg);if(geo){reset.geometryDepth=0;for(const d of GEOMETRY_CONTROLS[family])reset[d.key]=d.value;}else{reset.iter=DEFAULTS.iter;reset.radius=DEFAULTS.radius;if(family==='julia'){reset.fullOrbit=DEFAULTS.fullOrbit;reset.juliaPower=DEFAULTS.juliaPower;reset.seed={...DEFAULTS.seed};}if(family==='multibrot')reset.power=DEFAULTS.power;if(SPACE_REGISTRY[family]?.kernel){const f=SPACE_REGISTRY[family].family;reset.fk=FamilyKernels.cloneParams(reset.fk);reset.fk[f]=FamilyKernels.normalized(f,FamilyKernels.FAMILIES[f].defaults);}}window.FractalLab.apply(reset,{...view});window.birthClearInitialCheckpoint?.();close();});
  addButton('Choose another fractal',()=>{if(busy()){msg.textContent='Stop the active expedition or recording first.';return;}close();(window.openFamilyLanding||openCfg)();});
 }
+
