@@ -143,8 +143,8 @@ function draw(overlays=!cfg.clean){
   if(!overlays) return;
   ctx.save(); ctx.scale(DPR,DPR);
   if(cfg.bottcher){drawBottcherAxes();ctx.restore();return;}
-  if(cfg.logPolar&&cfg.fractal==='julia'){if(circularLog()){if(!four)drawCircularLogAxes();}else drawLogAxes();ctx.restore();return;}
-  window.ParameterRays?.draw(ctx,cfg,spots); window.FermatLandings?.draw(ctx,cfg,spots); JuliaAlbumMarkers.draw(ctx,cfg,spots); window.FeigenbaumDirections?.draw(ctx,cfg,spots); window.GoldenBridge?.draw(ctx,cfg,spots); window.FamilyUI?.draw(ctx,spots); drawSections(); drawPin(); if(four) drawTags(); if(!window.birthHideCompass) drawCompass(); if(!window.birthHideScale) drawScale();
+  if(cfg.logPolar&&cfg.fractal==='julia'){if(circularLog()){if(!four)drawCircularLogAxes();}else drawLogAxes();window.LabMeasure?.draw();ctx.restore();return;}
+  window.ParameterRays?.draw(ctx,cfg,spots); window.FermatLandings?.draw(ctx,cfg,spots); JuliaAlbumMarkers.draw(ctx,cfg,spots); window.FeigenbaumDirections?.draw(ctx,cfg,spots); window.GoldenBridge?.draw(ctx,cfg,spots); window.FamilyUI?.draw(ctx,spots); drawSections(); drawPin(); window.LabMeasure?.draw(); if(four) drawTags(); if(!window.birthHideCompass) drawCompass(); if(!window.birthHideScale) drawScale();
   ctx.restore();
 }
 // where a point of the plane appears, in CSS pixels: once, or once per panel in the comparison
@@ -474,7 +474,7 @@ function sectionTap(px,py){
   if(!secA){ secA=p; needDraw=true; toast('Point A set. Tap point B.'); }
   else { const a=secA; secA=null; if(Math.hypot(p[0]-a[0],p[1]-a[1])>view.w/Wd*4) addSection(a,p); needDraw=true; }
 }
-function setSecTool(on){ secTool=on; secA=null; $('bSec').classList.toggle('on',on); cv.classList.toggle('aim',on); needDraw=true;
+function setSecTool(on){ if(on&&window.LabMeasure?.tool) window.LabMeasure.setTool(false); secTool=on; secA=null; $('bSec').classList.toggle('on',on); cv.classList.toggle('aim',on); needDraw=true;
   if(on) toast(sections.length?'Tap two points for another line':'Tap two points to draw a line across the branches',2600); }
 function drawSections(){
   const dot=(p,c,t)=>{ ctx.beginPath(); ctx.arc(p.x,p.y,4.5,0,TAU); ctx.fillStyle=c; ctx.fill(); ctx.lineWidth=1.5; ctx.strokeStyle='rgba(0,0,0,.7)'; ctx.stroke();

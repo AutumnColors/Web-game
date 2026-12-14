@@ -118,6 +118,8 @@ function cancelSpatialCameraMotion(){endGesture();back=null;glide=null;rotAnim=n
 cv.addEventListener('pointerdown',e=>{
   e.preventDefault(); closePop();
   if(back||window.MandelbrotSpatial?.locked()) return;
+  // desktop right-click (or pen barrel button): a measure point, no tool needed
+  if(e.button===2&&e.pointerType!=='touch'){ if(!cfg.clean&&window.LabMeasure){ const rx=(e.clientX-cv.getBoundingClientRect().left)*DPR, ry=(e.clientY-cv.getBoundingClientRect().top)*DPR, [x,y]=mapPt(rx,ry,panelOf(rx,ry)); window.LabMeasure.tap(x,y,'right'); } return; }
   if(blocked && ptrs.size===0) blocked=false;
   if(blocked) return;
   cv.setPointerCapture(e.pointerId);
@@ -166,6 +168,7 @@ function up(e){
       if(!cfg.clean){
         if(!circularLog()&&hitCompass(rx,ry)){if(cfg.polar){view.a=0;dirty=true;needDraw=true;}else northUp();tapT=0;return;}
         if(hit(window.JuliaLens?.buttonBox,rx,ry)&&pin&&(cfg.fractal==='mandelbrot'||cfg.fractal==='expparam'||window.FamilyUI?.lensSpace())){window.JuliaLens.show(pin);tapT=0;return;}
+        if(window.LabMeasure?.hitLabel(rx,ry)){ tapT=0; return; }
         if(hit(labelBox,rx,ry)&&pin){ copyPin(); tapT=0; return; }
         const tg=tagBoxes.find(b=>hit(b,rx,ry));
         if(tg){ const order=MODES.filter(m=>m.v!=='compare').map(m=>m.v); const next=clone(cfg); next.panels[tg.k]=order[(order.indexOf(cfg.panels[tg.k])+1)%order.length]; applyConfig(next,{...view}); tapT=0; return; }
@@ -173,7 +176,7 @@ function up(e){
       if(circularLog()){const {t}=circularLogUV(x,y,Wd,Hd);if(t<0||t>1){tapT=0;return;}}
       if(now-tapT<320 && Math.hypot(x-tapX,y-tapY)<40*DPR*(cmp()?2:1)){ clearTimeout(pinTimer); glide={px:tapX,py:tapY,f:2.5,t0:now,dur:280,done:1}; tapT=0; }
       else { tapT=now; tapX=x; tapY=y; clearTimeout(pinTimer);
-        pinTimer=setTimeout(()=>{ if(back||cfg.clean) return; if(secTool) sectionTap(tapX,tapY); else placePin(tapX,tapY); },300); }
+        pinTimer=setTimeout(()=>{ if(back||cfg.clean) return; if(secTool) sectionTap(tapX,tapY); else if(window.LabMeasure?.tool) window.LabMeasure.tap(tapX,tapY); else placePin(tapX,tapY); },300); }
     } else if(!cfg.polar && now-lastMove<60 && Math.hypot(vel.x,vel.y)>0.15){ glide={fling:true}; }
   } else if(was>=2){ vel.x=vel.y=0; }
 }
@@ -187,7 +190,7 @@ cv.addEventListener('wheel',e=>{
 const anySheet=()=>document.querySelector('.sheet.on');
 addEventListener('keydown',e=>{
   if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT') return;
-  if(e.key==='Escape'){ if($('cap').classList.contains('on')) $('cap').classList.remove('on'); else if(infoOpen) closeInfo(); else if(cfg.clean) setClean(false); else if($('cfg').classList.contains('on')&&started) $('cfg').classList.remove('on'); else { closePop(); closeSec(); setSecTool(false); } return; }
+  if(e.key==='Escape'){ if($('cap').classList.contains('on')) $('cap').classList.remove('on'); else if(infoOpen) closeInfo(); else if(cfg.clean) setClean(false); else if($('cfg').classList.contains('on')&&started) $('cfg').classList.remove('on'); else { closePop(); closeSec(); setSecTool(false); window.LabMeasure?.setTool(false); } return; }
   if(back || anySheet()) return;
   const k=e.key.toLowerCase();
   if(window.MandelbrotSpatial?.locked()&&['q','e','n'].includes(k))return;
@@ -197,6 +200,7 @@ addEventListener('keydown',e=>{
   else if(k==='p') requestShot();
   else if(k==='h') setClean(!cfg.clean);
   else if(k==='i') openInfo();
+  else if(k==='m') window.LabMeasure?.toggle();
   else if(k>='1' && k<=String(Math.min(9,MODES.length))) setMode(MODES[+k-1].v);
 });
 ['gesturestart','gesturechange','contextmenu'].forEach(t=>document.addEventListener(t,e=>{ if(!e.target.closest || !e.target.closest('.sheet,#sec')) e.preventDefault(); }));
@@ -320,7 +324,7 @@ function applyConfig(next,cam){
   if(['stablephase','normphase'].includes(cfg.mode)&&(cfg.iter===0||cfg.iter>phaseCap())) cfg.iter=phaseCap();
   document.body.classList.toggle('cmp',cmp()); document.body.classList.toggle('clean',cfg.clean);
   fitHome();
-  if(world){ if(!window.birthRecordingActive?.()&&!['running','paused'].includes(window.birthExpeditionStatus?.()?.stage))lastRidgeRange=ridgePlaybackRange=null; externalZoomLimit='';pin=null; sections=[]; secSel=-1; closeSec(); base=null; under=null; cur=null; queue=queue.filter(q=>q.tag!=='main'); cancel(homeId); home=null; back=null; rotAnim=null; glide=null; lastMin=0; boost=1; stats=null; Object.assign(view,HOME); }
+  if(world){ if(!window.birthRecordingActive?.()&&!['running','paused'].includes(window.birthExpeditionStatus?.()?.stage))lastRidgeRange=ridgePlaybackRange=null; externalZoomLimit='';pin=null; window.LabMeasure?.clear(); sections=[]; secSel=-1; closeSec(); base=null; under=null; cur=null; queue=queue.filter(q=>q.tag!=='main'); cancel(homeId); home=null; back=null; rotAnim=null; glide=null; lastMin=0; boost=1; stats=null; Object.assign(view,HOME); }
   if(cam){if(cam.w>view.w*(1+1e-8))externalZoomLimit=''; view.cx=cam.cx; view.cy=cam.cy; view.w=cam.w; view.a=wrap(cam.a||0); lastMin=0; boost=1; }
   if(oldDistance!==distanceActive()){base=null;under=null;}if(mandelChange){base=null;under=null;cur=null;}if(world||numeric||mandelChange||oldDistance!==distanceActive()){ renderHome(); if(pin) pin.r=classify(pin.re,pin.im,eng); }
   logPlaying=false;if(oldCoord!==coordOf(cfg)){base=null;under=null;cur=null;if(zeroLog()&&!cam)resetLogAngular();if(cfg.bottcher&&!cam)view.a=Math.PI;}if(zeroLog()&&oldCoord==='logpolar'&&oldDomain!==logDomainSpan()){resetLogAngular();base=null;under=null;cur=null;}clampView(); dirty=true; repaint(); updateChip(); syncQuick(); writeHash();

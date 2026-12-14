@@ -279,3 +279,27 @@ test('PR smoke: full Julia orbit reveals false convergence without moving camera
  await open();await page.getByRole('checkbox',{name:'Precision mode',exact:true}).uncheck();await page.getByRole('button',{name:'Apply changes',exact:true}).click();
  await page.waitForFunction(()=>settled()&&!cfg.fullOrbit,null,{timeout:15000});assert.deepEqual(await snapshot(),before);
 },URL+'#f=julia&jp=2&c=0.36636298342276434,0.59153377326144523&x=4.14e-9&y=-5.46e-9&w=4.49e-7&it=400&m=potential'));
+test('PR smoke: Measure tool reads distances in plane coordinates at the current scale',()=>phone(async page=>{
+ await page.waitForFunction(()=>settled(),null,{timeout:15000});
+ await page.getByRole('button',{name:'Tools',exact:true}).click();
+ await page.locator('#unified-panel').getByRole('button',{name:'Measure',exact:true}).click();
+ assert.equal(await page.evaluate(()=>window.LabMeasure.tool),true);
+ const box=await page.locator('#c').boundingBox();
+ const A=[100,300],B=[280,520];
+ await page.touchscreen.tap(box.x+A[0],box.y+A[1]);
+ await page.waitForFunction(()=>!!window.LabMeasure.state().A);
+ await page.touchscreen.tap(box.x+B[0],box.y+B[1]);
+ await page.waitForFunction(()=>!!window.LabMeasure.state().B);
+ const r=await page.evaluate(([A,B])=>{const a=toWorld(A[0]*DPR,A[1]*DPR),b=toWorld(B[0]*DPR,B[1]*DPR),s=window.LabMeasure.state();return {expect:Math.hypot(b[0]-a[0],b[1]-a[1]),distance:s.result.distance,unc:s.result.uncertainty,pix:view.w/(Wd/DPR),pin:!!pin};},[A,B]);
+ assert.ok(Math.abs(r.distance-r.expect)<=1e-12*r.expect,JSON.stringify(r));
+ assert.ok(Math.abs(r.unc-2*r.pix)<=1e-9*r.pix,'resolution is one screen pixel per endpoint at this zoom');
+ assert.equal(r.pin,false,'measuring taps do not place the pin');
+ assert.equal(await page.evaluate(()=>window.LabMeasure.format(0.0042170001,2e-6)),'0.004217');
+ assert.equal(await page.evaluate(()=>window.LabMeasure.format(3.14159e-9,2e-12)),'3.142 × 10⁻⁹');
+ // the same two plane points keep their distance in the polar view
+ await page.evaluate(()=>{const F=window.FractalLab;F.apply({...F.clone(F.cfg),polar:true},{...F.view});});
+ await page.waitForFunction(()=>settled(),null,{timeout:15000});
+ assert.equal(await page.evaluate(()=>window.LabMeasure.state().result.distance),r.distance);
+ await page.keyboard.press('Escape');
+ assert.deepEqual(await page.evaluate(()=>{const s=window.LabMeasure.state();return [s.tool,s.A,s.B];}),[false,null,null]);
+},URL+'#f=mandelbrot&m=escape&it=64&x=-0.5&y=0&w=3.4'));
