@@ -35,6 +35,7 @@ jobs:
           echo "time=$(grep -Eq 'birth-of-structure-lab/(time-|engine\.js$|birth\.js$|lab\.js$|overlays\.js$|index\.html$|controls\.browser\.test\.cjs$)' /tmp/changed-regression-files && echo true || echo false)" >> "$GITHUB_OUTPUT"
           echo "infinite=$(grep -Eq 'birth-of-structure-lab/(infinite-|course-catalog)' /tmp/changed-regression-files && echo true || echo false)" >> "$GITHUB_OUTPUT"
           echo "golden=$(grep -Eq 'birth-of-structure-lab/golden-bridge' /tmp/changed-regression-files && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "physics=$(grep -Eq 'birth-of-structure-lab/(physics-dynamics|family-landing)' /tmp/changed-regression-files && echo true || echo false)" >> "$GITHUB_OUTPUT"
           echo "thumbs=$(grep -Eq 'family-kernels|family-thumbs|family-presets' /tmp/changed-regression-files && echo true || echo false)" >> "$GITHUB_OUTPUT"
       - name: JavaScript syntax
         run: |
@@ -66,6 +67,8 @@ jobs:
         run: node --test shared/universality/return-field.test.cjs shared/universality/polynomial-system.test.cjs explore/birth-of-structure-lab/euler-geometry.test.cjs explore/birth-of-structure-lab/renormalization-stages.test.cjs explore/birth-of-structure-lab/return-contour-math.test.cjs
       - name: Kernel families (sine, McMullen, tangent, Newton, elliptic) mathematical regression
         run: node --test explore/birth-of-structure-lab/family-kernels.test.cjs
+      - name: Physics dynamics mathematics
+        run: node --test explore/birth-of-structure-lab/physics-dynamics.test.cjs
       - name: Kernel family thumbnails follow the mathematics
         if: github.event_name != 'pull_request' || steps.changes.outputs.thumbs == 'true'
         run: node explore/birth-of-structure-lab/family-thumbs/generate.cjs --check
@@ -136,6 +139,15 @@ jobs:
           else
             node --test --test-concurrency=1 ${{ steps.scope.outputs.suites }}
           fi
+
+      - name: Targeted Physics Dynamics mobile regression
+        if: github.event_name == 'pull_request' && steps.changes.outputs.physics == 'true'
+        run: |
+          python3 -m http.server 8765 >/tmp/physics-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
+          timeout 90s node --test explore/birth-of-structure-lab/physics-dynamics.browser.test.cjs
 
       - name: Targeted native time mobile regression
         if: github.event_name == 'pull_request' && steps.changes.outputs.time == 'true'
