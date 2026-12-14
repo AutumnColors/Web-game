@@ -360,7 +360,7 @@ function setSeedTab(tab){
 $('seedKnown').onclick=()=>setSeedTab('known');
 function syncSeedPicker(){
   const c=draft.seed;
-  $('seedCurrent').textContent='c = '+cText(c.re,c.im,10)+' · fixed parameter; each pixel is an initial z₀';
+  $('seedCurrent').textContent='c = '+(c.reText===JuliaPrecision.crossSeed&&c.im===0?'-∛2 (exact quartic seed)':cText(c.re,c.im,10))+' · fixed parameter; each pixel is an initial z₀';
 }
 function chooseSeed(re,im){
   draft.seed={re,im};$('cin').value=cText(re,im,15).replace(/−/g,'-');
@@ -380,6 +380,9 @@ $('logisticAccumulation').onclick=()=>chooseLogistic(RenormalizationError.logist
 SEEDS.forEach(([name,re,im])=>{ const b=document.createElement('button'); b.type='button'; b.textContent=name; b.onclick=()=>{ chooseSeed(re,im); }; $('seeds').append(b); });
 function parseC(s){ // "−0.8 + 0.156i", "-0.8, 0.156", "i", "-0.5i", "0.25"
   s=String(s).trim().replace(/[−–—]/g,'-').replace(/^c\s*=\s*/i,'').replace(/\*/g,'').replace(/j/gi,'i');
+  // Explicit algebraic preset; never silently snap a nearby decimal.
+  if(/^-cbrt\(2\)(?:,0)?$/i.test(s.replace(/\s/g,'')))s=JuliaPrecision.crossSeed+',0';
+  if(s.length>512)return null;
   const n='(?:\\d+\\.?\\d*|\\.\\d+)(?:e[+-]?\\d+)?', ok=(a,b)=>{const re=Number(a),im=Number(b);return Number.isFinite(re)&&Number.isFinite(im)&&Math.hypot(re,im)<=10?{re,im,...(String(a)!==String(re)?{reText:String(a)}:{}),...(String(b)!==String(im)?{imText:String(b)}:{})}:null;};
   let m=s.match(new RegExp('^([+-]?'+n+')\\s*[,;\\s]\\s*([+-]?'+n+')$','i')); if(m) return ok(m[1],m[2]);
   s=s.replace(/\s+/g,'');
@@ -694,3 +697,4 @@ $('ridgeColorLock').onclick=()=>{
   repaint();window.syncRidgeColorControls();writeHash();
 };
 window.syncRidgeColorControls();
+
