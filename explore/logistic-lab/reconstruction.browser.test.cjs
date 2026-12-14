@@ -1,4 +1,5 @@
 const test=require('node:test'),assert=require('node:assert/strict'),{chromium}=require('playwright'),fs=require('node:fs');
+const {openExpedition}=require('../birth-of-structure-lab/browser-catalog-helper.cjs');
 for(const mobile of [true,false])test('Logistic reconstruction · '+(mobile?'phone':'desktop'),async()=>{
  const browser=await chromium.launch({headless:true});try{
  const page=await browser.newPage({viewport:mobile?{width:390,height:844}:{width:1280,height:800},isMobile:mobile,hasTouch:mobile,deviceScaleFactor:1});const errors=[];page.on('pageerror',e=>errors.push(e.message));
@@ -32,17 +33,13 @@ test('Universal Lab links to dedicated Logistic Map Lab; reconstruction remains 
  const root='http://127.0.0.1:8765/explore/birth-of-structure-lab/';
  for(const [id,destination] of [['logistic-reconstruction-entry','reconstruction.html']]){
   await page.goto(root,{waitUntil:'load'});
-  const entry=page.locator('#'+id);
-  // Explore is the default; other expeditions live in the expandable list.
-  if(!await entry.isVisible())await page.locator('#expedition-more').click();
-  await entry.waitFor({state:'visible'});
-  assert.ok(await entry.isVisible());await entry.click();
+  await openExpedition(page,'#'+id);
   await page.waitForURL(url=>url.pathname.endsWith('/logistic-lab/'+destination));
   await page.waitForFunction(()=>!!document.querySelector('#plot')?.dataset.renderedPeriod);
   assert.match(await page.locator('#back').getAttribute('href'),/birth-of-structure-lab/);
   await page.locator('#back').click();await page.waitForURL(root);
  }
- if(!await page.locator('#logistic-directions-entry').isVisible())await page.locator('#expedition-more').click();await page.locator('#logistic-directions-entry').click();await page.waitForURL('**/explore/logistic-lab/');
+ await openExpedition(page,'#logistic-directions-entry');await page.waitForURL('**/explore/logistic-lab/');
  const entry=page.locator('#two-sided-expedition');assert.ok(await entry.isVisible());await entry.click();await page.waitForURL('**/explore/logistic-lab/directions.html');
  await page.waitForFunction(()=>!!document.querySelector('#plot')?.dataset.renderedPeriod);assert.ok(await page.locator('#flow-toggle').isVisible());
  await page.locator('#back').click();await page.waitForURL('**/explore/logistic-lab/');
