@@ -108,8 +108,8 @@ function snapNorth(){ if(Math.abs(view.a)<3*Math.PI/180 && view.a!==0) northUp()
 
 // in the comparison every panel shows the whole view at half size: a finger in a panel acts on the shared camera
 let gOrigin=[0,0];
-const panelOf=(x,y)=>cmp()?[x>=Wd/2?Wd/2:0, y>=Hd/2?Hd/2:0]:[0,0];
-const mapPt=(x,y,o)=>cmp()?[(x-o[0])*2,(y-o[1])*2]:[x,y];
+const panelOf=(x,y)=>window.HenonPlanes?.active()?window.HenonPlanes.hit(x,y):cmp()?[x>=Wd/2?Wd/2:0, y>=Hd/2?Hd/2:0]:[0,0];
+const mapPt=(x,y,o)=>window.HenonPlanes?.active()?window.HenonPlanes.map(x,y,o):cmp()?[(x-o[0])*2,(y-o[1])*2]:[x,y];
 const ptrs=new Map(); let blocked=false;
 const vel={x:0,y:0}; let lastMove=0, tapT=0, tapX=0, tapY=0, moved=0, glide=null, twist=0, twisting=false, pinTimer=0, holdT=0;
 const P=e=>mapPt((e.clientX-cv.getBoundingClientRect().left)*DPR,(e.clientY-cv.getBoundingClientRect().top)*DPR,gOrigin);
@@ -120,8 +120,9 @@ cv.addEventListener('pointerdown',e=>{
   if(back||window.MandelbrotSpatial?.locked()) return;
   if(blocked && ptrs.size===0) blocked=false;
   if(blocked) return;
-  cv.setPointerCapture(e.pointerId);
   if(ptrs.size===0) gOrigin=panelOf((e.clientX-cv.getBoundingClientRect().left)*DPR,(e.clientY-cv.getBoundingClientRect().top)*DPR);
+  if(window.HenonPlanes?.active()&&!gOrigin)return;
+  cv.setPointerCapture(e.pointerId);
   ptrs.set(e.pointerId,P(e)); cv.classList.add('drag');
   glide=null; rotAnim=null; vel.x=vel.y=0; lastMove=performance.now();
   if(ptrs.size===1){ moved=0; twist=0; twisting=false;
@@ -161,6 +162,10 @@ function up(e){
     if(twisting){ twisting=false; if(!cfg.polar)snapNorth(); }
     if(moved<12){
       const rx=(e.clientX-cv.getBoundingClientRect().left)*DPR, ry=(e.clientY-cv.getBoundingClientRect().top)*DPR, [x,y]=mapPt(rx,ry,gOrigin);
+      if(window.HenonPlanes?.active()){
+        if(e.type==='pointerup'&&!cfg.clean&&window.HenonPlanes.hit(rx,ry)?.plane===gOrigin?.plane)window.HenonPlanes.select(gOrigin.plane,toWorld(x,y));
+        tapT=0;return;
+      }
       if(e.type==='pointerup'&&window.MandelbrotSpatial?.placeTap(x,y)){clearTimeout(pinTimer);tapT=0;return;}
       if(e.type==='pointerup'&&window.CornPhysicalAnchors?.placeTap(x,y)){clearTimeout(pinTimer);tapT=0;return;}
       if(!cfg.clean){
@@ -181,6 +186,7 @@ cv.addEventListener('pointerup',up); cv.addEventListener('pointercancel',up);
 cv.addEventListener('wheel',e=>{
   e.preventDefault(); if(back||window.MandelbrotSpatial?.locked()) return;
   const d=e.deltaMode===1?16:1, rx=(e.clientX-cv.getBoundingClientRect().left)*DPR, ry=(e.clientY-cv.getBoundingClientRect().top)*DPR, [x,y]=mapPt(rx,ry,panelOf(rx,ry));
+  if(window.HenonPlanes?.active()&&!window.HenonPlanes.hit(rx,ry))return;
   if(e.shiftKey || e.altKey){ rotateAt(x,y,(e.deltaY||e.deltaX)*d*0.0025); clearTimeout(cv._snap); cv._snap=setTimeout(snapNorth,250); return; }
   zoomAt(x,y,Math.exp(-e.deltaY*d*0.0018));
 },{passive:false});
@@ -485,6 +491,9 @@ function currentLinkHash(){
     if(cfg.fractal==='expparam'){q.ec=cfg.expParamCoord==='additive'?'add':'mul';q.eb=+cfg.expBoundary;}
     if(SPACE_REGISTRY[cfg.fractal]?.kernel)Object.assign(q,FamilyKernels.hashParts(cfg));
     if(cfg.fractal==='mandelbrot'){Object.assign(q,mandelSelections(cfg));if(pin)q.pc=pin.re+','+pin.im;}if(cmp()) q.ps=cfg.panels.join('.'); if(cfg.clean) q.clean=1;
+  if(cfg.fractal==='henon'){
+    const z=cfg.henonZ||{re:0,im:0};q.khz=z.re+','+z.im;q.khv=cfg.henonView||'both';q.kht=cfg.henonTime||0;
+  }
   if(cfg.fullOrbit)q.fo=1;
   if(RidgeColors.validRange(cfg.ridgeMagnitudeRange))q.rmr=cfg.ridgeMagnitudeRange.join(',');
   return '#'+Object.entries(q).map(([k,v])=>k+'='+v).join('&');
@@ -510,6 +519,11 @@ function readHash(hash=location.hash){
   if(c.fractal==='exponential'){Object.assign(c,expoFromHash(q));if(!q.m)c.mode='xexplore';c.expCoord=q.xc==='1'&&supportsExpCoord(c);}
   if(c.fractal==='expparam'){c.expParamCoord=q.ec==='add'?'additive':'multiplicative';c.expBoundary=q.eb==='1';if(!q.m)c.mode='xperiodic';}
   if(SPACE_REGISTRY[c.fractal]?.kernel)FamilyKernels.fromHash(q,c);
+  if(c.fractal==='henon'){
+    c.henonZ=FamilyKernels.parseComplex(q.khz)||{re:0,im:0};
+    c.henonView=['present','memory'].includes(q.khv)?q.khv:'both';
+    c.henonTime=Number.isSafeInteger(+q.kht)?+q.kht:0;
+  }
   if(!supportsBottcher(c))c.bottcher=false;
   if(q.ps){ const ps=q.ps.split('.'); if(ps.length===4 && ps.every(p=>MODES.some(m=>m.v===p&&p!=='compare'))) c.panels=ps; }
   if(q.co!==undefined)c.contours=q.co==='1';
@@ -526,7 +540,7 @@ let shotWanted=0, shotTaking=false, shots=null, shotLabels=true, shotURL='', sho
 $('shot').onclick=()=>{ closePop(); requestShot(); };
 function shotBusy(on){for(const b of [$('shot'),document.querySelector('#tools.unified-tools button[aria-label="Picture"]')]){if(b){b.classList.toggle('busy',on);b.setAttribute('aria-busy',String(on));}}}
 function requestShot(){if(window.labTime?.state()){toast('Exit time before capturing a legacy Album record');return;}if(shotWanted||shotTaking){toast('Picture capture in progress');return;}shotWanted=performance.now();shotBusy(true);toast('Capturing picture…',2000);}
-function settled(){ return !dirty && cur && cur.passes.every(p=>p.left<=0) && !glide && !rotAnim && !back && ptrs.size===0; }
+function settled(){ return (!window.HenonPlanes?.active()||window.HenonPlanes.ready()) && !dirty && cur && cur.passes.every(p=>p.left<=0) && !glide && !rotAnim && !back && ptrs.size===0; }
 function grab(overlays){
   draw(overlays);
   const c=document.createElement('canvas'); c.width=Wd; c.height=Hd; const g=c.getContext('2d'); g.drawImage(cv,0,0);
@@ -646,6 +660,7 @@ function frame(now){
   timeCheck();
   const roughDone=cur && cur.passes[0].left<=0;
   if(dirty && (!cur || roughDone || (!back && now-lastStart>140))) startJob();
+  window.HenonPlanes?.sync();
   if(!window.birthPreviewQuality?.spatial)spatialKeyframeWidth=null;
   if(needDraw && (!window.birthPreviewQuality || window.birthPreviewQuality.spatial || window.CornPhysicalAnchors?.lockedIterations() || settled())){ draw(); } window.birthRecordFrame?.(now);
   if(shotWanted && (settled() || (window.birthExpeditionActive?.() && base) || now-shotWanted>3000)){if(base)takeShot();else{shotWanted=0;shotBusy(false);toast('Picture unavailable: wait for the first rendered frame and try again',4000);}}

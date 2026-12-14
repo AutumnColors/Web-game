@@ -104,7 +104,7 @@ const regeneration={schemaVersion:1,id:"regeneration",title:"Regeneration",famil
 const clockMath=typeof module==="object"&&module.exports?require("./composition-clocks.js"):root.CompositionClocks;
 const clockFrames=clockMath.frames();
 const clocks={schemaVersion:1,id:"composition-clocks",title:"Fibonacci and Doubling · Composition Clocks",family:"quadratic",compositionClocks:true,frames:clockFrames,frameMs:1600,initialState:{iterations:1,zoom:1},segments:clockFrames.slice(1).map(f=>({type:"hold",at:f.at,duration:1.6}))};
-const memoryFrames=[0,.001,.01,.1,.5,1].map((memory,generation)=>({at:[-1,0],memory,generation,fixed:[0,0],width:3.5,iterations:48,label:memory===0?'Basilica · memory disconnected':'Memory a = '+memory}));
+const memoryFrames=[0,.001,.01,.1,.5,1].map((memory,generation)=>({at:[-1,0],memory,generation,fixed:[0,0],width:3.5,iterations:48,label:memory===0?'Basilica · memory disconnected; w slice uniform':'Coupled present and memory · a = '+memory}));
 const memory={schemaVersion:1,id:'henon-memory',title:'Basilica → Hénon · Memory and Geometry',family:'henon',frames:memoryFrames,frameMs:1800,initialState:{iterations:48,zoom:1},segments:memoryFrames.slice(1).map(f=>({type:'hold',at:f.at,duration:1.8}))};
 const scenarios=[make('inside','Through cardioid',.92),make('boundary','Cardioid boundary',1),make('direct','Straight line',null),{schemaVersion:1,id:'survival',title:'Survival of Dynamics',family:'composition',initialState:{iterations:1,zoom:1},segments:[{type:'orbit-time',from:0,to:16,duration:32}]},fibonacci,twoSided,directional,regeneration,clocks,memory];
 function duration(s){return s.segments.reduce((sum,x)=>sum+x.duration,0)}

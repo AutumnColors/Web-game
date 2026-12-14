@@ -493,3 +493,27 @@ test('Hénon fixed-window comparison measures memory disturbance against itself 
  const z=K.henonSliceMetrics([-1,0],0);assert.equal(z.samples,441);assert.equal(z.meanAbsoluteDelta,0);assert.equal(z.changedEscapeFraction,0);assert.equal(z.pairSeparation,0);
  const a=K.henonSliceMetrics([-1,0],.1);assert.equal(a.samples,441);assert.ok(a.meanAbsoluteDelta>0&&a.changedEscapeFraction>0);assert.ok(Math.abs(a.pairSeparation-.02)<1e-15);
 });
+
+test('Hénon complementary memory slice evaluates the identical full state',()=>{
+ const fk=FK.defaults(),s=[.27,-.13,.11,.31];
+ for(const a of [0,.001,.5,-.5,1]){
+  fk.henon={c:C(-1),memory:a,w:C(s[2],s[3])};
+  const present=FK.workerParams('henon',fk,{maxIt:48}),memory=FK.workerParams('henon',fk,{maxIt:48,henonFixedZ:s.slice(0,2)});
+  const p=new Float64Array(20),m=new Float64Array(20);
+  K.sampleFamily(s[0],s[1],present,p);K.sampleFamily(s[2],s[3],memory,m);
+  assert.deepEqual(Array.from(m),Array.from(p));
+  if(a===0){K.sampleFamily(-1.2,.8,memory,m);assert.equal(m[8],p[8]);assert.ok(Number.isNaN(m[9]));}
+  else {K.sampleFamily(2,.8,memory,m);assert.notEqual(m[9],p[9]);}
+ }
+});
+
+test('Hénon memory worker returns all five native measurement channels',()=>{
+ const src=fs.readFileSync(path.join(__dirname,'engine.js'),'utf8'),worker=src.match(/const WORKER_SRC=`([\s\S]*?)`;/)[1];
+ const f=FK.defaults(),s=[.23,.41,.81,-.32];f.henon={c:C(-1),memory:.5,w:C(s[2],s[3])};
+ let result;const ctx={postMessage:m=>result=m};vm.createContext(ctx);vm.runInContext('('+FK.kernelSource+')(this);\n'+worker,ctx);
+ const P=FK.workerParams('henon',f,{henonFixedZ:s.slice(0,2),maxIt:48});
+ ctx.onmessage({data:{W:1,y0row:0,rows:1,or:s[2],oi:s[3],exr:0,exi:0,eyr:0,eyi:0,maxIt:48,kind:1,pw:2,kr:0,ki:0,R2:4,stopMode:'outward',needD:true,needDLD:false,fam:P}});
+ const expected=new Float64Array(20);K.sampleFamily(s[0],s[1],FK.workerParams('henon',f,{maxIt:48}),expected);
+ for(const [i,ch] of [[0,8],[1,9],[2,10],[5,13]])assert.equal(result.Y[i],Math.fround(expected[ch]));
+ for(const mode of FK.SPACES.henon.layers)assert.equal(FK.colorize({...result,W:1,H:1,nch:P.nch},mode).o.length,1);
+});
