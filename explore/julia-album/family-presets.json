@@ -1712,6 +1712,12 @@
    "tags": [
     "optical cavity"
    ]
-  }
+  },
+  {"id": "henon-memory-0", "family": "henon", "name": "Basilica · memory disconnected", "params": {"c": {"re": -1, "im": 0}, "memory": 0, "w": {"re": 0, "im": 0}}, "tags": ["memory", "parameter comparison"], "layer": "fhenonplus"},
+  {"id": "henon-memory-1", "family": "henon", "name": "Basilica · memory a = 0.001", "params": {"c": {"re": -1, "im": 0}, "memory": 0.001, "w": {"re": 0, "im": 0}}, "tags": ["memory", "parameter comparison"], "layer": "fhenonplus"},
+  {"id": "henon-memory-2", "family": "henon", "name": "Basilica · memory a = 0.01", "params": {"c": {"re": -1, "im": 0}, "memory": 0.01, "w": {"re": 0, "im": 0}}, "tags": ["memory", "parameter comparison"], "layer": "fhenonplus"},
+  {"id": "henon-memory-3", "family": "henon", "name": "Basilica · memory a = 0.1", "params": {"c": {"re": -1, "im": 0}, "memory": 0.1, "w": {"re": 0, "im": 0}}, "tags": ["memory", "parameter comparison"], "layer": "fhenonplus"},
+  {"id": "henon-memory-4", "family": "henon", "name": "Basilica · memory a = 0.5", "params": {"c": {"re": -1, "im": 0}, "memory": 0.5, "w": {"re": 0, "im": 0}}, "tags": ["memory", "parameter comparison"], "layer": "fhenonplus"},
+  {"id": "henon-memory-5", "family": "henon", "name": "Basilica · memory a = 1", "params": {"c": {"re": -1, "im": 0}, "memory": 1, "w": {"re": 0, "im": 0}}, "tags": ["memory", "parameter comparison"], "layer": "fhenonplus"}
  ]
 }

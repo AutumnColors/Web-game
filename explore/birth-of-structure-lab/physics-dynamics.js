@@ -2,21 +2,8 @@
 /* Separate state spaces: complex Hénon, canonical torus maps, and unitary amplitudes. */
 (function(root){
  const mod=(x,m=1)=>((x%m)+m)%m, TAU=2*Math.PI;
- function henon(s,c,a,back=false){
-  const [x,y,u,v]=s,[cr,ci]=c;
-  if(back){if(a===0)throw RangeError('a=0 has no inverse');return [u,v,(u*u-v*v+cr-x)/a,(2*u*v+ci-y)/a];}
-  return [x*x-y*y+cr-a*u,2*x*y+ci-a*v,x,y];
- }
- function green(s,c,a,back=false,steps=32){
-  if(back&&a===0)return null;
-  let p=s;
-  for(let n=0;n<=steps;n++){
-   const r=Math.max(Math.hypot(p[0],p[1]),Math.hypot(p[2],p[3]));
-   if(r>1e10){return Math.max(0,(Math.log(r)+(back?-Math.log(Math.abs(a)):0))*2**(-n));}
-   if(n<steps)p=henon(p,c,a,back);
-  }
-  return 0; // unresolved at this horizon, not a proof of boundedness
- }
+ const K=typeof module!=='undefined'&&module.exports?require('./family-kernels.js').kernel:root.FamilyKernels.kernel;
+ const henon=K.henonStep,green=K.henonGreen;
  function standard(s,k,back=false){
   let [q,p]=s;
   if(back){q=mod(q-p,TAU);p=mod(p-k*Math.sin(q),TAU);}
