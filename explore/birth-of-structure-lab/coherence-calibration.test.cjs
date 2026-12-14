@@ -5,6 +5,7 @@ const fs=require('node:fs');
 const source=fs.readFileSync(require('node:path').join(__dirname,'engine.js'),'utf8');
 const worker=source.split('const WORKER_SRC=`')[1].split('`;')[0];
 const context=vm.createContext({postMessage(){}});
+vm.runInContext(fs.readFileSync(require("node:path").join(__dirname,"julia-precision.js"),"utf8"),context);
 vm.runInContext(worker,context);
 const C=context.monomialCoherence;
 function reference(theta,d,N,sigma){
@@ -50,4 +51,23 @@ test('full orbit escapes after a false convergence near a repelling fixed point'
  assert.ok(Number.isFinite(potential.F[0]));
  assert.equal(run({fullOrbit:true,maxIt:100}).T[0],65535,'iteration limit still applies');
  assert.equal(run({fullOrbit:true,kr:0,ki:0,or:0.1,oi:0}).T[0],65535,'bounded orbit remains unresolved at limit');
+});
+
+
+test('precision mode retains the real square hidden by binary64 near the critical point',()=>{
+ const seed='-1.543689012692076361570855971801747986525203297651',kr=Number(seed);
+ const a=[1e-11,2e-12],b=[2e-11,1e-12];
+ assert.equal(kr+a[0]*a[0]-a[1]*a[1],kr);
+ assert.equal(kr+b[0]*b[0]-b[1]*b[1],kr);
+ assert.equal(2*a[0]*a[1],2*b[0]*b[1]);
+ let result;context.postMessage=m=>{result=m;};
+ const run=([or,oi],fullOrbit,R2=4)=>{context.onmessage({data:{W:1,y0row:0,rows:1,or,oi,exr:1e-14,exi:0,eyr:0,eyi:1e-14,maxIt:400,kind:1,pw:2,kr,ki:0,seedText:[seed,'0'],R2,stopMode:'outward',needD:true,fullOrbit}});return result;};
+ // Independent 80-decimal reference: two points with the same xy, but different x²-y².
+ const A=run(a,true),B=run(b,true);
+ assert.equal(A.T[0],101);assert.equal(B.T[0],102);
+ assert.ok(Math.abs(A.S[0]-28.608536723578332)<1e-6);
+ assert.ok(Math.abs(B.S[0]-28.954044019205508)<1e-6);
+ assert.ok(Math.abs(A.A[0]-2.444032561981221)<1e-6);
+ assert.ok(Math.abs(B.A[0]+1.8268671414948077)<1e-6);
+ for(const z of [a,b])assert.ok(Number.isFinite(run(z,true,256).F[0]));
 });
