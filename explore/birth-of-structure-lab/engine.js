@@ -908,7 +908,7 @@ const OVERSCAN=1.3;
 // Session state is deliberately not part of cfg or any serialized record.
 let timeSession=null;
 function timeSupported(){
-  return !needCoordinate()&&window.LabTimeMeasurement?.supported(cfg,eng,{
+  return window.LabTimeMeasurement?.supported(cfg,eng,{
     locked:window.CornPhysicalAnchors?.lockedIterations()>0,
     expedition:!!window.birthExpeditionActive?.()||!!window.birthRecordingActive?.(),
     preview:!!window.birthPreviewQuality,needD:needD()
