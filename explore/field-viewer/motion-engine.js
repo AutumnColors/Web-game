@@ -11,8 +11,8 @@ const ME=9.1093837015e-31,MP=1.67262192369e-27,C_LIGHT=299792458;
 function massOf(c,species){return species==='allElectron'?ME:species==='allProton'?MP:(c.q>0?MP:ME)}
 // Characteristic time: how long it takes the Coulomb force at 1 cm to move a mass by about 1 cm.
 function tau(m){return Math.sqrt(m*1e-6/(E.K*E.ELEMENTARY_CHARGE**2))}
-function create(charges,{conductors=[],sys=null,species='real'}={}){
- const s={t:0,species,conductors,sys,events:[],absorbed:0,escaped:0,
+function create(charges,{conductors=[],sys=null,species='real',bz=null}={}){
+ const s={t:0,species,conductors,sys,bz,events:[],absorbed:0,escaped:0,
   p:charges.map(c=>({x:c.x,y:c.y,q:c.q,vx:c.vx||0,vy:c.vy||0,pinned:!!c.pinned,m:massOf(c,species),trail:[[c.x,c.y]]}))};
  accel(s);s.E0=energy(s).conserved;return s;
 }
@@ -35,11 +35,17 @@ function nearestGap(s,i){
  for(const c of s.conductors){let g;if(c.type==='sphere')g=Math.abs(Math.hypot(p.x-c.x,p.y-c.y)-c.r);else{let dx=c.x1-c.x0,dy=c.y1-c.y0,t=Math.max(0,Math.min(1,((p.x-c.x0)*dx+(p.y-c.y0)*dy)/(dx*dx+dy*dy)));g=Math.hypot(p.x-c.x0-t*dx,p.y-c.y0-t*dy)}d=Math.min(d,g)}
  return Math.max(d,E.RADIUS);
 }
-// One velocity-Verlet step. Step size adapts to the closest encounter (η sets accuracy).
+// One step. Without a magnetic field: velocity Verlet. With B_z(x,y) (phase 4, Lorentz force q v × B):
+// Strang splitting  E-kick(½dt) · drift(½dt) · exact rotation by ω dt (ω = −qB_z/m) · drift(½dt) · E-kick(½dt).
+// The rotation keeps |v| exactly, so the magnetic force does no work, as it must. Step size adapts (η sets accuracy).
 function step(s,dtMax,eta=.004){
  let dt=dtMax;
- s.p.forEach((p,i)=>{if(p.pinned)return;let d=nearestGap(s,i)*.01,a=Math.hypot(p.ax,p.ay),v=Math.hypot(p.vx,p.vy);if(a>0)dt=Math.min(dt,eta*Math.sqrt(d/a)*4);if(v>0)dt=Math.min(dt,eta*d/v*4)});
- for(const p of s.p){if(p.pinned)continue;p.vx+=p.ax*dt/2;p.vy+=p.ay*dt/2;p.x+=p.vx*dt*100;p.y+=p.vy*dt*100}
+ s.p.forEach((p,i)=>{if(p.pinned)return;let d=nearestGap(s,i)*.01,a=Math.hypot(p.ax,p.ay),v=Math.hypot(p.vx,p.vy);if(a>0)dt=Math.min(dt,eta*Math.sqrt(d/a)*4);if(v>0)dt=Math.min(dt,eta*d/v*4);
+  if(s.bz){let w=Math.abs(p.q*1e-9*s.bz(p.x,p.y)/p.m);if(w>0)dt=Math.min(dt,eta*25/w)}});
+ if(s.bz){
+  for(const p of s.p){if(p.pinned)continue;p.vx+=p.ax*dt/2;p.vy+=p.ay*dt/2;p.x+=p.vx*dt*50;p.y+=p.vy*dt*50;
+   let th=-p.q*1e-9*s.bz(p.x,p.y)/p.m*dt,c=Math.cos(th),sn=Math.sin(th),vx=p.vx*c-p.vy*sn,vy=p.vx*sn+p.vy*c;p.vx=vx;p.vy=vy;p.x+=p.vx*dt*50;p.y+=p.vy*dt*50}
+ }else for(const p of s.p){if(p.pinned)continue;p.vx+=p.ax*dt/2;p.vy+=p.ay*dt/2;p.x+=p.vx*dt*100;p.y+=p.vy*dt*100}
  absorb(s);accel(s);
  for(const p of s.p){if(p.pinned)continue;p.vx+=p.ax*dt/2;p.vy+=p.ay*dt/2}
  s.t+=dt;return dt;
@@ -66,6 +72,7 @@ function stats(s){
 }
 function defaultRate(s){let m=Math.min(...s.p.filter(p=>!p.pinned).map(p=>p.m),MP);return 2*tau(m)}
 // Analytic helpers used by tests and readouts.
+function cyclotron(q,m,B,v){let w=Math.abs(q*1e-9*B/m);return {omega:w,period:2*Math.PI/w,radius:v/w*100}}
 function rutherfordAngle(q1,q2,m,v,b){return 2*Math.atan(E.K*q1*q2*1e-18/(m*v*v*b*.01))}
 function circularSpeed(qc,q,m,r){return Math.sqrt(-E.K*qc*q*1e-18/(m*r*.01))}
 function presets(V1){const e=E.UNIT_NC;return {
@@ -74,7 +81,10 @@ function presets(V1){const e=E.UNIT_NC;return {
  repel:{label:'Two protons released from rest',view:{cx:0,cy:0,w:10},speed:-.3,make:()=>({charges:[{x:-.5,y:0,q:e},{x:.5,y:0,q:e}],conductors:[]})},
  // ±200 V₁ (≈ ±29 µV): at ±4 V₁ the electron's attraction to its own image in the near plate beats the capacitor field.
  capacitorAccel:{label:'Electron accelerated in a capacitor (±200 V₁)',view:{cx:0,cy:0,w:4},speed:-2,make:()=>({charges:[{x:.35,y:0,q:-e}],conductors:C.presets(V1).capacitor.conductors.map(c=>({...c,V:Math.sign(c.V)*200*V1}))})},
+ cyclotron:{label:'Cyclotron: electron in uniform B (0.1 µT)',view:{cx:0,cy:0,w:3},speed:0,make:()=>({charges:[{x:0,y:-.5686,q:-e,vx:100,vy:0}],conductors:[],magnet:{wires:[],loops:[],bUniform:1e-7}})},
+ exbDrift:{label:'E×B drift: electron in capacitor + uniform B (5 µT)',view:{cx:0,cy:0,w:4},speed:-2,make:()=>({charges:[{x:0,y:1.2,q:-e}],conductors:C.presets(V1).capacitor.conductors.map(c=>({...c,V:Math.sign(c.V)*200*V1})),magnet:{wires:[],loops:[],bUniform:5e-6}})},
+ loopDrift:{label:'Proton gyrating inside a current loop (grad-B drift)',view:{cx:0,cy:0,w:5},speed:-1.2,make:()=>({charges:[{x:1.3,y:0,q:e,vx:0,vy:30}],conductors:[],magnet:{wires:[],loops:[{x:0,y:0,R:2,I:1}],bUniform:0}})},
  imageFall:{label:'Electron falls onto a grounded sphere',view:{cx:0,cy:0,w:5},speed:-1,make:()=>({charges:[{x:1.6,y:.3,q:-e}],conductors:[{type:'sphere',x:0,y:0,r:1,mode:'grounded'}]})}
 }}
-return {create,step,advance,energy,stats,accel,massOf,tau,defaultRate,rutherfordAngle,circularSpeed,presets,ME,MP,C_LIGHT};
+return {cyclotron,create,step,advance,energy,stats,accel,massOf,tau,defaultRate,rutherfordAngle,circularSpeed,presets,ME,MP,C_LIGHT};
 });

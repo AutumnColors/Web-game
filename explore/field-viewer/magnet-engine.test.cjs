@@ -1,0 +1,12 @@
+const test=require('node:test'),assert=require('node:assert/strict'),G=require('./magnet-engine.js');
+const rel=(a,b)=>Math.abs(a-b)/Math.abs(b);
+function biotSavartLoop(L,x,y){let N=20000,bz=0;for(let i=0;i<N;i++){let t=2*Math.PI*(i+.5)/N,px=L.x+L.R*Math.cos(t),py=L.y+L.R*Math.sin(t),dlx=-L.R*Math.sin(t)*2*Math.PI/N*.01,dly=L.R*Math.cos(t)*2*Math.PI/N*.01,rx=(x-px)*.01,ry=(y-py)*.01;bz+=G.MU0*L.I/(4*Math.PI)*(dlx*ry-dly*rx)/Math.hypot(rx,ry)**3}return bz}
+test('straight wire: B = μ₀I/(2πr), circling counter-clockwise for current out of the screen',()=>{let b=G.wireB([{x:0,y:0,I:1}],1,0);assert.ok(rel(b.by,G.B1)<1e-12);assert.ok(Math.abs(b.bx)<1e-20);let c=G.wireB([{x:0,y:0,I:1}],0,2);assert.ok(rel(c.bx,-G.B1/2)<1e-12)});
+test('current loop B_z on its plane matches direct Biot–Savart, centre μ₀I/2R, far field of a dipole',()=>{const L={x:.3,y:-.2,R:2,I:1.5};for(const [x,y] of [[.3,-.2],[1,0],[1.9,-.2],[2.6,.5],[-4,3]])assert.ok(rel(G.loopBz([L],x,y),biotSavartLoop(L,x,y))<1e-9);
+ assert.ok(rel(G.loopBz([L],L.x,L.y),G.MU0*1.5/(2*.02))<1e-12);let far=G.loopBz([L],L.x+40,L.y);assert.ok(rel(far,-G.MU0*1.5*Math.PI*.02**2/(4*Math.PI*.4**3))<.01)});
+test('Ampère: ∮B·dl = μ₀I_enc for any closed path; open paths give no claim',()=>{let p=G.presets().ampere,r=G.ampere(p.wires,p.ampere);assert.ok(r.closed);assert.equal(r.enclosed,1);assert.ok(rel(r.integral,r.expected)<1e-6);
+ let sq=[[-3,-3],[3,-3],[3,3],[-3,3],[-3,-3]].flatMap((q,i,a)=>i?Array.from({length:20},(_,k)=>[a[i-1][0]+(q[0]-a[i-1][0])*(k+1)/20,a[i-1][1]+(q[1]-a[i-1][1])*(k+1)/20]):[q]);sq[sq.length-1]=sq[0].slice();
+ let all=G.ampere(p.wires,sq);assert.equal(all.enclosed,2.5);assert.ok(rel(all.integral,all.expected)<1e-6);let open=G.ampere(p.wires,sq.slice(0,40));assert.equal(open.closed,false)});
+test('wire forces: parallel currents attract, antiparallel repel, magnitude μ₀I₁I₂/(2πd)',()=>{let f=G.wireForces(G.presets().parallel.wires),g=G.wireForces(G.presets().antiparallel.wires),F=G.MU0/(2*Math.PI*.02);
+ assert.ok(rel(f[0].fx,F)<1e-9&&f[1].fx<0);assert.ok(rel(g[0].fx,-F)<1e-9&&g[1].fx>0);assert.ok(rel(f[0].fx,-f[1].fx)<1e-12)});
+test('A_z contours are field lines: B is perpendicular to ∇A_z',()=>{let w=G.presets().ampere.wires;for(const [x,y] of [[1.5,1],[-2,-1.3],[.2,2.5]]){let h=1e-4,gx=(G.wireAz(w,x+h,y)-G.wireAz(w,x-h,y))/(2*h),gy=(G.wireAz(w,x,y+h)-G.wireAz(w,x,y-h))/(2*h),b=G.wireB(w,x,y);assert.ok(Math.abs(gx*b.bx+gy*b.by)<1e-6*Math.hypot(gx,gy)*Math.hypot(b.bx,b.by))}});

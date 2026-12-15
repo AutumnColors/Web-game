@@ -15,3 +15,12 @@ test('floating conductor gains the absorbed charge',()=>{let cond=[{type:'sphere
  for(let k=0;k<200&&s.p.length;k++)Mo.advance(s,1e-5);assert.equal(s.p.length,0);assert.ok(rel(cond[0].Q,-e)<1e-12);let sol=C.solve(sys,[]);assert.ok(rel(sol.conductors[0].Q,-e)<1e-9)});
 test('pinned charges do not move and masses follow species',()=>{let s=Mo.create([{x:0,y:0,q:e,pinned:true},{x:1,y:0,q:-e}]);Mo.advance(s,1e-5);assert.equal(s.p[0].x,0);assert.ok(s.p[1].x<1);
  assert.equal(Mo.massOf({q:e},'real'),Mo.MP);assert.equal(Mo.massOf({q:-e},'real'),Mo.ME);assert.equal(Mo.massOf({q:e},'allElectron'),Mo.ME);assert.ok(Mo.stats(s).beta2<1e-10)});
+const G=require('./magnet-engine.js');
+test('cyclotron: radius mv/(qB), period 2πm/(qB), speed kept exactly',()=>{let B=1e-7,cy=Mo.cyclotron(-e,Mo.ME,B,100),s=Mo.create([{x:0,y:0,q:-e,vx:100,vy:0}],{bz:()=>B}),ys=[];
+ for(let k=0;k<100;k++){Mo.advance(s,cy.period/50);ys.push(s.p[0].y)}assert.ok(rel((Math.max(...ys)-Math.min(...ys))/2,cy.radius)<1e-3);assert.ok(Math.hypot(s.p[0].x,s.p[0].y)<2e-3,'back after 2 periods');
+ assert.ok(Math.abs(Math.hypot(s.p[0].vx,s.p[0].vy)-100)<1e-9);assert.ok(Math.max(...ys)>0,'electron in +B_z curves toward +y when moving +x')});
+test('E×B drift: mean velocity equals E×B/B² in a capacitor',()=>{let P=Mo.presets(E.V1).exbDrift.make(),sys=C.build(P.conductors),B=P.magnet.bUniform,s=Mo.create(P.charges,{conductors:P.conductors,sys,bz:()=>B});
+ let Ex=E.sample(C.solve(sys,[]).sources,0,1).ex,cy=Mo.cyclotron(-e,Mo.ME,B,0),y0=s.p[0].y,t0=s.t;Mo.advance(s,3*cy.period,{maxSteps:50000});
+ let vy=(s.p[0].y-y0)*.01/(s.t-t0);assert.ok(rel(vy,-Ex/B)<.05,vy+' vs '+(-Ex/B));assert.ok(Math.abs(Mo.stats(s).drift)<1e-6)});
+test('grad-B drift inside a current loop conserves energy and stays bound',()=>{let P=Mo.presets(E.V1).loopDrift.make(),bz=(x,y)=>G.loopBz(P.magnet.loops,x,y),s=Mo.create(P.charges,{bz});let KE0=Mo.stats(s).KE;
+ Mo.advance(s,.02,{maxSteps:200000});assert.ok(rel(Mo.stats(s).KE,KE0)<1e-9);let r=Math.hypot(s.p[0].x,s.p[0].y);assert.ok(r>.3&&r<1.95,'r '+r)});
