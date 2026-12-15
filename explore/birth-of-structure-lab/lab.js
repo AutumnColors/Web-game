@@ -239,7 +239,7 @@ $('balanceHorizontal').onclick=()=>setBalanceAngle(0);
 $('balanceVertical').onclick=()=>setBalanceAngle(90);
 const logDerivativeAllowed=(c,m=c.mode)=>diffMode(m)&&c.fractal==='julia'&&c.polar&&c.logPolar&&!c.bottcher&&['sensitivity','escape'].includes(scalarSourceFor(c.fractal,c.scalarSource));
 function setMode(m){
-  if(m!=='potential'&&cfg.mode==='potential'&&cfg.fractal==='mandelbrot'&&cfg.contours&&allowedFor(cfg,m))cfg.contourOverlay=true;
+  if(m!=='potential'&&cfg.mode==='potential'&&coordinateSpaceSupported(cfg)&&cfg.contours&&allowedFor(cfg,m))cfg.contourOverlay=true;
   if(cfg.expCoord&&expoField(m)){applyConfig({...cfg,expCoord:false,mode:m});return;}
   if(cfg.fractal==='exponential'&&m!==cfg.mode&&allowedFor(cfg,m)&&(expoField(m)||expoField(cfg.mode)||m==='xexplore'||cfg.mode==='xexplore')){applyConfig({...cfg,mode:m},{...view});return;}
   if(m==='compare'&&window.MandelbrotSpatial?.status().active){toast('Stop spatial scaling before using four-panel comparison');return;}
@@ -313,7 +313,7 @@ function group(el,items,get,set){
 function syncGroups(root){ root.querySelectorAll('.grp').forEach(g=>[...g.children].forEach(b=>b.classList.toggle('on',b._v===g._get()))); }
 group($('qMode'),[MODES.find(m=>m.v==='xexplore'),...MODES.filter(m=>m.v!=='xexplore'&&m.v!=='externalRays')],()=>cfg.mode,v=>setMode(v));
 group($('qPal'),Object.keys(PALETTES).map(v=>({v,t:PALETTES[v].t})),()=>cfg.palette,v=>setPalette(v));
-function syncQuick(){window.syncRidgeColorControls?.();syncBalanceControls();for(const b of $('qMode').children)b.hidden=!allowedFor(cfg,b._v);$('qVector').hidden=!!eng.geometry;$('qContours').hidden=!!eng.geometry||cfg.fractal==='mandelbrot';syncGeometryOverlayControls(); $('dldOptions').style.display=cfg.mode==='dld'?'block':'none'; $('dldContrast').value=cfg.dldContrast; $('dldContrastOut').textContent=cfg.dldContrast.toFixed(1)+'×'; $('dldIterations').value=String(cfg.dldIterations); $('qVector').querySelector('b').textContent='Vector arrows: '+(vectorOverlay.enabled?'on':'off'); $('qVector').classList.toggle('on',vectorOverlay.enabled); $('vectorOptions').style.display=vectorOverlay.enabled?'block':'none'; syncPolarButton(); syncGroups($('pop')); $('qClean').classList.toggle('on',cfg.clean); $('qContours').classList.toggle('on',cfg.contours); }
+function syncQuick(){window.syncRidgeColorControls?.();syncBalanceControls();for(const b of $('qMode').children)b.hidden=!allowedFor(cfg,b._v);$('qVector').hidden=!!eng.geometry;$('qContours').hidden=!!eng.geometry||cfg.fractal==='mandelbrot'||(coordinateSpaceSupported(cfg)&&gridOverlayAvailable());syncGeometryOverlayControls(); $('dldOptions').style.display=cfg.mode==='dld'?'block':'none'; $('dldContrast').value=cfg.dldContrast; $('dldContrastOut').textContent=cfg.dldContrast.toFixed(1)+'×'; $('dldIterations').value=String(cfg.dldIterations); $('qVector').querySelector('b').textContent='Vector arrows: '+(vectorOverlay.enabled?'on':'off'); $('qVector').classList.toggle('on',vectorOverlay.enabled); $('vectorOptions').style.display=vectorOverlay.enabled?'block':'none'; syncPolarButton(); syncGroups($('pop')); $('qClean').classList.toggle('on',cfg.clean); $('qContours').classList.toggle('on',cfg.contours); }
 const closePop=()=>{ $('pop').classList.remove('on'); $('bView').classList.remove('on'); };
 $('dldContrast').oninput=ev=>{cfg.dldContrast=+ev.target.value; $('dldContrastOut').textContent=cfg.dldContrast.toFixed(1)+'×';repaint();};
 $('dldContrast').onchange=()=>writeHash();
@@ -345,10 +345,10 @@ function mountGeometryOverlays(host){
 function syncGeometryOverlayControls(){
  for(const b of document.querySelectorAll('[data-geometry-overlays]')){
   const q=s=>b.querySelector(s);
-  b.hidden=cfg.fractal!=='mandelbrot';b.style.display=b.hidden?'none':'grid';b.disabled=!gridOverlayAvailable();
+  b.hidden=!coordinateSpaceSupported(cfg);b.style.display=b.hidden?'none':'grid';b.disabled=!gridOverlayAvailable();
   q('[data-ray-toggle]').checked=!!cfg.rayOverlay;q('[data-ray-density]').value=q('[data-ray-count]').value=String(ParameterRays.normalizeCount(cfg.rayCount));
   q('[data-contour-toggle]').checked=contourVisible();q('[data-contour-density]').value=cfg.contourLevels;q('[data-contour-count]').value=cfg.contourLevels;q('[data-contour-color]').value=cfg.contourColor;
-  q('[data-overlay-note]').textContent=gridOverlayAvailable()?'Cartesian exterior · outward escape':'Available in Cartesian outward-escape views';
+  q('[data-overlay-note]').textContent=gridOverlayAvailable()?(cfg.fractal==='julia'&&bottcherCriticalPotential()>0?'Exterior rays stop above the critical equipotential':'Cartesian exterior · outward escape'):'Available in Cartesian outward-escape views';
  }
 }
 mountGeometryOverlays($('qGeometryOverlays'));
