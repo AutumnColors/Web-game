@@ -57,20 +57,20 @@ function trace(raw,inverse,measure){
 // Lightweight collection: no landing refinement, just validated exterior samples.
 const COLLECTION_COUNT=64,COLLECTION_MIN_G=1e-7,MIN_RAY_COUNT=4,MAX_RAY_COUNT=2048;
 function normalizeCount(count){const n=Number(count);return Number.isFinite(n)&&n>0?Math.min(MAX_RAY_COUNT,Math.max(MIN_RAY_COUNT,Math.round(n))):COLLECTION_COUNT;}
-function traceCollection(inverse,measure,count=COLLECTION_COUNT){
+function traceCollection(inverse,measure,count=COLLECTION_COUNT,{symmetric=true,minG=COLLECTION_MIN_G}={}){
  count=normalizeCount(count);
  const rays=[];
- for(let k=0;k<=Math.floor(count/2);k++){
+ for(let k=0;k<(symmetric?Math.floor(count/2)+1:count);k++){
   const theta=2*Math.PI*k/count,state={},points=[];
-  for(let g=4;;g=Math.max(COLLECTION_MIN_G,g*Math.exp(-.08))){
+  for(let g=Math.max(4,minG*2);;g=Math.max(minG,g*Math.exp(-.08))){
    const z=inverse(g,theta,state),actual=z.every(Number.isFinite)?measure(...z)?.[2]:NaN;
    if(!Number.isFinite(actual)||Math.abs(actual/g-1)>.01)break;
    points.push({re:z[0],im:z[1],g,actual});
-   if(g===COLLECTION_MIN_G)break;
+   if(g===minG)break;
   }
   rays[k]={theta,points};
   // The real quadratic parameter plane is invariant under conjugation.
-  if(k>0&&2*k<count)rays[count-k]={theta:2*Math.PI-theta,points:points.map(p=>({...p,im:-p.im}))};
+  if(symmetric&&k>0&&2*k<count)rays[count-k]={theta:2*Math.PI-theta,points:points.map(p=>({...p,im:-p.im}))};
  }
  return rays;
 }
@@ -83,10 +83,30 @@ function collectionFor(count=COLLECTION_COUNT){
  if(collections.size>=2)collections.delete(collections.keys().next().value);
  rays=traceCollection(parameterInverse,parameterRaySlope,count);collections.set(count,rays);return rays;
 }
+// The inverse is single-valued above the critical equipotential. For disconnected
+// Julia sets, stop there rather than fabricating continuations through ray collisions.
+function traceJuliaCollection(inverse,potential,cr,ci,d,count=COLLECTION_COUNT){
+ const critical=potential(0,0,cr,ci,d);
+ if(!Number.isFinite(critical))return [];
+ const minG=Math.max(COLLECTION_MIN_G,critical*(1+1e-5)+1e-10);
+ return traceCollection((g,a,state)=>inverse(g,a,cr,ci,d,critical,state),
+  (x,y)=>[0,0,potential(x,y,cr,ci,d)],count,{symmetric:ci===0,minG});
+}
+const juliaCollections=new Map();
+function juliaCollectionFor(cr,ci,d,count=COLLECTION_COUNT){
+ count=normalizeCount(count);
+ const key=[cr,ci,d,count].join(',');
+ if(juliaCollections.has(key)){const rays=juliaCollections.get(key);juliaCollections.delete(key);juliaCollections.set(key,rays);return rays;}
+ if(juliaCollections.size>=2)juliaCollections.delete(juliaCollections.keys().next().value);
+ const rays=traceJuliaCollection(bottcherInverse,bottcherPotential,cr,ci,d,count);
+ juliaCollections.set(key,rays);return rays;
+}
+function supportsConfig(cfg){
+ return cfg.fractal==='mandelbrot'||cfg.fractal==='julia'&&!cfg.returnMap&&Number.isInteger(cfg.juliaPower)&&cfg.juliaPower>=2&&cfg.juliaPower<=10;
+}
 function paintCollection(canvas,L,count=COLLECTION_COUNT,color='#246ca0'){
- // The layer is deliberately limited to Cartesian quadratic parameter space.
- if(L.ring||L.kind!==0||L.pw!==2)return;
- const rays=collectionFor(count);
+ if(L.ring||L.kind!==0&&L.kind!==1)return;
+ const rays=L.kind===0&&L.pw===2?collectionFor(count):L.kind===1&&L.juliaRays?juliaCollectionFor(L.kr,L.ki,L.pw,count):[];
  const ctx=canvas.getContext('2d'),c=Math.cos(L.a||0),s=Math.sin(L.a||0);
  ctx.save();ctx.strokeStyle=color;ctx.lineWidth=1.15;ctx.lineJoin='round';ctx.beginPath();
  for(const {points} of rays){
@@ -114,8 +134,9 @@ function closestSegment(x,y,ax,ay,bx,by){
  return {x:qx,y:qy,t,distance:Math.hypot(x-qx,y-qy)};
 }
 function pick(x,y,cfg,spots,tolerance=10){
- if(cfg.fractal!=='mandelbrot'||cfg.polar||cfg.bottcher||cfg.mode==='compare')return null;
- const rays=[...results(),...(cfg.rayOverlay&&cfg.stopMode==='outward'?collectionFor(cfg.rayCount):[])];
+ if(!supportsConfig(cfg)||cfg.polar||cfg.bottcher||cfg.mode==='compare')return null;
+ const parameter=cfg.fractal==='mandelbrot';
+ const rays=[...(parameter?results():[]),...(cfg.rayOverlay&&cfg.stopMode==='outward'?(parameter?collectionFor(cfg.rayCount):juliaCollectionFor(cfg.seed.re,cfg.seed.im,cfg.juliaPower,cfg.rayCount)):[])];
  let hit=null,d=tolerance;
  for(const r of rays){
   const pts=r.points||[];
@@ -164,6 +185,6 @@ function mount(container,{redraw,focus,julia,cartesian}){
  refresh();container.append(detail);
 }
 
-const api={parse,reference,trace,refine,draw,getResult,mount,results,traceCollection,paintCollection,closestSegment,pick,pickFirst,normalizeCount,MIN_RAY_COUNT,MAX_RAY_COUNT,COLLECTION_COUNT,COLLECTION_MIN_G};
+const api={parse,reference,trace,refine,draw,getResult,mount,results,traceCollection,traceJuliaCollection,juliaCollectionFor,supportsConfig,paintCollection,closestSegment,pick,pickFirst,normalizeCount,MIN_RAY_COUNT,MAX_RAY_COUNT,COLLECTION_COUNT,COLLECTION_MIN_G};
 if(typeof module==='object'&&module.exports)module.exports=api;else root.ParameterRays=api;
 })(globalThis);

@@ -71,7 +71,7 @@ MODES.push(
  {v:'xdrift',t:'Return drift',s:'D_q,R(u) = (F^q(z* + Ru) − z* − Ru) / R^m; multiplicity m measured by Taylor composition',tag:'Return drift'});
 MODES.push({v:'construction',t:'Construction depth',s:'Colour by finite construction or removal generation',tag:'Construction depth'});
 MODES.push(...FamilyKernels.MODES);   // sine, McMullen, tangent, Newton, elliptic layers (registry in family-kernels.js)
-MODES.push({v:'externalRays',t:'External rays',s:'64 equally spaced parameter-plane Böttcher angles; traced exterior curves, ending at the numerical potential limit',tag:'External rays'});
+MODES.push({v:'externalRays',t:'External rays',s:'Equally spaced exterior Böttcher angles; traced exterior curves, ending at the numerical potential limit',tag:'External rays'});
 MODES.push({v:'mandelLayers',t:'Interior / exterior layers',s:'Independent bounded and escaping measurements with common overlay',tag:'Mandelbrot layers'});
 MODES.push(
  {v:'coordStretch',t:'Coordinate stretching',s:'Exterior ln(|Q|/G), the relative Green-potential gradient; brighter means stronger relative stretching',tag:'Coordinate stretching'},
@@ -929,7 +929,7 @@ function newLayer(v,W,H,maxIt,withS){
 }
 function fill(L,m){ if(L.M&&m.M)L.M.set(m.M,4*m.y0row*L.W); L.T.set(m.T,m.y0row*L.W); L.F.set(m.F,m.y0row*L.W);if(L.G&&m.G)L.G.set(m.G,m.y0row*L.W);if(L.CQ&&m.CQ){L.CQ.set(m.CQ,m.y0row*L.W);L.CA.set(m.CA,m.y0row*L.W);} if(L.S&&m.S) L.S.set(m.S,m.y0row*L.W);if(L.A&&m.A)L.A.set(m.A,m.y0row*L.W);if(L.C&&m.C)L.C.set(m.C,m.y0row*L.W);if(L.DLD&&m.DLD)L.DLD.set(m.DLD,m.y0row*L.W); if(m.K){ if(!L.K){L.K=new Uint8Array(L.W*L.H);L.Pd=new Uint16Array(L.W*L.H);L.X=new Float64Array(2*L.W*L.H);} L.K.set(m.K,m.y0row*L.W);L.Pd.set(m.Pd,m.y0row*L.W);L.X.set(m.X,2*m.y0row*L.W); } if(m.Y){ if(!L.Y)L.Y=new Float32Array(L.W*L.H*L.nch); L.Y.set(m.Y,m.y0row*L.W*L.nch); } L.left-=m.rows; if(m.minN<L.minN) L.minN=m.minN; }
 function strips(L,v,tag,extra,e,front){
-  const g=gridFor(v,L.W,L.H,L.sx), polarExtra=(tag==='main'&&(cfg.polar||cfg.bottcher))?{bottcher:!!cfg.bottcher,bottcherGMin:cfg.bottcherGMin,bottcherGMax:cfg.bottcherGMax,bottcherCritical:cfg.bottcher?bottcherCriticalPotential():0,polar:true,polarCx:v.cx,polarCy:v.cy,polarRadius:v.w/2,polarH:L.H,polarAngle:v.a||0,logPolar:!!cfg.logPolar,logAngleSpan:cfg.logAngleSpan||TAU,logOuter:cfg.logOuter,logSpan:cfg.logSpan}:{}, rows=cfg.bottcher&&tag==='main'?Math.max(8,Math.ceil(L.H/(NW*2))):Math.max(1,Math.floor(12000/L.W)), items=[]; L.pw=e.pw;L.kind=e.kind;L.mandel=cfg.fractal==='mandelbrot'&&cfg.mode==='mandelLayers'&&e.kind===0&&e.pw===2&&!e.geometry?mandelSelections(cfg):null;L.M=L.mandel?new Float32Array(L.W*L.H*4).fill(NaN):null;L.stopMode=engMsg(e).stopMode;L.geometry=e.geometry;L.geometryDepth=e.geometryDepth;L.expo=!!e.expo;L.expparam=!!e.expparam;L.fam=e.fam||null;L.nch=e.fam?FamilyKernels.nchOf(e.famSpace):0;
+  const g=gridFor(v,L.W,L.H,L.sx), polarExtra=(tag==='main'&&(cfg.polar||cfg.bottcher))?{bottcher:!!cfg.bottcher,bottcherGMin:cfg.bottcherGMin,bottcherGMax:cfg.bottcherGMax,bottcherCritical:cfg.bottcher?bottcherCriticalPotential():0,polar:true,polarCx:v.cx,polarCy:v.cy,polarRadius:v.w/2,polarH:L.H,polarAngle:v.a||0,logPolar:!!cfg.logPolar,logAngleSpan:cfg.logAngleSpan||TAU,logOuter:cfg.logOuter,logSpan:cfg.logSpan}:{}, rows=cfg.bottcher&&tag==='main'?Math.max(8,Math.ceil(L.H/(NW*2))):Math.max(1,Math.floor(12000/L.W)), items=[]; L.pw=e.pw;L.kind=e.kind;L.kr=e.kr;L.ki=e.ki;L.juliaRays=e.kind===1&&!e.returnMap&&!e.fam&&!e.expo&&!e.geometry&&Number.isInteger(e.pw)&&e.pw>=2&&e.pw<=10;L.mandel=cfg.fractal==='mandelbrot'&&cfg.mode==='mandelLayers'&&e.kind===0&&e.pw===2&&!e.geometry?mandelSelections(cfg):null;L.M=L.mandel?new Float32Array(L.W*L.H*4).fill(NaN):null;L.stopMode=engMsg(e).stopMode;L.geometry=e.geometry;L.geometryDepth=e.geometryDepth;L.expo=!!e.expo;L.expparam=!!e.expparam;L.fam=e.fam||null;L.nch=e.fam?FamilyKernels.nchOf(e.famSpace):0;
   for(let y=0;y<L.H;y+=rows) items.push({tag,W:L.W,y0row:y,rows:Math.min(rows,L.H-y),...g,...polarExtra,maxIt:L.maxIt,needD:!!L.S,needDLD:!!L.DLD,needCoordinate:!!L.CQ,coordinateOnly:coordinateMode(cfg.mode),dldIterations:cfg.dldIterations,...engMsg(e),mandel:L.mandel,...extra});
   if(front) queue.unshift(...items); else queue.push(...items);
 }
@@ -1308,7 +1308,7 @@ function drawGreenContours(canvas,L){
 }
 
 const shown=()=>cmp()?cfg.panels:[cfg.mode];
-function gridOverlayAvailable(c=cfg){return c.fractal==='mandelbrot'&&!c.polar&&!c.bottcher&&!c.expCoord&&c.mode!=='compare'&&c.stopMode==='outward';}
+function gridOverlayAvailable(c=cfg){return coordinateSpaceSupported(c)&&!c.polar&&!c.bottcher&&!c.expCoord&&c.mode!=='compare'&&c.stopMode==='outward';}
 function contourVisible(c=cfg){return c.contours&&(c.mode==='potential'||(c.contourOverlay&&gridOverlayAvailable(c)));}
 function paintLayer(L){
  if(cfg.mode==='mandelLayers'&&!L.M)return;
@@ -1316,7 +1316,7 @@ function paintLayer(L){
  L.imgs=shown().map((m,k)=>{
   const img=paint(L,m);
   if(!img)return L.imgs[k]||paint(L,'escape');
-  if(gridOverlayAvailable()&&!L.ring&&L.kind===0&&L.pw===2){
+  if(gridOverlayAvailable()&&!L.ring&&(L.kind===0&&L.pw===2||L.juliaRays)){
    if(m!=='potential'&&cfg.contourOverlay&&cfg.contours)drawGreenContours(img,L);
    if(cfg.rayOverlay&&m!=='externalRays')window.ParameterRays?.paintCollection(img,L,cfg.rayCount,m==='binary'?'#246ca0':'#80c7ff');
   }

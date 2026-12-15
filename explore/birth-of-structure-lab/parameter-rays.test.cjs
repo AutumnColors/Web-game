@@ -143,3 +143,30 @@ test('coordinate balance is a signed world-direction projection with a fixed zer
  near(project(-Math.PI/4,45),1);near(project(-Math.PI/4,405),1);
  near(project(1.2+Math.PI,33),-project(1.2,33));assert.ok(Number.isNaN(project(NaN,0)));
 });
+
+const {bottcherInverse:dynInverse,bottcherPotential:dynPotential}=new Function(s.slice(s.lastIndexOf('function bottcherPotential'),s.lastIndexOf('// Numerical parameter-plane uniformization'))+';return {bottcherInverse,bottcherPotential}')();
+test('Julia ray collection validates potential, angle doubling and the Basilica landing',()=>{
+ const rays=R.traceJuliaCollection(dynInverse,dynPotential,-1,0,2,12);
+ assert.equal(rays.length,12);
+ const a=rays[4],b=rays[8],end=a.points.at(-1);
+ assert.ok(end.g<=R.COLLECTION_MIN_G*1.001);
+ assert.ok(Math.hypot(end.re-(1-Math.sqrt(5))/2,end.im)<.02);
+ assert.deepEqual(b.points,a.points.map(p=>({...p,im:-p.im})));
+ for(const ray of rays)for(const p of ray.points)assert.ok(Math.abs(p.actual/p.g-1)<.01);
+ const p=a.points.find(p=>p.g<.1),q=dynInverse(2*p.g,2*a.theta,-1,0,2);
+ assert.ok(Math.hypot(p.re*p.re-p.im*p.im-1-q[0],2*p.re*p.im-q[1])<1e-8);
+});
+test('Julia complex parameters use independent angles and disconnected rays stop above critical potential',()=>{
+ const rays=R.traceJuliaCollection(dynInverse,dynPotential,0,1,2,12);
+ assert.equal(rays.length,12);
+ assert.ok(rays.every(r=>r.points.length>100));
+ const a=rays[2].points.find(p=>p.g<.1),b=rays[10].points.find(p=>p.g<.1);
+ assert.ok(Math.hypot(a.re-b.re,a.im+b.im)>.01);
+ const critical=dynPotential(0,0,1,1,2);
+ assert.ok(critical>0);
+ const disconnected=R.traceJuliaCollection(dynInverse,dynPotential,1,1,2,12);
+ assert.ok(disconnected.every(r=>r.points.length>1&&r.points.every(p=>p.g>critical)));
+ const cubic=R.traceJuliaCollection(dynInverse,dynPotential,0,0,3,12);
+ assert.ok(cubic.every(r=>Math.abs(Math.hypot(r.points.at(-1).re,r.points.at(-1).im)-Math.exp(R.COLLECTION_MIN_G))<1e-12));
+ assert.equal(R.supportsConfig({fractal:'julia',juliaPower:2,returnMap:{}}),false);
+});

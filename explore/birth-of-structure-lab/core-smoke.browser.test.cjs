@@ -539,3 +539,25 @@ test('PR smoke: Julia coordinate field uses fixed parameter and shares data acro
   assert.notEqual(gray.sum,ocean.sum);assert.ok(gray.same&&ocean.same);
  }
 },URL+'#f=julia&jp=4&c=0,0&m=coordStretch&it=100&x=0&y=0&w=4'));
+
+test('PR smoke: Julia geometric overlays render, snap and persist in dynamic space',()=>phone(async page=>{
+ await page.waitForFunction(()=>settled(),null,{timeout:15000});
+ await page.getByRole('button',{name:'Layers',exact:true}).click();
+ const panel=page.locator('#unified-panel');
+ await panel.getByRole('spinbutton',{name:'Ray count'}).fill('12');
+ await panel.getByRole('spinbutton',{name:'Ray count'}).press('Tab');
+ await panel.getByRole('checkbox',{name:'External rays',exact:true}).check();
+ await panel.getByRole('checkbox',{name:'Equipotential contours',exact:true}).check();
+ await page.waitForFunction(()=>settled()&&cfg.rayOverlay&&cfg.contourOverlay&&base.contourSegments.length>0,null,{timeout:15000});
+ const result=await page.evaluate(()=>{
+  const rays=ParameterRays.juliaCollectionFor(-1,0,2,12),p=rays[4].points.find(p=>p.g<.2),s=toScreen(p.re,p.im);
+  const hit=ParameterRays.pick(s[0]/DPR,s[1]/DPR,cfg,spots);
+  const {W,H}=base,rgba=base.imgs[0].getContext('2d').getImageData(0,0,W,H).data;
+  let blue=0;for(let i=0;i<rgba.length;i+=4)if(rgba[i+2]-rgba[i]>40&&rgba[i+2]-rgba[i+1]>20)blue++;
+  return {hit:hit?.label,blue,mode:cfg.mode,count:cfg.rayCount};
+ });
+ assert.match(result.hit,/External ray/);assert.ok(result.blue>20);assert.equal(result.mode,'binary');assert.equal(result.count,12);
+ await page.waitForFunction(()=>location.hash.includes('er=1')&&location.hash.includes('en=12'));
+ await page.reload({waitUntil:'load'});
+ await page.waitForFunction(()=>settled()&&cfg.rayOverlay&&cfg.rayCount===12&&base.juliaRays,null,{timeout:15000});
+},URL+'#f=julia&jp=2&c=-1,0&x=0&y=0&w=4&m=binary&it=160'));
