@@ -1,6 +1,7 @@
 'use strict';
 (()=>{
 const $=id=>document.getElementById(id),canvas=$('field'),N=canvas.width;
+const overlay=$('overlay'),overlayCache={};let probe=[],probing=false,probeResult=null;
 let camera={cx:0,cy:0,w:16},model,t=0,playing=false,last=0,optical=false,optics=null,cache=null,chargeMode=false,charges=[],selected=-1;
 function stop(){playing=false;$('play').textContent='▶ Play'}
 function setup(){
@@ -35,6 +36,7 @@ function vacuumTile(f){
 }
 function draw(){
  if(chargeMode){drawCharges();return}
+ overlay.hidden=true;
  const layer=$('layer').value,palette=$('palette').value,gain=10**+$('gain').value,values=new Float32Array(N*N);let f=optical?null:model.frame(t),a=optical?opticalCache():vacuumTile(f);
  for(let i=0;i<values.length;i++){
  let e=a[3*i],bx=a[3*i+1],by=a[3*i+2];
@@ -57,16 +59,16 @@ for(let id of ['layer','palette','coord','gain'])$(id).oninput=draw;
 for(let b of document.querySelectorAll('[data-panel]'))b.onclick=()=>{let panel=$(b.dataset.panel),show=panel.hidden;for(let q of document.querySelectorAll('.options'))q.hidden=true;panel.hidden=!show};
 function cameraChanged(){cache=null;draw()}
 $('home').onclick=()=>{camera={cx:0,cy:0,w:chargeMode?8:optical?25:16};cameraChanged()};function zoom(f){camera.w=Math.max(.1,Math.min(optical?50:32,camera.w*f));cameraChanged()}$('zoomIn').onclick=()=>zoom(.7);$('zoomOut').onclick=()=>zoom(1/.7);canvas.onwheel=e=>{e.preventDefault();zoom(Math.exp(e.deltaY*.001))};
-let drag=null;canvas.onpointerdown=e=>{if(chargeMode&&$('chargeAction').value!=='pan'){chargeTap(e);return}canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY}};canvas.onpointermove=e=>{if(!drag)return;let s=camera.w/canvas.getBoundingClientRect().width;camera.cx-=(e.clientX-drag.x)*s;camera.cy+=(e.clientY-drag.y)*s;drag={x:e.clientX,y:e.clientY};cameraChanged()};canvas.onpointerup=canvas.onpointercancel=()=>drag=null;
-$('capture').onclick=()=>{let a=document.createElement('a');a.download='field-t'+t.toFixed(2)+'.png';a.href=canvas.toDataURL();a.click()};$('clean').onclick=()=>document.body.classList.add('clean');canvas.ondblclick=()=>document.body.classList.remove('clean');
+let drag=null;canvas.onpointerdown=e=>{if(chargeMode&&$('chargeAction').value==='probe'){canvas.setPointerCapture(e.pointerId);probing=true;probe=[worldAt(e)];probeResult=null;drawCharges();return}if(chargeMode&&$('chargeAction').value!=='pan'){chargeTap(e);return}canvas.setPointerCapture(e.pointerId);drag={x:e.clientX,y:e.clientY}};canvas.onpointermove=e=>{if(probing){let p=worldAt(e),q=probe[probe.length-1];if(Math.hypot(p[0]-q[0],p[1]-q[1])>camera.w/300){probe.push(p);probeResult=null;drawOverlay();updateProbe()}return}if(!drag)return;let s=camera.w/contentRect().s;camera.cx-=(e.clientX-drag.x)*s;camera.cy+=(e.clientY-drag.y)*s;drag={x:e.clientX,y:e.clientY};cameraChanged()};canvas.onpointerup=canvas.onpointercancel=()=>{drag=null;if(!probing)return;probing=false;let a=probe[0],b=probe[probe.length-1],len=probe.reduce((t,p,i)=>i?t+Math.hypot(p[0]-probe[i-1][0],p[1]-probe[i-1][1]):0,0);if(probe.length>8&&Math.hypot(a[0]-b[0],a[1]-b[1])<camera.w/25&&len>camera.w/8)probe.push([a[0],a[1]]);probeResult=null;drawCharges()};
+$('capture').onclick=()=>{let a=document.createElement('a'),src=canvas;if(chargeMode&&!overlay.hidden){src=document.createElement('canvas');src.width=src.height=overlay.width;let x=src.getContext('2d');x.imageSmoothingEnabled=false;x.drawImage(canvas,0,0,src.width,src.height);x.drawImage(overlay,0,0)}a.download=chargeMode?'charge-world.png':'field-t'+t.toFixed(2)+'.png';a.href=src.toDataURL();a.click()};$('clean').onclick=()=>document.body.classList.add('clean');canvas.ondblclick=()=>document.body.classList.remove('clean');
 function setupCharges(){
  stop();camera={cx:0,cy:0,w:8};$('coord').disabled=false;$('coord').value='cartesian';$('gain').value=0;$('palette').value='auto';$('layer').value='E';$('layer').querySelector('[value=E]').textContent='Electric field magnitude';$('layer').querySelector('[value=U]').textContent='Energy density';
  for(const o of $('layer').options)o.disabled=!['E','potential','Ex','Ey','U'].includes(o.value);
  $('timeControls').hidden=true;$('chargeButton').hidden=false;$('playbackSettings').hidden=true;$('detectorButton').hidden=true;$('initialOptions').hidden=true;$('experimentOptions').hidden=true;
- $('viewerTitle').textContent='Charge World';$('description').textContent='Electrostatics: exact Coulomb superposition of stationary, uniformly charged spheres (radius 0.1 cm). A 2D slice of a 3D field; positions in cm, charges fixed at ±e (1.602176634 × 10⁻¹⁹ C). The finite sphere is a visualization model, not the physical size of an elementary particle. Editing sources recomputes a static equilibrium, not causal time evolution.';
- charges=ElectrostaticField.elementaryPreset($('chargePreset').value);selected=charges.length?0:-1;refreshCharges();
+ $('viewerTitle').textContent='Charge World';$('description').textContent='Electrostatics: exact Coulomb superposition of stationary, uniformly charged spheres (radius 0.1 cm). A 2D slice of a 3D field; positions in cm, charges fixed at ±e (1.602176634 × 10⁻¹⁹ C). The finite sphere is a visualization model, not the physical size of an elementary particle. Editing sources recomputes a static equilibrium, not causal time evolution. Field lines are exact 3D lines (every source lies in this plane, so E has no z-part here), traced with RK4; their spacing in a slice does not show |E|. Equipotentials: 0 and ±2ᵏ V₁ for k = −3…3, where V₁ = 1.44 × 10⁻⁷ V is the potential of one e at 1 cm. The work meter integrates E·dl with Simpson’s rule and compares it with V(a) − V(b).';
+ probe=[];probeResult=null;charges=ElectrostaticField.elementaryPreset($('chargePreset').value);selected=charges.length?0:-1;refreshCharges();
 }
-function refreshCharges(){
+function refreshCharges(){probeResult=null;
  let s=$('chargeSelect');s.replaceChildren();charges.forEach((c,i)=>{let o=document.createElement('option');o.value=i;o.textContent=(i+1)+' · '+(c.q>0?'+e':'−e')+' @ '+c.x.toFixed(2)+', '+c.y.toFixed(2);s.append(o)});
  if(charges.length){selected=Math.max(0,Math.min(charges.length-1,selected));s.value=selected;$('chargeValue').textContent=charges[selected].q>0?'+e':'−e';$('chargeX').value=charges[selected].x.toFixed(3);$('chargeY').value=charges[selected].y.toFixed(3);let f=ElectrostaticField.force(charges,selected);$('forceReadout').textContent='Center probe force: ('+f.x.toExponential(3)+', '+f.y.toExponential(3)+') N'}
  else{selected=-1;$('forceReadout').textContent='No charges'}
@@ -77,13 +79,10 @@ function drawCharges(){
  let scale=layer==='potential'?M.V0*M.UNIT_NC:layer==='U'?M.U0*M.UNIT_NC**2:M.E0*M.UNIT_NC;
  for(let j=0;j<N;j++)for(let i=0;i<N;i++){let [x,y]=FieldRaster.coordinates(camera,N,N,i,j,coord),s=M.sample(charges,x,y);values[j*N+i]=(layer==='potential'?s.V:layer==='Ex'?s.ex:layer==='Ey'?s.ey:layer==='U'?s.U:s.E)/scale}
  FieldRaster.paint(canvas,values,{style,gain});
- if(coord==='cartesian'){let ctx=canvas.getContext('2d'),point=(x,y)=>[(x-camera.cx)*N/camera.w+N/2,N/2-(y-camera.cy)*N/camera.w];
- if($('chargeArrows').checked){ctx.strokeStyle='#d6f7ffb8';for(let j=12;j<N;j+=20)for(let i=12;i<N;i+=20){let [x,y]=FieldRaster.coordinates(camera,N,N,i,j),s=M.sample(charges,x,y);if(s.E<1e-8*M.E0*M.UNIT_NC)continue;let len=Math.min(8,2+5*Math.sqrt(s.E/(M.E0*M.UNIT_NC))),u=s.ex/s.E*len,v=-s.ey/s.E*len,a=Math.atan2(v,u);ctx.beginPath();ctx.moveTo(i,j);ctx.lineTo(i+u,j+v);ctx.lineTo(i+u-3*Math.cos(a-.5),j+v-3*Math.sin(a-.5));ctx.moveTo(i+u,j+v);ctx.lineTo(i+u-3*Math.cos(a+.5),j+v-3*Math.sin(a+.5));ctx.stroke()}}
- charges.forEach((c,i)=>{let [x,y]=point(c.x,c.y);ctx.fillStyle=c.q>=0?'#ffb24e':'#648dff';ctx.strokeStyle=i===selected?'#fff':'#151b28';ctx.lineWidth=i===selected?2:1;ctx.beginPath();ctx.arc(x,y,Math.max(5,M.RADIUS*N/camera.w),0,2*Math.PI);ctx.fill();ctx.stroke();ctx.fillStyle='#fff';ctx.font='10px system-ui';ctx.textAlign='center';ctx.fillText(c.q===0?'0':c.q>0?'+':'−',x,y+3)});
- }
+ drawOverlay();updateProbe();
  let c=M.sample(charges,camera.cx,camera.cy);$('readout').textContent='Static · center |E| '+c.E.toExponential(2)+' V/m · V '+c.V.toExponential(2)+' V · width '+camera.w.toFixed(2)+' cm';
 }
-function chargeTap(e){let r=canvas.getBoundingClientRect(),i=(e.clientX-r.left)/r.width*N-.5,j=(e.clientY-r.top)/r.height*N-.5,[x,y]=FieldRaster.coordinates(camera,N,N,i,j,$('coord').value),a=$('chargeAction').value;
+function chargeTap(e){let [x,y]=worldAt(e),a=$('chargeAction').value;
  if(a==='move'){if(selected<0)return;charges[selected].x=x;charges[selected].y=y}
  else {if(charges.length>=32)return;charges.push({x,y,q:(a==='addPositive'?1:-1)*ElectrostaticField.UNIT_NC});selected=charges.length-1}
  refreshCharges();
@@ -92,5 +91,49 @@ $('chargePreset').onchange=setupCharges;$('resetCharges').onclick=setupCharges;$
 
 for(const [id,axis] of [['chargeX','x'],['chargeY','y']])$(id).onchange=()=>{if(selected<0)return;let v=+$(id).value;if(Number.isFinite(v)){charges[selected][axis]=v;refreshCharges()}};
 $('removeCharge').onclick=()=>{if(selected>=0){charges.splice(selected,1);refreshCharges()}};
-$('chargeArrows').onchange=draw;
+$('chargeArrows').onchange=draw;$('chargeLines').onchange=draw;$('linesPerCharge').onchange=draw;$('chargeEquip').onchange=draw;
+$('clearProbe').onclick=()=>{probe=[];probeResult=null;drawCharges()};
+$('chargeAction').onchange=()=>{if($('chargeAction').value==='probe'&&$('coord').value!=='cartesian'){$('coord').value='cartesian';draw()}};
+addEventListener('resize',()=>{if(chargeMode)drawCharges()});
+function contentRect(){let r=canvas.getBoundingClientRect(),s=Math.min(r.width,r.height);return {left:r.left+(r.width-s)/2,top:r.top+(r.height-s)/2,s}}
+function worldAt(e){let r=contentRect(),i=(e.clientX-r.left)/r.s*N-.5,j=(e.clientY-r.top)/r.s*N-.5;return FieldRaster.coordinates(camera,N,N,i,j,$('coord').value)}
+function fmt(v,u){return (v===0?'0':v.toExponential(3))+' '+u}
+function drawOverlay(){
+ if($('coord').value!=='cartesian'){overlay.hidden=true;return}
+ overlay.hidden=false;
+ const r=contentRect(),st=canvas.parentElement.getBoundingClientRect(),dpr=Math.min(3,devicePixelRatio||1),S=Math.max(1,Math.round(r.s*dpr));
+ Object.assign(overlay.style,{left:(r.left-st.left)+'px',top:(r.top-st.top)+'px',width:r.s+'px',height:r.s+'px'});
+ if(overlay.width!==S){overlay.width=S;overlay.height=S}
+ const M=ElectrostaticField,ctx=overlay.getContext('2d'),u=S/240,px=(x,y)=>[(x-camera.cx)*S/camera.w+S/2,S/2-(y-camera.cy)*S/camera.w];
+ ctx.clearRect(0,0,S,S);ctx.lineCap='round';ctx.lineJoin='round';
+ if($('chargeEquip').checked&&charges.length){
+  const G=160,key=JSON.stringify([charges,camera]);if(overlayCache.equipKey!==key){const W=G+1,g=new Float64Array(W*W);for(let j=0;j<=G;j++)for(let i=0;i<=G;i++)g[j*W+i]=M.sample(charges,camera.cx-camera.w/2+i*camera.w/G,camera.cy+camera.w/2-j*camera.w/G).V;overlayCache.equipKey=key;overlayCache.equip=M.potentialLevels().map(lv=>[lv,M.contour(g,G,G,lv)])}
+  for(const [lv,segs] of overlayCache.equip){ctx.strokeStyle=lv===0?'#ffffff70':lv>0?'#ffc27aa0':'#8fb0ffa0';ctx.lineWidth=(lv===0?1.1:.9)*u;ctx.setLineDash(lv===0?[4*u,4*u]:[]);ctx.beginPath();for(const q of segs){ctx.moveTo(q[0]*S/G,q[1]*S/G);ctx.lineTo(q[2]*S/G,q[3]*S/G)}ctx.stroke()}
+  ctx.setLineDash([]);
+ }
+ if($('chargeLines').checked&&charges.length){
+  const b={x0:camera.cx-1.5*camera.w,x1:camera.cx+1.5*camera.w,y0:camera.cy-1.5*camera.w,y1:camera.cy+1.5*camera.w};
+  const key=JSON.stringify([charges,camera,$('linesPerCharge').value]);if(overlayCache.linesKey!==key){overlayCache.linesKey=key;overlayCache.lines=M.fieldLines(charges,{perCharge:+$('linesPerCharge').value,bounds:b,hMin:camera.w/1500,hMax:camera.w/40,maxLength:8*camera.w})}const lines=overlayCache.lines;
+  ctx.strokeStyle='#eaf3ffd0';ctx.fillStyle='#eaf3ffd0';ctx.lineWidth=.9*u;
+  for(const l of lines){const p=l.points.map(q=>px(q[0],q[1]));ctx.beginPath();p.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.stroke();
+   let cum=[0];for(let i=1;i<l.points.length;i++)cum.push(cum[i-1]+Math.hypot(l.points[i][0]-l.points[i-1][0],l.points[i][1]-l.points[i-1][1]));
+   let L=cum[cum.length-1],target=l.to>=0||l.reversed?Math.min(L/2,l.reversed&&l.to<0?L-.22*camera.w:L/2):Math.min(L/2,.22*camera.w);target=Math.max(0,target);
+   let k=cum.findIndex(c=>c>=target);if(k<1)continue;let [x0,y0]=p[k-1],[x1,y1]=p[k],a=Math.atan2(y1-y0,x1-x0),h=4.5*u;
+   ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x1-h*Math.cos(a-.45),y1-h*Math.sin(a-.45));ctx.lineTo(x1-h*Math.cos(a+.45),y1-h*Math.sin(a+.45));ctx.closePath();ctx.fill()}
+ }
+ if($('chargeArrows').checked){ctx.strokeStyle='#d6f7ffb8';ctx.lineWidth=u;for(let j=12;j<N;j+=20)for(let i=12;i<N;i+=20){let [x,y]=FieldRaster.coordinates(camera,N,N,i,j),s=M.sample(charges,x,y);if(s.E<1e-8*M.E0*M.UNIT_NC)continue;let len=Math.min(8,2+5*Math.sqrt(s.E/(M.E0*M.UNIT_NC)))*u,cx=(i+.5)*u,cy=(j+.5)*u,dx=s.ex/s.E*len,dy=-s.ey/s.E*len,a=Math.atan2(dy,dx);ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+dx,cy+dy);ctx.lineTo(cx+dx-3*u*Math.cos(a-.5),cy+dy-3*u*Math.sin(a-.5));ctx.moveTo(cx+dx,cy+dy);ctx.lineTo(cx+dx-3*u*Math.cos(a+.5),cy+dy-3*u*Math.sin(a+.5));ctx.stroke()}}
+ charges.forEach((c,i)=>{let [x,y]=px(c.x,c.y),rad=Math.max(5*u,M.RADIUS*S/camera.w);ctx.fillStyle=c.q>=0?'#ffb24e':'#648dff';ctx.strokeStyle=i===selected?'#fff':'#151b28';ctx.lineWidth=(i===selected?2:1)*u;ctx.beginPath();ctx.arc(x,y,rad,0,2*Math.PI);ctx.fill();ctx.stroke();ctx.fillStyle='#fff';ctx.font=(10*u)+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(c.q>0?'+':'−',x,y+.5*u)});
+ if(probe.length){const p=probe.map(q=>px(q[0],q[1]));ctx.strokeStyle='#7dffb0';ctx.lineWidth=1.8*u;ctx.beginPath();p.forEach((q,i)=>i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1]));ctx.stroke();
+  ctx.fillStyle='#7dffb0';ctx.beginPath();ctx.arc(p[0][0],p[0][1],3.5*u,0,2*Math.PI);ctx.fill();let e=p[p.length-1];ctx.strokeStyle='#7dffb0';ctx.lineWidth=1.5*u;ctx.beginPath();ctx.arc(e[0],e[1],5*u,0,2*Math.PI);ctx.stroke();
+  ctx.fillStyle='#7dffb0';ctx.font=(9*u)+'px system-ui';ctx.textAlign='left';ctx.fillText('a',p[0][0]+5*u,p[0][1]-5*u);if(probe.length>1)ctx.fillText('b',e[0]+6*u,e[1]-6*u)}
+}
+function updateProbe(){
+ const M=ElectrostaticField,out=$('probeReadout');if(!probe.length){out.textContent='No path yet';return}
+ let e=probe[probe.length-1],s=M.sample(charges,e[0],e[1]),q=M.ELEMENTARY_CHARGE,lines=['Probe at b ('+e[0].toFixed(2)+', '+e[1].toFixed(2)+') cm','|E| '+fmt(s.E,'V/m')+' · V '+fmt(s.V,'V'),'Force on +e: ('+fmt(q*s.ex,'N')+', '+fmt(q*s.ey,'N')+')'];
+ if(probe.length>1){if(!probeResult)probeResult=M.lineIntegral(charges,probe,{maxStep:camera.w/2000});let r=probeResult,diff=Math.abs(r.integral-r.dV),scale=Math.max(Math.abs(r.dV),M.V1*1e-3);
+  lines.push('Path length '+r.length.toFixed(3)+' cm');
+  if(r.closed)lines.push('Closed loop: ∮E·dl = '+fmt(r.integral,'V')+' ('+(Math.abs(r.integral)/M.V1).toExponential(1)+' V₁) → field is conservative');
+  else lines.push('∫E·dl = '+fmt(r.integral,'V'),'V(a) − V(b) = '+fmt(r.dV,'V'),'Agreement: '+(diff/scale).toExponential(1)+' relative','Work by field on +e: '+fmt(q*r.integral,'J')+' = '+fmt(r.integral,'eV'))}
+ out.textContent=lines.join('\n');
+}
 })();
