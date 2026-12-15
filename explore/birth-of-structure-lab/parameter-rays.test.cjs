@@ -134,3 +134,12 @@ test('coordinate palettes change display without changing field values or introd
  assert.equal(color('coordRotation',1,-1e-6,P),color('coordRotation',1,1e-6,P));
  assert.equal(color('coordRotation',1,Math.PI,P),0xffffffff);
 });
+
+test('coordinate balance is a signed world-direction projection with a fixed zero',()=>{
+ const project=new Function(s.slice(s.indexOf('const normalizeBalanceAngle='),s.indexOf('const coordinateSpaceSupported='))+';return coordinateBalance')();
+ const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-12, a+' != '+b);
+ near(project(0,0),1);near(project(Math.PI,0),-1);near(project(-Math.PI/2,0),0);
+ near(project(-Math.PI/2,90),1);near(project(Math.PI/2,90),-1);
+ near(project(-Math.PI/4,45),1);near(project(-Math.PI/4,405),1);
+ near(project(1.2+Math.PI,33),-project(1.2,33));assert.ok(Number.isNaN(project(NaN,0)));
+});

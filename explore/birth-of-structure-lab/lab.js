@@ -227,6 +227,16 @@ function notify(t,ms=5000){
   let el=$('popMsg'); if(!el){ el=document.createElement('div'); el.id='popMsg'; el.setAttribute('role','status'); el.style.cssText='margin:2px 2px 8px;padding:8px 10px;border-radius:10px;background:#3a2a12;color:#ffd9a0;font-size:12.5px;line-height:1.35'; $('pop').prepend(el); }
   el.textContent=t; el.hidden=false; $('pop').scrollTop=0; clearTimeout(notify.t); notify.t=setTimeout(()=>{ el.hidden=true; },ms);
 }
+function syncBalanceControls(){
+  const active=cfg.mode==='coordBalance'||cmp()&&cfg.panels.includes('coordBalance');
+  $('balanceOptions').hidden=!active;
+  $('balanceAngle').value=normalizeBalanceAngle(cfg.balanceAngle);
+  if(cfg.mode==='coordBalance')$('ordinaryPalette').hidden=true;
+}
+function setBalanceAngle(value){cfg.balanceAngle=normalizeBalanceAngle(value);syncBalanceControls();repaint();updateChip();writeHash();}
+$('balanceAngle').onchange=e=>setBalanceAngle(Number(e.target.value));
+$('balanceHorizontal').onclick=()=>setBalanceAngle(0);
+$('balanceVertical').onclick=()=>setBalanceAngle(90);
 const logDerivativeAllowed=(c,m=c.mode)=>diffMode(m)&&c.fractal==='julia'&&c.polar&&c.logPolar&&!c.bottcher&&['sensitivity','escape'].includes(scalarSourceFor(c.fractal,c.scalarSource));
 function setMode(m){
   if(m!=='potential'&&cfg.mode==='potential'&&cfg.fractal==='mandelbrot'&&cfg.contours&&allowedFor(cfg,m))cfg.contourOverlay=true;
@@ -303,7 +313,7 @@ function group(el,items,get,set){
 function syncGroups(root){ root.querySelectorAll('.grp').forEach(g=>[...g.children].forEach(b=>b.classList.toggle('on',b._v===g._get()))); }
 group($('qMode'),[MODES.find(m=>m.v==='xexplore'),...MODES.filter(m=>m.v!=='xexplore'&&m.v!=='externalRays')],()=>cfg.mode,v=>setMode(v));
 group($('qPal'),Object.keys(PALETTES).map(v=>({v,t:PALETTES[v].t})),()=>cfg.palette,v=>setPalette(v));
-function syncQuick(){window.syncRidgeColorControls?.();for(const b of $('qMode').children)b.hidden=!allowedFor(cfg,b._v);$('qVector').hidden=!!eng.geometry;$('qContours').hidden=!!eng.geometry||cfg.fractal==='mandelbrot';syncGeometryOverlayControls(); $('dldOptions').style.display=cfg.mode==='dld'?'block':'none'; $('dldContrast').value=cfg.dldContrast; $('dldContrastOut').textContent=cfg.dldContrast.toFixed(1)+'×'; $('dldIterations').value=String(cfg.dldIterations); $('qVector').querySelector('b').textContent='Vector arrows: '+(vectorOverlay.enabled?'on':'off'); $('qVector').classList.toggle('on',vectorOverlay.enabled); $('vectorOptions').style.display=vectorOverlay.enabled?'block':'none'; syncPolarButton(); syncGroups($('pop')); $('qClean').classList.toggle('on',cfg.clean); $('qContours').classList.toggle('on',cfg.contours); }
+function syncQuick(){window.syncRidgeColorControls?.();syncBalanceControls();for(const b of $('qMode').children)b.hidden=!allowedFor(cfg,b._v);$('qVector').hidden=!!eng.geometry;$('qContours').hidden=!!eng.geometry||cfg.fractal==='mandelbrot';syncGeometryOverlayControls(); $('dldOptions').style.display=cfg.mode==='dld'?'block':'none'; $('dldContrast').value=cfg.dldContrast; $('dldContrastOut').textContent=cfg.dldContrast.toFixed(1)+'×'; $('dldIterations').value=String(cfg.dldIterations); $('qVector').querySelector('b').textContent='Vector arrows: '+(vectorOverlay.enabled?'on':'off'); $('qVector').classList.toggle('on',vectorOverlay.enabled); $('vectorOptions').style.display=vectorOverlay.enabled?'block':'none'; syncPolarButton(); syncGroups($('pop')); $('qClean').classList.toggle('on',cfg.clean); $('qContours').classList.toggle('on',cfg.contours); }
 const closePop=()=>{ $('pop').classList.remove('on'); $('bView').classList.remove('on'); };
 $('dldContrast').oninput=ev=>{cfg.dldContrast=+ev.target.value; $('dldContrastOut').textContent=cfg.dldContrast.toFixed(1)+'×';repaint();};
 $('dldContrast').onchange=()=>writeHash();
@@ -364,7 +374,7 @@ function applyConfig(next,cam){
   const world=!started || !!next.expCoord!==!!cfg.expCoord || next.fractal!==cfg.fractal || (!!SPACE_REGISTRY[next.fractal]?.kernel&&FamilyKernels.systemKey(next)!==FamilyKernels.systemKey(cfg)) || (isGeometry(next.fractal)&&(next.geometryDepth!==cfg.geometryDepth||JSON.stringify(geometryParameters(next))!==JSON.stringify(geometryParameters(cfg)))) || (next.fractal==='multibrot' && next.power!==cfg.power) || JSON.stringify(next.returnMap||null)!==JSON.stringify(cfg.returnMap||null) || (next.fractal==='expparam'&&next.expParamCoord!==cfg.expParamCoord) || (next.fractal==='exponential' && (JSON.stringify(expoSystem(next))!==JSON.stringify(expoSystem(cfg)) || (next.mode==='xexplore')!==(cfg.mode==='xexplore') || (expoField(next.mode)||expoField(cfg.mode))&&next.mode!==cfg.mode || expoField(next.mode)!==expoField(cfg.mode) || (expoField(next.mode)&&(next.expAnchor.re!==cfg.expAnchor.re||next.expAnchor.im!==cfg.expAnchor.im||next.expQ!==cfg.expQ||next.expR!==cfg.expR||next.expNorm!==cfg.expNorm||next.expMethod!==cfg.expMethod||next.expExp!==cfg.expExp||next.expPeriod!==cfg.expPeriod)))) || (next.fractal==='julia' && (next.seed.re!==cfg.seed.re || next.seed.im!==cfg.seed.im || juliaSeedParts(next.seed).join(',')!==juliaSeedParts(cfg.seed).join(',') || next.juliaPower!==cfg.juliaPower));
   const oldCoord=coordOf(cfg),oldDomain=logDomainSpan();const numeric=next.scalarSource!==cfg.scalarSource||next.radius!==cfg.radius || next.iter!==cfg.iter || next.stopMode!==cfg.stopMode || !!next.fullOrbit!==!!cfg.fullOrbit || next.bottcher!==cfg.bottcher || next.bottcherGMin!==cfg.bottcherGMin || next.bottcherGMax!==cfg.bottcherGMax || next.polar!==cfg.polar || next.logPolar!==cfg.logPolar;
   if(!!next.fullOrbit!==!!cfg.fullOrbit){base=null;under=null;cur=null;queue=queue.filter(q=>q.tag!=='main');}
-  cfg=clone(next); if(cfg.bottcher) window.LabMeasure?.setTool(false); window.JuliaLens?.sync(); if(cfg.bottcher)vectorOverlay.enabled=false; if(scalarMode(cfg.mode)&&cfg.mode!=='distance'&&activeScalarSource()!=='sensitivity')vectorOverlay.enabled=false;eng=engineOf(cfg); started=true; syncContourSettings(cfg); syncCoordPickers();
+  cfg=clone(next); cfg.balanceAngle=normalizeBalanceAngle(cfg.balanceAngle); if(cfg.bottcher) window.LabMeasure?.setTool(false); window.JuliaLens?.sync(); if(cfg.bottcher)vectorOverlay.enabled=false; if(scalarMode(cfg.mode)&&cfg.mode!=='distance'&&activeScalarSource()!=='sensitivity')vectorOverlay.enabled=false;eng=engineOf(cfg); started=true; syncContourSettings(cfg); syncCoordPickers();
   if(cfg.mode==='coherence'&&cfg.fractal!=='julia')cfg.mode='escape';
   if(['stablephase','normphase'].includes(cfg.mode)&&!eng.centre){ cfg.mode='phase'; setTimeout(()=>notify(PHASE_NEEDS+' Showing Rotation phase instead.'),0); }
   if(['stablephase','normphase'].includes(cfg.mode)&&(cfg.iter===0||cfg.iter>phaseCap())) cfg.iter=phaseCap();
@@ -384,7 +394,7 @@ const JULIA_EXPONENTS=[2,3,4,5,6,7,8,9,10,-1,-2,-3,-4,-5,-6,-7,-8,0.5,0.75,0.9,1
 const juliaPowerLabel=p=>p===Math.PI?'π':p===Math.E?'e':String(p);
 group($('gJuliaPower'),JULIA_EXPONENTS.map(v=>({v,t:juliaPowerLabel(v)})),()=>draft.juliaPower,v=>{draft.juliaPower=v;syncCfg();thumbs();});
 group($('gPower'),[3,4,5,6,7,8].map(v=>({v,t:'n = '+v})),()=>draft.power,v=>{ draft.power=v; syncCfg(); thumbs(); });
-const CONTROL_LAYER_IDS=[...FamilyKernels.MODES.map(m=>m.v),'xexplore','xperiodic','xclass','xbasin','xchannel','xfilament','xperiod','xnonlin','xdrift','mandelLayers','construction','binary','escape','potential','coordStretch','coordRotation','coordField','sens','waves','ridges','ridgephase','ridgemagnitude','distance','scalar','sgrad','sdiv','shess','scurl','vdiv','vcurl','phase','coherence'];
+const CONTROL_LAYER_IDS=[...FamilyKernels.MODES.map(m=>m.v),'xexplore','xperiodic','xclass','xbasin','xchannel','xfilament','xperiod','xnonlin','xdrift','mandelLayers','construction','binary','escape','potential','coordStretch','coordRotation','coordField','coordBalance','sens','waves','ridges','ridgephase','ridgemagnitude','distance','scalar','sgrad','sdiv','shess','scurl','vdiv','vcurl','phase','coherence'];
 const CONTROL_LAYERS=CONTROL_LAYER_IDS.map(v=>MODES.find(m=>m.v===v)).filter(Boolean).map(m=>m.v==='waves'?{...m,t:'Orbit sensitivity — full field'}:m);
 group($('gMode'),CONTROL_LAYERS,()=>draft.mode,v=>{ draft.mode=v; syncCfg(); });
 group($('gPal'),Object.keys(PALETTES).map(v=>({v,t:PALETTES[v].t})),()=>draft.palette,v=>{ draft.palette=v; syncCfg(); thumbs(); });
@@ -541,6 +551,7 @@ $('pinJulia').onclick=()=>{ if(!pin) return; closeInfo(); if(cfg.fractal==='expp
 let hashT=0;
 function currentLinkHash(){
   const q={f:cfg.fractal, m:cfg.mode, sf:cfg.scalarSource, pal:cfg.palette, it:cfg.iter, R:cfg.radius, sm:cfg.stopMode, d:cfg.depth, x:view.cx, y:view.cy, w:view.w, r:+(view.a*180/Math.PI).toFixed(4), polar:+cfg.polar, bt:+cfg.bottcher, bg0:cfg.bottcherGMin, bg1:cfg.bottcherGMax, lp:+cfg.logPolar, lo:+cfg.logOuter.toFixed(9), ls:+cfg.logSpan.toFixed(9),la:+(cfg.logAngleSpan||TAU).toFixed(9),ld:cfg.logDomain, co:+cfg.contours, go:+cfg.contourOverlay, er:+cfg.rayOverlay, en:cfg.rayCount, cn:cfg.contourLevels, ca:cfg.contourOpacity, cc:cfg.contourColor};
+    if(cfg.mode==='coordBalance'||cfg.panels.includes('coordBalance')||cfg.balanceAngle)q.cba=normalizeBalanceAngle(cfg.balanceAngle);
     if(eng.geometry){q.gd=cfg.geometryDepth||0;Object.assign(q,geometryParameters(cfg));} if(cfg.fractal==='multibrot') q.n=cfg.power; if(cfg.fractal==='julia'){q.c=juliaSeedParts(cfg.seed).join(',');q.jp=cfg.juliaPower;if(cfg.returnMap){q.rk=cfg.returnMap.period;q.rs=cfg.returnMap.scale.re+','+cfg.returnMap.scale.im;}}
     if(cfg.fractal==='exponential')Object.assign(q,expoHashParts(cfg),cfg.expCoord?{xc:1}:{});
     if(cfg.fractal==='expparam'){q.ec=cfg.expParamCoord==='additive'?'add':'mul';q.eb=+cfg.expBoundary;}
@@ -563,7 +574,7 @@ function readHash(hash=location.hash){
   const q={}; hash.replace(/^#/,'').split('&').forEach(p=>{ const i=p.indexOf('='); if(i>0) q[p.slice(0,i)]=decodeURIComponent(p.slice(i+1)); });
   if(!q.f || !FRACTALS.some(f=>f.v===q.f)) return null;
   const c=clone(DEFAULTS); c.fractal=q.f; if(Object.hasOwn(SCALAR_SOURCES,q.sf))c.scalarSource=q.sf; if(isGeometry(c.fractal)){c.geometryDepth=+q.gd||0;Object.assign(c,geometryParameters({...q,fractal:c.fractal}));} c.polar=q.polar==='1'; c.bottcher=q.bt==='1'&&(c.fractal==='julia'||c.fractal==='mandelbrot'); if(Number.isFinite(+q.bg0)&&+q.bg0>=1e-5)c.bottcherGMin=+q.bg0; if(Number.isFinite(+q.bg1)&&+q.bg1>c.bottcherGMin)c.bottcherGMax=+q.bg1; c.logPolar=c.polar&&q.lp==='1';c.logDomain=['fundamental','circular'].includes(q.ld)?q.ld:'full'; if(q.lo!==undefined&&Number.isFinite(+q.lo)&&+q.lo>=-32&&+q.lo<=32)c.logOuter=+q.lo; if(q.ls!==undefined&&Number.isFinite(+q.ls)&&+q.ls>=.001&&+q.ls<=36)c.logSpan=+q.ls; if(q.la!==undefined&&Number.isFinite(+q.la)&&+q.la>=.001&&+q.la<=TAU+1e-8)c.logAngleSpan=Math.min(TAU,+q.la);
-  c.fullOrbit=q.fo==='1';
+  c.fullOrbit=q.fo==='1';c.balanceAngle=normalizeBalanceAngle(q.cba===undefined?0:Number(q.cba));
   if(q.rmr){const r=q.rmr.split(',').map(Number);if(RidgeColors.validRange(r))c.ridgeMagnitudeRange=r;}
   Object.assign(c,mandelSelections(q));if(MODES.some(m=>m.v===q.m)) c.mode=q.m; if(PALETTES[q.pal]) c.palette=q.pal;
   if(Number.isInteger(+q.it)&&+q.it>=0&&+q.it<=40000) c.iter=+q.it; if(Number.isFinite(+q.R)&&+q.R>=0.01&&+q.R<=1000000)c.radius=+q.R; if(['outward','inward','fixed'].includes(q.sm))c.stopMode=q.sm; if([0,3,10,25].includes(+q.d)) c.depth=+q.d;
@@ -755,7 +766,7 @@ const old=$('maskIterations'),slider=document.createElement('input'),out=documen
 // Ridge colours are semantic palettes, independent of the ordinary layer palette.
 window.syncRidgeColorControls=()=>{
   const mode=cfg.mode, colored=mode==='ridgephase'||mode==='ridgemagnitude', phase=mode==='ridgephase';
-  $('ordinaryPalette').hidden=colored;$('ridgeColorOptions').hidden=!colored;
+  $('ordinaryPalette').hidden=colored||mode==='coordBalance';$('ridgeColorOptions').hidden=!colored;
   if(!colored)return;
   const c=$('ridgeColorLegend'),ctx=c.getContext('2d'),img=ctx.createImageData(c.width,c.height),out=new Uint32Array(img.data.buffer),lut=phase?RidgeColors.phase:RidgeColors.magnitude;
   for(let i=0;i<out.length;i++)out[i]=lut[Math.floor((i%c.width)*1023/(c.width-1))];

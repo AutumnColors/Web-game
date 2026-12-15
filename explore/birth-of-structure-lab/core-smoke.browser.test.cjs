@@ -483,9 +483,17 @@ test('PR smoke: exterior coordinate measurements share data and retain geometric
  await page.evaluate(()=>setMode('coordField'));
  await page.waitForFunction(()=>settled()&&cfg.mode==='coordField'&&cfg.rayOverlay&&cfg.contourOverlay);
  assert.equal(await page.evaluate(()=>base===window.coordinateSmokeBase),true);
- await page.waitForFunction(()=>location.hash.includes('m=coordField'));
+ await page.getByRole('button',{name:'Layers',exact:true}).click();
+ await page.locator('#unified-panel').getByRole('button',{name:'Coordinate balance',exact:true}).click();
+ await page.waitForFunction(()=>settled()&&cfg.mode==='coordBalance');
+ await page.getByRole('button',{name:'Current layer',exact:true}).click();
+ await page.locator('#balanceVertical').click();
+ assert.equal(await page.evaluate(()=>cfg.balanceAngle),90);
+ assert.equal(await page.evaluate(()=>base===window.coordinateSmokeBase),true);
+ assert.deepEqual(await page.evaluate(()=>base.rng.coordBalance),[-1,1]);
+ await page.waitForFunction(()=>location.hash.includes('m=coordBalance')&&location.hash.includes('cba=90'));
  await page.reload({waitUntil:'load'});
- await page.waitForFunction(()=>settled()&&cfg.mode==='coordField'&&base.CQ&&cfg.rayOverlay&&cfg.contourOverlay&&cfg.rayCount===73,null,{timeout:15000});
+ await page.waitForFunction(()=>settled()&&cfg.mode==='coordBalance'&&cfg.balanceAngle===90&&base.CQ&&cfg.rayOverlay&&cfg.contourOverlay&&cfg.rayCount===73,null,{timeout:15000});
 },URL+'#f=mandelbrot&m=coordStretch&x=-0.65&y=0&w=3.8&it=160&er=1&en=73&go=1&co=1&cn=6&cc=green'));
 
 test('PR smoke: Julia coordinate field uses fixed parameter and shares data across modes',()=>phone(async page=>{
@@ -509,6 +517,10 @@ test('PR smoke: Julia coordinate field uses fixed parameter and shares data acro
  await page.evaluate(()=>setMode('coordField'));
  await page.waitForFunction(()=>settled()&&cfg.mode==='coordField');
  assert.equal(await page.evaluate(()=>base===window.juliaCoordinateBase),true);
+ await page.evaluate(()=>setMode('coordBalance'));
+ await page.waitForFunction(()=>settled()&&cfg.mode==='coordBalance');
+ assert.equal(await page.evaluate(()=>base===window.juliaCoordinateBase),true);
+ assert.deepEqual(await page.evaluate(()=>base.rng.coordBalance),[-1,1]);
  // Each existing layer-local color choice must repaint cached measurements.
  await page.getByRole('button',{name:'Current layer',exact:true}).click();
  for(const mode of ['coordField','coordRotation','coordStretch']){
