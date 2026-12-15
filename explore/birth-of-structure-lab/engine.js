@@ -77,7 +77,7 @@ const SEEDS=[['Rabbit',-0.122561166876654,0.744861766619744],['Basilica',-1,0],[
 const BASILICA_ACCUMULATION=-1.4011551890920506;
 const EXPO_DEFAULTS={expCoord:false,expParamCoord:'multiplicative',expBoundary:false,expFamily:'centered',expLambda:{re:0,im:1},expN:8,expA:{re:1,im:0},expAnchor:{re:0,im:0},expPeriod:1,expQ:4,expR:0.25,expNorm:'normalized',expMethod:'series',expExp:'auto',expShow:'complex',expEsc:700};
 const DEFAULTS={...EXPO_DEFAULTS,fk:FamilyKernels.defaults(),mandelInterior:'black',mandelExterior:'escape',mandelCommon:'none',scalarSource:'auto',ridgeMagnitudeRange:null,geometryDepth:0,fractal:'julia', power:3, juliaPower:2, seed:{re:BASILICA_ACCUMULATION,im:0}, mode:'escape', panels:['escape','sens','gradt','flat'],
-  depth:0, polar:false, bottcher:false, bottcherGMin:0.02, bottcherGMax:0.6, logPolar:false, logDomain:'fundamental', logAngleSpan:2*Math.PI, logOuter:Math.log(2), logSpan:Math.log(10000), palette:'classic', dldIterations:1000, dldContrast:2.5, iter:0, radius:2, stopMode:'outward', fullOrbit:false, clean:false, contours:true, contourLevels:8, contourOpacity:70, contourColor:'white'};
+  depth:0, polar:false, bottcher:false, bottcherGMin:0.02, bottcherGMax:0.6, logPolar:false, logDomain:'fundamental', logAngleSpan:2*Math.PI, logOuter:Math.log(2), logSpan:Math.log(10000), palette:'classic', dldIterations:1000, dldContrast:2.5, iter:0, radius:2, stopMode:'outward', fullOrbit:false, clean:false, contours:true, contourOverlay:false, rayOverlay:false, rayCount:64, contourLevels:8, contourOpacity:70, contourColor:'white'};
 const juliaSeedParts=s=>['re','im'].map(k=>typeof s[k+'Text']==='string'&&Number(s[k+'Text'])===s[k]?s[k+'Text']:String(s[k]));
 const clone=c=>({...c, fk:FamilyKernels.cloneParams(c.fk), seed:{...c.seed}, panels:[...c.panels], expLambda:{...(c.expLambda||EXPO_DEFAULTS.expLambda)}, expA:{...(c.expA||EXPO_DEFAULTS.expA)}, expAnchor:{...(c.expAnchor||EXPO_DEFAULTS.expAnchor)}});
 const supportsExpCoord=c=>c.fractal==='exponential'&&['classical','centered'].includes(c.expFamily)&&!['xnonlin','xdrift'].includes(c.mode);
@@ -1137,6 +1137,7 @@ function paintExponential(L,mode){
 }
 
 function drawGreenContours(canvas,L){
+  L.contourSegments=[];
   if(!cfg.contours)return;
   const {W,H,T,F,pw}=L, N=W*H, v=new Float64Array(N), samples=[];
   const lp=Math.log(pw), offset=Math.log(Math.LN2);
@@ -1164,7 +1165,7 @@ function drawGreenContours(canvas,L){
         const f=(level-a[j])/(a[t]-a[j]);
         cross.push([p[j][0]+f*(p[t][0]-p[j][0]),p[j][1]+f*(p[t][1]-p[j][1]),j]);
       }
-      const line=(a,b)=>{ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);};
+      const line=(a,b)=>{ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);if(!L.ring&&L.kind===0&&L.pw===2)L.contourSegments.push([a[0],a[1],b[0],b[1],level]);};
       if(cross.length===2)line(cross[0],cross[1]);
       else if(cross.length===4){
         const mid=(a[0]+a[1]+a[2]+a[3])/4;
@@ -1179,7 +1180,36 @@ function drawGreenContours(canvas,L){
 }
 
 const shown=()=>cmp()?cfg.panels:[cfg.mode];
-function paintLayer(L){ if(cfg.mode==='mandelLayers'&&!L.M)return; L.imgs=shown().map((m,k)=>paint(L,m) || L.imgs[k] || paint(L,'escape')); }
+function gridOverlayAvailable(c=cfg){return c.fractal==='mandelbrot'&&!c.polar&&!c.bottcher&&!c.expCoord&&c.mode!=='compare'&&c.stopMode==='outward';}
+function contourVisible(c=cfg){return c.contours&&(c.mode==='potential'||(c.contourOverlay&&gridOverlayAvailable(c)));}
+function paintLayer(L){
+ if(cfg.mode==='mandelLayers'&&!L.M)return;
+ L.contourSegments=[];
+ L.imgs=shown().map((m,k)=>{
+  const img=paint(L,m);
+  if(!img)return L.imgs[k]||paint(L,'escape');
+  if(gridOverlayAvailable()&&!L.ring&&L.kind===0&&L.pw===2){
+   if(m!=='potential'&&cfg.contourOverlay&&cfg.contours)drawGreenContours(img,L);
+   if(cfg.rayOverlay&&m!=='externalRays')window.ParameterRays?.paintCollection(img,L,cfg.rayCount,m==='binary'?'#246ca0':'#80c7ff');
+  }
+  return img;
+ });
+}
+function pickGreenContour(px,py,L=base,tolerance=10){
+ if(!gridOverlayAvailable()||!contourVisible()||cfg.contourOpacity===0||!L?.contourSegments?.length||L.ring)return null;
+ const [re,im]=toWorld(px,py),c=Math.cos(L.a||0),s=Math.sin(L.a||0),dx=re-L.cx,dy=im-L.cy;
+ const x=L.W/2+(dx*c+dy*s)/L.sx,y=L.H/2+(dx*s-dy*c)/L.sx;
+ if(x<0||y<0||x>=L.W||y>=L.H)return null;
+ let best=null,d=tolerance*DPR*view.w/Wd/L.sx;
+ for(const seg of L.contourSegments){
+  if(x<Math.min(seg[0],seg[2])-d||x>Math.max(seg[0],seg[2])+d||y<Math.min(seg[1],seg[3])-d||y>Math.max(seg[1],seg[3])+d)continue;
+  const q=window.ParameterRays.closestSegment(x,y,seg[0],seg[1],seg[2],seg[3]);
+  if(q.distance<d){d=q.distance;best={...q,level:seg[4]};}
+ }
+ if(!best)return null;
+ const u=(best.x-L.W/2)*L.sx,v=(best.y-L.H/2)*L.sx;
+ return {re:L.cx+u*c+v*s,im:L.cy+u*s-v*c,label:'Equipotential · G ≈ '+Math.exp(best.level).toExponential(5)};
+}
 function repaint(){ if(home) paintLayer(home); if(under) paintLayer(under); if(base){paintLayer(base);if(cfg.mode==='ridgemagnitude'&&base.rng.ridgemagnitude&&cur&&base.pass===cur.passes.length-1)lastRidgeRange=base.rng.ridgemagnitude;} needDraw=true; }
 
 // descriptive numbers of the finished frame (recomputed for every frame: they depend on the grid)
