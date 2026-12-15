@@ -69,6 +69,7 @@ MODES.push(
  {v:'xdrift',t:'Return drift',s:'D_q,R(u) = (F^q(z* + Ru) − z* − Ru) / R^m; multiplicity m measured by Taylor composition',tag:'Return drift'});
 MODES.push({v:'construction',t:'Construction depth',s:'Colour by finite construction or removal generation',tag:'Construction depth'});
 MODES.push(...FamilyKernels.MODES);   // sine, McMullen, tangent, Newton, elliptic layers (registry in family-kernels.js)
+MODES.push({v:'externalRays',t:'External rays',s:'64 equally spaced parameter-plane Böttcher angles; traced exterior curves, ending at the numerical potential limit',tag:'External rays'});
 MODES.push({v:'mandelLayers',t:'Interior / exterior layers',s:'Independent bounded and escaping measurements with common overlay',tag:'Mandelbrot layers'});
 const modeOf=v=>MODES.find(m=>m.v===v)||MODES[0];
 const SEEDS=[['Rabbit',-0.122561166876654,0.744861766619744],['Basilica',-1,0],['Dendrite',0,1],['Siegel disk',-0.390540870218399,-0.586787907346969],
@@ -1007,7 +1008,7 @@ function paint(L,mode){
  const range=rangeOf(N,i=>Math.abs(V[i]),0,.99), max=mode==='scurl'?1e-8:Math.max(1e-12,range[1]);
  const diverge=ramp([[35,85,200],[30,30,35],[245,125,45]],false);
  for(let i=0;i<N;i++){const v=V[i];if(!Number.isFinite(v)){o[i]=BLACK;continue;}const vnorm=display?display.normalize(v):Math.max(-1,Math.min(1,v/max));const t=signed?.5+.5*vnorm:Math.max(0,vnorm);o[i]=(signed&&!override?diverge:Q)[Math.round(t*1023)];}L.rng[mode]=signed?[-(display?.max??max),display?.max??max]:[0,display?.max??max];
- } else if(mode==='binary'){ for(let i=0;i<N;i++) o[i]=T[i]===NO?BLACK:WHITE; }
+ } else if(mode==='binary'||mode==='externalRays'){ for(let i=0;i<N;i++) o[i]=T[i]===NO?BLACK:WHITE; }
   else if(mode==='escape'){
     // 0.5288 = −log₂ ln 2: keeps the colours of the existing maps, which use ln instead of log₂ inside μ
     for(let i=0;i<N;i++){ if(T[i]===NO){ o[i]=BLACK; continue; } const mu=T[i]+F[i]+0.5288; o[i]=C[((Math.sqrt(mu>0?mu:0)*90)|0)&1023]; }
@@ -1055,7 +1056,7 @@ function paint(L,mode){
     L.rng[mode]=rng;
   }
   if(L.bottcher)for(let i=0;i<N;i++)if(!Number.isFinite(mode==='potential'?L.G?.[i]:F[i]))o[i]=BLACK;
-  const c=document.createElement('canvas'); c.width=W; c.height=H; c.getContext('2d').putImageData(img,0,0); if(mode==='potential')drawGreenContours(c,L); return c;
+  const c=document.createElement('canvas'); c.width=W; c.height=H; c.getContext('2d').putImageData(img,0,0); if(mode==='potential')drawGreenContours(c,L); if(mode==='externalRays')window.ParameterRays?.paintCollection(c,L); return c;
 }
 
 /* ---------- kernel families: the colours come from family-kernels.js, shared with previews and thumbnails ---------- */

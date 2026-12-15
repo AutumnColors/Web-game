@@ -20,10 +20,10 @@ function geometryMinWidth(c){
 const EXPO_LAYERS=['xexplore','xclass','xbasin','xchannel','xfilament','xperiod','xnonlin','xdrift','escape','binary','sens','waves','ridges','ridgephase','ridgemagnitude','phase'];
 const EXPO_PARAM_LAYERS=['xperiodic','xclass','waves','ridges','ridgephase','ridgemagnitude','phase','escape','binary'];
 // Family descriptors are code-side registrations, not viewer controls.
-const polynomialLayer=m=>!/^x(explore|class|basin|channel|filament|period|periodic|nonlin|drift)$/.test(m)&&m!=='construction'&&m!=='mandelLayers'&&!FAMILY_KERNELS?.MODE_IDS.has(m);
+const polynomialLayer=m=>!/^x(explore|class|basin|channel|filament|period|periodic|nonlin|drift)$/.test(m)&&m!=='construction'&&m!=='mandelLayers'&&m!=='externalRays'&&!FAMILY_KERNELS?.MODE_IDS.has(m);
 const DYNAMICAL_FAMILIES=[
  {id:'polynomial',title:'Polynomial',album:'../julia-album/',rule:'zᵈ + c',spaces:[
-  {id:'mandelbrot',title:'Mandelbrot',description:'z → z² + c',space:'parameter',defaultLayer:'escape',allows:m=>m==='mandelLayers'||polynomialLayer(m),julia:'julia'},
+  {id:'mandelbrot',title:'Mandelbrot',description:'z → z² + c',space:'parameter',defaultLayer:'escape',allows:m=>m==='mandelLayers'||m==='externalRays'||polynomialLayer(m),julia:'julia'},
   {id:'multibrot',title:'Multibrot',picker:'multibrot',description:'z → zⁿ + c',space:'parameter',defaultLayer:'escape',allows:polynomialLayer},
   {id:'julia',title:'Julia',picker:'polynomial',description:'z → z² + c, c fixed',space:'dynamical',defaultLayer:'escape',allows:polynomialLayer}]},
  {id:'exponential',title:'Exponential',album:'../julia-album/?family=exp',rule:'λeᶻ / λ(eᶻ − 1)',spaces:[
