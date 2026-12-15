@@ -147,6 +147,15 @@ test('PR smoke: optical cavity experiment uses native viewer',()=>phone(async pa
   await page.locator('#motionSpeed').fill('0');
   for(let k=0;k<4&&!(await page.locator('#motionReadout').textContent()).includes('absorbed');k++)await page.locator('#motionStep').click();
   assert.match(await page.locator('#motionReadout').textContent(),/absorbed by conductor 1/);
+  await page.locator('#chargePreset').selectOption('parallel');
+  assert.equal(await page.locator('#layer').inputValue(),'B');
+  assert.match(await page.locator('#wireForces').textContent(),/1: 1 A ⊙ out · force per length \(1\.000e-5 N\/m, 0 N\/m\)/);
+  await page.locator('#chargePreset').selectOption('ampere');
+  const amp=await page.locator('#ampereReadout').textContent();
+  assert.match(amp,/I_enc = 1 A/);assert.ok(Number(amp.match(/Agreement ([0-9.e+-]+)/)[1])<1e-6,amp);
+  await page.locator('#chargePreset').selectOption('cyclotron');
+  await page.locator('#motionStep').click();
+  assert.match(await page.locator('#motionReadout').textContent(),/Fastest 100 m\/s/);
   await page.locator('#back').click();
   await page.locator('#menuBack').click();
   assert.ok(await page.locator('#chooseEM').isVisible());
