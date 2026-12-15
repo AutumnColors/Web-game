@@ -112,6 +112,16 @@ test('PR smoke: optical cavity experiment uses native viewer',()=>phone(async pa
   assert.equal(await page.locator('#chargeValue').textContent(),'−e');
   await page.locator('#removeCharge').click();
   assert.equal(await page.locator('#chargeSelect option').count(),2);
+  assert.equal(await page.locator('#overlay').isVisible(),true);
+  await page.locator('#chargeLines').uncheck();await page.locator('#chargeEquip').uncheck();await page.locator('#chargeLines').check();
+  await page.locator('#chargeAction').selectOption('probe');
+  const box=await page.locator('#field').boundingBox(),s=Math.min(box.width,box.height),cx=box.x+box.width/2,cy=box.y+box.height/2;
+  await page.mouse.move(cx-.3*s,cy-.3*s);await page.mouse.down();for(let k=1;k<=12;k++)await page.mouse.move(cx-.3*s+k*.05*s,cy-.3*s+.04*s*k);await page.mouse.up();
+  const work=await page.locator('#probeReadout').textContent();
+  assert.match(work,/V\(a\) − V\(b\)/);
+  assert.ok(Number(work.match(/Agreement: ([0-9.e+-]+)/)[1])<1e-4,work);
+  await page.locator('#clearProbe').click();
+  assert.equal(await page.locator('#probeReadout').textContent(),'No path yet');
   await page.locator('#back').click();
   await page.locator('#menuBack').click();
   assert.ok(await page.locator('#chooseEM').isVisible());
