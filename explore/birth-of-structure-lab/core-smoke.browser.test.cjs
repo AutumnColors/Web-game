@@ -573,3 +573,17 @@ test('PR smoke: Julia geometric overlays render, snap and persist in dynamic spa
  await page.reload({waitUntil:'load'});
  await page.waitForFunction(()=>settled()&&cfg.rayOverlay&&cfg.rayCount===12&&base.juliaRays,null,{timeout:15000});
 },URL+'#f=julia&jp=2&c=-1,0&x=0&y=0&w=4&m=binary&it=160'));
+test('PR smoke: Yoccoz puzzle layer at c = i shows the exact critical nest',()=>phone(async page=>{
+ await page.waitForFunction(()=>settled()&&window.YoccozPuzzle?.supported(),null,{timeout:15000});
+ await page.getByRole('button',{name:'Layers',exact:true}).click();
+ const panel=page.locator('#unified-panel');
+ await panel.locator('#yoccoz-puzzle > summary').click();
+ await panel.getByRole('checkbox',{name:'Show puzzle',exact:true}).check();
+ await panel.getByRole('slider',{name:'Puzzle depth n'}).fill('4');
+ await page.waitForFunction(()=>YoccozPuzzle.state().ready&&YoccozPuzzle.state().depth===4,null,{timeout:15000});
+ const rows=await panel.locator('#yoccozNest tr').allInnerTexts();
+ assert.equal(rows.length,6);
+ assert.match(rows[2],/1\/14, 1\/7\s+touches/);
+ assert.match(rows[5],/9\/112, 11\/112\s+annulus ✓/);
+ assert.match(await panel.locator('#yoccozStatus').innerText(),/Depth 4 · 33 pieces/);
+},URL+'#f=julia&jp=2&c=0,1&x=0&y=0&w=3.6'));

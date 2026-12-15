@@ -46,6 +46,8 @@ def select(paths):
                 add('ripples','controls')
             elif name.startswith(('bottcher-ray','bottcher-coordinates')):
                 add('bottcher-ray','controls')
+            elif name.startswith('yoccoz-puzzle'):
+                add('controls')
             else:
                 return ALL
         elif path.startswith(('shared/','explore/renormalization-atlas/','.github/','scripts/','site-chrome.js')):
