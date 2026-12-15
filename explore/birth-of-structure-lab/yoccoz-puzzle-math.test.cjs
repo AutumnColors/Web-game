@@ -120,24 +120,63 @@ test('degeneracy is decided by shared landing classes (complete incidence)',()=>
  assert.equal(N[4].annulus.shared,undefined);
 });
 
-/* ---------- numerical angle classifier agrees with traced rays ---------- */
-test('per-point external angle recovers traced ray angles and splits pieces across a ray',()=>{
- const S=Y.buildSideTest(),cl=Y.makeClassifier(S);
- for(const th of [1/7,2/7,4/7,1/14,9/112,0.3,0.77,2389/28672]){
+/* ---------- numerical angle classifier ---------- */
+const S=Y.buildSideTest(),cl=Y.makeClassifier(S);
+const minGap12=1/(7*2**12);
+test('per-point angle and potential recover traced rays to 1e-9 turns',()=>{
+ for(const th of [1/7,2/7,4/7,1/14,9/112,0.3,0.77,2389/28672,16725/28672]){
   for(const p of Y.traceRay(th).points){
-   if(p.g<1e-7||p.g>2)continue;
+   if(p.g<1e-9||p.g>2)continue;
    const c=cl(p.re,p.im);assert.ok(c.escaped);
-   let d=Math.abs(c.theta-th);d=Math.min(d,1-d);assert.ok(d<1e-5,'theta '+th+' at G '+p.g+': '+d);
-   assert.ok(Math.abs(c.G/p.g-1)<1e-3,'potential');
+   let d=Math.abs(c.theta-th);d=Math.min(d,1-d);
+   assert.ok(d<Math.max(1e-9,c.uncertainty),'theta '+th+' at G '+p.g+': error '+d+', uncertainty '+c.uncertainty);
+   assert.ok(Math.abs(c.G/p.g-1)<1e-6,'potential');
   }
  }
- // two points on either side of ray 1/7 fall in different depth-0 pieces
- const pts=Y.traceRay(1/7).points.filter(p=>p.g<0.2&&p.g>0.01);
- for(let i=1;i<pts.length;i+=10){
-  const a=pts[i-1],b=pts[i],tx=b.re-a.re,ty=b.im-a.im,h=Math.hypot(tx,ty),nx=-ty/h*1e-4,ny=tx/h*1e-4;
-  const l=cl(b.re+nx,b.im+ny),r=cl(b.re-nx,b.im-ny);
-  assert.notEqual(Y.pieceOf(0,l.theta).piece.id,Y.pieceOf(0,r.theta).piece.id);
+});
+
+test('both sides of deep puzzle rays: confident pieces are the two adjacent pieces, never a wrong one',()=>{
+ let confident=0,total=0;
+ const deep=[...Y.nest(12)[12].boundary.flat(),...Y.nest(8)[8].boundary.flat(),Y.classes(12)[1234][0],Y.classes(10)[77][2]];
+ for(const k of deep){
+  const th=k/D,depth=12,left=Y.pieceOf(depth,(th-1e-9+1)%1).piece.id,right=Y.pieceOf(depth,(th+1e-9)%1).piece.id;
+  assert.notEqual(left,right);
+  const pts=Y.traceRay(th).points.filter(p=>p.g<1e-3&&p.g>1e-7);
+  for(let i=1;i<pts.length;i+=3){
+   const a=pts[i-1],b=pts[i],tx=b.re-a.re,ty=b.im-a.im,h=Math.hypot(tx,ty),e=1e-3*h,nx=-ty/h*e,ny=tx/h*e;
+   const found=[];
+   for(const z of [[b.re+nx,b.im+ny],[b.re-nx,b.im-ny]]){
+    const c=cl(...z);total++;if(!c.escaped)continue;
+    const piece=Y.confidentPiece(depth,c.theta,c.uncertainty);
+    if(piece){confident++;assert.ok(piece.id===left||piece.id===right,'wrong piece at ray '+Y.label(k));found.push(piece.id);}
+   }
+   if(found.length===2)assert.notEqual(found[0],found[1],'both sides in one piece at ray '+Y.label(k));
+  }
  }
+ assert.ok(confident>0.9*total,'confident '+confident+' of '+total);
+});
+
+test('confident assignments agree with an independent finer side test',()=>{
+ const S2=Y.buildSideTest({res:3072,traceSteps:64}),cl2=Y.makeClassifier(S2);
+ let seed=12345;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+ let checked=0,u1=0;
+ for(let i=0;i<20000;i++){
+  const x=-1.6+3.2*rnd(),y=-1.6+3.2*rnd(),a=cl(x,y),b=cl2(x,y);
+  if(!a.escaped||!b.escaped)continue;
+  let d=Math.abs(a.theta-b.theta);d=Math.min(d,1-d);
+  assert.ok(d<=a.uncertainty+b.uncertainty+1e-12,'angles differ beyond their uncertainty at '+x+','+y);
+  if(a.uncertainty>1e-9){u1++;continue;}
+  for(const n of [4,8,12]){const p=Y.confidentPiece(n,a.theta,a.uncertainty);if(p){const q=Y.pieceOf(n,b.theta);assert.equal(q.piece?.id,p.id);checked++;}}
+ }
+ assert.ok(checked>40000,'checked '+checked);
+ assert.ok(u1<0.01*20000,'uncertain points '+u1);
+});
+
+test('confidentPiece rejects an interval that meets a graph angle',()=>{
+ const th=Y.BASE[0]/D;
+ assert.equal(Y.confidentPiece(0,th+1e-7,1e-6),null);
+ assert.ok(Y.confidentPiece(0,th+1e-5,1e-6));
+ assert.ok(minGap12>3.4e-5&&minGap12<3.5e-5);
 });
 
 test('critical orbit: 0 -> i -> -1+i -> -i -> -1+i',()=>{

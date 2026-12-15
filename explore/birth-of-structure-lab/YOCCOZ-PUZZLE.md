@@ -24,7 +24,9 @@ Direct link (local server): `/explore/birth-of-structure-lab/?yoccoz=1#f=julia&j
 
 - **Exact:** angles are integers k / D with D = 7 · 2^14. Pullback splits preimages by the half-circle (1/12, 7/12). Pieces come from union-find over gaps (crossing a landing point joins the gap ending at x with the gap starting at the class angle before x). Degeneracy = shared landing class. The critical nest uses the exact address 1/12.
 - **Numerical:** ray tracing (Newton on f^m, with pullback of the ray 2θ where Newton loses conditioning near 0); per-pixel angle (Böttcher product once |z| > 3, then halving with the branch chosen by the side of the critical rays 1/12, 7/12, from a raster mask with an exact polygon test in the ambiguity band).
-- Picked exterior point: numerical angle address. Picked Julia point: 8 samples at 2 px; a depth where they disagree is reported as unresolved.
+- **Uncertainty:** each classified point carries u (turns). A backward step whose point lies within 5% of a segment length of the traced critical rays (or near their untraced last chord to 0) can have the wrong branch, so it raises u to 2^-(s+1). A piece at depth n is assigned only when the whole interval θ ± u lies in one gap (`confidentPiece`); otherwise the pixel or depth is unresolved. About 0.2% of exterior points carry u > 1e-12.
+- **Membership needs both conditions:** G(z) < G₀/2ⁿ and θ(z) in the piece's angle set. A picked exterior point's nest stops with "outside G₀/2ⁿ" at the first depth where its potential is too large.
+- Picked Julia point: 8 samples at 2 px must all escape, lie inside the equipotential and agree confidently; otherwise that depth is unresolved.
 
 ## Display
 
@@ -40,7 +42,19 @@ Orbit time t (0..n) highlights f^t of the deepest nest piece, P_{n−t}(f^t z).
 
 ## Verification run on this branch
 
-- `node --test explore/birth-of-structure-lab/yoccoz-puzzle-math.test.cjs`: 15/15 pass. The nest table to depth 12 was reproduced by an independent union-find implementation and matches the earlier sector-intersection computation.
-- Angle classifier: angles of points on traced rays recovered within 1e-5 turns for G in [1e-7, 2].
-- `core-smoke.browser.test.cjs` PR smoke suite (phone viewport, local Chromium): 23/23 pass, including the new Yoccoz test; 63 s.
+- `node --test explore/birth-of-structure-lab/yoccoz-puzzle-math.test.cjs`: 18/18 pass. The nest table to depth 12 was reproduced by an independent union-find implementation and matches the earlier sector-intersection computation.
+- Angle classifier: angles of points on traced rays recovered within 1e-9 turns (or within the stated u) for G in [1e-9, 2]; the depth-12 minimum gap is 3.49e-5. The tracer now solves against a target radius 1e10, which removed a 4e-6 error at large G.
+- Both sides of deep rays (P₁₂(0) and P₈(0) boundaries, two other deep rays): every confident assignment is one of the two adjacent pieces, never a wrong one; > 90% confident.
+- 20,000 random points: confident pieces at depths 4, 8, 12 agree with an independent finer side test (3072² mask, 64 steps per halving).
+- `core-smoke.browser.test.cjs` PR smoke suite (phone viewport, local Chromium): 23/23 pass, 66 s. The Yoccoz test also checks the equipotential cut-off for a picked point and that turning the layer off disarms picking and empties the ray queue.
+
+## Review round 1 (ChatGPT, PR #264): resolved
+
+| Finding | Fix |
+| --- | --- |
+| P1 exterior points ignore G | Nest stops at the first depth with G ≥ G₀/2ⁿ |
+| P1 deep angle confidence | Propagated uncertainty u, `confidentPiece`, unresolved pixels/depths, deep two-sided and cross-check tests |
+| P2 picking listeners survive turning off | `disarm()` on toggle off, when unsupported, on Escape, on a second press |
+| P2 ray queue keeps running | Queue cleared and timer cancelled on toggle off |
+| P2 incomplete traces drawn as landings | Cache keeps `complete`; incomplete rays dashed, landing dot only for complete traces reaching G ≤ 1e-6 |
 - Other browser suites (controls, nightly) were not run locally.

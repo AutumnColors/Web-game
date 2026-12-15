@@ -112,6 +112,12 @@ function pieceOf(n,addr){
   const loc=locate(n,addr);if(loc.onGraph)return loc;
   const P=pieces(n);return {piece:P.pieces[P.gapPiece[loc.gap]],gap:loc.gap};
 }
+function confidentPiece(n,theta,u){
+  const a=locate(n,mod(theta-u,1)),b=locate(n,mod(theta+u,1));
+  if(a.onGraph||b.onGraph||a.gap!==b.gap)return null;
+  if(2*u>=1)return null;
+  const P=pieces(n);return P.pieces[P.gapPiece[a.gap]];
+}
 function doubleAddr(addr,t=1){
   if(typeof addr==='number'){let a=addr;for(let i=0;i<t;i++)a=(2*a)%1;return a;}
   return reduce(addr.p*2**t,addr.q);
@@ -144,7 +150,7 @@ function arcLength(a,b){return mod(b-a,D)||D;}
 
 /* ---------- numerical: rays ---------- */
 // Newton on F(z) = f^m(z) - exp(2^m (G + 2 pi i theta)), with 2^m G >= log R.
-const LOG_R=Math.log(100);
+const LOG_R=Math.log(100),TARGET_LOG=Math.log(1e10);   // start radius; Newton target radius (phi(w) = w + O(1/w))
 function traceRay(theta,opts={},level=0){
   const r=traceRayDirect(theta,opts);
   if(r.complete||level>=8)return r;
@@ -169,7 +175,7 @@ function traceRayDirect(theta,{gMax=LOG_R,gMin=LOG_R*2**-34,steps=8}={}){
   const total=Math.ceil(Math.log2(LOG_R/gMin)*steps);
   for(let k=1;k<=total;k++){
     const g=LOG_R*2**(-k/steps);
-    let m=0;while(g*2**m<LOG_R)m++;
+    let m=0;while(g*2**m<TARGET_LOG)m++;
     const tr=Math.exp(g*2**m),ta=2*Math.PI*mod(theta*2**m,1);
     const Tr=tr*Math.cos(ta),Ti=tr*Math.sin(ta);
     let ok=false;
@@ -191,9 +197,10 @@ function traceRayDirect(theta,{gMax=LOG_R,gMin=LOG_R*2**-34,steps=8}={}){
    theta_K from the convergent Bottcher product once |z_K| > 3 (|c / z^2| < 1/9, principal branches valid);
    earlier angles by halving, the branch chosen by which side of the critical rays z_k lies on:
    z_k in region A (bounded by rays 1/12 and 7/12, containing angles in H)  <=>  theta_k in H. */
-const SAFE_R=3,ESC=1e8;
-function buildSideTest({res=1024,extent=SAFE_R}={}){
-  const r1=traceRay(1/12),r2=traceRay(7/12);
+const SAFE_R=3,ESC=1e8,NEAR_FRACTION=.05,BASE_UNCERTAINTY=1e-12;
+function buildSideTest({res=1024,extent=SAFE_R,traceSteps=32}={}){
+  const r1=traceRay(1/12,{steps:traceSteps}),r2=traceRay(7/12,{steps:traceSteps});
+  const innermost=Math.max(Math.hypot(r1.points.at(-1).re,r1.points.at(-1).im),Math.hypot(r2.points.at(-1).re,r2.points.at(-1).im));
   if(!r1.complete||!r2.complete)throw Error('critical rays did not trace');
   // polygon: 0 -> ray 1/12 outward -> arc ccw at radius ~100 -> ray 7/12 inward -> 0
   const poly=[[0,0]];
@@ -222,10 +229,20 @@ function buildSideTest({res=1024,extent=SAFE_R}={}){
     for(let s=0;s<=n;s++){const x=ax+(bx-ax)*s/n,y=ay+(by-ay)*s/n;const cc=Math.floor((x+extent)/cell),rr=Math.floor((y+extent)/cell);
       for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){const q=rr+dy,p=cc+dx;if(q>=0&&q<res&&p>=0&&p<res)mask[q*res+p]=2;}}
   }
+  // distance to the polygon relative to the local segment length; the polyline is a chord approximation
+  function nearPolygon(x,y){
+    if(Math.hypot(x,y)<=2*innermost)return true;           // the last chord to 0 is not traced
+    for(let i=0;i+1<V;i++){const ax=xs[i],ay=ys[i],dx=xs[i+1]-ax,dy=ys[i+1]-ay,L2=dx*dx+dy*dy;
+      const t=L2?Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/L2)):0,d=Math.hypot(x-ax-t*dx,y-ay-t*dy);
+      if(d<=NEAR_FRACTION*Math.sqrt(L2)+1e-13)return true;}
+    return false;
+  }
+  // returns 0 outside, 1 inside, plus 2 when the branch cannot be trusted
   function side(x,y){
     const cc=Math.floor((x+extent)/cell),rr=Math.floor((y+extent)/cell);
-    if(cc<0||rr<0||cc>=res||rr>=res)return inside(x,y);
-    const v=mask[rr*res+cc];return v===2?inside(x,y):v===1;
+    const v=(cc<0||rr<0||cc>=res||rr>=res)?2:mask[rr*res+cc];
+    if(v!==2)return v;
+    return (inside(x,y)?1:0)|(nearPolygon(x,y)?2:0);
   }
   return {side,inside,polygon:poly,mask,res,extent};
 }
@@ -252,15 +269,16 @@ function makeClassifier(sideTest,{maxIter=2000}={}){
       lr=r2+C.re;li=i2+C.im;j++;
     }
     const mag=Math.hypot(lr,li),G=Math.log(mag)/2**(K+j),de=mag*Math.log(mag)/Math.hypot(dr,di);
-    let theta=mod(arg/(2*Math.PI),1);
+    let theta=mod(arg/(2*Math.PI),1),u=BASE_UNCERTAINTY;
     for(let s=K-1;s>=0;s--){
-      const t1=theta/2,t2=t1+.5,inA=sideTest.side(orbit[2*s],orbit[2*s+1]);
+      const t1=theta/2,t2=t1+.5,code=sideTest.side(orbit[2*s],orbit[2*s+1]),inA=(code&1)===1;
+      if(code&2)u=Math.max(u/2,2**-(s+1));else u/=2;
       const h1=t1>1/12&&t1<7/12;
       theta=(inA===h1)?t1:t2;
     }
-    return {escaped:true,G,theta,de,steps:K};
+    return {escaped:true,G,theta,de,steps:K,uncertainty:Math.max(u,BASE_UNCERTAINTY)};
   };
 }
 
-return {C,D,MAX_DEPTH,BASE,CRIT,CRITICAL_ADDRESS,alpha,reduce,label,fracLabel,inH,classes,pieces,locate,pieceOf,doubleAddr,nest,depth0Name,imageArcs,arcLength,keyOf,traceRay,buildSideTest,makeClassifier,LOG_R};
+return {C,D,MAX_DEPTH,BASE,CRIT,CRITICAL_ADDRESS,alpha,reduce,label,fracLabel,inH,classes,pieces,locate,pieceOf,confidentPiece,doubleAddr,nest,depth0Name,imageArcs,arcLength,keyOf,traceRay,buildSideTest,makeClassifier,LOG_R};
 });
