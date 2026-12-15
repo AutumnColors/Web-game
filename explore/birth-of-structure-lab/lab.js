@@ -317,11 +317,15 @@ $('qClean').onclick=()=>setClean(!cfg.clean);
 $('qContours').onclick=()=>{cfg.contours=!cfg.contours;syncContourSettings(cfg);repaint();syncQuick();writeHash();};
 function mountGeometryOverlays(host){
  const box=document.createElement('fieldset');box.dataset.geometryOverlays='1';box.style.cssText='display:grid;gap:8px;margin:6px 0;padding:8px;border:1px solid #536775;border-radius:8px';
- box.innerHTML='<legend>Geometric overlays</legend><label><input type="checkbox" data-ray-toggle> External rays</label><label>Ray density <select data-ray-density aria-label="Ray density"><option>16</option><option>32</option><option>64</option><option>128</option></select></label><label><input type="checkbox" data-contour-toggle> Equipotential contours</label><label>Contour density <input data-contour-density aria-label="Contour density" type="range" min="1" max="20"><output data-contour-count></output></label><label>Contour color <select data-contour-color aria-label="Contour color"><option value="green">Green</option><option value="white">White</option><option value="black">Black</option><option value="colored">Cyan</option></select></label><small data-overlay-note></small>';
+ box.innerHTML='<legend>Geometric overlays</legend><label><input type="checkbox" data-ray-toggle> External rays</label><label>Ray density <input data-ray-density aria-label="Ray density" type="range" min="4" max="2048" step="1" style="width:100%"></label><label>Ray count <input data-ray-count aria-label="Ray count" type="number" min="4" max="2048" step="1" inputmode="numeric" style="width:84px"></label><label><input type="checkbox" data-contour-toggle> Equipotential contours</label><label>Contour density <input data-contour-density aria-label="Contour density" type="range" min="1" max="20"><output data-contour-count></output></label><label>Contour color <select data-contour-color aria-label="Contour color"><option value="green">Green</option><option value="white">White</option><option value="black">Black</option><option value="colored">Cyan</option></select></label><small data-overlay-note></small>';
  const q=s=>box.querySelector(s);
  function update(patch){Object.assign(cfg,patch);if(pin?.overlayLabel&&(('rayOverlay' in patch&&!patch.rayOverlay&&pin.overlayLabel.startsWith('External ray'))||('rayCount' in patch&&pin.overlayLabel.startsWith('External ray'))||('contours' in patch&&!patch.contours&&pin.overlayLabel.startsWith('Equipotential'))||('contourLevels' in patch&&pin.overlayLabel.startsWith('Equipotential'))))delete pin.overlayLabel;hasFallback=false;syncContourSettings(cfg);repaint();syncQuick();writeHash();}
  q('[data-ray-toggle]').onchange=e=>update({rayOverlay:e.target.checked});
- q('[data-ray-density]').onchange=e=>update({rayCount:+e.target.value});
+ q('[data-ray-density]').min=q('[data-ray-count]').min=ParameterRays.MIN_RAY_COUNT;
+ q('[data-ray-density]').max=q('[data-ray-count]').max=ParameterRays.MAX_RAY_COUNT;
+ q('[data-ray-density]').oninput=e=>q('[data-ray-count]').value=e.target.value;
+ q('[data-ray-density]').onchange=e=>update({rayCount:ParameterRays.normalizeCount(e.target.value)});
+ q('[data-ray-count]').onchange=e=>update({rayCount:ParameterRays.normalizeCount(e.target.value)});
  q('[data-contour-toggle]').onchange=e=>update({contours:e.target.checked,contourOverlay:e.target.checked,...(e.target.checked&&cfg.mode!=='potential'&&cfg.contourColor==='white'?{contourColor:'green'}:{})});
  q('[data-contour-density]').oninput=e=>q('[data-contour-count]').value=e.target.value;
  q('[data-contour-density]').onchange=e=>update({contourLevels:+e.target.value});
@@ -332,7 +336,7 @@ function syncGeometryOverlayControls(){
  for(const b of document.querySelectorAll('[data-geometry-overlays]')){
   const q=s=>b.querySelector(s);
   b.hidden=cfg.fractal!=='mandelbrot';b.style.display=b.hidden?'none':'grid';b.disabled=!gridOverlayAvailable();
-  q('[data-ray-toggle]').checked=!!cfg.rayOverlay;q('[data-ray-density]').value=String(cfg.rayCount||64);
+  q('[data-ray-toggle]').checked=!!cfg.rayOverlay;q('[data-ray-density]').value=q('[data-ray-count]').value=String(ParameterRays.normalizeCount(cfg.rayCount));
   q('[data-contour-toggle]').checked=contourVisible();q('[data-contour-density]').value=cfg.contourLevels;q('[data-contour-count]').value=cfg.contourLevels;q('[data-contour-color]').value=cfg.contourColor;
   q('[data-overlay-note]').textContent=gridOverlayAvailable()?'Cartesian exterior · outward escape':'Available in Cartesian outward-escape views';
  }
@@ -566,7 +570,7 @@ function readHash(hash=location.hash){
   if(!supportsBottcher(c))c.bottcher=false;
   if(q.ps){ const ps=q.ps.split('.'); if(ps.length===4 && ps.every(p=>MODES.some(m=>m.v===p&&p!=='compare'))) c.panels=ps; }
   if(q.co!==undefined)c.contours=q.co==='1';
-  c.contourOverlay=q.go==='1';c.rayOverlay=q.er==='1';if([16,32,64,128].includes(+q.en))c.rayCount=+q.en;
+  c.contourOverlay=q.go==='1';c.rayOverlay=q.er==='1';if(q.en!==undefined)c.rayCount=ParameterRays.normalizeCount(q.en);
   if(c.mode==='externalRays'&&c.fractal==='mandelbrot'){c.mode='binary';c.rayOverlay=true;c.polar=c.logPolar=c.bottcher=false;c.stopMode='outward';}
   if(+q.cn>=1&&+q.cn<=20)c.contourLevels=+q.cn;
   if(q.ca!==undefined&&+q.ca>=0&&+q.ca<=100)c.contourOpacity=+q.ca;
@@ -649,7 +653,7 @@ function fromMeta(m){
     const k=m.config||{}; if(Object.hasOwn(SCALAR_SOURCES,k.scalarSource))c.scalarSource=k.scalarSource; if(FRACTALS.some(f=>f.v===k.fractal)) c.fractal=k.fractal; if(isGeometry(c.fractal)){c.geometryDepth=+k.geometryDepth||0;Object.assign(c,geometryParameters({...k.geometryParameters,fractal:c.fractal}));}
     if(k.fractal==='multibrot' && k.power>=3 && k.power<=8) c.power=k.power; if(k.fractal==='julia' && JULIA_EXPONENTS.includes(+k.power))c.juliaPower=+k.power; if(k.seed) c.seed=parseC(juliaSeedParts({...k.seed,re:+k.seed.re,im:+k.seed.im}).join(','))||{re:+k.seed.re,im:+k.seed.im};
     Object.assign(c,mandelSelections(k));if(MODES.some(x=>x.v===k.measurement)) c.mode=k.measurement; if(Array.isArray(k.panels)&&k.panels.length===4) c.panels=k.panels;
-    if(k.rays){c.rayOverlay=!!k.rays.show;c.rayCount=[16,32,64,128].includes(+k.rays.count)?+k.rays.count:64;}
+    if(k.rays){c.rayOverlay=!!k.rays.show;c.rayCount=ParameterRays.normalizeCount(k.rays.count);}
     if(k.contours){c.contours=!!k.contours.show;c.contourOverlay=!!k.contours.overlay;c.contourLevels=Math.max(1,Math.min(20,+k.contours.levels||8));c.contourOpacity=Math.max(0,Math.min(100,+k.contours.opacity));if(['white','black','colored','green'].includes(k.contours.color))c.contourColor=k.contours.color;}
     if(PALETTES[k.palette]) c.palette=k.palette; if(RidgeColors.validRange(k.ridgeMagnitudeRange))c.ridgeMagnitudeRange=[...k.ridgeMagnitudeRange]; if(k.iterations&&k.iterations.mode==='fixed') c.iter=k.iterations.limit; if(['outward','inward','fixed'].includes(k.stopMode))c.stopMode=k.stopMode; c.fullOrbit=k.fullOrbit===true;
     c.radius=Number.isFinite(+k.escapeRadius)&&+k.escapeRadius>=0.01?+k.escapeRadius:2; c.depth=k.maxDepth||0;
