@@ -1073,19 +1073,29 @@ function greenLogAt(L,i){
   // Parameter-plane normalization starts at z1=c, not z0=0.
   return Math.log(Math.LN2)+(1-L.F[i]-L.T[i]+(L.kind===0?1:0))*Math.log(L.pw);
 }
+// Use the same palette registry and per-layer overrides as every other measurement.
+function coordinatePaletteColor(mode,t,angle,P){
+  const brightness=.12+.88*t;
+  if(mode==='coordStretch')return P.seq[Math.round(brightness*(P.seq.length-1))];
+  const phase=((angle/(2*Math.PI))%1+1)%1;
+  // A single-hue sequential ramp needs a mirrored cycle to avoid an angular seam.
+  const i=P.cyc===P.seq?Math.round((1-Math.abs(2*phase-1))*(P.cyc.length-1)):Math.floor(phase*P.cyc.length);
+  const color=P.cyc[i];
+  if(mode==='coordRotation')return color;
+  return (0xff000000|(Math.round(((color>>>16)&255)*brightness)<<16)|(Math.round(((color>>>8)&255)*brightness)<<8)|Math.round((color&255)*brightness))>>>0;
+}
 function paint(L,mode){
   if(coordinateMode(mode)){
     if(!L.CQ||!L.CA||!L.G)return null;
     const {W,H,CQ,CA,G}=L,N=W*H,img=new ImageData(W,H),out=new Uint32Array(img.data.buffer);
     const relative=i=>coordinateStretchLog(CQ[i],G[i]);
     const range=L.coordinateRange||(L.coordinateRange=rangeOf(N,relative,.02,.98));
+    const P=globalThis.birthLayerPalette?.(mode)||PALETTES[cfg.palette];
     for(let i=0;i<N;i++){
       const strength=relative(i);
       if(!Number.isFinite(strength)||!Number.isFinite(CA[i])){out[i]=BLACK;continue;}
       const t=Math.max(0,Math.min(1,(strength-range[0])/(range[1]-range[0])));
-      const brightness=.12+.88*t;
-      if(mode==='coordStretch'){const v=Math.round(255*brightness);out[i]=rgb(v,v,v);}
-      else out[i]=rgb(...hsv((CA[i]*180/Math.PI+360)%360,1,mode==='coordRotation'?1:brightness));
+      out[i]=coordinatePaletteColor(mode,t,CA[i],P);
     }
     L.rng[mode]=mode==='coordRotation'?[-Math.PI,Math.PI]:range;
     const canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;canvas.getContext('2d').putImageData(img,0,0);return canvas;
