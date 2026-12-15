@@ -39,7 +39,7 @@ let logPlaying=false,logLastStep=0;
    DLD, distance and scalar calculus assume z ↦ z^p + c itself and are excluded. */
 const RETURN_MAP_LAYERS=['escape','binary','sens','waves','ridges','ridgephase','ridgemagnitude','phase'];
 const isReturnMap=c=>c.fractal==='julia'&&!!c.returnMap;
-function allowedFor(c,m){return layerAllowed(c.fractal,m)&&(!isReturnMap(c)||RETURN_MAP_LAYERS.includes(m));}
+function allowedFor(c,m){return (!coordinateMode(m)||coordinateSpaceSupported(c))&&layerAllowed(c.fractal,m)&&(!isReturnMap(c)||RETURN_MAP_LAYERS.includes(m));}
 function bottcherLayerAllowed(c=cfg,m=c.mode){return !diffMode(m)&&!['mandelLayers','externalRays','distance','vdiv','vcurl','jointmag','jointphase','gradt','gradmu','compare'].includes(m)&&!(m==='scalar'&&scalarSourceFor(c.fractal,c.scalarSource)==='distance');}
 function supportsBottcher(c=cfg){return !isReturnMap(c)&&(c.fractal==='mandelbrot'||c.fractal==='julia'&&Number.isInteger(c.juliaPower)&&c.juliaPower>=2);}
 let bottcherCriticalKey='',bottcherCriticalValue=0;
@@ -176,7 +176,7 @@ function up(e){
         if(window.LabMeasure?.hitLabel(rx,ry)){ tapT=0; return; }
         if(hit(labelBox,rx,ry)&&pin){ copyPin(); tapT=0; return; }
         const tg=tagBoxes.find(b=>hit(b,rx,ry));
-        if(tg){ const order=MODES.filter(m=>m.v!=='compare').map(m=>m.v); const next=clone(cfg); next.panels[tg.k]=order[(order.indexOf(cfg.panels[tg.k])+1)%order.length]; applyConfig(next,{...view}); tapT=0; return; }
+        if(tg){ const order=MODES.filter(m=>m.v!=='compare'&&(!coordinateMode(m.v)||coordinateSpaceSupported(cfg))).map(m=>m.v); const next=clone(cfg); next.panels[tg.k]=order[(order.indexOf(cfg.panels[tg.k])+1)%order.length]; applyConfig(next,{...view}); tapT=0; return; }
       }
       if(circularLog()){const {t}=circularLogUV(x,y,Wd,Hd);if(t<0||t>1){tapT=0;return;}}
       // Measurement is a two-point action, not a delayed pin or double-tap zoom.
@@ -352,6 +352,7 @@ function applyConfig(next,cam){
     else next={...next,stopMode:'outward',polar:false,logPolar:false,bottcher:false}; }
   next={...next,...mandelSelections(next)};if(!supportsExpCoord(next))next.expCoord=false;if(next.fractal!=='composition')next.relativeBranch=0;if(next.relativeBranch){next.polar=false;next.logPolar=false;next.bottcher=false;next.expCoord=false;}if(next.expCoord){next.polar=false;next.logPolar=false;next.bottcher=false;}if(!allowedFor(next,next.mode))next.mode=isGeometry(next.fractal)?'construction':next.fractal==='expparam'?'xperiodic':SPACE_REGISTRY[next.fractal]?.kernel?SPACE_REGISTRY[next.fractal].defaultLayer:'escape';
   if(next.mode==='externalRays'){next={...next,mode:'binary',rayOverlay:true,polar:false,logPolar:false,bottcher:false,stopMode:'outward'};}
+  if(!coordinateSpaceSupported(next)&&next.panels.some(coordinateMode))next={...next,panels:next.panels.map(m=>coordinateMode(m)?'escape':m)};
   if(needCoordinate(next))next={...next,stopMode:'outward'};
   if(next.mode==='mandelLayers'){next.bottcher=false;next.stopMode='outward';}
   if(!Object.hasOwn(SCALAR_SOURCES,next.scalarSource))next={...next,scalarSource:'auto'};
@@ -488,8 +489,9 @@ function snapshot(){ // everything needed to reproduce this frame
 }
 function coordinatePinInfo(){
   if(!pin||!needCoordinate())return null;
-  const q=coordinateLogDerivative(pin.re,pin.im,itFor(view.w));
-  return q?{log10Magnitude:q.logAbs/Math.LN10,log10Potential:q.logG/Math.LN10,log10Relative:coordinateStretchLog(q.logAbs,q.logG)/Math.LN10,rotationDeg:q.angle*180/Math.PI}:null;
+  const precision=cfg.fractal==='julia'&&cfg.fullOrbit?JuliaPrecision.create(view.w/Math.max(1,Wd),cfg.juliaPower,cfg.seed.re,cfg.seed.im,juliaSeedParts(cfg.seed)):null;
+  const q=cfg.fractal==='julia'?juliaCoordinateLogDerivative(pin.re,pin.im,cfg.seed.re,cfg.seed.im,cfg.juliaPower,itFor(view.w),precision):coordinateLogDerivative(pin.re,pin.im,itFor(view.w));
+  return q?{log10Magnitude:q.logAbs/Math.LN10,log10Potential:q.logG/Math.LN10,log10Relative:q.logAbs===-Infinity?-Infinity:coordinateStretchLog(q.logAbs,q.logG)/Math.LN10,rotationDeg:q.angle*180/Math.PI}:null;
 }
 function fillInfo(){
   const d=digitsFor(view.w/Wd*DPR), D=depthOf(view.w), deg=view.a*180/Math.PI, s=stats, sg=x=>(x>0?'+':x<0?'−':'')+Math.abs(x).toFixed(1).replace(/\.0$/,'')+'°';
@@ -517,7 +519,7 @@ function fillInfo(){
     coord ? ['Pin · log₁₀ |Q|',coord.log10Magnitude.toFixed(5)] : null,
     coord ? ['Pin · log₁₀ G',coord.log10Potential.toFixed(5)] : null,
     coord ? ['Pin · log₁₀ (|Q|/G)',coord.log10Relative.toFixed(5)] : null,
-    coord ? ['Pin · arg Q',coord.rotationDeg.toFixed(3)+'°'] : null
+    coord ? ['Pin · arg Q',Number.isFinite(coord.rotationDeg)?coord.rotationDeg.toFixed(3)+'°':'Undefined (zero derivative)'] : null
   ].filter(Boolean);
   $('infoT').innerHTML=rows.map(r=>'<tr><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>').join('');
   $('pinJuliaLens').style.display = (cfg.fractal==='mandelbrot'||cfg.fractal==='expparam'||SPACE_REGISTRY[cfg.fractal]?.kernel&&SPACE_REGISTRY[cfg.fractal].space==='parameter') && pin ? '' : 'none';

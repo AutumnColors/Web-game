@@ -487,3 +487,26 @@ test('PR smoke: exterior coordinate measurements share data and retain geometric
  await page.reload({waitUntil:'load'});
  await page.waitForFunction(()=>settled()&&cfg.mode==='coordField'&&base.CQ&&cfg.rayOverlay&&cfg.contourOverlay&&cfg.rayCount===73,null,{timeout:15000});
 },URL+'#f=mandelbrot&m=coordStretch&x=-0.65&y=0&w=3.8&it=160&er=1&en=73&go=1&co=1&cn=6&cc=green'));
+
+test('PR smoke: Julia coordinate field uses fixed parameter and shares data across modes',()=>phone(async page=>{
+ await page.waitForFunction(()=>settled()&&base.CQ&&base.CA&&cfg.mode==='coordStretch',null,{timeout:15000});
+ const result=await page.evaluate(()=>{
+  window.juliaCoordinateBase=base;
+  let checked=0,err=0,masked=0;
+  const L=base,g=gridFor({cx:L.cx,cy:L.cy,a:L.a},L.W,L.H,L.sx);
+  for(let y=0;y<L.H;y+=5)for(let x=0;x<L.W;x+=5){
+   const i=y*L.W+x,zr=g.or+x*g.exr+y*g.eyr,zi=g.oi+x*g.exi+y*g.eyi,mag=Math.hypot(zr,zi);
+   if(mag<.9&&!Number.isFinite(L.CQ[i]))masked++;
+   if(mag>1.1&&Number.isFinite(L.CQ[i])){checked++;err=Math.max(err,Math.abs(L.CQ[i]+Math.log(mag)),Math.abs(Math.atan2(Math.sin(L.CA[i]+Math.atan2(zi,zr)),Math.cos(L.CA[i]+Math.atan2(zi,zr)))));}
+  }
+  return {checked,masked,err};
+ });
+ assert.ok(result.checked>20&&result.masked>10&&result.err<1e-9,JSON.stringify(result));
+ await page.getByRole('button',{name:'Layers',exact:true}).click();
+ await page.locator('#unified-panel').getByRole('button',{name:'Coordinate rotation',exact:true}).click();
+ await page.waitForFunction(()=>settled()&&cfg.mode==='coordRotation');
+ assert.equal(await page.evaluate(()=>base===window.juliaCoordinateBase),true);
+ await page.evaluate(()=>setMode('coordField'));
+ await page.waitForFunction(()=>settled()&&cfg.mode==='coordField');
+ assert.equal(await page.evaluate(()=>base===window.juliaCoordinateBase),true);
+},URL+'#f=julia&jp=4&c=0,0&m=coordStretch&it=100&x=0&y=0&w=4'));

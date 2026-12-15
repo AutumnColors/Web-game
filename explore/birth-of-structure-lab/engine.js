@@ -214,10 +214,46 @@ function coordinateLogDerivative(cr,ci,maxIt){
  }
  return null;
 }
+// Native polynomial Julia: differentiate with respect to the initial z, with c fixed.
+function juliaCoordinateLogDerivative(x,y,cr,ci,p,maxIt,precision=null){
+ if(![x,y,cr,ci].every(Number.isFinite)||!Number.isInteger(p)||p<2||p>10||!(maxIt>=1))return null;
+ const bound=Math.max(2,Math.hypot(cr,ci)),far=1e10*Math.max(1,Math.sqrt(bound)),lp=Math.log(p);
+ let normalizedLogD=0,phase=0,escapeStep=-1,escapeF=0,zero=false;
+ const state=precision?precision.initial(x,y):null;
+ let rx=x,ry=y,checkpoint=8;
+ for(let n=0;n<=maxIt+12;n++){
+  const mag=Math.hypot(x,y);
+  if(!Number.isFinite(mag))return null;
+  if(escapeStep<0&&mag>bound){
+   if(n>maxIt)return null;
+   escapeStep=n;escapeF=1-Math.log(Math.log2(mag))/lp;
+  }
+  if(escapeStep>=0&&(mag>=far||p*Math.log(mag)>650)){
+   const logG=Math.log(Math.log(mag))-n*lp;
+   const a=phase-Math.atan2(y,x),angle=zero?NaN:Math.atan2(Math.sin(a),Math.cos(a));
+   const logAbs=zero?-Infinity:normalizedLogD-Math.log(mag);
+   return Number.isFinite(logG)&&(zero||Number.isFinite(logAbs))?{logAbs,angle,logG,escapeStep,escapeF}:null;
+  }
+  if(escapeStep<0&&n>=maxIt)return null;
+  if(mag===0)zero=true;
+  if(!zero){normalizedLogD+=(p-1)*Math.log(mag);phase=(phase+(p-1)*Math.atan2(y,x))%(2*Math.PI);}
+  if(state){precision.step(state);[x,y]=precision.value(state);}
+  else{
+   let a=x,b=y;
+   for(let k=2;k<=p;k++){const u=a*x-b*y;b=a*y+b*x;a=u;}
+   x=a+cr;y=b+ci;
+   // Exact repetition in ordinary floating point implies the sampled orbit will not escape.
+   if(escapeStep<0&&x===rx&&y===ry)return null;
+   if(n+1===checkpoint){rx=x;ry=y;checkpoint*=2;}
+  }
+ }
+ return null;
+}
 // Subtract logarithms rather than dividing tiny values that may underflow.
 const coordinateStretchLog=(logAbs,logG)=>Number.isFinite(logAbs)&&Number.isFinite(logG)?logAbs-logG:NaN;
 const coordinateMode=m=>['coordStretch','coordRotation','coordField'].includes(m);
-const needCoordinate=(c=cfg)=>c.fractal==='mandelbrot'&&(coordinateMode(c.mode)||c.mode==='compare'&&c.panels.some(coordinateMode));
+const coordinateSpaceSupported=c=>c.fractal==='mandelbrot'||c.fractal==='julia'&&!c.returnMap&&Number.isInteger(c.juliaPower)&&c.juliaPower>=2&&c.juliaPower<=10;
+const needCoordinate=(c=cfg)=>coordinateSpaceSupported(c)&&(coordinateMode(c.mode)||c.mode==='compare'&&c.panels.some(coordinateMode));
 const complexMode=m=>['normphase','stablephase','phase','vdiv','vcurl','jointmag','jointphase'].includes(m);
 const activeScalarSource=()=>scalarSourceFor(cfg.fractal,cfg.scalarSource);
 const distanceActive=()=>cfg.mode==='distance'||(scalarMode(cfg.mode)&&activeScalarSource()==='distance');
@@ -521,7 +557,7 @@ onmessage=e=>{
       if(m.normalizedPhase){const q=normalizedCentre(pr,pq,Math.min(maxIt,m.centre.cap),Math.max(4,escapeR2),m.centre);A[i]=q[0];S[i]=q[1];T[i]=q[2];continue;}
       if(m.stablePhase){const q=stableCentre(pr,pq,Math.min(maxIt,m.centre.cap),Math.max(4,escapeR2),m.centre);A[i]=q[0];S[i]=Math.max(0,q[1]);T[i]=q[2];continue;}
       if(CQ){
-        const q=coordinateLogDerivative(pr,pq,maxIt);
+        const q=julia?juliaCoordinateLogDerivative(pr,pq,kr,ki,pw,maxIt,precise):coordinateLogDerivative(pr,pq,maxIt);
         if(q){CQ[i]=q.logAbs;CA[i]=q.angle;G[i]=q.logG;}
         if(m.coordinateOnly&&!needD&&!needDLD){
           T[i]=q?q.escapeStep:65535;F[i]=q?q.escapeF:NaN;
@@ -606,7 +642,7 @@ function principalPower(zr,zi,p){
 }
 const EMBEDDED=/(?:^\?|&)embed=1(?:&|$)/.test(location.search);   // one screen of a multi-screen layout: fewer workers each
 const NW=EMBEDDED?2:Math.max(2,Math.min(8,(navigator.hardwareConcurrency||4)));
-const workerURL=URL.createObjectURL(new Blob(['('+installJuliaPrecision.toString()+')(self);\n','('+FamilyKernels.kernelSource+')(self);\n',sampleReturnMap.toString(),'\n',geometrySample.toString(),'\n',ExponentialMath.exponentialLift.toString(),'\n',ExponentialMath.sampleExponential.toString(),'\n',ExponentialMath.sampleExponentialParameter.toString(),'\n',(typeof mandelProbe==='function'?mandelProbe.toString():''),'\n',coordinateLogDerivative.toString(),'\n',WORKER_SRC],{type:'text/javascript'}));
+const workerURL=URL.createObjectURL(new Blob(['('+installJuliaPrecision.toString()+')(self);\n','('+FamilyKernels.kernelSource+')(self);\n',sampleReturnMap.toString(),'\n',geometrySample.toString(),'\n',ExponentialMath.exponentialLift.toString(),'\n',ExponentialMath.sampleExponential.toString(),'\n',ExponentialMath.sampleExponentialParameter.toString(),'\n',(typeof mandelProbe==='function'?mandelProbe.toString():''),'\n',coordinateLogDerivative.toString(),'\n',juliaCoordinateLogDerivative.toString(),'\n',WORKER_SRC],{type:'text/javascript'}));
 const idle=[]; let queue=[];
 for(let i=0;i<NW;i++){ const w=new Worker(workerURL); w.onmessage=onStrip; idle.push(w); }
 function pump(){ while(idle.length && queue.length){ idle.pop().postMessage(queue.shift()); } }
