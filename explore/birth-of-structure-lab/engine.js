@@ -72,9 +72,9 @@ MODES.push(...FamilyKernels.MODES);   // sine, McMullen, tangent, Newton, ellipt
 MODES.push({v:'externalRays',t:'External rays',s:'64 equally spaced parameter-plane Böttcher angles; traced exterior curves, ending at the numerical potential limit',tag:'External rays'});
 MODES.push({v:'mandelLayers',t:'Interior / exterior layers',s:'Independent bounded and escaping measurements with common overlay',tag:'Mandelbrot layers'});
 MODES.push(
- {v:'coordStretch',t:'Coordinate stretching',s:'Exterior log |Φ′/Φ|; brighter means stronger stretching',tag:'Coordinate stretching'},
+ {v:'coordStretch',t:'Coordinate stretching',s:'Exterior ln(|Q|/G), the relative Green-potential gradient; brighter means stronger relative stretching',tag:'Coordinate stretching'},
  {v:'coordRotation',t:'Coordinate rotation',s:'Exterior arg(Φ′/Φ); cyclic hue measures the rotation of the coordinate differential',tag:'Coordinate rotation'},
- {v:'coordField',t:'Coordinate field',s:'Exterior log |Φ′/Φ| as brightness, arg(Φ′/Φ) as hue',tag:'Coordinate field'},
+ {v:'coordField',t:'Coordinate field',s:'Exterior ln(|Q|/G) as brightness, arg Q as hue; Q = Φ′/Φ',tag:'Coordinate field'},
 );
 const modeOf=v=>MODES.find(m=>m.v===v)||MODES[0];
 const SEEDS=[['Rabbit',-0.122561166876654,0.744861766619744],['Basilica',-1,0],['Dendrite',0,1],['Siegel disk',-0.390540870218399,-0.586787907346969],
@@ -214,6 +214,8 @@ function coordinateLogDerivative(cr,ci,maxIt){
  }
  return null;
 }
+// Subtract logarithms rather than dividing tiny values that may underflow.
+const coordinateStretchLog=(logAbs,logG)=>Number.isFinite(logAbs)&&Number.isFinite(logG)?logAbs-logG:NaN;
 const coordinateMode=m=>['coordStretch','coordRotation','coordField'].includes(m);
 const needCoordinate=(c=cfg)=>c.fractal==='mandelbrot'&&(coordinateMode(c.mode)||c.mode==='compare'&&c.panels.some(coordinateMode));
 const complexMode=m=>['normphase','stablephase','phase','vdiv','vcurl','jointmag','jointphase'].includes(m);
@@ -1037,12 +1039,14 @@ function greenLogAt(L,i){
 }
 function paint(L,mode){
   if(coordinateMode(mode)){
-    if(!L.CQ||!L.CA)return null;
-    const {W,H,CQ,CA}=L,N=W*H,img=new ImageData(W,H),out=new Uint32Array(img.data.buffer);
-    const range=L.coordinateRange||(L.coordinateRange=rangeOf(N,i=>CQ[i],.02,.98));
+    if(!L.CQ||!L.CA||!L.G)return null;
+    const {W,H,CQ,CA,G}=L,N=W*H,img=new ImageData(W,H),out=new Uint32Array(img.data.buffer);
+    const relative=i=>coordinateStretchLog(CQ[i],G[i]);
+    const range=L.coordinateRange||(L.coordinateRange=rangeOf(N,relative,.02,.98));
     for(let i=0;i<N;i++){
-      if(!Number.isFinite(CQ[i])||!Number.isFinite(CA[i])){out[i]=BLACK;continue;}
-      const t=Math.max(0,Math.min(1,(CQ[i]-range[0])/(range[1]-range[0])));
+      const strength=relative(i);
+      if(!Number.isFinite(strength)||!Number.isFinite(CA[i])){out[i]=BLACK;continue;}
+      const t=Math.max(0,Math.min(1,(strength-range[0])/(range[1]-range[0])));
       const brightness=.12+.88*t;
       if(mode==='coordStretch'){const v=Math.round(255*brightness);out[i]=rgb(v,v,v);}
       else out[i]=rgb(...hsv((CA[i]*180/Math.PI+360)%360,1,mode==='coordRotation'?1:brightness));

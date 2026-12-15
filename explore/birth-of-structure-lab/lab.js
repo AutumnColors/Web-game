@@ -486,9 +486,15 @@ function snapshot(){ // everything needed to reproduce this frame
     sections: sections.map(s=>({a:{re:s.a[0],im:s.a[1]}, b:{re:s.b[0],im:s.b[1]}, samples:s.n})),
     link:location.href, taken:new Date().toISOString()};
 }
+function coordinatePinInfo(){
+  if(!pin||!needCoordinate())return null;
+  const q=coordinateLogDerivative(pin.re,pin.im,itFor(view.w));
+  return q?{log10Magnitude:q.logAbs/Math.LN10,log10Potential:q.logG/Math.LN10,log10Relative:coordinateStretchLog(q.logAbs,q.logG)/Math.LN10,rotationDeg:q.angle*180/Math.PI}:null;
+}
 function fillInfo(){
   const d=digitsFor(view.w/Wd*DPR), D=depthOf(view.w), deg=view.a*180/Math.PI, s=stats, sg=x=>(x>0?'+':x<0?'−':'')+Math.abs(x).toFixed(1).replace(/\.0$/,'')+'°';
   const what= eng.fam?(eng.kind?(eng.fam==='universality'?'pixel = z₀ · fixed universal polynomial':eng.fam==='henon'?'pixel = initial z; previous state w fixed (complex 4D state)':'pixel = z₀, parameter fixed'):'pixel = parameter · '+FamilyKernels.FAMILIES[eng.fam].distinguished):eng.geometry?'finite recursive construction':eng.returnMap?'pixel = u, z = s·u; one step = '+eng.returnMap.period+' steps of z² + c':eng.expparam?(eng.expparam.coord?'pixel = c, w₀ = c, w → e^w + c (λ = e^c)':'pixel = λ, z₀ = 0, z → λe^z'):eng.kind ? 'pixel = z₀, c fixed' : 'pixel = c, z₀ = 0';
+  const coord=coordinatePinInfo();
   const rows=[
     ['Fractal', eng.name],
     ['Rule', eng.rule+' <i>· '+what+'</i>'],
@@ -507,7 +513,11 @@ function fillInfo(){
     !eng.geometry&&eng.fam!=='henon'&&s&&s.esc ? ['Resolution check', (100*s.multi).toFixed(1)+' % <i>of neighbouring pixels differ by more than one step: fine structure there is below the pixel grid</i>'] : null,
     s&&isFinite(s.rTS) ? ['r(T, S)', r3(s.rTS)+' <i>escape step vs sensitivity, this frame</i>'] : null,
     s&&isFinite(s.rTR) ? ['r(T, S/T)', r3(s.rTR)+' <i>escape step vs stretch per step</i>'] : null,
-    pin ? ['Pin', cFixed(pin.re,pin.im,pin.d)+'<br><i>'+orbitText(pin.r)+'</i>'] : null
+    pin ? ['Pin', cFixed(pin.re,pin.im,pin.d)+'<br><i>'+orbitText(pin.r)+'</i>'] : null,
+    coord ? ['Pin · log₁₀ |Q|',coord.log10Magnitude.toFixed(5)] : null,
+    coord ? ['Pin · log₁₀ G',coord.log10Potential.toFixed(5)] : null,
+    coord ? ['Pin · log₁₀ (|Q|/G)',coord.log10Relative.toFixed(5)] : null,
+    coord ? ['Pin · arg Q',coord.rotationDeg.toFixed(3)+'°'] : null
   ].filter(Boolean);
   $('infoT').innerHTML=rows.map(r=>'<tr><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>').join('');
   $('pinJuliaLens').style.display = (cfg.fractal==='mandelbrot'||cfg.fractal==='expparam'||SPACE_REGISTRY[cfg.fractal]?.kernel&&SPACE_REGISTRY[cfg.fractal].space==='parameter') && pin ? '' : 'none';

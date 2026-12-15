@@ -74,3 +74,12 @@ test('ray density accepts arbitrary counts and clamps only at the practical boun
  assert.equal(rays.length,73);
  for(let k=0;k<rays.length;k++){assert.ok(Math.abs(rays[k].theta-2*Math.PI*k/73)<1e-12);assert.ok(rays[k].points.length>100);}
 });
+
+test('relative stretching removes Green-potential scale without underflow',()=>{
+ const rel=new Function(s.slice(s.indexOf('const coordinateStretchLog='),s.indexOf('const coordinateMode='))+';return coordinateStretchLog')();
+ assert.equal(rel(-900,-910),10);assert.equal(rel(-1900,-1910),10);
+ assert.ok(Number.isNaN(rel(NaN,-1)));
+ const q=coordinateQ(1,1,2000),h=1e-5,logG=(x,y)=>coordinateQ(x,y,2000).logG;
+ const gx=(logG(1+h,1)-logG(1-h,1))/(2*h),gy=(logG(1,1+h)-logG(1,1-h))/(2*h);
+ assert.ok(Math.abs(Math.exp(rel(q.logAbs,q.logG))-Math.hypot(gx,gy))<1e-8);
+});

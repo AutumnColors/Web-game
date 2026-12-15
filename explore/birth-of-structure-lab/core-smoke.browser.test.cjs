@@ -468,10 +468,14 @@ test('PR smoke: exterior coordinate measurements share data and retain geometric
    if(Number.isFinite(base.CQ[i])&&Number.isFinite(base.CA[i])&&Number.isFinite(base.G[i]))valid++;
    else masked++;
   }
-  return {valid,masked,ray:cfg.rayOverlay,contour:cfg.contourOverlay,count:cfg.rayCount};
+  const expected=rangeOf(base.CQ.length,i=>base.CQ[i]-base.G[i],.02,.98);
+  const actual=base.coordinateRange;
+  const raw=rangeOf(base.CQ.length,i=>base.CQ[i],.02,.98);
+  return {valid,masked,ray:cfg.rayOverlay,contour:cfg.contourOverlay,count:cfg.rayCount,expected,actual,raw};
  });
  assert.ok(samples.valid>100&&samples.masked>100,JSON.stringify(samples));
  assert.ok(samples.ray&&samples.contour);assert.equal(samples.count,73);
+ assert.deepEqual(samples.actual,samples.expected);assert.notDeepEqual(samples.actual,samples.raw);
  await page.getByRole('button',{name:'Layers',exact:true}).click();
  await page.locator('#unified-panel').getByRole('button',{name:'Coordinate rotation',exact:true}).click();
  await page.waitForFunction(()=>settled()&&cfg.mode==='coordRotation');
