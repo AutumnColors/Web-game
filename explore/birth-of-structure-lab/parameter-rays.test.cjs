@@ -83,3 +83,41 @@ test('relative stretching removes Green-potential scale without underflow',()=>{
  const gx=(logG(1+h,1)-logG(1-h,1))/(2*h),gy=(logG(1,1+h)-logG(1,1-h))/(2*h);
  assert.ok(Math.abs(Math.exp(rel(q.logAbs,q.logG))-Math.hypot(gx,gy))<1e-8);
 });
+
+const juliaQ=new Function(s.slice(s.indexOf('function juliaCoordinateLogDerivative'),s.indexOf('const coordinateStretchLog='))+';return juliaCoordinateLogDerivative')();
+test('Julia monomial exterior has Q=1/z independently of degree',()=>{
+ for(const power of [2,4,10]){
+  const q=juliaQ(1.2,.7,0,0,power,1000),mag=Math.hypot(1.2,.7);
+  assert.ok(q);
+  assert.ok(Math.abs(Math.exp(q.logAbs)-1/mag)<1e-10);
+  assert.ok(Math.abs(q.angle+Math.atan2(.7,1.2))<1e-10);
+  assert.ok(Math.abs(Math.exp(q.logG)-Math.log(mag))<1e-10);
+  assert.equal(juliaQ(.5,0,0,0,power,100),null);
+ }
+});
+test('Julia derivative matches the fixed-parameter Green gradient and handles critical zeros',()=>{
+ const q=juliaQ(1.5,.8,-1,0,2,1000),h=1e-5;
+ const G=(x,y)=>Math.exp(juliaQ(x,y,-1,0,2,1000).logG);
+ const re=Math.exp(q.logAbs)*Math.cos(q.angle),im=Math.exp(q.logAbs)*Math.sin(q.angle);
+ assert.ok(Math.abs(re-(G(1.5+h,.8)-G(1.5-h,.8))/(2*h))<1e-8);
+ assert.ok(Math.abs(im+(G(1.5,.8+h)-G(1.5,.8-h))/(2*h))<1e-8);
+ for(const [z,c] of [[0,3],[2,-4]]){
+  const critical=juliaQ(z,0,c,0,2,1000);assert.ok(critical&&Number.isFinite(critical.logG));
+  assert.equal(critical.logAbs,-Infinity);assert.ok(Number.isNaN(critical.angle));
+ }
+ assert.equal(juliaQ(1,0,0,0,.5,1000),null);
+ const p=require('./julia-precision.js').create(1e-8,2,-1,0,['-1','0']);
+ const precise=juliaQ(1.5,.8,-1,0,2,1000,p);assert.ok(Math.abs(precise.logAbs-q.logAbs)<1e-10);
+});
+
+test('actual Julia worker returns the exterior field and preserves bounded mask',()=>{
+ const vm=require('node:vm');
+ let result;const context={postMessage:r=>result=r};vm.createContext(context);
+ const helpers=s.slice(s.indexOf('function coordinateLogDerivative'),s.indexOf('const coordinateMode'));
+ const worker=s.split('const WORKER_SRC=\x60')[1].split('\x60;')[0];
+ vm.runInContext(helpers+'\n'+worker,context);
+ context.onmessage({data:{W:2,rows:1,y0row:0,or:0,oi:0,exr:3,exi:0,eyr:0,eyi:0,maxIt:100,kind:1,pw:4,kr:0,ki:0,R2:4,stopMode:'outward',needCoordinate:true,coordinateOnly:true}});
+ assert.equal(result.T[0],65535);assert.ok(Number.isNaN(result.CQ[0]));
+ assert.equal(result.T[1],0);assert.ok(Math.abs(result.CQ[1]+Math.log(3))<1e-10);
+ assert.ok(Math.abs(result.G[1]-Math.log(Math.log(3)))<1e-10);assert.equal(result.CA[1],0);
+});
