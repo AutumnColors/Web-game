@@ -573,3 +573,27 @@ test('PR smoke: Julia geometric overlays render, snap and persist in dynamic spa
  await page.reload({waitUntil:'load'});
  await page.waitForFunction(()=>settled()&&cfg.rayOverlay&&cfg.rayCount===12&&base.juliaRays,null,{timeout:15000});
 },URL+'#f=julia&jp=2&c=-1,0&x=0&y=0&w=4&m=binary&it=160'));
+test('PR smoke: Yoccoz puzzle layer at c = i shows the exact critical nest',()=>phone(async page=>{
+ await page.waitForFunction(()=>settled()&&window.YoccozPuzzle?.supported(),null,{timeout:15000});
+ await page.getByRole('button',{name:'Layers',exact:true}).click();
+ const panel=page.locator('#unified-panel');
+ await panel.locator('#yoccoz-puzzle > summary').click();
+ await panel.getByRole('checkbox',{name:'Show puzzle',exact:true}).check();
+ await panel.getByRole('slider',{name:'Puzzle depth n'}).fill('4');
+ await page.waitForFunction(()=>YoccozPuzzle.state().ready&&YoccozPuzzle.state().depth===4,null,{timeout:15000});
+ const rows=await panel.locator('#yoccozNest tr').allInnerTexts();
+ assert.equal(rows.length,6);
+ assert.match(rows[2],/1\/14, 1\/7\s+touches/);
+ assert.match(rows[5],/9\/112, 11\/112\s+annulus ✓/);
+ assert.match(await panel.locator('#yoccozStatus').innerText(),/Depth 4 · 33 pieces/);
+ // an exterior point leaves the nest exactly where its potential reaches G0/2^d
+ const outside=await page.evaluate(()=>{YoccozPuzzle.set({depth:12});YoccozPuzzle.pickWorld(0.9,0.3);const s=YoccozPuzzle.state(),rows=YoccozPuzzle.nestRows(12);
+  return {G:s.point.G,G0:s.G0,first:rows.findIndex(r=>r.outside),inside:rows.filter(r=>r.pieceId!==undefined).length};});
+ assert.ok(outside.G>0&&outside.first>0,JSON.stringify(outside));
+ assert.ok(outside.G>=outside.G0/2**outside.first&&outside.G<outside.G0/2**(outside.first-1),JSON.stringify(outside));
+ // turning the layer off disarms point picking and stops ray tracing
+ await page.evaluate(()=>YoccozPuzzle.arm());
+ assert.equal(await page.evaluate(()=>YoccozPuzzle.state().armed),true);
+ await panel.getByRole('checkbox',{name:'Show puzzle',exact:true}).uncheck();
+ assert.deepEqual(await page.evaluate(()=>{const s=YoccozPuzzle.state();return [s.armed,s.rayQueue,s.enabled];}),[false,0,false]);
+},URL+'#f=julia&jp=2&c=0,1&x=0&y=0&w=3.6'));
