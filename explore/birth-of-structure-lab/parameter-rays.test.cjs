@@ -66,3 +66,11 @@ test('coordinate logarithmic derivative agrees with Green gradient and conjugati
  assert.ok(calc(.26,0,1000));
  const far=calc(1000,0);assert.ok(Math.abs(1000*Math.exp(far.logAbs)-1)<.001);
 });
+
+test('ray density accepts arbitrary counts and clamps only at the practical bounds',()=>{
+ assert.equal(R.normalizeCount(73),73);assert.equal(R.normalizeCount(777),777);
+ assert.equal(R.normalizeCount(99999),2048);assert.equal(R.normalizeCount(1),4);assert.equal(R.normalizeCount('bad'),64);
+ const rays=R.traceCollection(inverse,measure,73);
+ assert.equal(rays.length,73);
+ for(let k=0;k<rays.length;k++){assert.ok(Math.abs(rays[k].theta-2*Math.PI*k/73)<1e-12);assert.ok(rays[k].points.length>100);}
+});
