@@ -55,8 +55,10 @@ function trace(raw,inverse,measure){
  return {...angle,points,end,complete:!!end&&end.g<=1e-5,reason,tail,landing:known||candidate,known:!!known,candidate};
 }
 // Lightweight collection: no landing refinement, just validated exterior samples.
-const COLLECTION_COUNT=64,COLLECTION_MIN_G=1e-7;
+const COLLECTION_COUNT=64,COLLECTION_MIN_G=1e-7,MIN_RAY_COUNT=4,MAX_RAY_COUNT=2048;
+function normalizeCount(count){const n=Number(count);return Number.isFinite(n)&&n>0?Math.min(MAX_RAY_COUNT,Math.max(MIN_RAY_COUNT,Math.round(n))):COLLECTION_COUNT;}
 function traceCollection(inverse,measure,count=COLLECTION_COUNT){
+ count=normalizeCount(count);
  const rays=[];
  for(let k=0;k<=Math.floor(count/2);k++){
   const theta=2*Math.PI*k/count,state={},points=[];
@@ -73,7 +75,14 @@ function traceCollection(inverse,measure,count=COLLECTION_COUNT){
  return rays;
 }
 const collections=new Map();
-function collectionFor(count=COLLECTION_COUNT){count=[16,32,64,128].includes(count)?count:COLLECTION_COUNT;if(!collections.has(count))collections.set(count,traceCollection(parameterInverse,parameterRaySlope,count));return collections.get(count);}
+function collectionFor(count=COLLECTION_COUNT){
+ count=normalizeCount(count);
+ let rays=collections.get(count);
+ if(rays){collections.delete(count);collections.set(count,rays);return rays;}
+ // Keep only two recent grids; arbitrary slider values must not accumulate indefinitely.
+ if(collections.size>=2)collections.delete(collections.keys().next().value);
+ rays=traceCollection(parameterInverse,parameterRaySlope,count);collections.set(count,rays);return rays;
+}
 function paintCollection(canvas,L,count=COLLECTION_COUNT,color='#246ca0'){
  // The layer is deliberately limited to Cartesian quadratic parameter space.
  if(L.ring||L.kind!==0||L.pw!==2)return;
@@ -155,6 +164,6 @@ function mount(container,{redraw,focus,julia,cartesian}){
  refresh();container.append(detail);
 }
 
-const api={parse,reference,trace,refine,draw,getResult,mount,results,traceCollection,paintCollection,closestSegment,pick,pickFirst,COLLECTION_COUNT,COLLECTION_MIN_G};
+const api={parse,reference,trace,refine,draw,getResult,mount,results,traceCollection,paintCollection,closestSegment,pick,pickFirst,normalizeCount,MIN_RAY_COUNT,MAX_RAY_COUNT,COLLECTION_COUNT,COLLECTION_MIN_G};
 if(typeof module==='object'&&module.exports)module.exports=api;else root.ParameterRays=api;
 })(globalThis);
