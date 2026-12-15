@@ -509,4 +509,21 @@ test('PR smoke: Julia coordinate field uses fixed parameter and shares data acro
  await page.evaluate(()=>setMode('coordField'));
  await page.waitForFunction(()=>settled()&&cfg.mode==='coordField');
  assert.equal(await page.evaluate(()=>base===window.juliaCoordinateBase),true);
+ // Each existing layer-local color choice must repaint cached measurements.
+ await page.getByRole('button',{name:'Current layer',exact:true}).click();
+ for(const mode of ['coordField','coordRotation','coordStretch']){
+  await page.evaluate(m=>setMode(m),mode);
+  await page.waitForFunction(m=>cfg.mode===m,mode);
+  const imageKey=()=>page.evaluate(()=>{
+   const L=base,im=L.imgs[0].getContext('2d').getImageData(0,0,L.W,L.H).data;
+   let sum=0,black=0;
+   for(let i=0;i<im.length;i+=4){sum=(sum+im[i]*3+im[i+1]*5+im[i+2]*7)>>>0;if(!(im[i]||im[i+1]||im[i+2]))black++;}
+   return {sum,black,same:L===window.juliaCoordinateBase};
+  });
+  await page.locator('#qPal').getByRole('button',{name:'Grayscale',exact:true}).click();
+  const gray=await imageKey();
+  await page.locator('#qPal').getByRole('button',{name:'OKLCH · Oceanic',exact:true}).click();
+  const ocean=await imageKey();
+  assert.notEqual(gray.sum,ocean.sum);assert.ok(gray.same&&ocean.same);
+ }
 },URL+'#f=julia&jp=4&c=0,0&m=coordStretch&it=100&x=0&y=0&w=4'));
