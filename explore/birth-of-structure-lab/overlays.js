@@ -125,7 +125,6 @@ function draw(overlays=!cfg.clean){
   if(circularLog())projectCircularLog(four);
   drawAlphaGrid(four);
   if(four){ ctx.fillStyle='rgba(255,255,255,.55)'; ctx.fillRect(Wd/2-DPR/2,0,DPR,Hd); ctx.fillRect(0,Hd/2-DPR/2,Wd,DPR); }
-  if(typeof juliaFields!=='undefined') juliaFields.draw(); // hides its panel outside Julia; draws nothing in four-panel mode
   if(!four && typeof vectorOverlay!=='undefined' && vectorOverlay.enabled) vectorOverlay.draw();
   if(overlays&&!four)window.ReturnContourOverlay?.draw();
   window.BasilicaTutorial?.draw(ctx);
@@ -143,8 +142,8 @@ function draw(overlays=!cfg.clean){
   window.TwoSidedCascade?.draw(ctx,cfg,Wd,Hd,DPR);
   if(!overlays) return;
   ctx.save(); ctx.scale(DPR,DPR);
-  if(cfg.bottcher){drawBottcherAxes();ctx.restore();return;}
-  if(cfg.logPolar&&cfg.fractal==='julia'){if(circularLog()){if(!four)drawCircularLogAxes();}else drawLogAxes();ctx.restore();return;}
+  if(cfg.bottcher){drawBottcherAxes();if(!window.birthHideScale)drawCoordinateScale('G '+sci(cfg.bottcherGMin,3)+' – '+sci(cfg.bottcherGMax,3));ctx.restore();return;}
+  if(cfg.logPolar&&cfg.fractal==='julia'){if(circularLog()){if(!four)drawCircularLogAxes();}else drawLogAxes();if(!window.birthHideScale)drawCoordinateScale('r '+sci(Math.exp(cfg.logOuter-cfg.logSpan),3)+' – '+sci(Math.exp(cfg.logOuter),3));ctx.restore();return;}
   window.ParameterRays?.draw(ctx,cfg,spots); window.FermatLandings?.draw(ctx,cfg,spots); JuliaAlbumMarkers.draw(ctx,cfg,spots); window.FeigenbaumDirections?.draw(ctx,cfg,spots); window.GoldenBridge?.draw(ctx,cfg,spots); window.FamilyUI?.draw(ctx,spots); drawSections(); drawPin(); if(four) drawTags(); if(!window.birthHideCompass) drawCompass(); if(!window.birthHideScale) drawScale();
   ctx.restore();
 }
@@ -200,14 +199,17 @@ function drawCircularLogAxes(){
 }
 function drawLogAxes(){const w=Wd/DPR,h=Hd/DPR;ctx.save();ctx.lineWidth=.65;ctx.setLineDash([3,5]);const span=cfg.logAngleSpan||TAU,step=[1,2,5,10,15,30,45,90].find(d=>d*Math.PI/180>=span/6)||90;for(let j=0;j<360;j+=step){const a=j*Math.PI/180,x=(wrap(a-view.a)/span+.5)*w;if(x<-.01||x>w+.01)continue;ctx.strokeStyle='rgba(255,255,255,.22)';line(x,0,x,h);textShadow(j+'°',Math.min(w-21,Math.max(19,x)),Math.max(64,SA.t+60),'11px system-ui','center');}ctx.setLineDash([]);for(let j=0;j<3;j++){const y=h*(.15+j*.35);textShadow('r = '+Math.exp(cfg.logOuter-cfg.logSpan*y/h).toExponential(2),w-12,y,'11px system-ui','right');}ctx.restore();}
 function depthText(){ const D=depthOf(view.w); return 'depth '+minus((Math.abs(D)<0.05?0:D).toFixed(1))+(cfg.depth?' / '+cfg.depth:''); }
+function drawCoordinateScale(t){textShadow(t,Wd/DPR-16-SA.r,Hd/DPR-18-SA.b,'12px system-ui','right');}
 function drawScale(){
+  if(cfg.polar){drawCoordinateScale('Radial span ' + sci(view.w/2,3));return;}
   const cssW=Wd/DPR, perPx=view.w/cssW*(cmp()?2:1), L=niceLen(perPx*(cmp()?90:130)), len=L/perPx;
-  const right=cssW-16-SA.r, bottom=Hd/DPR-18-SA.b, left=right-len;
+  const right=cssW-16-SA.r, bottom=Hd/DPR-20-SA.b, left=right-len;
   ctx.lineCap='round';
   ctx.strokeStyle='rgba(0,0,0,.55)'; ctx.lineWidth=5; line(left,bottom,right,bottom); line(left,bottom-7,left,bottom+1); line(right,bottom-7,right,bottom+1);
   ctx.strokeStyle='#fff'; ctx.lineWidth=2; line(left,bottom,right,bottom); line(left,bottom-7,left,bottom+1); line(right,bottom-7,right,bottom+1);
   textShadow(sci(L,1), right, bottom-12, '600 13px system-ui,sans-serif','right');
-  textShadow(depthText(), right, bottom+14, '11px system-ui,sans-serif','right','rgba(255,255,255,.8)');
+  textShadow('Width '+sci(view.w,3)+' · '+sci(perPx,2)+'/px', right, bottom+14, '11px system-ui,sans-serif','right','rgba(255,255,255,.9)');
+  const d=digitsFor(perPx);textShadow('Center '+cFixed(view.cx,view.cy,d),right,bottom-30,'11px ui-monospace,monospace','right');
 }
 
 /* ---------- compass (top right): the needle points to +i ---------- */

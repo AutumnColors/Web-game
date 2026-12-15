@@ -21,7 +21,7 @@ function prepare(id){
  if(s.compositionClocks)window.CompositionClocks.activate();
  document.getElementById('cfg').classList.remove('on');
  if(!window.birthSelectExpedition('scenario-two-three'))return false;
- return window.birthSaveInitialCheckpoint({scenarioId:s.id});
+ const prepared=window.birthSaveInitialCheckpoint({scenarioId:s.id});if(prepared)window.birthCaptureEntryView?.();return prepared;
 }
 const key='universal-lab-recall-v1';
 function save(){try{localStorage.setItem(key,JSON.stringify(capture()));FractalLab.toast('Viewer state saved.');}catch(e){FractalLab.toast(e.message);}}
