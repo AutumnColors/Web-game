@@ -20,7 +20,7 @@ function geometryMinWidth(c){
 const EXPO_LAYERS=['xexplore','xclass','xbasin','xchannel','xfilament','xperiod','xnonlin','xdrift','escape','binary','sens','waves','ridges','ridgephase','ridgemagnitude','phase'];
 const EXPO_PARAM_LAYERS=['xperiodic','xclass','waves','ridges','ridgephase','ridgemagnitude','phase','escape','binary'];
 // Family descriptors are code-side registrations, not viewer controls.
-const coordinateLayer=m=>['coordStretch','coordRotation','coordField'].includes(m);
+const coordinateLayer=m=>['coordStretch','coordRotation','coordField','coordBalance'].includes(m);
 const polynomialLayer=m=>!coordinateLayer(m)&&!/^x(explore|class|basin|channel|filament|period|periodic|nonlin|drift)$/.test(m)&&m!=='construction'&&m!=='mandelLayers'&&m!=='externalRays'&&!FAMILY_KERNELS?.MODE_IDS.has(m);
 const DYNAMICAL_FAMILIES=[
  {id:'polynomial',title:'Polynomial',album:'../julia-album/',rule:'zᵈ + c',spaces:[

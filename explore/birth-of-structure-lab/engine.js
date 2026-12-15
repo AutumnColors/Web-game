@@ -75,13 +75,14 @@ MODES.push(
  {v:'coordStretch',t:'Coordinate stretching',s:'Exterior ln(|Q|/G), the relative Green-potential gradient; brighter means stronger relative stretching',tag:'Coordinate stretching'},
  {v:'coordRotation',t:'Coordinate rotation',s:'Exterior arg(Φ′/Φ); cyclic hue measures the rotation of the coordinate differential',tag:'Coordinate rotation'},
  {v:'coordField',t:'Coordinate field',s:'Exterior ln(|Q|/G) as brightness, arg Q as hue; Q = Φ′/Φ',tag:'Coordinate field'},
+ {v:'coordBalance',t:'Coordinate balance',s:'Signed projection of the normalized Green gradient onto a chosen world direction',tag:'Coordinate balance'},
 );
 const modeOf=v=>MODES.find(m=>m.v===v)||MODES[0];
 const SEEDS=[['Rabbit',-0.122561166876654,0.744861766619744],['Basilica',-1,0],['Dendrite',0,1],['Siegel disk',-0.390540870218399,-0.586787907346969],
   ['Cauliflower',0.25,0],['Airplane',-1.754877666246693,0],['Spiral',-0.8,0.156],['Galaxy',0.285,0.01],['Seahorse',-0.745,0.113],['Dust',0.3,0.5]];
 const BASILICA_ACCUMULATION=-1.4011551890920506;
 const EXPO_DEFAULTS={expCoord:false,expParamCoord:'multiplicative',expBoundary:false,expFamily:'centered',expLambda:{re:0,im:1},expN:8,expA:{re:1,im:0},expAnchor:{re:0,im:0},expPeriod:1,expQ:4,expR:0.25,expNorm:'normalized',expMethod:'series',expExp:'auto',expShow:'complex',expEsc:700};
-const DEFAULTS={...EXPO_DEFAULTS,fk:FamilyKernels.defaults(),mandelInterior:'black',mandelExterior:'escape',mandelCommon:'none',scalarSource:'auto',ridgeMagnitudeRange:null,geometryDepth:0,fractal:'julia', power:3, juliaPower:2, seed:{re:BASILICA_ACCUMULATION,im:0}, mode:'escape', panels:['escape','sens','gradt','flat'],
+const DEFAULTS={balanceAngle:0,...EXPO_DEFAULTS,fk:FamilyKernels.defaults(),mandelInterior:'black',mandelExterior:'escape',mandelCommon:'none',scalarSource:'auto',ridgeMagnitudeRange:null,geometryDepth:0,fractal:'julia', power:3, juliaPower:2, seed:{re:BASILICA_ACCUMULATION,im:0}, mode:'escape', panels:['escape','sens','gradt','flat'],
   depth:0, polar:false, bottcher:false, bottcherGMin:0.02, bottcherGMax:0.6, logPolar:false, logDomain:'fundamental', logAngleSpan:2*Math.PI, logOuter:Math.log(2), logSpan:Math.log(10000), palette:'classic', dldIterations:1000, dldContrast:2.5, iter:0, radius:2, stopMode:'outward', fullOrbit:false, clean:false, contours:true, contourOverlay:false, rayOverlay:false, rayCount:64, contourLevels:8, contourOpacity:70, contourColor:'white'};
 const juliaSeedParts=s=>['re','im'].map(k=>typeof s[k+'Text']==='string'&&Number(s[k+'Text'])===s[k]?s[k+'Text']:String(s[k]));
 const clone=c=>({...c, fk:FamilyKernels.cloneParams(c.fk), seed:{...c.seed}, panels:[...c.panels], expLambda:{...(c.expLambda||EXPO_DEFAULTS.expLambda)}, expA:{...(c.expA||EXPO_DEFAULTS.expA)}, expAnchor:{...(c.expAnchor||EXPO_DEFAULTS.expAnchor)}});
@@ -251,7 +252,10 @@ function juliaCoordinateLogDerivative(x,y,cr,ci,p,maxIt,precision=null){
 }
 // Subtract logarithms rather than dividing tiny values that may underflow.
 const coordinateStretchLog=(logAbs,logG)=>Number.isFinite(logAbs)&&Number.isFinite(logG)?logAbs-logG:NaN;
-const coordinateMode=m=>['coordStretch','coordRotation','coordField'].includes(m);
+const coordinateMode=m=>['coordStretch','coordRotation','coordField','coordBalance'].includes(m);
+const normalizeBalanceAngle=a=>Number.isFinite(a)?((a%360)+360)%360:0;
+// Q = Gx − i Gy, hence projection on the world direction θ uses arg Q + θ.
+const coordinateBalance=(phase,angle)=>Number.isFinite(phase)?Math.cos(phase+normalizeBalanceAngle(angle)*Math.PI/180):NaN;
 const coordinateSpaceSupported=c=>c.fractal==='mandelbrot'||c.fractal==='julia'&&!c.returnMap&&Number.isInteger(c.juliaPower)&&c.juliaPower>=2&&c.juliaPower<=10;
 const needCoordinate=(c=cfg)=>coordinateSpaceSupported(c)&&(coordinateMode(c.mode)||c.mode==='compare'&&c.panels.some(coordinateMode));
 const complexMode=m=>['normphase','stablephase','phase','vdiv','vcurl','jointmag','jointphase'].includes(m);
@@ -1074,6 +1078,8 @@ function greenLogAt(L,i){
   return Math.log(Math.LN2)+(1-L.F[i]-L.T[i]+(L.kind===0?1:0))*Math.log(L.pw);
 }
 // Use the same palette registry and per-layer overrides as every other measurement.
+const balancePalette=ramp([[211,62,51],[250,250,250],[36,112,218]],false);
+function balanceColor(value){return balancePalette[Math.round((Math.max(-1,Math.min(1,value))+1)*.5*(balancePalette.length-1))];}
 function coordinatePaletteColor(mode,t,angle,P){
   const brightness=.12+.88*t;
   if(mode==='coordStretch')return P.seq[Math.round(brightness*(P.seq.length-1))];
@@ -1088,6 +1094,11 @@ function paint(L,mode){
   if(coordinateMode(mode)){
     if(!L.CQ||!L.CA||!L.G)return null;
     const {W,H,CQ,CA,G}=L,N=W*H,img=new ImageData(W,H),out=new Uint32Array(img.data.buffer);
+    if(mode==='coordBalance'){
+      for(let i=0;i<N;i++)out[i]=Number.isFinite(CQ[i])&&Number.isFinite(G[i])&&Number.isFinite(CA[i])?balanceColor(coordinateBalance(CA[i],cfg.balanceAngle)):BLACK;
+      L.rng[mode]=[-1,1];
+      const canvas=document.createElement('canvas');canvas.width=W;canvas.height=H;canvas.getContext('2d').putImageData(img,0,0);return canvas;
+    }
     const relative=i=>coordinateStretchLog(CQ[i],G[i]);
     const range=L.coordinateRange||(L.coordinateRange=rangeOf(N,relative,.02,.98));
     const P=globalThis.birthLayerPalette?.(mode)||PALETTES[cfg.palette];
