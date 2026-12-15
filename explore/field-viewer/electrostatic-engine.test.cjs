@@ -17,3 +17,5 @@ test('equipotentials: marching squares recovers a circle of the right radius',()
  let segs=M.contour(g,n,n,M.V1);assert.ok(segs.length>50);for(const s of segs){let r=Math.hypot(-w/2+s[0]*w/n,w/2-s[1]*w/n);assert.ok(Math.abs(r-1)<.01,'r '+r)}
  let lv=M.potentialLevels();assert.equal(lv.length,15);assert.ok(lv.includes(0))});
 test('work meter stays exact when the path passes straight through a charge sphere',()=>{let a=M.elementaryPreset('dipole'),path=[[-3,.02],[-1,.03],[0,.5],[1.02,-.01],[3,-.3]];let r=M.lineIntegral(a,path,{maxStep:.004});near(r.integral,r.dV,1e-9)});
+test('Gauss sphere: flux equals enclosed charge over ε₀, including partly enclosed sources',()=>{let a=M.elementaryPreset('quadrupole');for(const [cx,cy,R] of [[-1,-1,.5],[-1,-1,1.5],[0,0,3],[0,0,.9]]){let g=M.gaussFlux(a,cx,cy,R);near(g.flux,g.expected,1e-6)}
+ let one=[{x:0,y:0,q:1}];near(M.enclosedFraction(.05,.1,0),.125);let g=M.gaussFlux(one,.05,0,.1);assert.ok(g.enclosed>.5&&g.enclosed<1);near(g.flux,g.expected,1e-3);near(M.gaussFlux(one,5,0,1).flux,0,1e-6)});
