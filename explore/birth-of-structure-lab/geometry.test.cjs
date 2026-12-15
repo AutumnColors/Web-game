@@ -30,3 +30,6 @@ assert.ok(layerAllowed('exponential','xdrift'));
 assert.ok(layerAllowed('composition','fperiod'));
 assert.ok(layerAllowed('composition','fbasin'));
 assert.ok(layerAllowed('compositionparam','fperiod'));
+
+assert.ok(layerAllowed('mandelbrot','externalRays'));
+for(const f of [...Object.keys(SPACE_REGISTRY),...Object.keys(GEOMETRIC)])if(f!=='mandelbrot')assert.ok(!layerAllowed(f,'externalRays'),f);

@@ -402,3 +402,28 @@ test('PR smoke: circular ruler resolution remains conservative at both annulus e
   assert.ok(e.pix>=e.largest*(1-1e-12)&&e.pix<e.largest*10,JSON.stringify(e));
  }
 },URL+'#f=julia&jp=2&c=-1,0&m=escape&it=64&x=0&y=0&w=4&polar=1&lp=1&ld=circular&lo=0.693147181&ls=4.605170186'));
+
+test('PR smoke: external-ray collection layer renders and survives a mobile deep link',()=>phone(async page=>{
+ await page.waitForFunction(()=>settled(),null,{timeout:15000});
+ await page.getByRole('button',{name:'Layers',exact:true}).click();
+ await page.locator('#unified-panel').getByRole('button',{name:'External rays',exact:true}).click();
+ await page.waitForFunction(()=>settled()&&cfg.mode==='externalRays',null,{timeout:15000});
+ const colors=await page.evaluate(()=>{
+  const {W,H}=base,rgba=paint(base,'externalRays').getContext('2d').getImageData(0,0,W,H).data;
+  let blue=0,black=0,white=0;
+  for(let i=0;i<rgba.length;i+=4){
+   const [r,g,b]=[rgba[i],rgba[i+1],rgba[i+2]];
+   if(b-r>40&&b-g>20)blue++;
+   if(r===0&&g===0&&b===0)black++;
+   if(r===255&&g===255&&b===255)white++;
+  }
+  return {blue,black,white,mode:cfg.mode};
+ });
+ assert.equal(colors.mode,'externalRays');
+ assert.ok(colors.blue>100&&colors.black>100&&colors.white>100,JSON.stringify(colors));
+ await page.waitForFunction(()=>location.hash.includes('m=externalRays'));
+ await page.reload({waitUntil:'load'});
+ await page.waitForFunction(()=>settled()&&cfg.mode==='externalRays',null,{timeout:15000});
+ assert.equal(await page.evaluate(()=>cfg.polar||cfg.bottcher),false);
+ assert.equal(await page.evaluate(()=>ParameterRays.results().length),0);
+},URL+'#f=mandelbrot&x=-0.65&y=0&w=3.8&m=escape&it=160'));

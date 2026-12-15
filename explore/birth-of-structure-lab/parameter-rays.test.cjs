@@ -18,3 +18,19 @@ test('1/33 continues with measured Green potential and independently solves near
  assert.ok(r.candidate);assert.equal(r.candidate.period,10);assert.ok(r.candidate.residual<1e-12);assert.ok(Math.hypot(r.landing.re-.441490289936629,r.landing.im-.250104022846151)<1e-9);assert.equal(r.known,false);
  const b=R.trace('32/33',inverse,measure);assert.ok(b.candidate);assert.ok(Math.hypot(r.landing.re-b.landing.re,r.landing.im+b.landing.im)<1e-9);
 });
+
+test('collection traces 64 distinct equally spaced exterior angles and preserves conjugation',()=>{
+ const rays=R.traceCollection(inverse,measure);
+ assert.equal(rays.length,R.COLLECTION_COUNT);
+ for(const [k,ray] of rays.entries()){
+  assert.ok(Math.abs(ray.theta-2*Math.PI*k/rays.length)<1e-12);
+  assert.ok(ray.points.length>100);
+  assert.ok(ray.points.at(-1).g<2*R.COLLECTION_MIN_G);
+  for(const p of ray.points){
+   assert.ok(Number.isFinite(p.re)&&Number.isFinite(p.im));
+   assert.ok(p.g>0&&Math.abs(p.actual/p.g-1)<=.01);
+  }
+  if(k>0&&k<rays.length/2)assert.deepEqual(rays[rays.length-k].points,ray.points.map(p=>({...p,im:-p.im})));
+ }
+ assert.ok(Math.abs(rays[32].points.at(-1).re+2)<1e-8);
+});

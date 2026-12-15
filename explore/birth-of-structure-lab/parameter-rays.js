@@ -54,6 +54,40 @@ function trace(raw,inverse,measure){
  const tail=points.length>10?Math.hypot(end.re-points.at(-11).re,end.im-points.at(-11).im):null;
  return {...angle,points,end,complete:!!end&&end.g<=1e-5,reason,tail,landing:known||candidate,known:!!known,candidate};
 }
+// Lightweight collection: no landing refinement, just validated exterior samples.
+const COLLECTION_COUNT=64,COLLECTION_MIN_G=1e-7;
+function traceCollection(inverse,measure,count=COLLECTION_COUNT){
+ const rays=[];
+ for(let k=0;k<=Math.floor(count/2);k++){
+  const theta=2*Math.PI*k/count,state={},points=[];
+  for(let g=4;;g=Math.max(COLLECTION_MIN_G,g*Math.exp(-.08))){
+   const z=inverse(g,theta,state),actual=z.every(Number.isFinite)?measure(...z)?.[2]:NaN;
+   if(!Number.isFinite(actual)||Math.abs(actual/g-1)>.01)break;
+   points.push({re:z[0],im:z[1],g,actual});
+   if(g===COLLECTION_MIN_G)break;
+  }
+  rays[k]={theta,points};
+  // The real quadratic parameter plane is invariant under conjugation.
+  if(k>0&&2*k<count)rays[count-k]={theta:2*Math.PI-theta,points:points.map(p=>({...p,im:-p.im}))};
+ }
+ return rays;
+}
+let collection;
+function paintCollection(canvas,L){
+ // The layer is deliberately limited to Cartesian quadratic parameter space.
+ if(L.ring||L.kind!==0||L.pw!==2)return;
+ const rays=collection||(collection=traceCollection(parameterInverse,parameterRaySlope));
+ const ctx=canvas.getContext('2d'),c=Math.cos(L.a||0),s=Math.sin(L.a||0);
+ ctx.save();ctx.strokeStyle='#246ca0';ctx.lineWidth=1.15;ctx.lineJoin='round';ctx.beginPath();
+ for(const {points} of rays){
+  for(let i=0;i<points.length;i++){
+   const dx=points[i].re-L.cx,dy=points[i].im-L.cy;
+   const x=L.W/2+(dx*c+dy*s)/L.sx,y=L.H/2+(dx*s-dy*c)/L.sx;
+   if(i)ctx.lineTo(x,y);else ctx.moveTo(x,y);
+  }
+ }
+ ctx.stroke();ctx.restore();
+}
 let result,cacheKey;
 const active=new Map();let selected=null;
 function results(){const url=getResult();return [...(url&&!active.has(url.label)?[url]:[]),...active.values()];}
@@ -97,6 +131,6 @@ function mount(container,{redraw,focus,julia,cartesian}){
  refresh();container.append(detail);
 }
 
-const api={parse,reference,trace,refine,draw,getResult,mount,results};
+const api={parse,reference,trace,refine,draw,getResult,mount,results,traceCollection,paintCollection,COLLECTION_COUNT,COLLECTION_MIN_G};
 if(typeof module==='object'&&module.exports)module.exports=api;else root.ParameterRays=api;
 })(globalThis);
