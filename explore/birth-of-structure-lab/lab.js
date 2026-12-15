@@ -118,6 +118,8 @@ function cancelSpatialCameraMotion(){endGesture();back=null;glide=null;rotAnim=n
 cv.addEventListener('pointerdown',e=>{
   e.preventDefault(); closePop();
   if(back||window.MandelbrotSpatial?.locked()) return;
+  // desktop right-click (or pen barrel button): a measure point, no tool needed
+  if(e.button===2&&e.pointerType!=='touch'){ if(!cfg.clean&&window.LabMeasure){ const rx=(e.clientX-cv.getBoundingClientRect().left)*DPR, ry=(e.clientY-cv.getBoundingClientRect().top)*DPR, [x,y]=mapPt(rx,ry,panelOf(rx,ry)); window.LabMeasure.tap(x,y,'right'); } return; }
   if(blocked && ptrs.size===0) blocked=false;
   if(blocked) return;
   if(ptrs.size===0) gOrigin=panelOf((e.clientX-cv.getBoundingClientRect().left)*DPR,(e.clientY-cv.getBoundingClientRect().top)*DPR);
@@ -171,11 +173,18 @@ function up(e){
       if(!cfg.clean){
         if(!circularLog()&&hitCompass(rx,ry)){if(cfg.polar){view.a=0;dirty=true;needDraw=true;}else northUp();tapT=0;return;}
         if(hit(window.JuliaLens?.buttonBox,rx,ry)&&pin&&(cfg.fractal==='mandelbrot'||cfg.fractal==='expparam'||window.FamilyUI?.lensSpace())){window.JuliaLens.show(pin);tapT=0;return;}
+        if(window.LabMeasure?.hitLabel(rx,ry)){ tapT=0; return; }
         if(hit(labelBox,rx,ry)&&pin){ copyPin(); tapT=0; return; }
         const tg=tagBoxes.find(b=>hit(b,rx,ry));
         if(tg){ const order=MODES.filter(m=>m.v!=='compare').map(m=>m.v); const next=clone(cfg); next.panels[tg.k]=order[(order.indexOf(cfg.panels[tg.k])+1)%order.length]; applyConfig(next,{...view}); tapT=0; return; }
       }
       if(circularLog()){const {t}=circularLogUV(x,y,Wd,Hd);if(t<0||t>1){tapT=0;return;}}
+      // Measurement is a two-point action, not a delayed pin or double-tap zoom.
+      if(window.LabMeasure?.tool){
+        clearTimeout(pinTimer); tapT=0;
+        if(e.type==='pointerup'&&!cfg.clean) window.LabMeasure.tap(x,y);
+        return;
+      }
       if(now-tapT<320 && Math.hypot(x-tapX,y-tapY)<40*DPR*(cmp()?2:1)){ clearTimeout(pinTimer); glide={px:tapX,py:tapY,f:2.5,t0:now,dur:280,done:1}; tapT=0; }
       else { tapT=now; tapX=x; tapY=y; clearTimeout(pinTimer);
         pinTimer=setTimeout(()=>{ if(back||cfg.clean) return; if(secTool) sectionTap(tapX,tapY); else placePin(tapX,tapY); },300); }
@@ -193,7 +202,7 @@ cv.addEventListener('wheel',e=>{
 const anySheet=()=>document.querySelector('.sheet.on');
 addEventListener('keydown',e=>{
   if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT') return;
-  if(e.key==='Escape'){ if($('cap').classList.contains('on')) $('cap').classList.remove('on'); else if(infoOpen) closeInfo(); else if(cfg.clean) setClean(false); else if($('cfg').classList.contains('on')&&started) $('cfg').classList.remove('on'); else { closePop(); closeSec(); setSecTool(false); } return; }
+  if(e.key==='Escape'){ if($('cap').classList.contains('on')) $('cap').classList.remove('on'); else if(infoOpen) closeInfo(); else if(cfg.clean) setClean(false); else if($('cfg').classList.contains('on')&&started) $('cfg').classList.remove('on'); else { closePop(); closeSec(); setSecTool(false); window.LabMeasure?.setTool(false); } return; }
   if(back || anySheet()) return;
   const k=e.key.toLowerCase();
   if(window.MandelbrotSpatial?.locked()&&['q','e','n'].includes(k))return;
@@ -203,6 +212,7 @@ addEventListener('keydown',e=>{
   else if(k==='p') requestShot();
   else if(k==='h') setClean(!cfg.clean);
   else if(k==='i') openInfo();
+  else if(k==='m') window.LabMeasure?.toggle();
   else if(k>='1' && k<=String(Math.min(9,MODES.length))) setMode(MODES[+k-1].v);
 });
 ['gesturestart','gesturechange','contextmenu'].forEach(t=>document.addEventListener(t,e=>{ if(!e.target.closest || !e.target.closest('.sheet,#sec')) e.preventDefault(); }));
@@ -271,7 +281,7 @@ $('coordPickerQuick').onchange=e=>{
   if(previous.startsWith('relative-')||e.target.value.startsWith('relative-')||previous==='exponential'||e.target.value==='exponential'){const next=clone(cfg);if(setCoord(next,e.target.value))applyConfig(next,previous.startsWith('relative-')&&e.target.value.startsWith('relative-')?{...view}:undefined);else syncCoordPickers();closePop();return;}
   if(!setCoord(cfg,e.target.value)){syncCoordPickers();return;}
   logPlaying=false;if(zeroLog()){if(previous!=='logpolar')resetLogAngular();syncLogCamera();}if(previous!==coordOf(cfg)){base=null;under=null;cur=null;lastMin=0;boost=1;}
-  if(cfg.bottcher){view.a=Math.PI;vectorOverlay.enabled=false;document.body.classList.toggle('cmp',cmp());syncBottcherCamera();updateZoomLimit();}
+  if(cfg.bottcher){window.LabMeasure?.setTool(false);view.a=Math.PI;vectorOverlay.enabled=false;document.body.classList.toggle('cmp',cmp());syncBottcherCamera();updateZoomLimit();}
   syncCoordPickers();updateChip();dirty=true;needDraw=true;closePop();writeHash();
 };
 
@@ -320,13 +330,13 @@ function applyConfig(next,cam){
   const world=!started || !!next.expCoord!==!!cfg.expCoord || next.fractal!==cfg.fractal || (!!SPACE_REGISTRY[next.fractal]?.kernel&&FamilyKernels.systemKey(next)!==FamilyKernels.systemKey(cfg)) || (isGeometry(next.fractal)&&(next.geometryDepth!==cfg.geometryDepth||JSON.stringify(geometryParameters(next))!==JSON.stringify(geometryParameters(cfg)))) || (next.fractal==='multibrot' && next.power!==cfg.power) || JSON.stringify(next.returnMap||null)!==JSON.stringify(cfg.returnMap||null) || (next.fractal==='expparam'&&next.expParamCoord!==cfg.expParamCoord) || (next.fractal==='exponential' && (JSON.stringify(expoSystem(next))!==JSON.stringify(expoSystem(cfg)) || (next.mode==='xexplore')!==(cfg.mode==='xexplore') || (expoField(next.mode)||expoField(cfg.mode))&&next.mode!==cfg.mode || expoField(next.mode)!==expoField(cfg.mode) || (expoField(next.mode)&&(next.expAnchor.re!==cfg.expAnchor.re||next.expAnchor.im!==cfg.expAnchor.im||next.expQ!==cfg.expQ||next.expR!==cfg.expR||next.expNorm!==cfg.expNorm||next.expMethod!==cfg.expMethod||next.expExp!==cfg.expExp||next.expPeriod!==cfg.expPeriod)))) || (next.fractal==='julia' && (next.seed.re!==cfg.seed.re || next.seed.im!==cfg.seed.im || juliaSeedParts(next.seed).join(',')!==juliaSeedParts(cfg.seed).join(',') || next.juliaPower!==cfg.juliaPower));
   const oldCoord=coordOf(cfg),oldDomain=logDomainSpan();const numeric=next.scalarSource!==cfg.scalarSource||next.radius!==cfg.radius || next.iter!==cfg.iter || next.stopMode!==cfg.stopMode || !!next.fullOrbit!==!!cfg.fullOrbit || next.bottcher!==cfg.bottcher || next.bottcherGMin!==cfg.bottcherGMin || next.bottcherGMax!==cfg.bottcherGMax || next.polar!==cfg.polar || next.logPolar!==cfg.logPolar;
   if(!!next.fullOrbit!==!!cfg.fullOrbit){base=null;under=null;cur=null;queue=queue.filter(q=>q.tag!=='main');}
-  cfg=clone(next); window.JuliaLens?.sync(); if(cfg.bottcher)vectorOverlay.enabled=false; if(scalarMode(cfg.mode)&&cfg.mode!=='distance'&&activeScalarSource()!=='sensitivity')vectorOverlay.enabled=false;eng=engineOf(cfg); started=true; syncContourSettings(cfg); syncCoordPickers();
+  cfg=clone(next); if(cfg.bottcher) window.LabMeasure?.setTool(false); window.JuliaLens?.sync(); if(cfg.bottcher)vectorOverlay.enabled=false; if(scalarMode(cfg.mode)&&cfg.mode!=='distance'&&activeScalarSource()!=='sensitivity')vectorOverlay.enabled=false;eng=engineOf(cfg); started=true; syncContourSettings(cfg); syncCoordPickers();
   if(cfg.mode==='coherence'&&cfg.fractal!=='julia')cfg.mode='escape';
   if(['stablephase','normphase'].includes(cfg.mode)&&!eng.centre){ cfg.mode='phase'; setTimeout(()=>notify(PHASE_NEEDS+' Showing Rotation phase instead.'),0); }
   if(['stablephase','normphase'].includes(cfg.mode)&&(cfg.iter===0||cfg.iter>phaseCap())) cfg.iter=phaseCap();
   document.body.classList.toggle('cmp',cmp()); document.body.classList.toggle('clean',cfg.clean);
   fitHome();
-  if(world){ if(!window.birthRecordingActive?.()&&!['running','paused'].includes(window.birthExpeditionStatus?.()?.stage))lastRidgeRange=ridgePlaybackRange=null; externalZoomLimit='';pin=null; sections=[]; secSel=-1; closeSec(); base=null; under=null; cur=null; queue=queue.filter(q=>q.tag!=='main'); cancel(homeId); home=null; back=null; rotAnim=null; glide=null; lastMin=0; boost=1; stats=null; Object.assign(view,HOME); }
+  if(world){ if(!window.birthRecordingActive?.()&&!['running','paused'].includes(window.birthExpeditionStatus?.()?.stage))lastRidgeRange=ridgePlaybackRange=null; externalZoomLimit='';pin=null; window.LabMeasure?.clear(); sections=[]; secSel=-1; closeSec(); base=null; under=null; cur=null; queue=queue.filter(q=>q.tag!=='main'); cancel(homeId); home=null; back=null; rotAnim=null; glide=null; lastMin=0; boost=1; stats=null; Object.assign(view,HOME); }
   if(cam){if(cam.w>view.w*(1+1e-8))externalZoomLimit=''; view.cx=cam.cx; view.cy=cam.cy; view.w=cam.w; view.a=wrap(cam.a||0); lastMin=0; boost=1; }
   if(oldDistance!==distanceActive()){base=null;under=null;}if(mandelChange){base=null;under=null;cur=null;}if(world||numeric||mandelChange||oldDistance!==distanceActive()){ renderHome(); if(pin) pin.r=classify(pin.re,pin.im,eng); }
   logPlaying=false;if(oldCoord!==coordOf(cfg)){base=null;under=null;cur=null;if(zeroLog()&&!cam)resetLogAngular();if(cfg.bottcher&&!cam)view.a=Math.PI;}if(zeroLog()&&oldCoord==='logpolar'&&oldDomain!==logDomainSpan()){resetLogAngular();base=null;under=null;cur=null;}clampView(); dirty=true; repaint(); updateChip(); syncQuick(); writeHash();
