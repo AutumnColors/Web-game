@@ -170,3 +170,20 @@ test('Julia complex parameters use independent angles and disconnected rays stop
  assert.ok(cubic.every(r=>Math.abs(Math.hypot(r.points.at(-1).re,r.points.at(-1).im)-Math.exp(R.COLLECTION_MIN_G))<1e-12));
  assert.equal(R.supportsConfig({fractal:'julia',juliaPower:2,returnMap:{}}),false);
 });
+
+test('Cartesian Julia and Mandelbrot equipotential rendering records the exact drawn segments for picking',()=>{
+ const cfg={contours:true,contourColor:'green',contourOpacity:70,contourLevels:4};
+ const draw=new Function('cfg','greenLogAt',s.slice(s.indexOf('function gridLayerAvailable'),s.indexOf('const shown='))+';return drawGreenContours')(cfg,(L,i)=>L.G[i]);
+ const W=10,H=10,G=Float64Array.from({length:W*H},(_,i)=>Math.log(1+i%W));
+ let rendered=[];
+ const ctx={save(){},restore(){},beginPath(){},moveTo(x,y){this.start=[x,y]},lineTo(x,y){rendered.push([...this.start,x,y])},stroke(){}};
+ const canvas={getContext:()=>ctx};
+ for(const meta of [{kind:0,pw:2},{kind:1,pw:2,juliaRays:true},{kind:1,pw:4,juliaRays:true},{kind:1,pw:2,juliaRays:false},{kind:1,pw:2,juliaRays:true,ring:true}]){
+  const L={W,H,G,...meta};rendered=[];draw(canvas,L);
+  assert.ok(rendered.length>0);
+  if(!meta.ring&&(meta.kind===0||meta.juliaRays)){
+   assert.deepEqual(L.contourSegments.map(p=>p.slice(0,4)),rendered);
+   assert.ok(L.contourSegments.every(p=>Number.isFinite(p[4])));
+  }else assert.equal(L.contourSegments.length,0);
+ }
+});

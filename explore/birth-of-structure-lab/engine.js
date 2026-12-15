@@ -1264,6 +1264,7 @@ function paintExponential(L,mode){
   return cvs;
 }
 
+function gridLayerAvailable(L){return !L.ring&&(L.kind===0&&L.pw===2||L.juliaRays===true);}
 function drawGreenContours(canvas,L){
   L.contourSegments=[];
   if(!cfg.contours)return;
@@ -1293,7 +1294,7 @@ function drawGreenContours(canvas,L){
         const f=(level-a[j])/(a[t]-a[j]);
         cross.push([p[j][0]+f*(p[t][0]-p[j][0]),p[j][1]+f*(p[t][1]-p[j][1]),j]);
       }
-      const line=(a,b)=>{ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);if(!L.ring&&L.kind===0&&L.pw===2)L.contourSegments.push([a[0],a[1],b[0],b[1],level]);};
+      const line=(a,b)=>{ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);if(gridLayerAvailable(L))L.contourSegments.push([a[0],a[1],b[0],b[1],level]);};
       if(cross.length===2)line(cross[0],cross[1]);
       else if(cross.length===4){
         const mid=(a[0]+a[1]+a[2]+a[3])/4;
@@ -1316,7 +1317,7 @@ function paintLayer(L){
  L.imgs=shown().map((m,k)=>{
   const img=paint(L,m);
   if(!img)return L.imgs[k]||paint(L,'escape');
-  if(gridOverlayAvailable()&&!L.ring&&(L.kind===0&&L.pw===2||L.juliaRays)){
+  if(gridOverlayAvailable()&&gridLayerAvailable(L)){
    if(m!=='potential'&&cfg.contourOverlay&&cfg.contours)drawGreenContours(img,L);
    if(cfg.rayOverlay&&m!=='externalRays')window.ParameterRays?.paintCollection(img,L,cfg.rayCount,m==='binary'?'#246ca0':'#80c7ff');
   }
