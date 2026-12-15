@@ -279,3 +279,39 @@ test('PR smoke: full Julia orbit reveals false convergence without moving camera
  await open();await page.getByRole('checkbox',{name:'Precision mode',exact:true}).uncheck();await page.getByRole('button',{name:'Apply changes',exact:true}).click();
  await page.waitForFunction(()=>settled()&&!cfg.fullOrbit,null,{timeout:15000});assert.deepEqual(await snapshot(),before);
 },URL+'#f=julia&jp=2&c=0.36636298342276434,0.59153377326144523&x=4.14e-9&y=-5.46e-9&w=4.49e-7&it=400&m=potential'));
+
+test('PR smoke: deep-link checkpoint, default known centers and persistent magnetic pins',()=>phone(async page=>{
+ const initial=await page.evaluate(()=>({...view}));
+ const layers=page.getByRole('button',{name:'Layers',exact:true});
+ await layers.click();assert.equal(await page.locator('#juliaAlbumMarkers').isChecked(),true);await layers.click();
+ await page.evaluate(()=>setMandelbrotPin({re:-0.65,im:0.42}));
+ const toggle=page.locator('#mandelbrot-pin-toggle');
+ await toggle.click();assert.equal(await toggle.textContent(),'Unpin point');
+ await page.waitForFunction(()=>location.hash.includes('pc='));
+ await page.reload({waitUntil:'load'});
+ assert.equal(await page.evaluate(()=>JuliaAlbumMarkers.isSaved({re:-0.65,im:0.42})),true);
+ assert.deepEqual(await page.evaluate(()=>{const p={re:-0.65,im:0.42},[x,y]=toScreen(p.re,p.im);return JuliaAlbumMarkers.snap(x/DPR+3,y/DPR,cfg,spots);}),{re:-0.65,im:0.42});
+ await toggle.click();assert.equal(await page.evaluate(()=>JuliaAlbumMarkers.isSaved({re:-0.65,im:0.42})),false);
+ await page.evaluate(()=>applyConfig(clone(cfg),{...view,cx:-1.2,w:.2}));
+ await page.locator('#birth-end-expedition').click();
+ assert.deepEqual(await page.evaluate(()=>({...view})),initial);
+ assert.equal(await page.locator('#cfg').evaluate(e=>e.classList.contains('on')),false);
+ await page.locator('#birth-end-expedition').click();
+ assert.equal(await page.locator('#cfg').evaluate(e=>e.classList.contains('on')),true);
+},URL+'#f=mandelbrot&x=-0.75&y=0&w=3.2'));
+
+test('PR smoke: minimap pins the exact center down to its renderer precision limit',()=>phone(async page=>{
+ assert.equal(await page.locator('#juliaFieldControls').count(),0);
+ await page.getByRole('button',{name:'Navigation',exact:true}).click();
+ await page.getByRole('button',{name:'Evolution minimap',exact:true}).click();
+ assert.equal(await page.locator('#locE').count(),0);
+ const before=await page.locator('#birthPlayer .birthActions output').first().textContent();
+ assert.match(before,/center -0\.123456789012345/);
+ await page.locator('#birthZoomLimit').click();
+ assert.match(await page.locator('#birthPrecision').textContent(),/1\.00× remaining/);
+ await page.getByRole('button',{name:'Zoom into selection'}).click();
+ const result=await page.evaluate(()=>({camera:{...view},floor:precisionWidth(view)}));
+ assert.equal(result.camera.cx,-0.123456789012345);
+ assert.equal(result.camera.cy,0.234567890123456);
+ assert.ok(Math.abs(result.camera.w/result.floor-1)<1e-8);
+},URL+'#f=julia&jp=2&c=-1,0&x=-0.123456789012345&y=0.234567890123456&w=0.4'));
