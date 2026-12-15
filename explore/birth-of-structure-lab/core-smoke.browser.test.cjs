@@ -169,6 +169,10 @@ test('PR smoke: optical cavity experiment uses native viewer',()=>phone(async pa
   await page.mouse.move(rb.x+rb.width/2,rb.y+rb.height/2);await page.mouse.down();await page.mouse.move(rb.x+rb.width*.7,rb.y+rb.height/2);await page.waitForTimeout(400);await page.mouse.up();
   await page.locator('#play').click();
   assert.match(await page.locator('#radReadout').textContent(),/Path recorded: \d+ samples/);
+  await page.locator('#radPreset').selectOption('radio');
+  await page.locator('#step').click();
+  const fd=await page.locator('#pickupReadout').textContent();
+  assert.match(fd,/EMF now = ∮E·dl/);assert.ok(Number(fd.match(/agreement ([0-9.e+-]+)/)[1])<5e-3,fd);
   await page.locator('#back').click();
   await page.locator('#menuBack').click();
   assert.ok(await page.locator('#chooseEM').isVisible());

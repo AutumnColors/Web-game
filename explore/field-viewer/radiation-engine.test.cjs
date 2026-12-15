@@ -17,3 +17,11 @@ test('Larmor: time-averaged power through a sphere equals q²a₀²/(3c³)',()=>
 test('recorded hand path: at rest before the first sample, follows samples after',()=>{const r=R.recorder(0,0);for(let i=1;i<=100;i++)r.push(i*.01,.5*i*.01,0);let s=r.traj(-1);assert.equal(s.x,0);let m=r.traj(.505);assert.ok(Math.abs(m.x-.2525)<1e-9&&Math.abs(m.vx-.5)<1e-9);
  let f=R.field([{q:1,traj:r.traj}],3,0,0,1.2);assert.ok(Number.isFinite(f.E)&&f.E>0)});
 test('finger follower: smooth, below c, settles on the target',()=>{const r=R.recorder(0,0);R.follow(r,[2,1],0,6,.6);let p=r.last();assert.ok(Math.hypot(p.x-2,p.y-1)<1e-2);let vmax=0;for(let t=0;t<6;t+=.013){let q=r.traj(t);vmax=Math.max(vmax,Math.hypot(q.vx,q.vy))}assert.ok(vmax<=.6+1e-9)});
+test('Faraday: ∮E·dl around a pickup loop equals −dΦ/dt from the B flux (computed independently)',()=>{
+ const P=R.presets(.5),loop={x:3,y:.5,r:.8};
+ for(const [id,ts] of [['oscillate',[20,21.3,22.7]],['antenna',[20.5,23]],['stop',[2.5,4.2,5]],['uniform',[3,5]],['circle',[15,16.1]]]){const ch=P[id].charges;
+  for(const t of ts){const r=R.induction(ch,loop,t);assert.equal(r.inside,false);const scale=Math.max(Math.abs(r.emf),Math.abs(r.fromFlux),1e-2);assert.ok(Math.abs(r.emf-r.fromFlux)<5e-3*scale+1e-9,id+' t='+t+': '+r.emf+' vs '+r.fromFlux)}}
+ const st=R.induction(P.static.charges,loop,3);assert.ok(Math.abs(st.emf)<1e-12&&Math.abs(st.fromFlux)<1e-9,'static: no EMF')});
+test('a pickup loop stays silent until light from the moving charge arrives',()=>{const ch=[{q:1,traj:R.ramp(0,.5,2,.3,0)}],loop={x:0,y:4,r:.8};
+ // the charge starts moving at t = 2; the nearest point of the loop is 3.2 away, so nothing can happen before t = 5.2
+ assert.ok(Math.abs(R.induction(ch,loop,4.5,{check:false}).emf)<1e-12);let r=R.induction(ch,loop,6.5);assert.ok(Math.abs(r.emf)>1e-4);assert.ok(Math.abs(r.emf-r.fromFlux)<5e-3*Math.abs(r.emf))});
