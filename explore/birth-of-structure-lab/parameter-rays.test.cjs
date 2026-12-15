@@ -121,3 +121,16 @@ test('actual Julia worker returns the exterior field and preserves bounded mask'
  assert.equal(result.T[1],0);assert.ok(Math.abs(result.CQ[1]+Math.log(3))<1e-10);
  assert.ok(Math.abs(result.G[1]-Math.log(Math.log(3)))<1e-10);assert.equal(result.CA[1],0);
 });
+
+test('coordinate palettes change display without changing field values or introducing angular seams',()=>{
+ const color=new Function(s.slice(s.indexOf('function coordinatePaletteColor'),s.indexOf('function paint(L,mode)'))+';return coordinatePaletteColor')();
+ const A={seq:Uint32Array.from([0xff000000,0xff0000ff]),cyc:Uint32Array.from([0xff0000ff,0xff00ff00])};
+ const B={seq:Uint32Array.from([0xff000000,0xffff0000]),cyc:Uint32Array.from([0xffff0000,0xff00ff00])};
+ for(const mode of ['coordStretch','coordRotation','coordField'])assert.notEqual(color(mode,1,0,A),color(mode,1,0,B));
+ assert.equal(color('coordField',1,0,A),color('coordRotation',0,0,A));
+ assert.equal(color('coordField',0,0,A),0xff00001f);
+ assert.equal(color('coordRotation',.2,0,A),color('coordRotation',.8,2*Math.PI,A));
+ const seq=Uint32Array.from([0xff000000,0xff999999,0xffffffff]),P={seq,cyc:seq};
+ assert.equal(color('coordRotation',1,-1e-6,P),color('coordRotation',1,1e-6,P));
+ assert.equal(color('coordRotation',1,Math.PI,P),0xffffffff);
+});
