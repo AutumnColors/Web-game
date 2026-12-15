@@ -448,10 +448,11 @@ onmessage=e=>{
   let minN=1e9;
   const monomial=m.coherence&&julia&&!polar&&!bottcher&&kr===0&&ki===0&&Number.isInteger(pw)&&pw>=2;
   const pixelStep=Math.max(Math.hypot(exr,exi),Math.hypot(eyr,eyi));
-  // Precision mode uses compensated arithmetic on detailed native quadratic views.
-  // Coarse previews retain binary64; the full-orbit stop rule is unchanged.
-  const precise=!!m.fullOrbit&&julia&&pw===2&&!bottcher&&m.tag!=='home'&&pixelStep<1e-7&&typeof JuliaPrecision!=='undefined';
-  const preciseC=precise?JuliaPrecision.parameter(kr,ki,m.seedText):null;
+  // Use degree-aware arithmetic for detailed native integer-degree views.
+  // Home thumbnails and inverse/specialized coordinate kernels are unchanged.
+  const nativePrecision=typeof JuliaPrecision!=='undefined'&&!!m.fullOrbit&&julia&&Number.isInteger(pw)&&pw>=2&&pw<=10&&!bottcher&&!m.fam&&!m.expo&&!m.returnMap&&!m.geometry&&m.tag!=='home';
+  const exactCross=nativePrecision&&pw===4&&m.seedText?.[0]===JuliaPrecision.crossSeed&&ki===0;
+  const precise=nativePrecision&&(pixelStep<1e-7||JuliaPrecision.digitsFor(pixelStep,pw)>30||(exactCross&&pixelStep<1e-4))?JuliaPrecision.create(pixelStep,pw,kr,ki,m.seedText):null;
   const rayStates=bottcher?Array.from({length:W},()=>({})):null;
   for(let r=0;r<rows;r++){
     const Rw=y0row+r, rr=or+Rw*eyr, ri=oi+Rw*eyi;
@@ -483,10 +484,11 @@ onmessage=e=>{
       const angularSigma=monomial?Math.max(16*Number.EPSILON,pixelStep/(Math.sqrt(12)*Math.hypot(pr,pq))):0;
       const calibrated=monomial?monomialCoherence(pr,pq,pw,maxIt,R2,stopMode,angularSigma):NaN;
        let zr2=zr*zr, zi2=zi*zi, n=0, qr=zr, qi=zi, lim=8, cnt=0, inside=false;
-      const preciseZ=precise?[[zr,0],[zi,0]]:null;
+      const preciseZ=precise?precise.initial(zr,zi):null;
+      let logD=0,phaseD=0;
       if(needDLD){
         let x=zr,y=zi,total=0;
-        const dlz=precise?[[x,0],[y,0]]:null;
+        const dlz=precise?precise.initial(x,y):null;
         const sphere=(x,y)=>{
           const scale=Math.max(1,Math.abs(x),Math.abs(y)),u=x/scale,v=y/scale,t=1/scale,d=u*u+v*v+t*t;
           return [2*u*t/d,2*v*t/d,(u*u+v*v-t*t)/d];
@@ -497,7 +499,7 @@ onmessage=e=>{
           if(pw===2){wr=x*x-y*y;wi=2*x*y;}
           else if(!Number.isInteger(pw)||pw<2){[wr,wi]=principalPower(x,y,pw);}
           else {wr=x;wi=y;for(let q=2;q<pw;q++){const t=wr*x-wi*y;wi=wr*y+wi*x;wr=t;}}
-          if(dlz){JuliaPrecision.step(dlz,preciseC);x=dlz[0][0];y=dlz[1][0];}else{x=wr+cr;y=wi+ci;}
+          if(dlz){precise.step(dlz);[x,y]=precise.value(dlz);}else{x=wr+cr;y=wi+ci;}
           if(!Number.isFinite(x)||!Number.isFinite(y))break;
           const next=sphere(x,y);
           const dx=Math.abs(next[0]-prev[0]),dy=Math.abs(next[1]-prev[1]),dz=Math.abs(next[2]-prev[2]);
@@ -510,9 +512,12 @@ onmessage=e=>{
       while(stopMode==='fixed' ? n<maxIt : stopMode==='inward' ? zr2+zi2>=R2 : zr2+zi2<=escapeR2){
         if(n>=maxIt){ if(stopMode!=='fixed')inside=true; break; }
         if(m.coherence&&!monomial&&julia&&pw>0&&(zr!==0||zi!==0)){const a=(pw-1)*Math.atan2(zi,zr);sumCos+=Math.cos(a);sumSin+=Math.sin(a);phaseCount++;}
-         if(pw===2){
+         if(preciseZ){
+          if(needD){logD+=Math.log(pw)+(pw-1)*Math.log(Math.hypot(zr,zi));phaseD=(phaseD+(pw-1)*Math.atan2(zi,zr))%(2*Math.PI);}
+          precise.step(preciseZ);[zr,zi]=precise.value(preciseZ);
+         } else if(pw===2){
           if(needD){ const t=2*(zr*dr-zi*di)+add; di=2*(zr*di+zi*dr); dr=t; }
-          if(preciseZ){JuliaPrecision.step(preciseZ,preciseC);zr=preciseZ[0][0];zi=preciseZ[1][0];}else{zi=2*zr*zi+ci; zr=zr2-zi2+cr;}
+          zi=2*zr*zi+ci; zr=zr2-zi2+cr;
         } else if(!Number.isInteger(pw) || pw<2){
           const [wr,wi]=principalPower(zr,zi,pw);
           if(needD){ const [ar,ai]=principalPower(zr,zi,pw-1); const t=pw*(ar*dr-ai*di)+add; di=pw*(ar*di+ai*dr); dr=t; }
@@ -527,11 +532,11 @@ onmessage=e=>{
         if(!m.fullOrbit && !m.coherence && stopMode==='outward' && Math.abs(zr-qr)+Math.abs(zi-qi)<=eps){ inside=true; break; }
         if(++cnt===lim){ cnt=0; lim<<=1; qr=zr; qi=zi; }
       }
-      if(needD){S[i]=Math.log1p(Math.hypot(dr,di));A[i]=(dr===0&&di===0)?NaN:Math.atan2(di,dr);if(C)C[i]=monomial?calibrated:phaseCount>=2?Math.min(1,Math.hypot(sumCos,sumSin)/phaseCount):NaN;}
+      if(needD){S[i]=preciseZ?(logD>40?logD:Math.log1p(Math.exp(logD))):Math.log1p(Math.hypot(dr,di));A[i]=preciseZ?(logD===-Infinity?NaN:Math.atan2(Math.sin(phaseD),Math.cos(phaseD))):(dr===0&&di===0)?NaN:Math.atan2(di,dr);if(C)C[i]=monomial?calibrated:phaseCount>=2?Math.min(1,Math.hypot(sumCos,sumSin)/phaseCount):NaN;}
       if(inside){ T[i]=65535; continue; }
       if(n<minN) minN=n;
       T[i]=n; F[i]=stopMode==='outward' && pw>1 ? 1-Math.log(Math.max(1e-300,Math.log2(Math.max(1.000001,zr2+zi2))*0.5))*ilp : 0;
-      if(needD){S[i]=Math.log1p(Math.hypot(dr,di));A[i]=(dr===0&&di===0)?NaN:Math.atan2(di,dr);if(C)C[i]=monomial?calibrated:phaseCount>=2?Math.min(1,Math.hypot(sumCos,sumSin)/phaseCount):NaN;}
+      if(needD){S[i]=preciseZ?(logD>40?logD:Math.log1p(Math.exp(logD))):Math.log1p(Math.hypot(dr,di));A[i]=preciseZ?(logD===-Infinity?NaN:Math.atan2(Math.sin(phaseD),Math.cos(phaseD))):(dr===0&&di===0)?NaN:Math.atan2(di,dr);if(C)C[i]=monomial?calibrated:phaseCount>=2?Math.min(1,Math.hypot(sumCos,sumSin)/phaseCount):NaN;}
     }
   }
   postMessage({tag:m.tag,id:m.id,job:m.job,pass:m.pass,y0row,rows,T,F,S,A,C,DLD,G,M,K,Pd,X,Y,minN},[T.buffer,F.buffer,...(K?[K.buffer,Pd.buffer,X.buffer]:[]),...(Y?[Y.buffer]:[]),...(M?[M.buffer]:[]),...(G?[G.buffer]:[]),...(S?[S.buffer,A.buffer]:[]),...(C?[C.buffer]:[]),...(DLD?[DLD.buffer]:[])]);
@@ -570,6 +575,7 @@ const engMsg=e=>({fam:e.fam?familyParams(e):null,expCoord:!!e.expCoord,expparam:
 // Worker parameters of a kernel family; cached by the system key so a layer switch does not rebuild them.
 let famCache={key:'',P:null};
 function familyParams(e){
+  if(e.fam==='henon'&&e.henonFixedZ)return FamilyKernels.workerParams('henon',cfg.fk,{henonFixedZ:e.henonFixedZ});
   const key=FamilyKernels.systemKey(cfg);
   if(famCache.key!==key){ try{ famCache={key,P:FamilyKernels.workerParams(e.famSpace,cfg.fk,{...FamilyKernels.computeFlags(e.famSpace,cfg.mode),relativeBranch:cfg.relativeBranch})}; }catch(err){ famCache={key,P:null}; setTimeout(()=>typeof toast==='function'&&toast(err.message,3600),0); } }
   return famCache.P;
@@ -582,11 +588,13 @@ function orbit(pr,pq,maxIt,e){
   let zr,zi,cr,ci,dr,di; const pw=e.pw, add=e.kind?0:1, eps=e.kind?1e-13:0;
   if(e.kind){ zr=pr; zi=pq; cr=e.kr; ci=e.ki; dr=1; di=0; } else { cr=pr; ci=pq; zr=0; zi=0; dr=0; di=0; }
   let n=0, qr=zr, qi=zi, lim=8, cnt=0;
-  const full=!!cfg.fullOrbit&&e.kind===1, pz=full&&pw===2?[[zr,0],[zi,0]]:null, pc=pz?JuliaPrecision.parameter(cr,ci,cr===cfg.seed.re&&ci===cfg.seed.im?juliaSeedParts(cfg.seed):null):null;
+  const full=!!cfg.fullOrbit&&e.kind===1, seedText=cr===cfg.seed.re&&ci===cfg.seed.im?juliaSeedParts(cfg.seed):null, precision=full?JuliaPrecision.create(view.w/Math.max(1,Wd),pw,cr,ci,seedText):null,pz=precision?precision.initial(zr,zi):null;
+  let logD=0;
   const escapeR2=certifiedEscapeR2(e.R2,e.kind,pw,cr,ci);
   while(zr*zr+zi*zi<=escapeR2){
     if(n>=maxIt) return {esc:false,n};
-    if(pw===2){ const t=2*(zr*dr-zi*di)+add; di=2*(zr*di+zi*dr); dr=t; if(pz){JuliaPrecision.step(pz,pc);zr=pz[0][0];zi=pz[1][0];}else{const u=zr*zr-zi*zi+cr; zi=2*zr*zi+ci; zr=u;} }
+    if(pz){logD+=Math.log(pw)+(pw-1)*Math.log(Math.hypot(zr,zi));precision.step(pz);[zr,zi]=precision.value(pz);}
+    else if(pw===2){ const t=2*(zr*dr-zi*di)+add; di=2*(zr*di+zi*dr); dr=t; const u=zr*zr-zi*zi+cr; zi=2*zr*zi+ci; zr=u; }
     else if(!Number.isInteger(pw)||pw<2){const [wr,wi]=principalPower(zr,zi,pw);const [ar,ai]=principalPower(zr,zi,pw-1);const t=pw*(ar*dr-ai*di)+add;di=pw*(ar*di+ai*dr);dr=t;zr=wr+cr;zi=wi+ci;}
     else { let wr=zr, wi=zi; for(let k=2;k<pw;k++){ const t=wr*zr-wi*zi; wi=wr*zi+wi*zr; wr=t; }
       const t=pw*(wr*dr-wi*di)+add; di=pw*(wr*di+wi*dr); dr=t; const u=wr*zr-wi*zi+cr; zi=wr*zi+wi*zr+ci; zr=u; }
@@ -595,10 +603,10 @@ function orbit(pr,pq,maxIt,e){
     if(!full&&Math.abs(zr-qr)+Math.abs(zi-qi)<=eps) return {esc:false,n,cycle:true};
     if(++cnt===lim){ cnt=0; lim<<=1; qr=zr; qi=zi; }
   }
-  const m=Math.hypot(zr,zi), ad=Math.hypot(dr,di), lp=Math.log(pw);
+  const m=Math.hypot(zr,zi), ad=pz?Math.exp(logD):Math.hypot(dr,di), lp=Math.log(pw);
   if(pw<=1)return {esc:true,n,mu:n,absD:ad,S:Math.log1p(ad),an:NaN};
   // an = |∇μ| from the chain rule: μ = const − log_p G, G ≈ p⁻ⁿ ln|zₙ|  ⇒  |∇μ| = |D| / (|z| ln|z| ln p)
-  return {esc:true,n,mu:n+1-Math.log(Math.log2(m))/lp,absD:ad,S:Math.log(1+ad),an:ad/(m*Math.log(m)*lp)};
+  return {esc:true,n,mu:n+1-Math.log(Math.log2(m))/lp,absD:ad,S:pz?(logD>40?logD:Math.log1p(Math.exp(logD))):Math.log1p(ad),an:pz?Math.exp(logD-Math.log(m*Math.log(m)*lp)):ad/(m*Math.log(m)*lp)};
 }
 
 /* ---------- camera: centre, width (complex units across the screen), angle ---------- */
@@ -889,7 +897,7 @@ function startJob(){
   const v= back ? backView(performance.now()+Math.min(500,Math.max(50,roughMs*1.15))) : {...view}, coherence=engMsg(eng).coherence, budget=time?time.requested:itFor(v.w), maxIt=time?budget:window.birthPreviewQuality?Math.min(budget,window.birthPreviewQuality.iterations):budget, div=cmp()?2:1, d=needD();
   if(eng.geometry)eng.geometryDepth=budget;
   cur={id:job,v,maxIt,coherence,passes:[],...(time?{timeRevision:time.revision}: {})};
-  const passes=window.birthPreviewQuality?[window.birthPreviewQuality.divisor]:back?[6]:PASSES, ring=cfg.polar||cfg.bottcher;
+  const passes=window.HenonPlanes?.active()?[8]:window.birthPreviewQuality?[window.birthPreviewQuality.divisor]:back?[6]:PASSES, ring=cfg.polar||cfg.bottcher;
   passes.forEach((ds,p)=>{
     const overscan=ring?1:(back||p<passes.length-1)?OVERSCAN:1;
     const cap=cfg.bottcher?Math.max(1,Math.max(Wd,Hd)/(eng.kind===1?900:640)):1,eff=Math.max(ds,cap);const tw=Math.ceil(Wd*overscan/(eff*div)), th=Math.ceil(Hd*overscan/(eff*div));
@@ -936,7 +944,7 @@ function mainStrip(m){
     if(m.pass===cur.passes.length-1 && !back && !window.birthPreviewQuality?.spatial){ stats=measure(L); if(cur.timeRevision===undefined)writeHash(); if(infoOpen) fillInfo(); }
   }
 }
-function renderHome(){ if(window.birthPreviewQuality)return; // the whole universe as a backdrop, wide enough to fill the corners of a turned, zoomed-out view
+function renderHome(){ if(window.birthPreviewQuality||cfg.fractal==='henon'&&!cfg.polar)return; // the whole universe as a backdrop, wide enough to fill the corners of a turned, zoomed-out view
   cancel(homeId); home=null;
   const w=3*HOME.w*Math.max(1,Hd/Wd), v={cx:eng.cxm===undefined?HOME.cx:eng.cxm,cy:HOME.cy,w,a:0};
   homeId=render('home',v,440,440,cfg.iter||300,eng.geometry?{...eng,geometryDepth:geometryDepth(cfg,w,440)}:eng,true,L=>{ L.ring=false; home=L; paintLayer(L); needDraw=true; });   // always a flat (Cartesian) picture
@@ -1185,5 +1193,6 @@ function measure(L){
   return {W,H,N,esc,tmin,tmax,maxIt:L.maxIt,pix:L.sx, rTS:S?corr(esc,st,ss,stt,sss,sts):NaN, rTR:S?corr(esc,st,sr,stt,srr,str):NaN,
     edge:pairs?edge/pairs:0, multi:pairs?multi/pairs:0};
 }
+
 
 
