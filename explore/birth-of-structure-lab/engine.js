@@ -26,6 +26,8 @@ const PALETTES={
   gray:{t:'Grayscale', cyc:ramp([[14,14,14],[255,255,255],[14,14,14]],true), seq:ramp([[0,0,0],[255,255,255]],false)}
 };
 
+const balancePalette=ramp([[211,62,51],[250,250,250],[36,112,218]],false);
+
 /* ---------- configuration ---------- */
 const FRACTALS=[
   ...DYNAMICAL_FAMILIES.flatMap(f=>f.spaces.map(s=>({v:s.id,t:s.catalogTitle||s.title,s:s.description}))),
@@ -1078,7 +1080,6 @@ function greenLogAt(L,i){
   return Math.log(Math.LN2)+(1-L.F[i]-L.T[i]+(L.kind===0?1:0))*Math.log(L.pw);
 }
 // Use the same palette registry and per-layer overrides as every other measurement.
-const balancePalette=ramp([[211,62,51],[250,250,250],[36,112,218]],false);
 function balanceColor(value){return balancePalette[Math.round((Math.max(-1,Math.min(1,value))+1)*.5*(balancePalette.length-1))];}
 function coordinatePaletteColor(mode,t,angle,P){
   const brightness=.12+.88*t;
