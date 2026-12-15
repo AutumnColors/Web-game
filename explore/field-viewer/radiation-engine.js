@@ -35,12 +35,14 @@ function field(charges,x,y,z,t){
 // ---- Paths ----
 const still=(x,y)=>()=>({x,y,vx:0,vy:0,ax:0,ay:0});
 function uniform(x0,y0,vx,vy,t0=0){return t=>({x:x0+vx*(t-t0),y:y0+vy*(t-t0),vx,vy,ax:0,ay:0})}
-// Speed changes smoothly from β₀ to β₁ along x over [ts, ts + τ] (cosine ramp); uniform motion before and after.
+// Speed changes smoothly from β₀ to β₁ along x over [ts, ts + τ] (smootherstep: velocity, acceleration and jerk are
+// continuous, so the radiation shell has no jumps); uniform motion before and after.
 function ramp(b0,b1,ts,tau,xs){
- const dv=b1-b0,P=Math.PI/tau;
+ const dv=b1-b0;
  return t=>{if(t<ts)return {x:xs+b0*(t-ts),y:0,vx:b0,vy:0,ax:0,ay:0};
   if(t>ts+tau){let xe=xs+b0*tau+dv*tau/2;return {x:xe+b1*(t-ts-tau),y:0,vx:b1,vy:0,ax:0,ay:0}}
-  let s=t-ts,v=b0+dv*(1-Math.cos(P*s))/2,x=xs+b0*s+dv*(s/2-Math.sin(P*s)/(2*P)),a=dv*P*Math.sin(P*s)/2;return {x,y:0,vx:v,vy:0,ax:a,ay:0}};
+  let u=(t-ts)/tau,S=u*u*u*(10-15*u+6*u*u),I=u*u*u*u*(2.5-3*u+u*u),a=30*u*u*(1-u)*(1-u)*dv/tau;
+  return {x:xs+b0*(t-ts)+dv*tau*I,y:0,vx:b0+dv*S,vy:0,ax:a,ay:0}};
 }
 function oscillate(A,w,dir=[1,0],x0=0,y0=0,phase=0){return t=>{let s=A*Math.sin(w*t+phase),v=A*w*Math.cos(w*t+phase),a=-A*w*w*Math.sin(w*t+phase);return {x:x0+dir[0]*s,y:y0+dir[1]*s,vx:dir[0]*v,vy:dir[1]*v,ax:dir[0]*a,ay:dir[1]*a}}}
 function circle(R,w){return t=>({x:R*Math.cos(w*t),y:R*Math.sin(w*t),vx:-R*w*Math.sin(w*t),vy:R*w*Math.cos(w*t),ax:-R*w*w*Math.cos(w*t),ay:-R*w*w*Math.sin(w*t)})}
@@ -68,9 +70,24 @@ function presets(beta){const b=Math.min(.95,Math.max(.05,beta));return {
  oscillate:{label:'Oscillating charge (dipole radiation)',charges:[{q:1,traj:oscillate(.3,b/.3,[0,1])}],tMax:40},
  circle:{label:'Circular motion (beaming at high speed)',charges:[{q:1,traj:circle(.6,b/.6)}],tMax:40},
  antenna:{label:'Dipole antenna (+ and − oscillating)',charges:[{q:1,traj:oscillate(.3,b/.3,[0,1])},{q:-1,traj:oscillate(.3,b/.3,[0,-1])}],tMax:40},
+ radio:{label:'Radio: dipole antenna and a receiving loop',charges:[{q:1,traj:oscillate(.3,b/.3,[0,1])},{q:-1,traj:oscillate(.3,b/.3,[0,-1])}],tMax:40,pickup:{x:4,y:0,r:.8},view:14},
  hand:{label:'Your hand: drag the charge',charges:[{q:1,traj:null}],tMax:Infinity,hand:true}
 }}
+// ---- Faraday induction: a pickup loop in the plane ----
+// EMF = ∮E·dl around the circle (trapezoid, spectrally accurate for a smooth periodic integrand), computed directly
+// from E; and −dΦ/dt from the flux of B_z through the disc (Gauss–Legendre in r × trapezoid in angle, central difference
+// in time). Maxwell (Faraday) says they are equal; the two are computed independently, so their agreement is a check.
+// Light units: EMF = −(1/c) dΦ/dt with c = 1. If a charge is inside or on the loop the flux integrand is singular.
+const GLC={};function gl(n){if(GLC[n])return GLC[n];const x=[],w=[];for(let i=1;i<=n;i++){let z=Math.cos(Math.PI*(i-.25)/(n+.5)),pp;for(let it=0;it<100;it++){let p1=1,p2=0;for(let j=1;j<=n;j++){let p3=p2;p2=p1;p1=((2*j-1)*z*p2-(j-1)*p3)/j}pp=n*(z*p1-p2)/(z*z-1);let z1=z;z=z1-p1/pp;if(Math.abs(z-z1)<1e-15)break}x.push(z);w.push(2/((1-z*z)*pp*pp))}return GLC[n]={x,w}}
+function emf(charges,loop,t,n=160){let s=0;for(let k=0;k<n;k++){let a=2*Math.PI*k/n,c=Math.cos(a),sn=Math.sin(a),f=field(charges,loop.x+loop.r*c,loop.y+loop.r*sn,0,t);s+=f.ex*(-sn)+f.ey*c}return s*2*Math.PI*loop.r/n}
+function flux(charges,loop,t,na=512,nr=96){const G=gl(nr);let F=0;for(let i=0;i<nr;i++){let r=loop.r*(G.x[i]+1)/2,wr=G.w[i]*loop.r/2;for(let k=0;k<na;k++){let a=2*Math.PI*(k+.5)/na;F+=wr*r*field(charges,loop.x+r*Math.cos(a),loop.y+r*Math.sin(a),0,t).bz}}return F*2*Math.PI/na}
+// induction(...,{check:false}) gives only the EMF (cheap: for live plotting); with check, also −dΦ/dt (expensive: a thin
+// radiation shell crossing the disc needs a fine grid).
+function induction(charges,loop,t,{check=true,h=1e-2}={}){
+ const inside=charges.some(c=>{let w=c.traj(t);return Math.hypot(w.x-loop.x,w.y-loop.y)<loop.r*1.05});
+ const out={emf:emf(charges,loop,t),inside};if(check){out.fromFlux=-(flux(charges,loop,t+h)-flux(charges,loop,t-h))/(2*h);out.flux=flux(charges,loop,t)}return out;
+}
 // Larmor (non-relativistic): radiated power 2q²a²/(3c³).
 function larmor(q,a){return 2*q*q*a*a/(3*C**3)}
-return {C,retarded,field,still,uniform,ramp,oscillate,circle,recorder,follow,presets,larmor};
+return {emf,flux,induction,C,retarded,field,still,uniform,ramp,oscillate,circle,recorder,follow,presets,larmor};
 });

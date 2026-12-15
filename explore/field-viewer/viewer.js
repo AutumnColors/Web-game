@@ -279,17 +279,18 @@ function updateProbe(){updateMagnetReadout();updateGauss();updateConductorReadou
 // ---- Radiation mode (phase 5): Liénard–Wiechert fields in light units ----
 $('openRadiation').onclick=()=>{radMode=true;chargeMode=false;optical=false;$('fieldMenu').hidden=true;$('viewer').hidden=false;for(const q of document.querySelectorAll('.options'))q.hidden=true;setupRadiation();$('radPanel').hidden=false};
 function setupRadiation(){
- stop();pauseMotion(true);t=0;camera={cx:0,cy:0,w:10};cache=null;
+ stop();pauseMotion(true);t=0;camera={cx:0,cy:0,w:10};cache=null;radCheck=null;
  $('timeControls').hidden=false;$('motionControls').hidden=true;$('chargeButton').hidden=true;$('currentButton').hidden=true;$('radButton').hidden=false;$('detectorButton').hidden=true;$('playbackSettings').hidden=false;$('initialOptions').hidden=true;$('experimentOptions').hidden=true;
  $('coord').value='cartesian';$('coord').disabled=true;$('gain').value=0;$('palette').value='auto';
  for(const o of $('layer').options)o.disabled=!['E','Erad','S','B','Bz'].includes(o.value);if($('layer').selectedOptions[0].disabled)$('layer').value='E';
  $('layer').querySelector('[value=E]').textContent='Electric field magnitude';$('layer').querySelector('[value=U]').textContent='Energy density';
  const beta=+$('radBeta').value,P=RadiationField.presets(beta)[$('radPreset').value];$('radBetaValue').textContent='β = '+beta.toFixed(2)+' (speed '+(beta*299792.458).toFixed(0)+' km/s)';
  rad={charges:P.charges.map(c=>({...c})),tMax:P.tMax,hand:!!P.hand,note:P.note||'',label:P.label};
+ {const pk=P.pickup||{x:3,y:.5,r:.8};if(P.pickup)$('pickupOn').checked=true;$('pickupX').value=pk.x;$('pickupY').value=pk.y;$('pickupR').value=pk.r}if(P.view)camera.w=P.view;
  if(rad.hand){rad.rec=RadiationField.recorder(0,0);rad.charges[0].traj=rad.rec.traj;handTarget=[0,0]}
  $('time').max=rad.hand?1e9:rad.tMax;$('time').step=.05;$('time').hidden=rad.hand;$('time').setAttribute('aria-label','Time (light units)');
  $('viewerTitle').textContent='Radiation · shake a charge';
- $('description').textContent='Liénard–Wiechert: the exact solution of Maxwell’s equations for a point charge on a given path. Each point feels the charge as it was at the retarded time, when the light now arriving left it. E = velocity part (∝ 1/R², Coulomb-like, carried along) + radiation part (∝ 1/R, needs acceleration). B = n × E. Light units: c = 1, lengths in cm, 1 time unit = 33.4 ps. The force that moves the charge and radiation reaction are not modelled. Field lines are traced through E at one instant.';
+ $('description').textContent='Liénard–Wiechert: the exact solution of Maxwell’s equations for a point charge on a given path. Each point feels the charge as it was at the retarded time, when the light now arriving left it. E = velocity part (∝ 1/R², Coulomb-like, carried along) + radiation part (∝ 1/R, needs acceleration). B = n × E. Light units: c = 1, lengths in cm, 1 time unit = 33.4 ps. The force that moves the charge and radiation reaction are not modelled. Field lines are traced through E at one instant. Pickup loop: the induced EMF ∮E·dl is computed directly from E and, when paused, checked against −dΦ/dt from the magnetic flux through the loop (Faraday’s law).';
  draw();
 }
 function advanceHand(t0,t1){RadiationField.follow(rad.rec,handTarget,t0,t1,Math.min(.95,+$('radBeta').value))}
@@ -306,6 +307,7 @@ function drawRadiation(){
  pc.forEach((c,k)=>{let w=c.w,b2=w.vx*w.vx+w.vy*w.vy,g2=1/(1-b2),a2=w.ax*w.ax+w.ay*w.ay,cr=w.vx*w.ay-w.vy*w.ax,P=2/3*g2**3*(a2-cr*cr);L.push((pc.length>1?(k+1)+': ':'')+(c.q>0?'+':'−')+' charge · β = '+Math.sqrt(b2).toFixed(3)+' · γ = '+Math.sqrt(g2).toFixed(3)+' · radiated power '+(P<1e-12?'0':P.toExponential(2))+' (Liénard: ⅔q²γ⁶[a² − (β×a)²])')});
  if(rad.hand)L.push(rad.rec.samples()>1?'Path recorded: '+rad.rec.samples()+' samples. Reset clears it.':'Drag on the field to move the charge.');
  $('radReadout').textContent=L.join('\n');
+ updatePickup();
 }
 function drawRadOverlay(){
  overlay.hidden=false;
@@ -318,7 +320,28 @@ function drawRadOverlay(){
   ctx.strokeStyle='#eaf3ffd0';ctx.lineWidth=.9*u;for(const l of lines){ctx.beginPath();l.points.forEach((q,i)=>{let [x,y]=px(q[0],q[1]);i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke()}}
  pc.forEach(c=>{let [x,y]=px(c.x,c.y),w=c.w,v=Math.hypot(w.vx,w.vy);if(v>1e-6){let L=v*2,[x1,y1]=px(c.x+w.vx/v*L,c.y+w.vy/v*L),a=Math.atan2(y1-y,x1-x),h=5*u;ctx.strokeStyle=ctx.fillStyle='#7dffb0';ctx.lineWidth=1.6*u;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x1,y1);ctx.stroke();ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x1-h*Math.cos(a-.45),y1-h*Math.sin(a-.45));ctx.lineTo(x1-h*Math.cos(a+.45),y1-h*Math.sin(a+.45));ctx.closePath();ctx.fill()}
   ctx.fillStyle=c.q>0?'#ffb24e':'#648dff';ctx.strokeStyle='#151b28';ctx.lineWidth=u;ctx.beginPath();ctx.arc(x,y,6*u,0,2*Math.PI);ctx.fill();ctx.stroke();ctx.fillStyle='#fff';ctx.font=(10*u)+'px system-ui';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(c.q>0?'+':'−',x,y+.5*u)});
+ const pk=pickup();if(pk){let [x,y]=px(pk.x,pk.y);ctx.strokeStyle='#5ee0c8';ctx.lineWidth=2*u;ctx.setLineDash([6*u,4*u]);ctx.beginPath();ctx.arc(x,y,pk.r*S/camera.w,0,2*Math.PI);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#5ee0c8';ctx.font=(9*u)+'px system-ui';ctx.textAlign='center';ctx.fillText('EMF',x,y-pk.r*S/camera.w-6*u)}
  if(rad.hand&&handTarget){let [x,y]=px(handTarget[0],handTarget[1]);ctx.strokeStyle='#ffffff90';ctx.lineWidth=1.2*u;ctx.beginPath();ctx.arc(x,y,9*u,0,2*Math.PI);ctx.moveTo(x-13*u,y);ctx.lineTo(x+13*u,y);ctx.moveTo(x,y-13*u);ctx.lineTo(x,y+13*u);ctx.stroke()}
 }
+let radCheck=null;
+function pickup(){if(!$('pickupOn').checked)return null;let x=+$('pickupX').value,y=+$('pickupY').value,r=+$('pickupR').value;return Number.isFinite(x)&&Number.isFinite(y)&&r>=.2?{x,y,r}:null}
+// EMF trace: ∮E·dl around the loop over the last stretch of time (cheap, exact up to quadrature).
+// Faraday check (−dΦ/dt from the B flux through the disc) only when paused: it needs a fine grid.
+function updatePickup(){
+ const out=$('pickupReadout'),c=$('emfPlot'),ctx=c.getContext('2d'),W=c.width,H=c.height,pk=pickup();ctx.fillStyle='#080c18';ctx.fillRect(0,0,W,H);
+ if(!pk){out.textContent='Turn on the pickup loop to measure the induced EMF.';return}
+ const span=Math.min(Math.max(t,1e-9),12),n=90,ts=Array.from({length:n},(_,i)=>t-span+span*i/(n-1)),vals=ts.map(s=>RadiationField.emf(rad.charges,pk,s,96));
+ let m=Math.max(1e-9,...vals.map(Math.abs));ctx.strokeStyle='#2a3a55';ctx.beginPath();ctx.moveTo(0,H/2);ctx.lineTo(W,H/2);ctx.stroke();
+ ctx.strokeStyle='#5ee0c8';ctx.lineWidth=1.5;ctx.beginPath();vals.forEach((v,i)=>{let x=i/(n-1)*W,y=H/2-(H/2-6)*v/m;i?ctx.lineTo(x,y):ctx.moveTo(x,y)});ctx.stroke();
+ ctx.fillStyle='#93a4bd';ctx.font='10px system-ui';ctx.fillText('EMF over the last '+span.toFixed(1)+' time units · max |EMF| '+m.toExponential(2),6,12);
+ const now=RadiationField.induction(rad.charges,pk,t,{check:false}),L=['EMF now = ∮E·dl = '+now.emf.toExponential(3)+' (light units, q/cm)'];
+ const near=rad.charges.map(ch=>{let w=ch.traj(t);return Math.hypot(w.x-pk.x,w.y-pk.y)-pk.r}),d=Math.max(0,Math.min(...near));L.push('Nearest charge is '+d.toFixed(2)+' cm from the loop: news of its motion takes at least '+d.toFixed(2)+' time units ('+(d*33.356).toFixed(0)+' ps) to arrive.');
+ if(now.inside)L.push('A charge is inside the loop: the flux integral is singular, so no Faraday check.');
+ else if(!playing){const key=JSON.stringify([t,pk,$('radPreset').value,$('radBeta').value,rad.hand?rad.rec.samples():0]);if(!radCheck||radCheck.key!==key){let r=RadiationField.induction(rad.charges,pk,t);radCheck={key,r}}let r=radCheck.r,scale=Math.max(Math.abs(r.emf),Math.abs(r.fromFlux),1e-2*m);
+  L.push('Faraday check: −dΦ/dt from the B flux = '+r.fromFlux.toExponential(3)+' · agreement '+(Math.abs(r.emf-r.fromFlux)/scale).toExponential(1)+' relative')}
+ else L.push('Faraday check (−dΦ/dt from the flux) runs when paused.');
+ out.textContent=L.join('\n');
+}
+for(const id of ['pickupOn','pickupX','pickupY','pickupR'])$(id).onchange=()=>{radCheck=null;if(radMode)draw()};
 $('radPreset').onchange=setupRadiation;$('radBeta').oninput=()=>{if(rad&&rad.hand){$('radBetaValue').textContent='β = '+(+$('radBeta').value).toFixed(2)+' (speed '+(+$('radBeta').value*299792.458).toFixed(0)+' km/s)';return}setupRadiation()};$('radLines').onchange=()=>draw();
 })();
