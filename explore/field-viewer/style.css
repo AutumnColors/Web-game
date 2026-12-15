@@ -4,5 +4,6 @@
 
 #openCharges{margin-top:10px}#chargePanel input[type=number]{width:80px;background:var(--bg);color:var(--text);padding:6px}#forceReadout{font-size:12px;color:var(--accent)}#chargeButton[hidden],#timeControls[hidden],#playbackSettings[hidden]{display:none}
 
-#overlay{position:absolute;pointer-events:none;max-width:none;max-height:none;object-fit:fill}#overlay[hidden]{display:none}#gaussBox,#conductorBox,#probeBox{margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}#gaussBox small,#conductorBox small,#probeBox small{display:block;color:var(--muted);margin:4px 0}#probeReadout,#gaussReadout,#conductorReadout{display:block;white-space:pre-line;font-size:12px;line-height:1.5;color:var(--accent);font-variant-numeric:tabular-nums}#chargePanel .row label{margin:4px 0}
+#overlay{position:absolute;pointer-events:none;max-width:none;max-height:none;object-fit:fill}#overlay[hidden]{display:none}#motionBox,#gaussBox,#conductorBox,#probeBox{margin-top:10px;padding-top:8px;border-top:1px solid var(--line)}#motionBox small,#gaussBox small,#conductorBox small,#probeBox small{display:block;color:var(--muted);margin:4px 0}#probeReadout,#gaussReadout,#conductorReadout,#motionReadout,#motionRate{display:block;white-space:pre-line;font-size:12px;line-height:1.5;color:var(--accent);font-variant-numeric:tabular-nums}#chargePanel .row label{margin:4px 0}
 .stage{grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,1fr)}
+#motionControls[hidden]{display:none}#chargeVel{font-size:12px;color:var(--muted)}
