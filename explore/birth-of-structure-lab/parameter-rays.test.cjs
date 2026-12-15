@@ -48,3 +48,29 @@ test('picking consults highest priority first and stops at first visible hit',()
   assert.equal(found,want);assert.deepEqual(calls,names.slice(0,names.indexOf(want)+1));
  }
 });
+
+const coordinateQ=new Function(s.slice(s.indexOf('function coordinateLogDerivative'),s.indexOf('const coordinateMode'))+';return coordinateLogDerivative')();
+test('coordinate logarithmic derivative agrees with Green gradient and conjugation',()=>{
+ const calc=(x,y,n=2000)=>coordinateQ(x,y,n);
+ const q=calc(1,1),r=calc(1,-1);
+ assert.ok(q&&r);
+ const re=Math.exp(q.logAbs)*Math.cos(q.angle),im=Math.exp(q.logAbs)*Math.sin(q.angle);
+ assert.ok(Math.abs(re-.4839915215)<1e-8);
+ assert.ok(Math.abs(im+.3103843287)<1e-8);
+ assert.ok(Math.abs(q.logAbs-r.logAbs)<1e-12&&Math.abs(q.angle+r.angle)<1e-12);
+ const G=(x,y)=>Math.exp(calc(x,y).logG),h=1e-5;
+ assert.ok(Math.abs(re-(G(1+h,1)-G(1-h,1))/(2*h))<1e-8);
+ assert.ok(Math.abs(im+(G(1,1+h)-G(1,1-h))/(2*h))<1e-8);
+ for(const [x,y] of [[0,0],[-1,0],[.25,0]])assert.equal(calc(x,y),null);
+ assert.equal(calc(.26,0,4),null);
+ assert.ok(calc(.26,0,1000));
+ const far=calc(1000,0);assert.ok(Math.abs(1000*Math.exp(far.logAbs)-1)<.001);
+});
+
+test('ray density accepts arbitrary counts and clamps only at the practical bounds',()=>{
+ assert.equal(R.normalizeCount(73),73);assert.equal(R.normalizeCount(777),777);
+ assert.equal(R.normalizeCount(99999),2048);assert.equal(R.normalizeCount(1),4);assert.equal(R.normalizeCount('bad'),64);
+ const rays=R.traceCollection(inverse,measure,73);
+ assert.equal(rays.length,73);
+ for(let k=0;k<rays.length;k++){assert.ok(Math.abs(rays[k].theta-2*Math.PI*k/73)<1e-12);assert.ok(rays[k].points.length>100);}
+});

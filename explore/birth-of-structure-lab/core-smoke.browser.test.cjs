@@ -408,7 +408,9 @@ test('PR smoke: independent ray and equipotential overlays persist with a primar
  await page.getByRole('button',{name:'Layers',exact:true}).click();
  const panel=page.locator('#unified-panel');
  await panel.getByRole('checkbox',{name:'External rays',exact:true}).check();
- await panel.getByRole('combobox',{name:'Ray density'}).selectOption('16');
+ const slider=panel.getByRole('slider',{name:'Ray density'});
+ await slider.evaluate(el=>{el.value='16';el.dispatchEvent(new Event('input',{bubbles:true}));el.dispatchEvent(new Event('change',{bubbles:true}));});
+ assert.equal(await panel.getByRole('spinbutton',{name:'Ray count'}).inputValue(),'16');
  await panel.getByRole('checkbox',{name:'Equipotential contours',exact:true}).check();
  await page.waitForFunction(()=>settled()&&cfg.rayOverlay&&cfg.contourOverlay&&base.contourSegments.length>0,null,{timeout:15000});
  assert.equal(await page.evaluate(()=>cfg.mode),'binary');
@@ -456,3 +458,28 @@ test('PR smoke: legacy external-ray measurement links migrate to binary plus ray
  await page.waitForFunction(()=>settled()&&cfg.mode==='binary'&&cfg.rayOverlay,null,{timeout:15000});
  assert.equal(await page.evaluate(()=>cfg.rayCount),64);
 },URL+'#f=mandelbrot&x=-0.65&y=0&w=3.8&m=externalRays&it=160'));
+
+test('PR smoke: exterior coordinate measurements share data and retain geometric overlays',()=>phone(async page=>{
+ await page.waitForFunction(()=>settled()&&base.CQ&&base.CA&&base.contourSegments.length>0,null,{timeout:15000});
+ const samples=await page.evaluate(()=>{
+  window.coordinateSmokeBase=base;
+  let valid=0,masked=0;
+  for(let i=0;i<base.CQ.length;i++){
+   if(Number.isFinite(base.CQ[i])&&Number.isFinite(base.CA[i])&&Number.isFinite(base.G[i]))valid++;
+   else masked++;
+  }
+  return {valid,masked,ray:cfg.rayOverlay,contour:cfg.contourOverlay,count:cfg.rayCount};
+ });
+ assert.ok(samples.valid>100&&samples.masked>100,JSON.stringify(samples));
+ assert.ok(samples.ray&&samples.contour);assert.equal(samples.count,73);
+ await page.getByRole('button',{name:'Layers',exact:true}).click();
+ await page.locator('#unified-panel').getByRole('button',{name:'Coordinate rotation',exact:true}).click();
+ await page.waitForFunction(()=>settled()&&cfg.mode==='coordRotation');
+ assert.equal(await page.evaluate(()=>base===window.coordinateSmokeBase),true);
+ await page.evaluate(()=>setMode('coordField'));
+ await page.waitForFunction(()=>settled()&&cfg.mode==='coordField'&&cfg.rayOverlay&&cfg.contourOverlay);
+ assert.equal(await page.evaluate(()=>base===window.coordinateSmokeBase),true);
+ await page.waitForFunction(()=>location.hash.includes('m=coordField'));
+ await page.reload({waitUntil:'load'});
+ await page.waitForFunction(()=>settled()&&cfg.mode==='coordField'&&base.CQ&&cfg.rayOverlay&&cfg.contourOverlay&&cfg.rayCount===73,null,{timeout:15000});
+},URL+'#f=mandelbrot&m=coordStretch&x=-0.65&y=0&w=3.8&it=160&er=1&en=73&go=1&co=1&cn=6&cc=green'));
