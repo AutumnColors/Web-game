@@ -135,6 +135,18 @@ test('PR smoke: optical cavity experiment uses native viewer',()=>phone(async pa
   assert.equal(await page.locator('#conductorV').isDisabled(),true);
   await page.locator('#removeConductor').click();
   assert.equal(await page.locator('#conductorSelect option').count(),1);
+  await page.locator('#chargePreset').selectOption('orbit');
+  assert.equal(await page.locator('#motionControls').isVisible(),true);
+  await page.locator('#motionStep').click();await page.locator('#motionStep').click();
+  assert.notEqual(await page.locator('#motionTime').textContent(),'t = 0');
+  const orbit=await page.locator('#motionReadout').textContent();
+  assert.ok(Math.abs(Number(orbit.match(/drift ([0-9.e+-]+)/)[1]))<1e-6,orbit);
+  await page.locator('#motionReset').click();
+  assert.equal(await page.locator('#motionTime').textContent(),'t = 0');
+  await page.locator('#chargePreset').selectOption('capacitorAccel');
+  await page.locator('#motionSpeed').fill('0');
+  for(let k=0;k<4&&!(await page.locator('#motionReadout').textContent()).includes('absorbed');k++)await page.locator('#motionStep').click();
+  assert.match(await page.locator('#motionReadout').textContent(),/absorbed by conductor 1/);
   await page.locator('#back').click();
   await page.locator('#menuBack').click();
   assert.ok(await page.locator('#chooseEM').isVisible());
