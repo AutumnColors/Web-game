@@ -72,13 +72,14 @@ function traceCollection(inverse,measure,count=COLLECTION_COUNT){
  }
  return rays;
 }
-let collection;
-function paintCollection(canvas,L){
+const collections=new Map();
+function collectionFor(count=COLLECTION_COUNT){count=[16,32,64,128].includes(count)?count:COLLECTION_COUNT;if(!collections.has(count))collections.set(count,traceCollection(parameterInverse,parameterRaySlope,count));return collections.get(count);}
+function paintCollection(canvas,L,count=COLLECTION_COUNT,color='#246ca0'){
  // The layer is deliberately limited to Cartesian quadratic parameter space.
  if(L.ring||L.kind!==0||L.pw!==2)return;
- const rays=collection||(collection=traceCollection(parameterInverse,parameterRaySlope));
+ const rays=collectionFor(count);
  const ctx=canvas.getContext('2d'),c=Math.cos(L.a||0),s=Math.sin(L.a||0);
- ctx.save();ctx.strokeStyle='#246ca0';ctx.lineWidth=1.15;ctx.lineJoin='round';ctx.beginPath();
+ ctx.save();ctx.strokeStyle=color;ctx.lineWidth=1.15;ctx.lineJoin='round';ctx.beginPath();
  for(const {points} of rays){
   for(let i=0;i<points.length;i++){
    const dx=points[i].re-L.cx,dy=points[i].im-L.cy;
@@ -97,6 +98,29 @@ function getResult(){
  if(cacheKey!==raw){cacheKey=raw;try{result=trace(raw,parameterInverse,parameterRaySlope);}catch{result=null;}}
  return result;
 }
+function closestSegment(x,y,ax,ay,bx,by){
+ const dx=bx-ax,dy=by-ay,den=dx*dx+dy*dy;
+ const t=den?Math.max(0,Math.min(1,((x-ax)*dx+(y-ay)*dy)/den)):0;
+ const qx=ax+t*dx,qy=ay+t*dy;
+ return {x:qx,y:qy,t,distance:Math.hypot(x-qx,y-qy)};
+}
+function pick(x,y,cfg,spots,tolerance=10){
+ if(cfg.fractal!=='mandelbrot'||cfg.polar||cfg.bottcher||cfg.mode==='compare')return null;
+ const rays=[...results(),...(cfg.rayOverlay&&cfg.stopMode==='outward'?collectionFor(cfg.rayCount):[])];
+ let hit=null,d=tolerance;
+ for(const r of rays){
+  const pts=r.points||[];
+  for(let i=1;i<pts.length;i++){
+   const a=pts[i-1],b=pts[i],p=spots(a.re,a.im)[0],q=spots(b.re,b.im)[0];
+   if(![p.x,p.y,q.x,q.y].every(Number.isFinite))continue;
+   const n=closestSegment(x,y,p.x,p.y,q.x,q.y);
+   if(n.distance>=d)continue;
+   d=n.distance;hit={re:a.re+(b.re-a.re)*n.t,im:a.im+(b.im-a.im)*n.t,label:'External ray · θ = '+(r.label||((r.theta/(2*Math.PI))%1).toFixed(6))+' turns'};
+  }
+ }
+ return hit;
+}
+function pickFirst(...candidates){for(const candidate of candidates){const value=candidate();if(value)return value;}return null;}
 function draw(ctx,cfg,spots){
  if(cfg.fractal!=='mandelbrot'||cfg.polar||cfg.bottcher||cfg.mode==='compare')return;
  for(const result of results()){if(!result?.end)continue;
@@ -131,6 +155,6 @@ function mount(container,{redraw,focus,julia,cartesian}){
  refresh();container.append(detail);
 }
 
-const api={parse,reference,trace,refine,draw,getResult,mount,results,traceCollection,paintCollection,COLLECTION_COUNT,COLLECTION_MIN_G};
+const api={parse,reference,trace,refine,draw,getResult,mount,results,traceCollection,paintCollection,closestSegment,pick,pickFirst,COLLECTION_COUNT,COLLECTION_MIN_G};
 if(typeof module==='object'&&module.exports)module.exports=api;else root.ParameterRays=api;
 })(globalThis);

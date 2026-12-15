@@ -349,8 +349,10 @@ function placePin(px,py){
   if(pin){ const [sx,sy]=toScreen(pin.re,pin.im); if(Math.hypot(sx-px,sy-py)<26*DPR*(cmp()?2:1)){ pin=null; window.JuliaLens?.clear(); needDraw=true; if(cfg.fractal==='mandelbrot')writeHash(); return; } }
   const project=(re,im)=>{const [x,y]=toScreen(re,im);return [{x:x/DPR,y:y/DPR,x0:0,y0:0,w:Wd/DPR,h:Hd/DPR}];};
   const snapped=JuliaAlbumMarkers.snap(px/DPR,py/DPR,cfg,project,16*(cmp()?2:1));
-  const [re,im]=snapped?[snapped.re,snapped.im]:toWorld(px,py), pix=view.w/Wd*DPR*(cmp()?2:1);
-  pin={re,im,d:snapped?15:digitsFor(pix),r:classify(re,im,eng)}; window.JuliaLens?.picked(pin); needDraw=true; if(cfg.fractal==='mandelbrot')writeHash();
+  const geometric=snapped?null:window.ParameterRays?.pickFirst(()=>window.ParameterRays.pick(px/DPR,py/DPR,cfg,project),()=>pickGreenContour(px,py));
+  const hit=snapped||geometric;
+  const [re,im]=hit?[hit.re,hit.im]:toWorld(px,py), pix=view.w/Wd*DPR*(cmp()?2:1);
+  pin={re,im,d:snapped?15:digitsFor(pix),r:classify(re,im,eng),overlayLabel:geometric?.label};if(geometric)toast(geometric.label,3200); window.JuliaLens?.picked(pin); needDraw=true; if(cfg.fractal==='mandelbrot')writeHash();
 }
 function orbitText(r){
   if(r.kind==='family')return r.text;
@@ -385,7 +387,7 @@ function drawPin(){
   if(lensOK&&window.JuliaLens?.live)return;
   const lens=lensOK&&!!window.JuliaLens;
   const f1='600 13px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace', f2='11px system-ui,sans-serif';
-  const t1=(cfg.expCoord?'u = ':'')+fixed(pin.re,pin.d), t2=(pin.im<0?'− ':'+ ')+Math.abs(pin.im).toFixed(pin.d)+' i', t3=orbitText(pin.r);
+  const t1=(cfg.expCoord?'u = ':'')+fixed(pin.re,pin.d), t2=(pin.im<0?'− ':'+ ')+Math.abs(pin.im).toFixed(pin.d)+' i', t3=pin.overlayLabel||orbitText(pin.r);
   ctx.font=f1; const w1=Math.max(ctx.measureText(t1).width, ctx.measureText(t2).width);
   const extra=pin.r.cycle?['θ '+(pin.r.theta==null?'—':pin.r.theta.toFixed(1)+'°')+' · γ '+pin.r.gamma.toPrecision(3),...(cfg.fractal==='julia'?['Checked at '+num(pin.r.n)+' steps'+(pin.r.phase==null?'':' · phase '+pin.r.phase)]:[])]:[];
   const shift=extra.length*15;

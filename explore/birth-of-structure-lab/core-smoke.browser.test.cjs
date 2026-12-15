@@ -403,27 +403,56 @@ test('PR smoke: circular ruler resolution remains conservative at both annulus e
  }
 },URL+'#f=julia&jp=2&c=-1,0&m=escape&it=64&x=0&y=0&w=4&polar=1&lp=1&ld=circular&lo=0.693147181&ls=4.605170186'));
 
-test('PR smoke: external-ray collection layer renders and survives a mobile deep link',()=>phone(async page=>{
+test('PR smoke: independent ray and equipotential overlays persist with a primary measurement',()=>phone(async page=>{
  await page.waitForFunction(()=>settled(),null,{timeout:15000});
  await page.getByRole('button',{name:'Layers',exact:true}).click();
- await page.locator('#unified-panel').getByRole('button',{name:'External rays',exact:true}).click();
- await page.waitForFunction(()=>settled()&&cfg.mode==='externalRays',null,{timeout:15000});
- const colors=await page.evaluate(()=>{
-  const {W,H}=base,rgba=paint(base,'externalRays').getContext('2d').getImageData(0,0,W,H).data;
-  let blue=0,black=0,white=0;
+ const panel=page.locator('#unified-panel');
+ await panel.getByRole('checkbox',{name:'External rays',exact:true}).check();
+ await panel.getByRole('combobox',{name:'Ray density'}).selectOption('16');
+ await panel.getByRole('checkbox',{name:'Equipotential contours',exact:true}).check();
+ await page.waitForFunction(()=>settled()&&cfg.rayOverlay&&cfg.contourOverlay&&base.contourSegments.length>0,null,{timeout:15000});
+ assert.equal(await page.evaluate(()=>cfg.mode),'binary');
+ const rendered=await page.evaluate(()=>{
+  const {W,H}=base,rgba=base.imgs[0].getContext('2d').getImageData(0,0,W,H).data;
+  let blue=0,green=0;
   for(let i=0;i<rgba.length;i+=4){
    const [r,g,b]=[rgba[i],rgba[i+1],rgba[i+2]];
    if(b-r>40&&b-g>20)blue++;
-   if(r===0&&g===0&&b===0)black++;
-   if(r===255&&g===255&&b===255)white++;
-  }
-  return {blue,black,white,mode:cfg.mode};
+   if(g-r>30&&g-b>20)green++;
+  }return {blue,green};
  });
- assert.equal(colors.mode,'externalRays');
- assert.ok(colors.blue>100&&colors.black>100&&colors.white>100,JSON.stringify(colors));
- await page.waitForFunction(()=>location.hash.includes('m=externalRays'));
+ assert.ok(rendered.blue>20&&rendered.green>20,JSON.stringify(rendered));
+ await page.evaluate(()=>setMode('sens'));
+ await page.waitForFunction(()=>settled()&&cfg.mode==='sens'&&cfg.rayOverlay&&cfg.contourOverlay,null,{timeout:15000});
+ await page.waitForFunction(()=>location.hash.includes('er=1')&&location.hash.includes('go=1')&&location.hash.includes('en=16'));
  await page.reload({waitUntil:'load'});
- await page.waitForFunction(()=>settled()&&cfg.mode==='externalRays',null,{timeout:15000});
- assert.equal(await page.evaluate(()=>cfg.polar||cfg.bottcher),false);
- assert.equal(await page.evaluate(()=>ParameterRays.results().length),0);
-},URL+'#f=mandelbrot&x=-0.65&y=0&w=3.8&m=escape&it=160'));
+ await page.waitForFunction(()=>settled()&&cfg.mode==='sens'&&cfg.rayOverlay&&cfg.contourOverlay,null,{timeout:15000});
+ const result=await page.evaluate(()=>{
+  const s=toScreen(1,0),p=ParameterRays.pick(s[0]/DPR,s[1]/DPR,cfg,spots);
+  const saved=pin,oldSnap=JuliaAlbumMarkers.snap;
+  try{
+   // A marker at the same screen location wins over the external ray.
+   JuliaAlbumMarkers.snap=()=>({re:1.001,im:0.001});pin=null;placePin(s[0],s[1]);
+   const marker=pin.re===1.001&&!pin.overlayLabel;
+   JuliaAlbumMarkers.snap=()=>null;pin=null;placePin(s[0],s[1]);const chosen=pin?.overlayLabel;
+   cfg.rayOverlay=false;repaint();const disabled=ParameterRays.pick(s[0]/DPR,s[1]/DPR,cfg,spots);
+   // Select a visible contour segment inside the current viewport.
+   const L=base,co=Math.cos(L.a||0),si=Math.sin(L.a||0);
+   let contour=null;
+   for(const seg of L.contourSegments){
+    const u=((seg[0]+seg[2])/2-L.W/2)*L.sx,v=((seg[1]+seg[3])/2-L.H/2)*L.sx;
+    const pt=toScreen(L.cx+u*co+v*si,L.cy+u*si-v*co);
+    if(pt[0]<Wd*.15||pt[0]>Wd*.85||pt[1]<Hd*.15||pt[1]>Hd*.85)continue;
+    pin=null;placePin(...pt);contour=pin?.overlayLabel;if(contour)break;
+   }
+   cfg.contours=false;repaint();pin=null;placePin(...s);
+   return {ray:p?.label,marker,chosen,disabled,contour,ordinary:!pin.overlayLabel};
+  }finally{JuliaAlbumMarkers.snap=oldSnap;pin=saved;}
+ });
+ assert.match(result.ray,/External ray/);assert.match(result.chosen,/External ray/);assert.equal(result.disabled,null);assert.equal(result.marker,true);assert.match(result.contour,/Equipotential/);assert.equal(result.ordinary,true);
+},URL+'#f=mandelbrot&x=-0.65&y=0&w=3.8&m=binary&it=160'));
+
+test('PR smoke: legacy external-ray measurement links migrate to binary plus ray overlay',()=>phone(async page=>{
+ await page.waitForFunction(()=>settled()&&cfg.mode==='binary'&&cfg.rayOverlay,null,{timeout:15000});
+ assert.equal(await page.evaluate(()=>cfg.rayCount),64);
+},URL+'#f=mandelbrot&x=-0.65&y=0&w=3.8&m=externalRays&it=160'));

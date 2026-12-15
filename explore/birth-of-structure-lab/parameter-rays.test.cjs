@@ -34,3 +34,17 @@ test('collection traces 64 distinct equally spaced exterior angles and preserves
  }
  assert.ok(Math.abs(rays[32].points.at(-1).re+2)<1e-8);
 });
+
+test('overlay density is configurable and segment picking clamps to endpoints',()=>{
+ const rays=R.traceCollection(inverse,measure,16);
+ assert.equal(rays.length,16);assert.equal(rays[4].theta,Math.PI/2);
+ assert.deepEqual(R.closestSegment(5,3,0,0,10,0),{x:5,y:0,t:.5,distance:3});
+ assert.equal(R.closestSegment(20,0,0,0,10,0).t,1);
+});
+test('picking consults highest priority first and stops at first visible hit',()=>{
+ for(const [mask,want] of [[7,'pin'],[6,'ray'],[4,'contour'],[0,'field']]){
+  const calls=[],names=['pin','ray','contour','field'];
+  const found=R.pickFirst(...names.map((name,i)=>()=>{calls.push(name);return i===3||(mask&(1<<i))?name:null;}));
+  assert.equal(found,want);assert.deepEqual(calls,names.slice(0,names.indexOf(want)+1));
+ }
+});
