@@ -1,5 +1,6 @@
 // Explicit public entry points. Add new labs deliberately; internal HTML is not a public app.
 window.PUBLIC_APPS = [
+  {"path":"explore/modular-function/","title":"Modular function","badge":"j(τ)","status":"core"},
   {"path":"explore/universality-polynomial-lab/","title":"Universality Polynomial Lab","badge":"g(z)","status":"core"},
   {"path":"explore/field-viewer/","title":"Field Viewer","badge":"E·B","status":"core"},
   {

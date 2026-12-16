@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Modular function</title>
+<meta name="claude:search" content="An interactive lab for understanding modular forms. Explore the upper half-plane tiled by the modular group, see phase portraits of E4, E6, the discriminant Δ and the j-invariant, test the transformation law numerically, browse the dimension table of weight-k forms, and read q-expansion coefficients such as Ramanujan's tau and the j coefficients tied to the Monster group. Deep teal header with expandable grids and a hyperbolic tiling canvas.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@600;800&family=Inter:wght@400;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d1417);--ink:light-dark(#111618,#e7eef0);--mut:light-dark(#56656a,#93a3a8);--line:light-dark(#dbe3e5,#23323a);--pan:light-dark(#f1f6f7,#142026);--band:light-dark(#0c4b57,#0a2f37);--acc:light-dark(#d9381f,#ff6b52);--ok:light-dark(#0b7a55,#3fd19a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:72px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Manrope,Inter,sans-serif;line-height:1.05;margin:0}
+.band{padding-block:clamp(20px,3vw,40px);padding-left:max(4vw,16px,env(safe-area-inset-left,0px));padding-right:max(4vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+button{font:inherit;color:inherit;background:var(--pan);border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 14px;cursor:pointer}
+button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+button:focus-visible,input:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.note{color:var(--mut);font-size:14px}
+.math{font-family:"Cambria Math","STIX Two Math",Georgia,serif;font-size:1.05em}
+.scroll{overflow-x:auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--band);color:#f2f7f8}
+header h1{font-size:clamp(32px,6vw,48px)}
+header p{margin:10px 0 18px;max-width:62ch;color:#cfe1e4}
+.map{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.map a{display:block;text-decoration:none;color:#f2f7f8;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.16);border-radius:12px;padding:12px;min-height:44px}
+.map a b{display:block;font-family:Manrope,sans-serif;font-size:17px}
+.map a span{font-size:13px;color:#bcd3d7}
+.map a[aria-current=page]{background:#f2f7f8;color:#0c4b57}
+.map a[aria-current=page] span{color:#30626b}
+@media(max-width:640px){.map{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<header class="band"><div class="wrap">
+<h1>Modular function</h1>
+<p>A modular form is a function on the upper half-plane that comes back almost unchanged under the two moves <span class="math">τ → τ+1</span> and <span class="math">τ → −1/τ</span>: it obeys <span class="math">f(−1/τ) = τ<sup>k</sup> f(τ)</span>. That one rule forces everything else here.</p>
+<nav class="map" id="map">
+<a href="#plane"><b>Plane</b><span>See the symmetry and the forms as colour</span></a>
+<a href="#law"><b>Law</b><span>Test f(γτ) = (cτ+d)ᵏ f(τ) by brute force</span></a>
+<a href="#weights"><b>Weights</b><span>Count the forms of each weight</span></a>
+<a href="#coefficients"><b>Coefficients</b><span>Ramanujan's τ(n), j and the Monster</span></a>
+</nav>
+</div></header>
+
+<style>
+.room{display:none}.room.on{display:block}
+.room h2{font-size:clamp(26px,4vw,36px);margin-bottom:6px}
+.lede{max-width:70ch;margin:0 0 14px}
+#cvbox{position:relative;border-radius:14px;overflow:hidden;border:1px solid var(--line);background:var(--pan)}
+#cv{display:block;width:100%;height:min(62vh,580px,92vw);touch-action:none;cursor:crosshair}
+#hint{position:absolute;left:10px;top:10px;font-size:13px;background:color-mix(in srgb,var(--bg) 82%,transparent);padding:4px 8px;border-radius:8px;pointer-events:none}
+.ctl{display:grid;gap:10px;margin:12px 0}
+.ctl label{font-size:13px;color:var(--mut);display:block;margin-bottom:4px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:8px}
+.cell{background:var(--pan);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.cell small{display:block;color:var(--mut);font-size:13px}
+.cell div{font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.cell.big div{font-size:20px;font-family:Manrope,sans-serif}
+.cell.hit{border-color:var(--acc)}
+.split{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;align-items:start}
+@media(max-width:860px){.split{grid-template-columns:minmax(0,1fr)}}
+#about{background:var(--pan);border-radius:14px;padding:14px 16px;border:1px solid var(--line)}
+#about h3{font-size:19px;margin-bottom:6px}
+#about p{margin:6px 0}
+</style>
+<section class="room band" id="plane"><div class="wrap">
+<h2>The plane and its tiles</h2>
+<p class="lede">The modular group SL₂(ℤ) acts on the upper half-plane by <span class="math">τ → (aτ+b)/(cτ+d)</span>. It cuts the plane into copies of one tile, the fundamental domain F. Drag to move, pinch or scroll to zoom, tap to drop a point and watch it walk home to F.</p>
+<div class="split">
+<div>
+<div id="cvbox"><canvas id="cv" aria-label="Upper half-plane tiled by the modular group, coloured by the chosen form"></canvas><div id="hint">Tap anywhere</div></div>
+<div class="ctl">
+<div><label>Layer</label><div class="row" id="layers"></div></div>
+<div><label>View</label><div class="row" id="views"><button data-v="half" aria-pressed="true">Half-plane τ</button><button data-v="disk" aria-pressed="false">q-disk</button><button id="reset">Reset view</button></div></div>
+<div><label>Move the point</label><div class="row"><button data-m="T">T: τ+1</button><button data-m="Ti">T⁻¹: τ−1</button><button data-m="S">S: −1/τ</button><button data-m="X">Clear</button></div></div>
+</div>
+</div>
+<div>
+<div class="grid" id="read"></div>
+<div id="about" style="margin-top:10px"></div>
+</div>
+</div>
+</div></section>
+
+<style>
+input[type=range]{width:100%;height:44px;accent-color:var(--acc)}
+.mat{display:inline-grid;grid-template-columns:auto auto;gap:0 14px;border-left:2px solid var(--ink);border-right:2px solid var(--ink);padding:2px 10px;font-variant-numeric:tabular-nums;font-family:Manrope,sans-serif}
+.verdict{font-family:Manrope,sans-serif;font-size:22px;margin:12px 0 4px}
+.verdict.y{color:var(--ok)}.verdict.n{color:var(--acc)}
+</style>
+<section class="room band" id="law"><div class="wrap">
+<h2>Test the law</h2>
+<p class="lede">Pick a form, a point τ and a move γ. Both sides are summed straight from the q-series, separately, so nothing here assumes the law. Weight k says how much the value is allowed to change: exactly by the factor <span class="math">(cτ+d)<sup>k</sup></span>.</p>
+<div class="split">
+<div>
+<div class="ctl">
+<div><label>Form</label><div class="row" id="lforms"></div></div>
+<div><label for="lx">Re τ = <span id="lxv"></span></label><input id="lx" type="range" min="-0.5" max="0.5" step="0.01" value="0.3"></div>
+<div><label for="ly">Im τ = <span id="lyv"></span></label><input id="ly" type="range" min="0.3" max="2" step="0.01" value="0.9"></div>
+<div><label>Build γ (each move is applied after the last)</label><div class="row" id="gb"><button data-g="S">S</button><button data-g="T">T</button><button data-g="Ti">T⁻¹</button><button data-g="R">Random word</button><button data-g="0">Reset</button></div></div>
+</div>
+<p>γ = <span id="gword" class="math"></span> &nbsp; <span class="mat" id="gmat"></span></p>
+</div>
+<div>
+<div class="verdict" id="verd"></div>
+<p class="note" id="vnote"></p>
+<div class="grid" id="lres"></div>
+</div>
+</div>
+</div></section>
+
+<style>
+.list{border-top:1px solid var(--line)}
+.list details{border-bottom:1px solid var(--line)}
+.list summary{list-style:none;display:grid;gap:8px;align-items:center;padding:10px 4px;min-height:44px;cursor:pointer;font-variant-numeric:tabular-nums}
+.list summary::-webkit-details-marker{display:none}
+.list summary:hover{background:var(--pan)}
+.list details[open] summary{background:var(--pan)}
+.list .hd{display:grid;gap:8px;padding:8px 4px;color:var(--mut);font-size:13px}
+.wk{grid-template-columns:3.2em minmax(0,1.3fr) 4.5em minmax(0,1.6fr)}
+.dots{color:var(--acc);letter-spacing:2px}
+.body{padding:6px 4px 18px}
+.body h4{font:600 14px Inter,sans-serif;color:var(--mut);margin:12px 0 4px}
+.body p{margin:4px 0;max-width:72ch}
+table{border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:14px}
+td,th{padding:4px 10px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th{color:var(--mut);font-weight:600}
+td:first-child,th:first-child{text-align:left}
+.ok{color:var(--ok);font-weight:600}
+</style>
+<section class="room band" id="weights"><div class="wrap">
+<h2>How many forms of weight k?</h2>
+<p class="lede">The forms of weight k make a vector space M<sub>k</sub>, and it is tiny: every form is a polynomial in E4 and E6. Odd weights give nothing (the move γ = −I forces f = −f). Tap a row to open it.</p>
+<div class="list" id="wlist"><div class="hd wk"><span>k</span><span>dim Mₖ</span><span>cusp</span><span>basis</span></div></div>
+</div></section>
+
+<style>
+.cf{grid-template-columns:2.2em repeat(4,minmax(0,1fr));font-size:14px}
+.cf span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:600px){.cf{font-size:13px;gap:4px}}
+#st{width:100%;height:220px;display:block}
+.stbox{background:var(--pan);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:18px}
+.bar{height:10px;background:var(--line);border-radius:5px;position:relative;max-width:320px;margin:6px 0}
+.bar i{position:absolute;top:-3px;width:4px;height:16px;background:var(--acc);border-radius:2px}
+</style>
+<section class="room band" id="coefficients"><div class="wrap">
+<h2>Reading the coefficients</h2>
+<p class="lede">A form is stored as its q-expansion <span class="math">f = Σ a(n) qⁿ</span>. The coefficients are arithmetic: divisor sums, Ramanujan's τ(n), and for j, dimensions of representations of the Monster group.</p>
+<p class="note">Columns: E4 = 240σ₃(n), E6 = −504σ₅(n), Δ = Σ τ(n)qⁿ, j = Σ c(n)qⁿ. Long numbers are shortened; open a row for the exact value and the checks.</p>
+<div class="stbox">
+<h3 style="font-size:20px">Ramanujan's τ(p) fill a semicircle</h3>
+<p class="note" style="margin:6px 0">For each prime p &lt; 5000, x = τ(p)/(2p<sup>11/2</sup>). Deligne proved (1974) every x lies in [−1, 1]. Bars: the 669 primes. Line: the Sato–Tate semicircle (2/π)√(1−x²), proven for Δ in 2011.</p>
+<svg id="st" role="img" aria-label="Histogram of normalized tau(p) against the semicircle"></svg>
+</div>
+<div class="list" id="clist"><div class="hd cf"><span>n</span><span>E4</span><span>E6</span><span>Δ: τ(n)</span><span>j: c(n)</span></div></div>
+</div></section>
+
+<footer class="band note"><div class="wrap">Numbers are computed in your browser: exact integers and fractions for the tables, 64-bit floats for the pictures and the law tests. Colour in the Plane room is carried between tiles by the transformation law; the Law room checks that law independently.</div></footer>
+
+<script>
+// Modular forms engine — exact (BigInt / rational) and floating parts.
+const MF = (() => {
+  // ---------- exact arithmetic ----------
+  const babs = a => (a < 0n ? -a : a);
+  const gcd = (a, b) => { a = babs(a); b = babs(b); while (b) { [a, b] = [b, a % b]; } return a; };
+  const Q = (n, d = 1n) => { if (d < 0n) { n = -n; d = -d; } const g = gcd(n, d) || 1n; return { n: n / g, d: d / g }; };
+  const qa = (x, y) => Q(x.n * y.d + y.n * x.d, x.d * y.d);
+  const qs = (x, y) => Q(x.n * y.d - y.n * x.d, x.d * y.d);
+  const qm = (x, y) => Q(x.n * y.n, x.d * y.d);
+  const qd = (x, y) => Q(x.n * y.d, x.d * y.n);
+  const qstr = x => (x.d === 1n ? x.n.toString() : x.n + '/' + x.d);
+
+  const divisors = n => { const a = []; for (let d = 1; d <= n; d++) if (n % d === 0) a.push(d); return a; };
+  const sigmaB = (n, k) => divisors(n).reduce((s, d) => s + BigInt(d) ** BigInt(k), 0n);
+
+  // Bernoulli numbers B_0..B_m (B_1 = -1/2 convention)
+  const bern = m => {
+    const B = [Q(1n)];
+    const C = (n, r) => { let c = 1n; for (let i = 0; i < r; i++) c = c * BigInt(n - i) / BigInt(i + 1); return c; };
+    for (let k = 1; k <= m; k++) {
+      let s = Q(0n);
+      for (let j = 0; j < k; j++) s = qa(s, qm(Q(C(k + 1, j)), B[j]));
+      B.push(qd(qm(s, Q(-1n)), Q(BigInt(k + 1))));
+    }
+    return B;
+  };
+  const BERN = bern(40);
+
+  // Eisenstein series E_k = 1 - (2k/B_k) sum sigma_{k-1}(n) q^n   (rational coefficients)
+  const eisFactor = k => qd(Q(BigInt(-2 * k)), BERN[k]);
+  const eisQ = (k, N) => { const f = eisFactor(k); const a = [Q(1n)]; for (let n = 1; n < N; n++) a.push(qm(f, Q(sigmaB(n, k - 1)))); return a; };
+
+  // integer series
+  const mulB = (a, b, N) => { const c = Array(N).fill(0n); for (let i = 0; i < N; i++) if (a[i]) for (let j = 0; i + j < N; j++) c[i + j] += a[i] * b[j]; return c; };
+  const powB = (a, e, N) => { let r = Array(N).fill(0n); r[0] = 1n; for (let i = 0; i < e; i++) r = mulB(r, a, N); return r; };
+
+  const NB = 40;
+  const E4B = [1n]; const E6B = [1n];
+  for (let n = 1; n < NB; n++) { E4B.push(240n * sigmaB(n, 3)); E6B.push(-504n * sigmaB(n, 5)); }
+  const E4c = mulB(mulB(E4B, E4B, NB), E4B, NB), E6s = mulB(E6B, E6B, NB);
+  const DeltaB = E4c.map((v, i) => (v - E6s[i]) / 1728n); // tau(n) at index n
+  // j = E4^3 / Delta ; Delta = q * D
+  const D = DeltaB.slice(1);
+  const J = [];
+  for (let n = 0; n < NB - 1; n++) { let v = E4c[n]; for (let i = 1; i <= n; i++) v -= D[i] * J[n - i]; J.push(v); }
+  const jB = J; // jB[m] = coefficient of q^(m-1)
+
+  const monomial = (a, b, N) => mulB(powB(E4B.slice(0, N), a, N), powB(E6B.slice(0, N), b, N), N);
+
+  // weight-k space data
+  const dimM = k => (k < 0 || k % 2) ? 0 : (k % 12 === 2 ? Math.floor(k / 12) : Math.floor(k / 12) + 1);
+  const dimS = k => (k < 12) ? 0 : dimM(k) - 1;
+  const basis = k => { const r = []; for (let b = 0; 6 * b <= k; b++) { const r4 = k - 6 * b; if (r4 % 4 === 0) r.push([r4 / 4, b]); } return r; };
+
+  // solve E_k = sum x_i * monomial_i  (exact)
+  const eisInBasis = k => {
+    const bs = basis(k), m = bs.length; if (!m || k < 4) return null;
+    const N = m;
+    const mons = bs.map(([a, b]) => monomial(a, b, N));
+    const E = eisQ(k, N);
+    // matrix A[n][i] = mons[i][n], solve A x = E
+    const A = []; for (let n = 0; n < N; n++) { A.push(mons.map(s => Q(s[n])).concat([E[n]])); }
+    for (let c = 0; c < m; c++) {
+      let p = c; while (p < m && A[p][c].n === 0n) p++;
+      [A[c], A[p]] = [A[p], A[c]];
+      const piv = A[c][c];
+      for (let j = c; j <= m; j++) A[c][j] = qd(A[c][j], piv);
+      for (let r = 0; r < m; r++) if (r !== c && A[r][c].n !== 0n) { const f = A[r][c]; for (let j = c; j <= m; j++) A[r][j] = qs(A[r][j], qm(f, A[c][j])); }
+    }
+    return { bs, x: A.map(r => r[m]) };
+  };
+  const checkIdentity = (k, sol, N) => {
+    const E = eisQ(k, N);
+    const mons = sol.bs.map(([a, b]) => monomial(a, b, N));
+    const rows = [];
+    for (let n = 0; n < N; n++) { let s = Q(0n); sol.x.forEach((x, i) => { s = qa(s, qm(x, Q(mons[i][n]))); }); rows.push([n, E[n], s, E[n].n === s.n && E[n].d === s.d]); }
+    return rows;
+  };
+
+  // ---------- floating ----------
+  const NF = 5000;
+  const sig = k => { const s = new Float64Array(NF); for (let d = 1; d < NF; d++) { const p = d ** k; for (let m = d; m < NF; m += d) s[m] += p; } return s; };
+  const S1 = sig(1), S3 = sig(3), S5 = sig(5);
+  // Delta via Jacobi: prod(1-q^n)^3 = sum (-1)^m (2m+1) q^{m(m+1)/2};  Delta = q * (that)^8
+  const mulF = (a, b, N) => { const c = new Float64Array(N); for (let i = 0; i < N; i++) { const ai = a[i]; if (ai) for (let j = 0; i + j < N; j++) c[i + j] += ai * b[j]; } return c; };
+  const A1 = new Float64Array(NF);
+  for (let m = 0; m * (m + 1) / 2 < NF; m++) A1[m * (m + 1) / 2] = (m % 2 ? -1 : 1) * (2 * m + 1);
+  const A2 = mulF(A1, A1, NF), A4 = mulF(A2, A2, NF), A8 = mulF(A4, A4, NF);
+  const TAU = new Float64Array(NF); for (let n = 1; n < NF; n++) TAU[n] = A8[n - 1];
+
+  // coefficient arrays for series (index = power of q)
+  const coef = {
+    E2: n => n ? -24 * S1[n] : 1,
+    E4: n => n ? 240 * S3[n] : 1,
+    E6: n => n ? -504 * S5[n] : 1,
+    D: n => TAU[n]
+  };
+  const W = { E2: 2, E4: 4, E6: 6, D: 12, j: 0 };
+
+  // complex helpers [re, im]
+  const cm = (a, b) => [a[0] * b[0] - a[1] * b[1], a[0] * b[1] + a[1] * b[0]];
+  const cdv = (a, b) => { const r = b[0] * b[0] + b[1] * b[1]; return [(a[0] * b[0] + a[1] * b[1]) / r, (a[1] * b[0] - a[0] * b[1]) / r]; };
+  const cpow = (a, k) => { let r = [1, 0]; for (let i = 0; i < k; i++) r = cm(r, a); return r; };
+
+  // direct (brute force) q-series at tau = x + i y
+  const terms = y => { let N = 20; for (let i = 0; i < 6; i++) N = Math.ceil((42 + 6 * Math.log(N + 2)) / (2 * Math.PI * y)) + 5; return N; };
+  const series = (name, x, y) => {
+    const N = terms(y); if (N >= NF) return null;
+    const r = Math.exp(-2 * Math.PI * y), t = 2 * Math.PI * x;
+    let re = 0, im = 0, rn = 1;
+    const c = coef[name];
+    for (let n = 0; n < N; n++) { const a = c(n) * rn; re += a * Math.cos(t * n); im += a * Math.sin(t * n); rn *= r; if (rn === 0) break; }
+    return [re, im];
+  };
+  const direct = (name, x, y) => {
+    if (name === 'j') { const e = series('E4', x, y), d = series('D', x, y); if (!e || !d) return null; return cdv(cm(cm(e, e), e), d); }
+    return series(name, x, y);
+  };
+
+  // fast evaluation through the fundamental domain (uses the transformation law)
+  const C4 = [], C6 = [], CD = [];
+  for (let n = 0; n < 12; n++) { C4.push(coef.E4(n)); C6.push(coef.E6(n)); CD.push(TAU[n + 1]); }
+  const horner = (c, qr, qi) => { let re = 0, im = 0; for (let n = c.length - 1; n >= 0; n--) { const nr = re * qr - im * qi + c[n]; im = re * qi + im * qr; re = nr; } return [re, im]; };
+  // returns [logAbs, arg] of form at tau, or null
+  const reduceSL = (x, y, path) => {
+    let L = 0, A = 0, it = 0;
+    if (path) path.push([x, y, '']);
+    while (it++ < 80) {
+      const n = Math.round(x);
+      if (n) { x -= n; if (path) path.push([x, y, n === 1 ? 'T⁻¹' : n === -1 ? 'T' : (n > 0 ? 'T⁻' + n : 'T' + (-n))]); }
+      const r2 = x * x + y * y;
+      if (r2 < 1 - 1e-12) { L += 0.5 * Math.log(r2); A += Math.atan2(y, x); x = -x / r2; y = y / r2; if (path) path.push([x, y, 'S']); }
+      else return { x, y, L, A };
+    }
+    return null;
+  };
+  const evalLA = (name, x, y) => {
+    const red = reduceSL(x, y); if (!red) return null;
+    const { L, A } = red; const rx = red.x, ry = red.y;
+    const m = Math.exp(-2 * Math.PI * ry), t = 2 * Math.PI * rx, qr = m * Math.cos(t), qi = m * Math.sin(t);
+    let v, k = W[name];
+    if (name === 'E4') v = horner(C4, qr, qi);
+    else if (name === 'E6') v = horner(C6, qr, qi);
+    else {
+      const d = cm([qr, qi], horner(CD, qr, qi));
+      if (name === 'D') v = d; else { const e = horner(C4, qr, qi); v = cdv(cm(cm(e, e), e), d); }
+    }
+    const la = 0.5 * Math.log(v[0] * v[0] + v[1] * v[1]), ar = Math.atan2(v[1], v[0]);
+    return [la - k * L, ar - k * A];
+  };
+
+  // reflection reduction for the (2,3,inf) triangle tiling: returns [parity, xr, yr] with 0<=xr<=1/2, |tau|>=1
+  const reflectReduce = (x, y) => {
+    let c = 0;
+    for (let it = 0; it < 400; it++) {
+      if (x < 0) { x = -x; c++; }
+      else if (x > 0.5) { const n = Math.floor(x + 0.5); x -= n; if (x < 0) { x = -x; c++; } else { /* translation only */ } }
+      else if (x * x + y * y < 1) { const r2 = x * x + y * y; x /= r2; y /= r2; c++; }
+      else return [c & 1, x, y];
+    }
+    return null;
+  };
+
+  return { Q, qstr, qa, qm, divisors, sigmaB, BERN, eisFactor, eisQ, E4B, E6B, DeltaB, jB, monomial, dimM, dimS, basis, eisInBasis, checkIdentity, TAU, S1, S3, S5, W, direct, evalLA, reduceSL, reflectReduce, cm, cdv, cpow };
+})();
+
+
+</script>
+<script>
+{
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const PI=Math.PI, TAU2=2*PI;
+const SUP={'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
+const sup=s=>String(s).split('').map(c=>SUP[c]||c).join('');
+const grp=s=>{const neg=s[0]==='-';s=neg?s.slice(1):s;return (neg?'−':'')+s.replace(/\B(?=(\d{3})+(?!\d))/g,' ')};
+const big=(b,L=10)=>{const s=b.toString();const neg=s[0]==='-';const d=neg?s.slice(1):s;if(d.length<=L)return grp(s);return (neg?'−':'')+d[0]+'.'+d.slice(1,3)+'×10'+sup(d.length-1)};
+const num=(v,p=6)=>{if(!isFinite(v))return '∞';const a=Math.abs(v);if(a!==0&&(a<1e-4||a>=1e7)){const e=Math.floor(Math.log10(a));return (v<0?'−':'')+(a/10**e).toFixed(p-2)+'×10'+sup(e)}return (v<0?'−':'')+a.toPrecision(p).replace(/\.?0+$/,'')};
+const cstr=(z,p=7)=>z?num(z[0],p)+(z[1]<0?' − ':' + ')+num(Math.abs(z[1]),p)+'i':'—';
+const NAMES={E4:'E4',E6:'E6',D:'Δ',j:'j',E2:'E2'};
+
+/* ---------- routing ---------- */
+const rooms=['plane','law','weights','coefficients'];
+function route(){const h=location.hash.slice(1);const r=rooms.includes(h)?h:'plane';$$('.room').forEach(s=>s.classList.toggle('on',s.id===r));$$('#map a').forEach(x=>{if(x.getAttribute('href')==='#'+r)x.setAttribute('aria-current','page');else x.removeAttribute('aria-current')});if(r==='plane')requestAnimationFrame(()=>{size();draw(1)});if(r==='coefficients')drawST()}
+addEventListener('hashchange',route);
+
+/* ---------- PLANE ---------- */
+const cv=$('#cv'),ctx=cv.getContext('2d');
+let W=0,H=0,dpr=1,mode='half',layer='E4',views={},pt=null,tmr=0;
+const LAYERS=[['tiles','Tiles'],['E4','E4'],['E6','E6'],['D','Δ'],['j','j']];
+$('#layers').innerHTML=LAYERS.map(([k,l])=>`<button data-l="${k}" aria-pressed="${k===layer}">${l}</button>`).join('');
+const defView=m=>{if(m==='disk')return {cx:0,cy:0,s:2.25/Math.min(W,H)};const s=Math.max(2.5/W,2.1/H);return {cx:0,s,cy:(H/2-20)*s}};
+function size(){const w=cv.clientWidth,h=cv.clientHeight;if(!w)return;const ch=w!==W||h!==H;W=w;H=h;dpr=Math.min(devicePixelRatio||1,2);cv.width=Math.round(W*dpr);cv.height=Math.round(H*dpr);if(ch||!views[mode])views={half:views.half&&!ch?views.half:defView('half'),disk:views.disk&&!ch?views.disk:defView('disk')}}
+const toPlane=(px,py)=>{const v=views[mode];return [v.cx+(px-W/2)*v.s,v.cy-(py-H/2)*v.s]};
+const toScreen=(X,Y)=>{const v=views[mode];return [W/2+(X-v.cx)/v.s,H/2-(Y-v.cy)/v.s]};
+const planeToTau=(X,Y)=>{if(mode==='half')return Y>0?[X,Y]:null;const r=Math.hypot(X,Y);if(r>=1||r===0)return null;return [Math.atan2(Y,X)/TAU2,-Math.log(r)/TAU2]};
+const tauToPlane=(x,y)=>{if(mode==='half')return [x,y];const r=Math.exp(-TAU2*y);return [r*Math.cos(TAU2*x),r*Math.sin(TAU2*x)]};
+let dark=false;
+function hsv(h,s,v){h=((h%1)+1)%1*6;const i=Math.floor(h),f=h-i,p=v*(1-s),q=v*(1-s*f),t=v*(1-s*(1-f));return [[v,t,p],[q,v,p],[p,v,t],[p,q,v],[t,p,v],[v,p,q]][i%6]}
+function colour(x,y,hs,out){
+  // out: [r,g,b] 0..255
+  const fog=dark?[38,48,52]:[214,222,224];
+  if(hs>0.9){out[0]=fog[0];out[1]=fog[1];out[2]=fog[2];return}
+  const rr=MF.reflectReduce(x,y);
+  if(!rr){out[0]=fog[0];out[1]=fog[1];out[2]=fog[2];return}
+  const [par,xr,yr]=rr, th=1.1*hs*yr;
+  const dA=Math.sqrt(xr*xr+yr*yr)-1, dH=0.5-xr, dV=xr;
+  let r,g,b;
+  if(layer==='tiles'){
+    const c=par?(dark?[44,70,78]:[189,212,217]):(dark?[24,36,41]:[238,244,245]);
+    r=c[0];g=c[1];b=c[2];
+    if(Math.abs(x)<=0.5&&x*x+y*y>=1){const A=dark?[255,107,82]:[217,56,31];r=r*.55+A[0]*.45;g=g*.55+A[1]*.45;b=b*.55+A[2]*.45}
+    const d=Math.min(dA,dH,dV);
+    if(d<th){const L=dark?[150,180,186]:[40,70,78];const w=1-d/th;r+=(L[0]-r)*w;g+=(L[1]-g)*w;b+=(L[2]-b)*w}
+  }else{
+    const v=MF.evalLA(layer,x,y);
+    if(!v||!isFinite(v[0])||!isFinite(v[1])){out[0]=fog[0];out[1]=fog[1];out[2]=fog[2];return}
+    const band=v[0]/Math.LN2, f=band-Math.floor(band);
+    [r,g,b]=hsv(v[1]/TAU2,0.72,0.8+0.2*Math.cos(TAU2*f));r*=255;g*=255;b*=255;
+    const d=Math.min(dA,dH);
+    if(d<th){const w=0.55*(1-d/th);const L=dark?0:255;r+=(L-r)*w;g+=(L-g)*w;b+=(L-b)*w}
+  }
+  if(hs>0.3){const w=Math.min(1,(hs-0.3)/0.6);r+=(fog[0]-r)*w;g+=(fog[1]-g)*w;b+=(fog[2]-b)*w}
+  out[0]=r;out[1]=g;out[2]=b;
+}
+const off=document.createElement('canvas'),octx=off.getContext('2d');
+function draw(step){
+  if(!W)return;
+  dark=matchMedia('(prefers-color-scheme: dark)').matches;const t=document.documentElement.dataset.theme;if(t==='dark')dark=true;if(t==='light')dark=false;
+  const v=views[mode],w=Math.ceil(W/step),h=Math.ceil(H/step);
+  off.width=w;off.height=h;const img=octx.createImageData(w,h),D=img.data,o=[0,0,0];
+  const bg=dark?[13,20,23]:[255,255,255];
+  for(let j=0;j<h;j++){const py=(j+0.5)*step;for(let i=0;i<w;i++){const px=(i+0.5)*step;const P=toPlane(px,py);const t=planeToTau(P[0],P[1]);const k=4*(j*w+i);
+    if(!t){D[k]=bg[0];D[k+1]=bg[1];D[k+2]=bg[2];D[k+3]=255;continue}
+    let hs;if(mode==='half')hs=v.s/t[1];else{const r=Math.hypot(P[0],P[1]);hs=v.s/(TAU2*r*t[1])}
+    hs*=step;colour(t[0],t[1],hs,o);D[k]=o[0];D[k+1]=o[1];D[k+2]=o[2];D[k+3]=255}}
+  octx.putImageData(img,0,0);
+  ctx.setTransform(1,0,0,1,0,0);ctx.imageSmoothingEnabled=step>1;ctx.drawImage(off,0,0,cv.width,cv.height);
+  ctx.setTransform(dpr,0,0,dpr,0,0);overlay();
+}
+function overlay(){
+  const ink=dark?'#e7eef0':'#111618',acc=dark?'#ff6b52':'#d9381f';
+  ctx.font='13px Inter,sans-serif';ctx.fillStyle=ink;ctx.strokeStyle=ink;ctx.lineWidth=1;
+  if(mode==='half'){const [,y0]=toScreen(0,0);ctx.beginPath();ctx.moveTo(0,y0);ctx.lineTo(W,y0);ctx.stroke();
+    const v=views.half;const st=[0.01,0.02,0.05,0.1,0.25,0.5,1,2,5,10,20,50].find(t=>t/v.s>=56)||100;
+    for(let x=Math.ceil((v.cx-W/2*v.s)/st)*st;x<v.cx+W/2*v.s;x+=st){const [sx]=toScreen(x,0);const lab=Math.abs(x)<1e-9?'0':Number(x.toFixed(2)).toString().replace('-','−');ctx.fillText(lab,sx+3,Math.min(H-4,y0+14))}
+    const [ix,iy]=toScreen(0,1);if(iy>0&&iy<H){ctx.fillText('i',ix+5,iy-5)}
+    const rx=-0.5,ry=Math.sqrt(3)/2;const [px,py]=toScreen(rx,ry);if(layer!=='tiles'){ctx.fillText('ρ',px-14,py-6)}
+  }else{const [cx,cy]=toScreen(0,0),r=1/views.disk.s;ctx.beginPath();ctx.arc(cx,cy,r,0,TAU2);ctx.stroke();ctx.fillText('q = 0 (the cusp i∞)',cx+6,cy-6)}
+  if(!pt)return;
+  const w=walk(pt[0],pt[1]);
+  ctx.strokeStyle=acc;ctx.fillStyle=acc;ctx.lineWidth=2;ctx.beginPath();
+  w.pts.forEach((p,i)=>{const P=tauToPlane(p[0],p[1]);const [sx,sy]=toScreen(P[0],P[1]);i?ctx.lineTo(sx,sy):ctx.moveTo(sx,sy)});ctx.stroke();
+  w.pts.forEach((p,i)=>{const P=tauToPlane(p[0],p[1]);const [sx,sy]=toScreen(P[0],P[1]);ctx.beginPath();ctx.arc(sx,sy,i===0?6:i===w.pts.length-1?5:3,0,TAU2);i===w.pts.length-1?(ctx.lineWidth=2.5,ctx.strokeStyle=ink,ctx.stroke(),ctx.strokeStyle=acc):ctx.fill()});
+}
+// walk to F, recording moves and the matrix g with g·τ in F
+function walk(x,y){
+  const pts=[[x,y]],mv=[];let g=[1,0,0,1];let it=0;
+  while(it++<80){const n=Math.round(x);if(n){x-=n;mv.push(n>0?'T'+(n===1?'⁻¹':sup(-n)):'T'+(n===-1?'':sup(-n)));g=[g[0]-n*g[2],g[1]-n*g[3],g[2],g[3]];pts.push([x,y])}
+    const r2=x*x+y*y;if(r2<1-1e-12){x=-x/r2;y=y/r2;mv.push('S');g=[-g[2],-g[3],g[0],g[1]];pts.push([x,y])}else break}
+  return {pts,mv,g,ok:it<80};
+}
+function readout(){
+  const box=$('#read');
+  if(!pt){box.innerHTML='<div class="cell"><small>Point</small><div>Tap the plane to drop a point τ.</div></div>';return}
+  const [x,y]=pt,w=walk(x,y),[a,b,c,d]=w.g,lf=layer==='tiles'?'j':layer,k=MF.W[lf];
+  const v=MF.evalLA(lf,x,y),fx=w.pts.at(-1);
+  const cz=[c*x+d,c*y];
+  const mag=v?v[0]/Math.LN10:NaN,ar=v?((v[1]%TAU2)+3*PI)%TAU2-PI:NaN;
+  const cells=[
+   ['Point τ',cstr([x,y],5)],
+   ['Moves home',w.mv.length?w.mv.join(' → '):'already in F'],
+   ['γ (γτ lands in F)',`(${a}, ${b} ; ${c}, ${d})`],
+   ['Landed at γτ',cstr(fx,5)],
+   ['cτ+d',cstr(cz,5)],
+   [`|${NAMES[lf]}(τ)|`,v?(Math.abs(mag)<6?num(10**mag,5):'10'+sup(mag.toFixed(1))):'—'],
+   [`arg ${NAMES[lf]}(τ)`,v?(ar/PI).toFixed(4)+' π':'—'],
+   ['Weight k',String(k)]];
+  box.innerHTML=cells.map(([s,t],i)=>`<div class="cell${i===1?' hit':''}"><small>${s}</small><div>${t}</div></div>`).join('');
+}
+const ABOUT={
+ tiles:['The tiling','Every shaded tile is a copy of F, the highlighted region |Re τ| ≤ ½, |τ| ≥ 1. T slides one tile sideways, S flips across the unit circle. Each tile is split in two triangles only to show the mirror symmetry. Toward the real line the tiles look smaller, but in the hyperbolic geometry of this plane they are all the same size: infinitely many, piling up on every rational number.'],
+ E4:['E4, weight 4','Colour is the phase arg f, and each brightness band is one doubling of |f|. E4 has one simple zero, at ρ = e<sup>2πi/3</sup>, and so at every copy of ρ: look for a full colour wheel at the corners where three tiles meet. Because the weight is 4, the picture is not copied tile to tile; each copy is twisted by (cτ+d)⁴.'],
+ E6:['E6, weight 6','Its only zero is at i, the midpoint of F\'s arc, and at every copy of i. The valence formula says a weight-k form has k/12 zeros in F, counted with weights ½ at i and ⅓ at ρ: here 6/12 = ½, exactly one zero at i.'],
+ D:['Δ, weight 12','Δ = (E4³ − E6²)/1728 = q∏(1−qⁿ)²⁴. It has no zeros anywhere in the plane: no colour wheels. Its only zero is at the cusp i∞ (q = 0), which makes it the first cusp form. 12/12 = 1 zero, and the cusp takes it.'],
+ j:['j, weight 0','j = E4³/Δ. Weight 0 means no twist: the same picture repeats in every tile. A triple zero at ρ (the wheel turns three times), j(i) = 1728, a pole at the cusp. j takes every complex value exactly once on F, so j is a coordinate on the space of tiles.']};
+function about(){const [h,p]=ABOUT[layer];$('#about').innerHTML=`<h3>${h}</h3><p>${p}</p>`+(mode==='disk'?'<p class="note">q-disk: the same function over q = e<sup>2πiτ</sup>. The cusp i∞ is the centre, the real line is the circle |q| = 1, a wall the function cannot be continued across.</p>':'')+(layer!=='tiles'?'<p class="note">How it is drawn: the series is summed inside F, where it converges fast, and carried to other tiles by f(τ) = f(γτ)/(cτ+d)ᵏ. That uses the law; the Law room tests it.</p>':'')}
+function refresh(){draw(1);readout();about()}
+let rq=0;function soon(){if(rq)return;rq=requestAnimationFrame(()=>{rq=0;draw(4)});clearTimeout(tmr);tmr=setTimeout(()=>draw(1),180)}
+$('#layers').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;layer=b.dataset.l;$$('#layers button').forEach(x=>x.setAttribute('aria-pressed',x===b));refresh()});
+$('#views').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.id==='reset'){views[mode]=defView(mode);refresh();return}mode=b.dataset.v;$$('#views [data-v]').forEach(x=>x.setAttribute('aria-pressed',x===b));refresh()});
+$$('[data-m]').forEach(b=>b.addEventListener('click',()=>{const m=b.dataset.m;if(m==='X'){pt=null}else{if(!pt)pt=[0.31,0.42];let [x,y]=pt;if(m==='T')x+=1;else if(m==='Ti')x-=1;else{const r2=x*x+y*y;x=-x/r2;y=y/r2}pt=[x,y]}draw(1);readout()}));
+// pointer: pan, pinch, tap
+const ptrs=new Map();let start=null,moved=false,pinch=null;
+cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,[e.offsetX,e.offsetY]);moved=false;start=[e.offsetX,e.offsetY];if(ptrs.size===2){const [p,q]=[...ptrs.values()];pinch={d:Math.hypot(p[0]-q[0],p[1]-q[1])}}});
+cv.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;const prev=ptrs.get(e.pointerId);const cur=[e.offsetX,e.offsetY];ptrs.set(e.pointerId,cur);const v=views[mode];
+  if(ptrs.size===1){const dx=cur[0]-prev[0],dy=cur[1]-prev[1];if(Math.hypot(cur[0]-start[0],cur[1]-start[1])>6)moved=true;if(moved){v.cx-=dx*v.s;v.cy+=dy*v.s;soon()}}
+  else if(ptrs.size===2&&pinch){moved=true;const [p,q]=[...ptrs.values()];const d=Math.hypot(p[0]-q[0],p[1]-q[1]);const mx=(p[0]+q[0])/2,my=(p[1]+q[1])/2;zoom(mx,my,pinch.d/d);pinch.d=d}});
+const up=e=>{if(!ptrs.has(e.pointerId))return;ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;if(!moved&&ptrs.size===0){const P=toPlane(e.offsetX,e.offsetY);const t=planeToTau(P[0],P[1]);if(t){pt=t;$('#hint').hidden=true;draw(1);readout()}}};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+function zoom(mx,my,f){const v=views[mode];const [X,Y]=toPlane(mx,my);v.s=Math.min(Math.max(v.s*f,1e-7),0.05);v.cx=X-(mx-W/2)*v.s;v.cy=Y+(my-H/2)*v.s;soon()}
+cv.addEventListener('wheel',e=>{e.preventDefault();zoom(e.offsetX,e.offsetY,Math.exp(e.deltaY*0.0015))},{passive:false});
+const ro=new ResizeObserver(()=>{if($('#plane').classList.contains('on')){size();draw(1)}});ro.observe(cv);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>draw(1));
+const mo=new MutationObserver(()=>{draw(1);drawST()});mo.observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+/* ---------- LAW ---------- */
+let lf='E4',word=['S'],G=[0,-1,1,0];
+$('#lforms').innerHTML=['E4','E6','D','j','E2'].map(k=>`<button data-f="${k}" aria-pressed="${k===lf}">${NAMES[k]}${k==='E2'?' (the impostor)':''}</button>`).join('');
+const MOV={S:[0,-1,1,0],T:[1,1,0,1],Ti:[1,-1,0,1]},MLAB={S:'S',T:'T',Ti:'T⁻¹'};
+const mmul=(m,g)=>[m[0]*g[0]+m[1]*g[2],m[0]*g[1]+m[1]*g[3],m[2]*g[0]+m[3]*g[2],m[2]*g[1]+m[3]*g[3]];
+function setWord(w){word=w;G=[1,0,0,1];w.forEach(m=>G=mmul(MOV[m],G));law()}
+function law(){
+  const x=+$('#lx').value,y=+$('#ly').value;$('#lxv').textContent=num(x,3);$('#lyv').textContent=num(y,3);
+  $('#gword').textContent=word.length?word.map(m=>MLAB[m]).join(' then '):'identity';
+  const [a,b,c,d]=G;$('#gmat').innerHTML=[a,b,c,d].map(v=>`<span>${String(v).replace('-','−')}</span>`).join('');
+  const t=[x,y],cz=[c*x+d,c*y],gt=MF.cdv([a*x+b,a*y],cz);
+  const k=MF.W[lf],fa=MF.direct(lf,x,y),fb=MF.direct(lf,gt[0],gt[1]);
+  const cells=[['τ',cstr(t,6)],['γτ = (aτ+b)/(cτ+d)',cstr(gt,6)],['cτ+d',cstr(cz,6)]];
+  if(!fb){$('#verd').className='verdict n';$('#verd').textContent='Too close to the real line';$('#vnote').textContent=`Im γτ = ${num(gt[1],3)}. Brute force would need more than 5000 terms there. Reset γ or use a shorter word.`;$('#lres').innerHTML=cells.map(([s,v])=>`<div class="cell"><small>${s}</small><div>${v}</div></div>`).join('');return}
+  const fac=MF.cpow(cz,k),pr=MF.cm(fac,fa),ratio=MF.cdv(fb,pr);
+  cells.push([`${NAMES[lf]}(τ)`,cstr(fa)],[`${NAMES[lf]}(γτ), summed directly`,cstr(fb)],[`(cτ+d)${sup(k)} · ${NAMES[lf]}(τ)`,cstr(pr)]);
+  const err=Math.hypot(ratio[0]-1,ratio[1]);
+  if(lf==='E2'){
+    const def=[fb[0]-pr[0],fb[1]-pr[1]],pred=MF.cm([0,-6*c/PI],cz);
+    cells.push(['ratio',cstr(ratio,8)],['defect: left − right',cstr(def)],['predicted 6c(cτ+d)/(πi)',cstr(pred)]);
+    const e2=Math.hypot(def[0]-pred[0],def[1]-pred[1])/Math.max(1e-300,Math.hypot(...pred));
+    if(c===0){$('#verd').className='verdict y';$('#verd').textContent='Holds, because c = 0';$('#vnote').textContent='With c = 0, γ is just a shift τ → τ+n and E2 is periodic. Add an S to see it break.'}
+    else{$('#verd').className='verdict n';$('#verd').textContent='Not modular — off by an exact term';$('#vnote').textContent=`E2 = 1 − 24Σσ₁(n)qⁿ fails the weight-2 law, but the failure is exactly 6c(cτ+d)/(πi) (match to ${num(e2,2)} relative). It is "quasi-modular", and it is why M₂ = 0.`}
+  }else{
+    cells.push(['ratio left/right',cstr(ratio,10)]);
+    const okk=err<1e-8;$('#verd').className='verdict '+(okk?'y':'n');$('#verd').textContent=okk?'Equal, to '+Math.max(0,Math.floor(-Math.log10(err+1e-17)))+' digits':'Not equal';
+    $('#vnote').textContent=k?`The value moved by the factor (cτ+d)${sup(k)}, no more, no less. A numerical check at one point, not a proof.`:'Weight 0: j(γτ) = j(τ) exactly. j is a true function on the tiles.';
+  }
+  $('#lres').innerHTML=cells.map(([s,v],i)=>`<div class="cell${i===cells.length-1&&lf!=='E2'?' hit':''}"><small>${s}</small><div>${v}</div></div>`).join('');
+}
+$('#lforms').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;lf=b.dataset.f;$$('#lforms button').forEach(x=>x.setAttribute('aria-pressed',x===b));law()});
+$('#gb').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const g=b.dataset.g;if(g==='0')setWord([]);else if(g==='R'){const w=[];for(let i=0;i<5;i++)w.push(['S','T','Ti'][Math.floor(Math.random()*3)]);setWord(w)}else setWord(word.concat([g]))});
+['#lx','#ly'].forEach(s=>$(s).addEventListener('input',law));
+
+/* ---------- WEIGHTS ---------- */
+const monoName=([a,b])=>[a?('E4'+(a>1?sup(a):'')):'',b?('E6'+(b>1?sup(b):'')):''].filter(Boolean).join('·')||'1';
+const WNOTE={0:'Only the constants. A weight-0 form is a holomorphic function on the tiles that stays bounded at the cusp, so it is constant (j escapes because it has a pole).',2:'Nothing. The series E2 exists but breaks the law, as the Law room shows.',4:'One dimension, so E4 is the only form of weight 4, up to a constant.',8:'Dimension 1 forces E8 = E4². Comparing coefficients gives a fact about divisors no one would guess: σ₇(n) = σ₃(n) + 120 Σ σ₃(m)σ₃(n−m), sum over 0 < m < n.',10:'Dimension 1 forces E10 = E4·E6, another divisor-sum identity for free.',12:'The first cusp form appears: Δ = (E4³ − E6²)/1728. The prime 691 in E12 is the numerator of the Bernoulli number B₁₂, and it gives Ramanujan\'s congruence τ(n) ≡ σ₁₁(n) mod 691.',14:'Dimension 1 again: E14 = E4²·E6.',24:'Dimension 3, cusp space of dimension 2: the first weight where cusp forms are not just Δ times one thing, and where Hecke operators must split them (into a pair of eigenforms with coefficients in ℚ(√144169)).'};
+$('#wlist').insertAdjacentHTML('beforeend',Array.from({length:19},(_,i)=>2*i).map(k=>{const dm=MF.dimM(k),ds=MF.dimS(k),bs=MF.basis(k);return `<details data-k="${k}"><summary class="wk"><b>${k}</b><span><span class="dots">${'●'.repeat(dm)||'·'}</span> ${dm}</span><span>${ds}</span><span>${bs.map(monoName).join(', ')||'—'}</span></summary><div class="body"></div></details>`}).join(''));
+function wbody(k){
+  const bs=MF.basis(k),dm=MF.dimM(k);let h='';
+  if(WNOTE[k])h+=`<p>${WNOTE[k]}</p>`;
+  if(bs.length&&k){h+=`<h4>Basis: first coefficients</h4><div class="scroll"><table><tr><th>form</th>${[0,1,2,3,4,5].map(n=>`<th>q${sup(n)}</th>`).join('')}</tr>${bs.map(m=>{const s=MF.monomial(m[0],m[1],6);return `<tr><td>${monoName(m)}</td>${s.map(v=>`<td>${big(v)}</td>`).join('')}</tr>`}).join('')}</table></div>`}
+  if(k>=4){const f=MF.eisFactor(k);h+=`<h4>Eisenstein series</h4><p class="math">E${k} = 1 + (${MF.qstr(f).replace('-','−')}) · Σ σ${String(k-1).split('').map(c=>'₀₁₂₃₄₅₆₇₈₉'[c]).join('')}(n) qⁿ</p>`;
+    const sol=MF.eisInBasis(k);if(sol){h+=`<h4>E${k} written in the basis</h4><p class="math">E${k} = ${sol.x.map((x,i)=>`${MF.qstr(x)} · ${monoName(sol.bs[i])}`).join(' + ').replace(/-/g,'−')}</p>`;
+      const rows=MF.checkIdentity(k,sol,8);h+=`<h4>Check: coefficients agree exactly</h4><div class="scroll"><table><tr><th>n</th><th>E${k}</th><th>combination</th><th></th></tr>${rows.map(([n,e,s,ok])=>`<tr><td>${n}</td><td>${MF.qstr(e).replace('-','−')}</td><td>${MF.qstr(s).replace('-','−')}</td><td class="ok">${ok?'✓':'✗'}</td></tr>`).join('')}</table></div><p class="note">dim M${String(k).split('').map(c=>'₀₁₂₃₄₅₆₇₈₉'[c]).join('')} = ${dm}, so the first ${dm} coefficient${dm>1?'s':''} pin the form down; every later match is forced by the theorem, and the table confirms it.</p>`}}
+  if(k>=12)h+=`<h4>Cusp forms</h4><p>Sₖ = Δ · M${String(k-12).split('').map(c=>'₀₁₂₃₄₅₆₇₈₉'[c]).join('')}: dimension ${MF.dimS(k)}.</p>`;
+  return h;
+}
+$('#wlist').addEventListener('toggle',e=>{const d=e.target;if(d.open&&d.dataset.k&&!d.querySelector('.body').innerHTML)d.querySelector('.body').innerHTML=wbody(+d.dataset.k)},true);
+
+/* ---------- COEFFICIENTS ---------- */
+const factor=n=>{const f=[];for(let p=2;p*p<=n;p++){let r=0;while(n%p===0){n/=p;r++}if(r)f.push([p,r])}if(n>1)f.push([n,1]);return f};
+const fstr=f=>f.map(([p,r])=>p+(r>1?sup(r):'')).join(' · ');
+const T=n=>MF.DeltaB[n];
+const MON=[1n,196883n,21296876n,842609326n];
+const MONSTER={1:[1,1],2:[1,1,1],3:[2,2,1,1]};
+function cbody(n){
+  let h='';
+  if(n===-1)return '<p>j = q⁻¹ + 744 + 196884q + … The q⁻¹ is the pole at the cusp. Every modular function of weight 0 is a rational function of j.</p>';
+  if(n===0)return '<p>All three forms E4, E6 start at 1; Δ starts at 0 (a cusp form). The 744 in j is a convention: moonshine uses J = j − 744, whose constant term is 0.</p>';
+  const dv=MF.divisors(n);
+  h+=`<h4>Divisors of ${n}</h4><p>${dv.join(', ')} &nbsp; <span class="note">${n===1?'':'n = '+fstr(factor(n))}</span></p>`;
+  h+=`<p>σ₃(${n}) = ${dv.map(d=>d+'³').join(' + ')} = ${big(MF.sigmaB(n,3))}, so E4 gets 240 × that.</p>`;
+  h+=`<h4>Ramanujan's τ(${n}) = ${big(T(n))}</h4>`;
+  const f=factor(n);
+  if(n>1&&f.length===1&&f[0][1]===1){const p=n,x=Number(T(p))/(2*p**5.5);h+=`<p>${p} is prime. Deligne's bound |τ(p)| ≤ 2p<sup>11/2</sup>: x = ${x.toFixed(4)}</p><div class="bar" aria-label="position in −1 to 1"><i style="left:calc(${((x+1)/2*100).toFixed(1)}% - 2px)"></i></div>`}
+  else if(f.length===1&&f[0][1]>1){const [p,r]=f[0],a=T(p),b=T(p**(r-1)),c=r>=2?T(p**(r-2)):0n,P=BigInt(p)**11n,lhs=a*b-P*c;h+=`<p>Prime power: τ(p<sup>r</sup>) = τ(p)τ(p<sup>r−1</sup>) − p¹¹τ(p<sup>r−2</sup>)<br>${big(a)} × ${big(b)} − ${p}¹¹ × ${big(c)} = ${big(lhs)} <span class="ok">${lhs===T(n)?'✓':'✗'}</span></p>`}
+  else if(f.length>1){const m=f[0][0]**f[0][1],m2=n/m,pr=T(m)*T(m2);h+=`<p>Multiplicative: τ(${m})·τ(${m2}) = ${big(T(m))} × ${big(T(m2))} = ${big(pr)} <span class="ok">${pr===T(n)?'✓':'✗'}</span> (coprime factors)</p>`}
+  const df=MF.sigmaB(n,11)-T(n);h+=`<p>Congruence: σ₁₁(${n}) − τ(${n}) = 691 × ${big(df/691n)} <span class="ok">${df%691n===0n?'✓':'✗'}</span></p>`;
+  const c=MF.jB[n+1];h+=`<h4>j coefficient c(${n}) = ${grp(c.toString())}</h4>`;
+  if(MONSTER[n]){const m=MONSTER[n];h+=`<p>${m.map((a,i)=>(a>1?a+'·':'')+grp(MON[i].toString())).join(' + ')} = ${grp(m.reduce((s,a,i)=>s+BigInt(a)*MON[i],0n).toString())}</p><p class="note">The terms are dimensions of irreducible representations of the Monster group: 1, 196883, 21296876, 842609326. McKay noticed 196884 = 1 + 196883 (1978); Borcherds proved (1992) that every c(n) is the dimension of a piece of one Monster module, V♮. Why the Monster appears at all is still an open question of understanding, not of proof.</p>`}
+  const asy=Math.exp(4*PI*Math.sqrt(n))/(Math.SQRT2*n**0.75);h+=`<p class="note">Growth: c(n) ≈ e<sup>4π√n</sup>/(√2·n<sup>3/4</sup>) — the ratio here is ${(Number(c)/asy).toFixed(4)}, creeping to 1.</p>`;
+  return h;
+}
+const NMAX=36;
+$('#clist').insertAdjacentHTML('beforeend',Array.from({length:NMAX+2},(_,i)=>i-1).map(n=>`<details data-n="${n}"><summary class="cf"><b>${n<0?'−1':n}</b><span>${n<0?'':big(MF.E4B[n],7)}</span><span>${n<0?'':big(MF.E6B[n],7)}</span><span>${n<0?'':big(MF.DeltaB[n],7)}</span><span>${big(MF.jB[n+1],7)}</span></summary><div class="body"></div></details>`).join(''));
+$('#clist').addEventListener('toggle',e=>{const d=e.target;if(d.open&&d.dataset.n&&!d.querySelector('.body').innerHTML)d.querySelector('.body').innerHTML=cbody(+d.dataset.n)},true);
+
+// Sato–Tate histogram
+const XS=[];{const N=5000,s=new Uint8Array(N);for(let p=2;p<N;p++){if(s[p])continue;for(let m=p*p;m<N;m+=p)s[m]=1;XS.push(MF.TAU[p]/(2*p**5.5))}}
+function drawST(){const svg=$('#st');const w=svg.clientWidth,h=svg.clientHeight;if(!w)return;const B=24,cnt=Array(B).fill(0);XS.forEach(x=>{cnt[Math.min(B-1,Math.floor((x+1)/2*B))]++});
+  const pad=22,bw=(w-2*pad)/B,dens=cnt.map(c=>c/XS.length/(2/B)),ym=0.8,Y=v=>h-pad-v/ym*(h-2*pad);
+  let s=cnt.map((c,i)=>`<rect x="${pad+i*bw+1}" y="${Y(dens[i])}" width="${bw-2}" height="${h-pad-Y(dens[i])}" fill="var(--acc)" opacity=".75"/>`).join('');
+  let d='';for(let i=0;i<=120;i++){const x=-1+i/60,v=2/PI*Math.sqrt(Math.max(0,1-x*x));d+=(i?'L':'M')+(pad+(x+1)/2*(w-2*pad)).toFixed(1)+' '+Y(v).toFixed(1)}
+  s+=`<path d="${d}" fill="none" stroke="var(--ink)" stroke-width="2"/><line x1="${pad}" x2="${w-pad}" y1="${h-pad}" y2="${h-pad}" stroke="var(--mut)"/>`;
+  s+=[[-1,'−1'],[0,'0'],[1,'1']].map(([x,l])=>`<text x="${pad+(x+1)/2*(w-2*pad)}" y="${h-4}" text-anchor="middle" font-size="13" fill="var(--mut)">${l}</text>`).join('');
+  svg.innerHTML=s}
+const ro2=new ResizeObserver(drawST);ro2.observe($('#st'));
+
+/* ---------- boot ---------- */
+pt=[0.31,0.42];
+readout();about();setWord(['S']);route();
+}
+</script>
+<script src="../../site-chrome.js" defer></script>
+</body>
+</html>
