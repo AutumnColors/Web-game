@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Research Findings · Fibonacci universality</title>
+<style>:root{color-scheme:dark}*{box-sizing:border-box}body{margin:0;background:#0b1220;color:#eef3fa;font:16px/1.65 system-ui,sans-serif}main{max-width:760px;margin:auto;padding:24px 16px 56px}a{color:#79d4ff}h1{font-size:clamp(1.8rem,6vw,2.8rem);line-height:1.15}h2{font-size:1.28rem;margin-top:2rem}p,li{overflow-wrap:anywhere}.muted{color:#a6b6cd}.panel{background:#141e30;border:1px solid #2a3a55;border-radius:14px;padding:16px;margin:12px 0}.eq{font-family:ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;color:#9fe1ff;font-size:.94rem}.badge{color:#81e9a1;font-size:.85rem}table{width:100%;border-collapse:collapse;font-size:.9rem}th,td{text-align:left;padding:8px;border-bottom:1px solid #2a3a55;overflow-wrap:anywhere}footer{color:#a6b6cd;margin-top:3rem}</style></head><body><main>
+<a href="../../">← Games &amp; Labs</a>
+<p class="badge">RESEARCH FINDINGS · 6 December 2026</p>
+<h1>From Feigenbaum to Fibonacci universality</h1><p class="muted">Roman Kesler · Numerical exploration of golden-mean Siegel dynamics</p>
+<h2>1. Can universality extend beyond period doubling?</h2><p>Our earlier investigation of the Basilica explored Feigenbaum spatial and parameter scaling, |α| ≈ 2.502908 and δ ≈ 4.669201. We asked what survives when the temporal hierarchy is Fibonacci instead of powers of two.</p>
+<h2>2. Where does Fibonacci dynamics live?</h2><p>We selected the golden-mean rotation number on the Mandelbrot main cardioid, obtaining the quadratic Siegel system.</p><div class="panel eq">φ = (1 + √5)/2
+θ = 1/φ
+λ = exp(2πiθ)
+c = λ/2 − λ²/4
+f(z) = z² + c</div>
+<h2>3. What is its temporal hierarchy?</h2><p>We followed the critical orbit from zero and studied its closest returns. The characteristic return times are Fibonacci numbers:</p><div class="panel eq">1, 2, 3, 5, 8, 13, 21, 34, …</div><p>Two consecutive return times determine the next one.</p>
+<h2>4. What scaling and geometry survive?</h2><p>The approach of rational attachment parameters along the cardioid has asymptotic ratio φ² ≈ 2.618034; this is a geometric parameter-approach ratio, not necessarily a renormalization eigenvalue. In the dynamical plane our reported spatial magnification was about 1.347832 per generation and 1.81665 for two generations. Alternating reflection is essential to the normalization. Zooming using critical return displacements revealed progressively similar local geometry.</p>
+<h2>5. What is actually universal?</h2><p>In period doubling, the deeper object is the Feigenbaum fixed-point function, rather than either scaling constant alone.</p><div class="panel eq">g(x) ≈ 1 − 1.527633x² + 0.104815x⁴ + 0.026706x⁶ + …
+g(x) = α g(g(x/α))</div><p>Fibonacci recurrence requires two return maps rather than one.</p>
+<h2>6. The pair and its renormalization rule</h2><p>Let qₙ be successive Fibonacci return times, aₙ = f^(qₙ)(0), and Tₙ(z) = aₙz for even n, aₙ conjugate(z) for odd n. Define Pₙ = Tₙ⁻¹ ∘ f^(qₙ) ∘ Tₙ and Qₙ = Tₙ⁻¹ ∘ f^(qₙ₊₁) ∘ Tₙ. Then Pₙ(0) = 1.</p><div class="panel eq">(P,Q) → (Q,Q ∘ P)
+s = Q(0)
+S(z) = s conjugate(z)
+R(P,Q) = (S⁻¹ ∘ Q ∘ S, S⁻¹ ∘ Q ∘ P ∘ S)
+R(P*,Q*) = (P*,Q*)</div><p>The composition rule follows exactly from the Fibonacci recurrence. The final equality specifies the limiting fixed-point condition.</p>
+<h2>7. Numerical recovery</h2><p>Our exploratory calculations produced the following preliminary Taylor coefficients, recorded here as the original numerical candidate in our normalization:</p><div class="panel eq">P*(z) ≈ 1
+ + (0.662716 + 0.284445i)z²
+ + (0.072337 − 0.279513i)z⁴
+ − (0.149287 + 0.050762i)z⁶ + …</div><div class="panel eq">Q*(z) ≈ −0.220265 − 0.708482i
+ + (0.100918 + 0.966777i)z²
+ + (0.562348 + 0.428415i)z⁴
+ + (0.648338 − 0.267596i)z⁶ + …</div><p>These are truncated numerical approximations, not certified coefficients. The quoted spatial magnification is a separate estimate; the rounded constant term should not be treated as certifying all its digits.</p>
+<h2>8. Agreement with established mathematics</h2><p>McMullen’s work establishes critical-point self-similarity and convergence of normalized Siegel return maps. Gaidashev and Yampolsky establish golden-mean Siegel universality using renormalization. Our observed Fibonacci hierarchy, alternating orientation, commuting return maps and spatial scaling are consistent with this published framework.</p><table><thead><tr><th>Finding</th><th>Assessment</th></tr></thead><tbody><tr><td>Fibonacci return hierarchy</td><td>Agrees with theory</td></tr><tr><td>Critical-point self-similarity</td><td>Agrees with theory</td></tr><tr><td>Two-generation magnification ≈ 1.81665</td><td>Consistent with published ≈ 1.8166</td></tr><tr><td>Commuting renormalized pair</td><td>Agrees structurally</td></tr><tr><td>Specific Taylor coefficients</td><td>Preliminary; no independent coefficient-by-coefficient literature match claimed</td></tr></tbody></table>
+<h3>References</h3><ul><li>C. McMullen (1998), <a href="https://dash.harvard.edu/entities/publication/73120378-8302-6bd4-e053-0100007fdf3b">Self-Similarity of Siegel Disks and Hausdorff Dimension of Julia Sets</a>.</li><li>D. Gaidashev and M. Yampolsky (2022), <a href="https://www.mathjournals.org/mmj/2022-022-003/2022-022-003-005.html">Golden Mean Siegel Disk Universality and Renormalization</a>.</li></ul>
+<h2>Conclusion</h2><p>Starting from the Mandelbrot parameter and critical Julia dynamics, we progressed from Fibonacci return times to spatial scaling, invariant geometry and the renormalization operator, culminating in the numerical candidate pair (P*, Q*). The recovered structure and scaling agree with known golden-mean Siegel universality; this is a numerical exploration rather than a new proof.</p>
+<footer>Roman Kesler · Research Findings</footer></main></body></html>
