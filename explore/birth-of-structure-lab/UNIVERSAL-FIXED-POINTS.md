@@ -58,6 +58,13 @@ and keeps the camera, the selected coordinate (pin) and the layer.
    above 10⁻⁶·max(1, |g|). Budgets grow with the iteration count, which grows with zoom, so the approximation refines
    as the user zooms; probes use larger budgets.
 
+4. **Orbit reliability.** Each accepted step propagates the previous point's estimated uncertainty:
+   `e_(n+1) = local_eval_error + |F′(z_n)| e_n` (plus an input-rounding allowance for scaled mode).
+   If the mixed absolute/relative tolerance is exceeded, the orbit is unresolved and the pin overlay stops at
+   the last accepted point. Cycle recurrence and return checks include the uncertainty of both points.
+   A locally valid evaluation does not imply that an entire orbit is reliable. These are first-order
+   estimates, not interval bounds; precision remains binary64 even when budgets increase.
+
 Checks (`universal-fixed-points.test.cjs`): g(0) = 1, evenness, g(z̄) = conj g(z), finite-difference and
 Cauchy–Riemann derivative checks of the continued function, functional-equation residuals (series only inside
 the disk; continued values outside), Buff's Proposition 1 and Lemma 1 values, agreement of the continuation with
@@ -72,7 +79,7 @@ local radii 1.2, 1.6 and 2 within the error estimates, both dynamical modes, dom
 | unresolved | No decision at the current budget, range or precision. Never reported as a singularity or as a point outside Ŵ. |
 | numerical failure | Non-finite arithmetic. |
 
-The domain is computed per pixel from z₀ alone and is independent of the mode. Within one worker the last
+The domain and raw-function layers (including derivative, zero contours, generation and evaluation error) measure g(z₀), not the active map g(λz₀) in scaled mode. They are independent of the mode; orbit layers follow the active map. Within one worker the last
 evaluated point is remembered, so the native first step reuses the domain probe. For the quadratic
 Feigenbaum model the unresolved set at the home view does not change when the work budget is raised a thousandfold,
 the depth budget from 16 to 400 or the local radius from 2 to 1.2: those points need continuation chains that leave
@@ -96,6 +103,7 @@ Green potential, external rays and polynomial escape layers are not offered: no 
 coordinate has been established for these maps.
 
 Markers: critical points (zeros of g′ located by Newton with the continued g, verified, including 0 and x₀/λ),
+critical markers in scaled mode are the raw critical locations divided by λ;
 fixed points (Mode B: x₀ with multiplier −λ; Mode A: the repelling fixed point 0.549305… of g, multiplier −1.60119…),
 the local series disk, and the orbit of the pin. The pin's probe text lists the outcome, the domain state of z₀
 and the first orbit values z₁ … z₆ (Mode A: the real orbit of 0 is 1, −λ, 0.7589…, the Feigenbaum attractor).

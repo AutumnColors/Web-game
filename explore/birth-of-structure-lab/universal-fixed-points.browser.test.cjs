@@ -31,7 +31,7 @@ test('PR smoke: Universal Fixed Points category opens the Feigenbaum fixed point
   await settle(page);
   // a probe reports the orbit, its successive values and the domain state of z₀
   const text=await page.evaluate(()=>FamilyKernels.classifyPoint(cfg,1.2,0.9).text);
-  assert.match(text,/attracting cycle/); assert.match(text,/z₀ ∈ Ŵ/); assert.match(text,/z₁ = /);
+  assert.match(text,/attracting cycle/); assert.match(text,/z₀ ∈ Ŵ/); assert.match(text,/Raw g\(z\) domain\/measurement/); assert.match(text,/z₁ = /);
 }));
 
 test('mode switch keeps camera, selected coordinate and layer; the pin survives a deep link',()=>phone(async page=>{
@@ -70,3 +70,4 @@ test('Universal Visualizer ↔ fixed-point dynamics links keep the coordinate',(
   const back=await page.locator('#ufp-visualizer-link').getAttribute('href');
   assert.match(back,/\?uv=quadratic-doubling&usrc=fixed&utf=raw&ucam=0\.5%2C0\.25%2C2#f=feigenbaumfp/);
 }));
+

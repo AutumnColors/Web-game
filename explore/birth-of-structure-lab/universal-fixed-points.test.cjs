@@ -157,3 +157,42 @@ test('every universal fixed-point layer paints in both modes',()=>{
     for(const layer of FK.SPACES[FAM].layers.filter(m=>m.startsWith('ufp')||FK.MODE_IDS.has(m))){ const c=FK.colorize(r.L,layer); assert.ok(c&&c.o.length===24*18,layer); }
   }
 });
+
+
+test('orbit reliability: individually acceptable evaluations may accumulate unacceptable uncertainty',()=>{
+  const z=[0.549305,0], pp=()=>P('native',100,{utail:2e-7});
+  let point=z;
+  // Each step itself remains within tolerance; the propagated error exceeds it at step 3.
+  for(let i=0;i<4;i++){const q=ev(...point,pp());assert.ok(q.ok);point=q.value;}
+  const q=K.familyRunOrbit(pp(),...z,1,0,false,100);
+  assert.equal(q.state,11);assert.equal(q.T,3);assert.equal(q.n,2);
+  assert.equal(K.familyOrbit(pp(),...z,100).length,6,'overlay stops at the last reliable point');
+  const out=K.sampleFamily(...z,pp(),new Float64Array(20));
+  assert.equal(out[13],1,'raw function evaluation is still supported');
+  assert.equal(out[4],11,'unreliable orbit is not classified as bounded or attracting');
+  assert.equal(out[0],3);
+});
+
+test('cycle classification requires closure resolved at the available orbit precision',()=>{
+  const x=0.8323672369053164;
+  const accurate=K.familyRunOrbit(P('scaled',100),x,0,1,0,false,100);
+  assert.equal(accurate.state,2);assert.equal(accurate.period,1);
+  const noisy=K.familyRunOrbit(P('scaled',100,{utail:2e-7}),x,0,1,0,false,100);
+  assert.equal(noisy.state,7);assert.equal(noisy.n,100);assert.equal(noisy.period,0);
+});
+
+test('raw measurements stay mode independent, while active critical markers follow the scaled map',()=>{
+  const a=new Float64Array(20),b=new Float64Array(20);
+  K.sampleFamily(1.2,.9,P('native',100),a); K.sampleFamily(1.2,.9,P('scaled',100),b);
+  assert.deepEqual([...a.slice(13)],[...b.slice(13)]);
+  for(const id of ['ufpdomain','ufpgen','ufpzeros','ufpfmag','ufpfphase','ufpdmag','ufperror'])
+    assert.match(FK.MODES.find(m=>m.v===id).s,/raw g\(z\) in both dynamical modes/);
+  const c=mode=>({fractal:FAM,fk:{[FAM]:{mode}}});
+  assert.match(FK.classifyPoint(c('scaled'),1.2,.9).text,/Raw g\(z\) domain\/measurement/);
+  const box={x0:-8,x1:8,y0:-.1,y1:.1};
+  const critical=0.8323672369053164/L;
+  for(const [mode,x] of [['native',critical],['scaled',critical/L]]){
+    const mk=FK.markers(c(mode),'critical-points',box);
+    assert.ok(mk.some(q=>Math.hypot(q.x-x,q.y)<1e-8),mode);
+  }
+});

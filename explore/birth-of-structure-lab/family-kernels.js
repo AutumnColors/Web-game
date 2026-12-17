@@ -172,7 +172,7 @@ function ufpTop(P,x,y){
   if(P.umemo&&P.umx===x&&P.umy===y&&P.umk===key){ const q=P.umemo; UFAIL=q[0]; UGEN=q[1]; UV0=q[2]; UV1=q[3]; UD0=q[4]; UD1=q[5]; UE=q[6]; return UFAIL===0; }
   UW=0; UFAIL=0; UGEN=0;
   let ok=ufpEval(P,x,y,0);
-  if(ok&&UE>P.utol*Math.max(1,Math.hypot(UV0,UV1))){ ok=false; UFAIL=5; }   // mixed absolute/relative: zeros of g stay evaluable
+  if(ok&&(!Number.isFinite(UE)||UE>P.utol*Math.max(1,Math.hypot(UV0,UV1)))){ ok=false; UFAIL=5; }   // mixed absolute/relative: zeros of g stay evaluable
   const q=P.umemo||(P.umemo=new Float64Array(7)); P.umx=x; P.umy=y; P.umk=key;
   q[0]=UFAIL; q[1]=UGEN; q[2]=UV0; q[3]=UV1; q[4]=UD0; q[5]=UD1; q[6]=UE;
   return ok;
@@ -405,15 +405,30 @@ function weierstrass(P,x,y){
   return 0;
 }
 
+// First-order orbit error estimate: propagate the previous point's uncertainty
+// independently of the derivative from z₀ (which can vanish at a critical point).
+// UE is the fresh local evaluation error from the immediately preceding evalF.
+function ufpOrbitError(P,error,x,y){
+  const inputRound=P.uscaled?P.ueps*Math.hypot(x,y):0;
+  return UE+Math.hypot(DX,DY)*(error+inputRound);
+}
+function ufpOrbitReliable(P,error,x,y){
+  return Number.isFinite(error)&&error<=P.utol*Math.max(1,Math.hypot(x,y));
+}
+
 /* ---------- a period of a numerically closed orbit: per > 0 and ln|μ|, arg μ into oMr/oMi (as μ) ---------- */
-function measureCycle(P,x,y,eps){
-  let px=x, py=y, lm=0, am=0;
+function measureCycle(P,x,y,eps,startError=0){
+  let px=x, py=y, lm=0, am=0, error=startError;
   for(let per=1;per<=PMAX;per++){
     if(evalF(P,px,py,false)) return 0;
+    if(P.fam===UFP){
+      error=ufpOrbitError(P,error,px,py);
+      if(!ufpOrbitReliable(P,error,FX,FY)) return 0;
+    }
     lm+=0.5*Math.log(DX*DX+DY*DY); am=Math.atan2(DY,DX)+(P.fam===ANTI?-am:am);
     px=FX; py=FY;
     if(!(Math.abs(px)<1e300&&Math.abs(py)<1e300)) return 0;
-    if(Math.abs(px-x)+Math.abs(py-y)<=8*eps){
+    if(Math.abs(px-x)+Math.abs(py-y)+(P.fam===UFP?Math.SQRT2*(error+startError):0)<=8*eps){
       if(!(lm<-1e-9)) return -1;                               // closed but not attracting
       const r=Math.exp(lm); oMr=r*Math.cos(am); oMi=r*Math.sin(am); return per;
     }
@@ -445,10 +460,11 @@ function runOrbit(P,x,y,dr,di,param,maxIt,fixed=false){
   let er=0,ei=param?0:1; // second real Jacobian column for antiholomorphic map
   let dl=0, qx=x, qy=y, lim=8, cnt=0, pole=Infinity, n=0;
   oT=65535; oF=0; oPer=0; oDest=0; oMr=0; oMi=0; oRoute=0; oConv=maxIt; oLnZ=NaN;
-  let state=0;
+  let state=0, orbitError=0, checkpointError=0;
   for(n=0;;n++){
     const ax=Math.abs(x), ay=Math.abs(y);
     if(!(ax<Infinity&&ay<Infinity)){ state=S_INVALID; break; }
+    if(fam===UFP&&Math.max(ax,ay)+orbitError>P.reCut&&Math.max(ax,ay)-orbitError<=P.reCut){ state=S_UNRESOLVED; oT=n; oConv=n; break; }
     if(fam===ZETA&&(x < -8 || ay>128)){state=S_EXCURSION; oT=n; oConv=n; break;}
     if(fam===UNIVERSAL&&Math.hypot(x,y)>P.guard&&(!P.imported||n<maxIt||P.direct)){ state=S_EXCURSION; break; }
     if((fam===ANTI||fam===CUBIC||fam===RATIONAL&&!P.br&&!P.bi)&&x*x+y*y>P.R2){ state=S_ESCAPE; oT=n; oConv=n; break; }
@@ -490,6 +506,11 @@ function runOrbit(P,x,y,dr,di,param,maxIt,fixed=false){
     if(st===1){ state=S_POLE; oT=n+1; oConv=n+1; n++; break; }
     if(st===2){ state=S_INVALID; break; }
     if(st===3){ state=S_UNRESOLVED; oT=n; oConv=n; break; }
+    if(fam===UFP){
+      const nextError=ufpOrbitError(P,orbitError,x,y);
+      if(!ufpOrbitReliable(P,nextError,FX,FY)){ state=S_UNRESOLVED; oT=n+1; oConv=n+1; break; }
+      orbitError=nextError;
+    }
     if(fam===ANTI){
       const a=DX*er+DY*ei,b=DY*er-DX*ei;
       er=a; ei=b+(param?Math.exp(-dl):0);
@@ -505,19 +526,23 @@ function runOrbit(P,x,y,dr,di,param,maxIt,fixed=false){
     if(P.dcut&&dl+Math.log(Math.hypot(dr,di))>P.dcut){ state=S_EXPANDED; oT=n+1; oConv=n+1; n++; break; }
     {
       const eps=1e-11*Math.max(1,Math.abs(x)+Math.abs(y));
-      if(!fixed&&Math.abs(x-qx)+Math.abs(y-qy)<=eps){
+      if(!fixed&&Math.abs(x-qx)+Math.abs(y-qy)+(fam===UFP?Math.SQRT2*(orbitError+checkpointError):0)<=eps){
         if(fam===NEWTON){ // a root is checked at the top of the loop; let it be seen there first
           let near=false; for(let j=0;j<3;j++) if(Math.hypot(x-P.rx[j],y-P.ry[j])<=1e-10*(1+Math.hypot(P.rx[j],P.ry[j]))) near=true;
           if(near) continue;
         }
-        const per=measureCycle(P,x,y,eps);
+        const per=measureCycle(P,x,y,eps,orbitError);
         if(per>0){ state=S_CYCLE; oPer=per; oConv=n+1; n++; break; }
-        if(per<0){ state=S_BOUNDED; n++; break; }
+        if(per<0&&fam!==UFP){ state=S_BOUNDED; n++; break; }
       }
-      if(++cnt===lim){ cnt=0; lim<<=1; qx=x; qy=y; }
+      if(++cnt===lim){ cnt=0; lim<<=1; qx=x; qy=y; checkpointError=orbitError; }
     }
   }
-  if(!state) state=Math.hypot(x,y)<1e3?S_BOUNDED:S_LARGE;
+  if(!state){
+    const mag=Math.hypot(x,y);
+    if(fam===UFP&&mag-orbitError<1e3&&mag+orbitError>=1e3){state=S_UNRESOLVED; oT=n; oConv=n;}
+    else state=mag<1e3?S_BOUNDED:S_LARGE;
+  }
   oState=state; oN=n; oPole=pole;
   if(oLnZ!==oLnZ) oLnZ=0.5*Math.log(x*x+y*y);
   oX=x; oY=y;
@@ -626,7 +651,7 @@ function sampleFamily(pr,pq,P,out){
     pack(out,pr,pq,false); out.set(keep,13);
     // scaled dynamics: g linearizes f(z) = g(λz) at x₀ (g∘f = −λg, Buff Lemma 1), so |fⁿ(z₀) − x₀| ≈ λⁿ|g(z₀)|/|g′(x₀)| and
     // τ = ln|g(z₀)| / ln(1/λ) is the smooth approach time up to a constant (Koenigs); stored in channel 2
-    out[10]=P.uscaled&&out[4]===S_CYCLE&&out[5]===1&&out[13]===1?Math.log(Math.hypot(out[14],out[15]))/-Math.log(P.usigma):NaN;
+    out[10]=P.uscaled&&out[4]===S_CYCLE&&out[5]===1&&out[13]===1&&Math.hypot(out[14],out[15])>10**out[19]*Math.max(1,Math.hypot(out[14],out[15]))?Math.log(Math.hypot(out[14],out[15]))/-Math.log(P.usigma):NaN;
     return out;
   }
   if(P.space===1){
@@ -722,7 +747,8 @@ function pack(out,z0x,z0y,param){
 function orbitPoints(P,x,y,count){
   const pts=[x,y];
   if(P.fam===HENON){let z=[x,y,P.wr,P.wi];for(let k=0;k<count;k++){z=henonStep(z,[P.lr,P.li],P.memory);if(!z.every(Number.isFinite)||Math.hypot(z[0],z[1])>1e8)break;pts.push(z[0],z[1]);}return pts;}
-  for(let k=0;k<count;k++){ if(P.fam===UNIVERSAL&&Math.hypot(x,y)>P.guard)break; if(P.fam===MCM&&(x*x+y*y>P.R2*1e4)) break; if(evalF(P,x,y,false)) break; x=FX; y=FY; if(!(Math.abs(x)<1e8&&Math.abs(y)<1e8)) break; pts.push(x,y); }
+  let error=0;
+  for(let k=0;k<count;k++){ if(P.fam===UNIVERSAL&&Math.hypot(x,y)>P.guard)break; if(P.fam===MCM&&(x*x+y*y>P.R2*1e4)) break; if(evalF(P,x,y,false)) break; if(P.fam===UFP){ error=ufpOrbitError(P,error,x,y); if(!ufpOrbitReliable(P,error,FX,FY)) break; } x=FX; y=FY; if(!(Math.abs(x)<1e8&&Math.abs(y)<1e8)) break; pts.push(x,y); }
   return pts;
 }
 function familyEval(P,x,y){ if(!P.ready) setParam(P,P.lr0,P.li0); if(P.fam===HENON){const z=henonStep([x,y,P.wr,P.wi],[P.lr,P.li],P.memory);return {status:0,f:z.slice(0,2),d:[2*x,2*y],g:[1,0],state:z,complexJacobian:[[[2*x,2*y],[-P.memory,0]],[[1,0],[0,0]]],pole:Infinity};} const st=evalF(P,x,y,true); return {status:st,f:[FX,FY],d:[DX,DY],anti:P.fam===ANTI,g:[GX,GY],pole:PDIST}; }
@@ -740,7 +766,7 @@ const TAU=2*Math.PI;
 const C=(re,im=0)=>({re,im});
 const cAbs=z=>Math.hypot(z.re,z.im);
 const CODES={sine:1,mcmullen:2,tangent:3,newton:4,elliptic:5,anti:6,cubic:7,composition:8,universality:9,rational:10,zeta:11,ikeda:12,henon:13,feigenbaumfp:14};
-const STATES=['','certified escape','attracting cycle (numerical)','converged to a root','pole reached (orbit ends at ∞)','large finite excursion (numerical cutoff, not proven escape)','overflow or invalid evaluation','iteration budget exhausted, bounded (unresolved)','iteration budget exhausted, large (unresolved)','degenerate parameter','strong expansion: |D| > e⁴⁰ before a decision (numerical cutoff, unresolved)','evaluation unresolved (continuation budget, range or precision; not a singularity)','established outside the analytic domain'];
+const STATES=['','certified escape','attracting cycle (numerical)','converged to a root','pole reached (orbit ends at ∞)','large finite excursion (numerical cutoff, not proven escape)','overflow or invalid evaluation','iteration budget exhausted, bounded (unresolved)','iteration budget exhausted, large (unresolved)','degenerate parameter','strong expansion: |D| > e⁴⁰ before a decision (numerical cutoff, unresolved)','evaluation unresolved (continuation budget, range, precision or accumulated orbit uncertainty; not a singularity)','established outside the analytic domain'];
 const STATE_RGB=[[0,0,0],[90,130,235],[70,140,255],[255,214,120],[255,70,170],[210,120,60],[150,30,95],[120,120,128],[150,90,170],[60,60,60],[95,80,70],[112,48,150],[245,245,245]];
 const ROUTES=['','critical value beyond the certified radius R','critical value in the certified trap disk','critical orbit enters the trap disk later','critical orbit crosses R later, trap disk not seen'];
 
@@ -885,14 +911,14 @@ const paramKey=f=>['elliptic','anti','rational','ikeda','henon'].includes(f)?'c'
 
 /* ---------- layer catalogue (merged into the Lab's MODES) ---------- */
 const MODES=[
- {v:'ufpoutcome',t:'Orbit outcome',s:'Universal fixed point: gold = attracted to a numerically detected attracting cycle (shade = steps), blue = numerically supported magnitude growth (|z| > 10³, not proven escape; shade = step), violet = the next evaluation became unresolved (shade = step; not a singularity), dark red = numerical failure, black = bounded through the horizon',tag:'Orbit outcome'},
- {v:'ufpdomain',t:'Analytic domain Ŵ',s:'Best available approximation of the maximal analytic domain at the current budget: teal = evaluated by continuation (numerically supported membership; shade = continuation generation), violet = unresolved at this budget or precision (not outside), dark red = numerical failure. Ŵ is dense (Buff), so no region is shown as outside',tag:'Analytic domain'},
- {v:'ufpgen',t:'Continuation generation',s:'n in g(z) = αⁿ g(fⁿ(z)) (Buff, Lemma 5): steps of the scaled map until the local series disk |z| ≤ 2 is reached; masked where unresolved',tag:'Continuation generation'},
- {v:'ufpzeros',t:'Real and imaginary zero contours',s:'Cyan: Im g(z) = 0 (preimages of the real axis, Buff’s skeleton of Ŵ); orange: Re g(z) = 0. Sign changes between neighbouring pixels of the continued function; unresolved pixels dark',tag:'Zero contours'},
- {v:'ufpfmag',t:'Function magnitude',s:'log(1 + |g(z)|) of the continued function at the pixel; unresolved pixels dark',tag:'|g| magnitude'},
- {v:'ufpfphase',t:'Function phase',s:'arg g(z) of the continued function at the pixel; unresolved pixels dark',tag:'arg g phase'},
- {v:'ufpdmag',t:'Derivative magnitude',s:'ln |g′(z)| of the continued function at the pixel; critical points are dark wells; unresolved pixels dark',tag:'|g′| magnitude'},
- {v:'ufperror',t:'Estimated evaluation error',s:'log₁₀ of the first-order error estimate of g(z) divided by max(1, |g(z)|) (truncation + rounding propagated through the continuation); a numerical estimate, not a certified bound',tag:'Evaluation error'},
+ {v:'ufpoutcome',t:'Orbit outcome',s:'Universal fixed point: gold = attracted to a numerically detected attracting cycle (shade = steps), blue = numerically supported magnitude growth (|z| > 10³, not proven escape; shade = step), violet = the orbit became unresolved (evaluation or accumulated error; shade = step; not a singularity), dark red = numerical failure, black = bounded through the horizon',tag:'Orbit outcome'},
+ {v:'ufpdomain',t:'Analytic domain Ŵ',s:'Best available approximation of the maximal analytic domain at the current budget: teal = evaluated by continuation (numerically supported membership; shade = continuation generation), violet = unresolved at this budget or precision (not outside), dark red = numerical failure. Ŵ is dense (Buff), so no region is shown as outside; raw g(z) in both dynamical modes (not g(λz))',tag:'Analytic domain'},
+ {v:'ufpgen',t:'Continuation generation',s:'n in g(z) = αⁿ g(fⁿ(z)) (Buff, Lemma 5): steps of the scaled map until the local series disk |z| ≤ 2 is reached; masked where unresolved; raw g(z) in both dynamical modes (not g(λz))',tag:'Continuation generation'},
+ {v:'ufpzeros',t:'Real and imaginary zero contours',s:'Cyan: Im g(z) = 0 (preimages of the real axis, Buff’s skeleton of Ŵ); orange: Re g(z) = 0. Sign changes between neighbouring pixels of the continued function; unresolved pixels dark; raw g(z) in both dynamical modes (not g(λz))',tag:'Zero contours'},
+ {v:'ufpfmag',t:'Function magnitude',s:'log(1 + |g(z)|) of the continued function at the pixel; unresolved pixels dark; raw g(z) in both dynamical modes (not g(λz))',tag:'|g| magnitude'},
+ {v:'ufpfphase',t:'Function phase',s:'arg g(z) of the continued function at the pixel; unresolved pixels dark; raw g(z) in both dynamical modes (not g(λz))',tag:'arg g phase'},
+ {v:'ufpdmag',t:'Derivative magnitude',s:'ln |g′(z)| of the continued function at the pixel; critical points are dark wells; unresolved pixels dark; raw g(z) in both dynamical modes (not g(λz))',tag:'|g′| magnitude'},
+ {v:'ufperror',t:'Estimated evaluation error',s:'log₁₀ of the first-order error estimate of g(z) divided by max(1, |g(z)|) (truncation + rounding propagated through the continuation); a numerical estimate, not a certified bound; raw g(z) in both dynamical modes (not g(λz))',tag:'Evaluation error'},
  {v:'fhenonplus',t:'Hénon · Future Green potential',s:'Forward escape rate G+ on the selected slice; zero means unresolved at this horizon',tag:'G+'},
  {v:'fhenonminus',t:'Hénon · Past Green potential',s:'Backward escape rate G−; undefined at a = 0',tag:'G−'},
  {v:'fhenonboth',t:'Hénon · Dual Green potentials',s:'Cyan G+, orange G−; black unresolved, at a = 0 only G+ is shown',tag:'G±'},
@@ -1121,11 +1147,11 @@ function ufpClassify(c,P,out,re,im,maxIt){
   let t=STATES[st]||'unresolved';
   if(st===2){ const mu=Math.hypot(out[6],out[7]); t+=' · period '+out[5]+' · |μ| '+(mu<1e-3?mu.toExponential(1):mu.toPrecision(4))+' after '+out[9]+' steps'; }
   if(st===5||st===11) t+=' at step '+out[0];
-  if(st===7||st===8) t+=' after '+maxIt+' steps';
+  if(st===7||st===8) t+=' after '+out[9]+' steps';
   const d=dom===1?'z₀ ∈ Ŵ (numerically supported) · g(z₀) = '+zText(out[14],out[15])+' · generation '+out[18]+' · est. rel. error 10^'+out[19].toFixed(1)
     :dom===3?'domain membership of z₀ unresolved ('+UFP_REASONS[why]+'; not outside Ŵ)':dom===4?'numerical failure evaluating g(z₀)':'z₀ established outside Ŵ';
   const pts=K.familyOrbit(P,re,im,6), vals=[]; for(let k=2;k<pts.length;k+=2) vals.push('z'+'₁₂₃₄₅₆'[k/2-1]+' = '+zText(pts[k],pts[k+1]));
-  return {kind:'family',state:st,period:out[5]||null,n:out[9],text:(mode==='scaled'?'g(λz) · ':'g(z) · ')+t+' · '+d+(vals.length?' · '+vals.join(', '):''),S:out[2],domain:dom,orbit:pts};
+  return {kind:'family',state:st,period:out[5]||null,n:out[9],text:(mode==='scaled'?'g(λz) · ':'g(z) · ')+t+' · Raw g(z) domain/measurement: '+d+(vals.length?' · '+vals.join(', '):''),S:out[2],domain:dom,orbit:pts};
 }
 function selectedCycle(c,re,im,maxIt=4000){
   if(c.fractal!=='composition')return null;
@@ -1306,7 +1332,11 @@ function ufpMarkers(c,kind,box,p){
   const s=SPACES[c.fractal], fam=s.family, m=ufpModel(fam), out=[];
   if(kind==='local-disk'){ out.push({circle:true,x:0,y:0,r:m.series.localRadius,label:'local series disk |z| = '+m.series.localRadius}); if(p.mode==='scaled') out.push({circle:true,x:0,y:0,r:m.series.localRadius/m.lambda,label:'|λz| = '+m.series.localRadius}); }
   if(kind==='fixed-points') for(const f of ufpFixedPoints(fam)) if(f.scaled===(p.mode==='scaled')) out.push({x:f.x,y:f.y,label:(f.scaled?'x₀ = g(λx₀), first zero of g · attracting, μ = ':'fixed point of g · repelling, μ = ')+(+f.mu[0].toPrecision(8))});
-  if(kind==='critical-points') return ufpCriticalPoints(fam,box).filter(q=>q.x>=box.x0&&q.x<=box.x1&&q.y>=box.y0&&q.y<=box.y1);
+  if(kind==='critical-points'){
+    // Critical points of the selected map F(z)=g(s z) occur at raw critical points divided by s.
+    const scale=p.mode==='scaled'?m.lambda:1, raw={x0:box.x0*scale,x1:box.x1*scale,y0:box.y0*scale,y1:box.y1*scale};
+    return ufpCriticalPoints(fam,raw).map(q=>({...q,x:q.x/scale,y:q.y/scale,label:p.mode==='scaled'?q.label.replace('g′ = 0 · g =','g′(λz) = 0 · g(λz) =')+' · scaled map':q.label})).filter(q=>q.x>=box.x0&&q.x<=box.x1&&q.y>=box.y0&&q.y<=box.y1);
+  }
   return out;
 }
 
