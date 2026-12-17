@@ -105,8 +105,14 @@ coordinate has been established for these maps.
 Markers: critical points (zeros of g′ located by Newton with the continued g, verified, including 0 and x₀/λ),
 critical markers in scaled mode are the raw critical locations divided by λ;
 fixed points (Mode B: x₀ with multiplier −λ; Mode A: the repelling fixed point 0.549305… of g, multiplier −1.60119…),
-the local series disk, and the orbit of the pin. The pin's probe text lists the outcome, the domain state of z₀
+the local series disk. The orbit of the pin is the Lab-wide switch in the Layers panel (`pin-orbit.js`). The pin's probe text lists the outcome, the domain state of z₀
 and the first orbit values z₁ … z₆ (Mode A: the real orbit of 0 is 1, −λ, 0.7589…, the Feigenbaum attractor).
+
+## Camera range
+
+The space declares `maxWidth: 2e4` (registry), so the camera can zoom out to a width of 20 000 instead of the Lab's
+default 2.2 × home width (17.6 here). That matches the evaluator's working range |z| ≤ 10⁴. Far out, almost every pixel
+is unresolved (not outside Ŵ): only a thin neighbourhood of the real axis is evaluated at the default budgets.
 
 ## Links
 

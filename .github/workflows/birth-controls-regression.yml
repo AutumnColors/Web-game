@@ -37,7 +37,7 @@ jobs:
           echo "golden=$(grep -Eq 'birth-of-structure-lab/golden-bridge' /tmp/changed-regression-files && echo true || echo false)" >> "$GITHUB_OUTPUT"
           echo "physics=$(grep -Eq 'birth-of-structure-lab/(physics-dynamics|family-landing|henon-memory|family-kernels)' /tmp/changed-regression-files && echo true || echo false)" >> "$GITHUB_OUTPUT"
           echo "thumbs=$(grep -Eq 'family-kernels|family-thumbs|family-presets' /tmp/changed-regression-files && echo true || echo false)" >> "$GITHUB_OUTPUT"
-          echo "ufp=$(grep -Eq 'birth-of-structure-lab/(family-kernels|family-landing|family-ui|system-picker|universal-fixed-points|lab\.js$|overlays\.js$|universality-view)|shared/universality/fixed-points' /tmp/changed-regression-files && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "ufp=$(grep -Eq 'birth-of-structure-lab/(family-kernels|family-landing|family-ui|system-picker|universal-fixed-points|pin-orbit|lab\.js$|lab-addons\.js$|overlays\.js$|index\.html$|universality-view)|shared/universality/fixed-points' /tmp/changed-regression-files && echo true || echo false)" >> "$GITHUB_OUTPUT"
       - name: JavaScript syntax
         run: |
           find explore/birth-of-structure-lab explore/field-viewer shared/universality -name '*.js' -print0 | xargs -0 -n1 node --check
@@ -72,6 +72,8 @@ jobs:
         run: node --test explore/birth-of-structure-lab/physics-dynamics.test.cjs
       - name: Universal fixed points (Feigenbaum) mathematics
         run: node --test explore/birth-of-structure-lab/universal-fixed-points.test.cjs
+      - name: Pin orbit (every plane) mathematics
+        run: node --test explore/birth-of-structure-lab/pin-orbit.test.cjs
       - name: Kernel family thumbnails follow the mathematics
         if: github.event_name != 'pull_request' || steps.changes.outputs.thumbs == 'true'
         run: node explore/birth-of-structure-lab/family-thumbs/generate.cjs --check
@@ -154,14 +156,14 @@ jobs:
           for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
           timeout 90s node --test --test-concurrency=1 --test-name-pattern='^(Physics Dynamics opens|Hénon family launches)' explore/birth-of-structure-lab/physics-dynamics.browser.test.cjs explore/birth-of-structure-lab/henon-memory.browser.test.cjs
 
-      - name: Targeted Universal Fixed Points mobile regression
+      - name: Targeted Universal Fixed Points and pin orbit mobile regression
         if: github.event_name == 'pull_request' && steps.changes.outputs.ufp == 'true'
         run: |
           python3 -m http.server 8765 >/tmp/ufp-http.log 2>&1 &
           server=$!
           trap 'kill "$server"' EXIT
           for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
-          timeout 120s node --test --test-concurrency=1 explore/birth-of-structure-lab/universal-fixed-points.browser.test.cjs
+          timeout 150s node --test --test-concurrency=1 explore/birth-of-structure-lab/universal-fixed-points.browser.test.cjs explore/birth-of-structure-lab/pin-orbit.browser.test.cjs
 
       - name: Targeted native time mobile regression
         if: github.event_name == 'pull_request' && steps.changes.outputs.time == 'true'

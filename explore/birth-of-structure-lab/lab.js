@@ -64,6 +64,8 @@ function cameraLimit(v=view){
  return {width,reason:width===construction?'Construction limit · maximum recursive depth '+GEOMETRIC[cfg.fractal].max:width===user?'Configured zoom limit':'Numerical precision limit'};
 }
 const minW=()=>cameraLimit().width;
+// how far out the camera may go: 2.2 × the home width, or further where the plane declares it (eng.maxW)
+const maxW=()=>Math.max(HOME.w*2.2,eng?.maxW||0);
 function updateZoomLimit(){
  const lim=cameraLimit(),bounds=cfg.bottcher?bottcherBounds():null,reason=externalZoomLimit||(bounds?(cfg.bottcherGMin<=bounds.lo*(1+1e-7)?(bounds.critical>1e-5?'Critical equipotential · inverse ceases to be unique':'Exterior numerical potential limit'):''):zeroLog()?(cfg.logOuter-cfg.logSpan<=logInnerFloor()+1e-9?'Numerical orbit resolution limit':''):(view.w<=lim.width*(1+1e-8)?lim.reason:''));
  if(limitMarker.textContent!==reason)limitMarker.textContent=reason;limitMarker.hidden=!reason;
@@ -72,7 +74,7 @@ window.birthMarkZoomLimit=reason=>{externalZoomLimit=reason||'';updateZoomLimit(
 function clampView(){
   if(cfg.bottcher){syncBottcherCamera();updateZoomLimit();return;}
   if(zeroLog()){syncLogCamera();updateZoomLimit();return;}
-  view.w=Math.max(minW(),Math.min(view.w,HOME.w*2.2));
+  view.w=Math.max(minW(),Math.min(view.w,maxW()));
   const mx=eng.cxm===undefined?eng.hx:eng.cxm;
   view.cx=Math.max(mx-eng.bx,Math.min(mx+eng.bx,view.cx)); view.cy=Math.max(eng.hy-eng.by,Math.min(eng.hy+eng.by,view.cy));
   view.w=Math.max(view.w,cameraLimit().width); updateZoomLimit();
@@ -80,9 +82,9 @@ function clampView(){
 function zoomAt(px,py,f){
   if(zeroLog()){logPlaying=false;magnifyLog(px,py,f);return;}
   if(cfg.bottcher){if(!(f>0&&Number.isFinite(f)))return;const {lo,hi}=bottcherBounds(),t=py/Hd,top=Math.log(cfg.bottcherGMax),span=Math.log(cfg.bottcherGMax/cfg.bottcherGMin),next=Math.max(.001,Math.min(Math.log(hi/lo),span/f)),newTop=top+t*(next-span);cfg.bottcherGMax=Math.exp(newTop);cfg.bottcherGMin=Math.exp(newTop-next);syncBottcherCamera();dirty=true;needDraw=true;updateZoomLimit();return;}
-  if(cfg.polar){if(cfg.logPolar)cfg.logSpan=Math.max(.05,Math.min(36,cfg.logSpan/f));else view.w=Math.max(1e-12,Math.min(HOME.w*2.2,view.w/f));dirty=true;needDraw=true;return;}
+  if(cfg.polar){if(cfg.logPolar)cfg.logSpan=Math.max(.05,Math.min(36,cfg.logSpan/f));else view.w=Math.max(1e-12,Math.min(maxW(),view.w/f));dirty=true;needDraw=true;return;}
   if(f<1)externalZoomLimit='';
-  const [wx,wy]=toWorld(px,py),m=minW(),old=view.w;let w=Math.max(m,Math.min(HOME.w*2.2,view.w/f));
+  const [wx,wy]=toWorld(px,py),m=minW(),old=view.w;let w=Math.max(m,Math.min(maxW(),view.w/f));
   if(w===old){updateZoomLimit();return;}
   view.w=w;pinTo(px,py,wx,wy);clampView();dirty=true;needDraw=true;
 }
@@ -98,7 +100,7 @@ function panGesture(before,after){
 function panBy(dx,dy){
   if(zeroLog()){logPlaying=false;view.a=wrap(view.a-(cfg.logAngleSpan||TAU)*dx/Wd);shiftLog(-dy/Hd*cfg.logSpan);dirty=true;needDraw=true;return;}
   if(cfg.bottcher){view.a=wrap(view.a-TAU*dx/Wd);shiftBottcher(dy/Hd*Math.log(cfg.bottcherGMax/cfg.bottcherGMin));return;}
-  if(cfg.polar){view.a=wrap(view.a-TAU*dx/Wd);if(cfg.logPolar)cfg.logOuter=Math.max(-32,Math.min(32,cfg.logOuter+dy/Hd*cfg.logSpan));else view.w=Math.max(1e-12,Math.min(HOME.w*2.2,view.w*(1+dy/Hd*2)));dirty=true;needDraw=true;return;}
+  if(cfg.polar){view.a=wrap(view.a-TAU*dx/Wd);if(cfg.logPolar)cfg.logOuter=Math.max(-32,Math.min(32,cfg.logOuter+dy/Hd*cfg.logSpan));else view.w=Math.max(1e-12,Math.min(maxW(),view.w*(1+dy/Hd*2)));dirty=true;needDraw=true;return;}
   const s=view.w/Wd, c=Math.cos(view.a), n=Math.sin(view.a);
   view.cx-=s*(dx*c+dy*n); view.cy-=s*(dx*n-dy*c); clampView(); dirty=true; needDraw=true;
 }

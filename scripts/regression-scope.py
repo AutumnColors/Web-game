@@ -33,7 +33,9 @@ def select(paths):
             elif name.startswith('family-') or name.startswith('families'):
                 add('families','controls','universal-fixed-points')
             elif name.startswith('universal-fixed-points'):
-                add('universal-fixed-points','controls')
+                add('universal-fixed-points','pin-orbit','controls')
+            elif name.startswith('pin-orbit'):
+                add('pin-orbit','controls')
             elif name.startswith('universality-view'):
                 add('universality-view','controls')
             elif name.startswith('return-map'):

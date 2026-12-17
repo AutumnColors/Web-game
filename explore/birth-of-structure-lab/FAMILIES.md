@@ -162,3 +162,13 @@ certified Julia-set classification: the evaluation domain is Re z ≥ −8,
 |Im z| ≤ 128 and cancellation can reduce accuracy on the left. Excursions outside
 the domain are not certified escape. No album parameter presets are appropriate
 for this single map.
+
+## Orbit of the pin (all planes)
+
+`pin-orbit.js` draws the orbit of the pinned point in every plane that has one, from one switch in the Layers panel
+(link key `po=1`). Dynamical planes: the orbit of z₀. Parameter planes: the orbit of the plane's distinguished point for
+the pinned parameter (`FamilyKernels.distinguishedOrbit`; Mandelbrot/Multibrot: the critical orbit of 0; exponential
+parameter plane: the singular value), drawn in the same complex coordinates. The elliptic parameter plane (three
+inequivalent orbits), geometric constructions, finite return maps, polar / log-polar / Böttcher views, the exponential
+coordinate lift and derived fields draw nothing and say why. The pin label lists z₁…z₃. The kernel families' former
+"Orbit of the pin" marker is this switch.
