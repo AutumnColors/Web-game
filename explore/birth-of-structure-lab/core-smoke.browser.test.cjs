@@ -178,6 +178,35 @@ test('PR smoke: optical cavity experiment uses native viewer',()=>phone(async pa
   assert.ok(await page.locator('#chooseEM').isVisible());
  },'http://127.0.0.1:8765/explore/field-viewer/'));
 
+test('PR smoke: gravitational field mode on mobile',()=>phone(async page=>{
+  await page.locator('#chooseGravity').click();
+  await page.waitForURL(/gravity\.html$/);
+  assert.equal(await page.locator('#viewerTitle').textContent(),'Gravitational field');
+  assert.match(await page.locator('#readout').textContent(),/\|g\| .* m\/s²/);
+  await page.locator('#preset').selectOption('earth');
+  assert.equal(await page.locator('#bodySelect option').count(),2);
+  await page.locator('#motionStep').click();
+  assert.notEqual(await page.locator('#motionTime').textContent(),'t = 0.000 yr');
+  const drift=await page.locator('#motionReadout').textContent();
+  assert.ok(Math.abs(Number(drift.match(/= ([0-9.e+-]+)\n/)[1]))<1e-6,drift);
+  await page.locator('#motionReset').click();
+  assert.equal(await page.locator('#motionTime').textContent(),'t = 0.000 yr');
+  await page.locator('#action').selectOption('addMass');
+  await page.locator('#field').click({position:{x:40,y:40}});
+  assert.equal(await page.locator('#bodySelect option').count(),3);
+  await page.locator('#removeBody').click();
+  assert.equal(await page.locator('#bodySelect option').count(),2);
+  await page.locator('#action').selectOption('throw');
+  const b=await page.locator('#field').boundingBox();
+  await page.mouse.move(b.x+b.width*.5,b.y+b.height*.2);await page.mouse.down();await page.mouse.move(b.x+b.width*.7,b.y+b.height*.2,{steps:4});await page.mouse.up();
+  assert.match(await page.locator('#motionReadout').textContent(),/1 test particles/);
+  await page.getByRole('button',{name:'Layers',exact:true}).click();
+  await page.locator('#layer').selectOption('g');
+  assert.ok(await page.locator('#field').evaluate(c=>c.getContext('2d').getImageData(0,0,c.width,c.height).data.some((v,i)=>i%4===1&&v>60)));
+  await page.locator('#back').click();
+  assert.ok(await page.locator('#chooseEM').isVisible());
+ },'http://127.0.0.1:8765/explore/field-viewer/'));
+
 test('PR smoke: external rays in native Mandelbrot navigation',()=>phone(async page=>{
  assert.equal(await page.locator('#parameter-rays-entry').count(),0);
  await page.getByRole('button',{name:'Navigation',exact:true}).click();
