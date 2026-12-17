@@ -1,0 +1,7 @@
+a.back{color:inherit;text-decoration:none;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 14px;min-height:42px;display:inline-flex;align-items:center}
+#massPanel input[type=number],#view input[type=number]{width:90px;background:var(--bg);color:var(--text);padding:6px}
+#massPanel .row label{margin:4px 0}
+#bodyReadout,#motionReadout,#speedValue{display:block;white-space:pre-line;font-size:12px;line-height:1.5;color:var(--accent);font-variant-numeric:tabular-nums;margin-top:6px}
+#bodyVel{font-size:12px;color:var(--muted)}
+#view small,#about p{display:block;color:var(--muted);font-size:13px;margin:6px 0}
+#layers[hidden],#view[hidden],#about[hidden],#massPanel[hidden]{display:none}
