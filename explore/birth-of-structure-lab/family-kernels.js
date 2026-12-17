@@ -903,7 +903,7 @@ const FAMILIES={
 
   ,henon:{id:'henon',title:'Complex Hénon',rule:'(z,w) → (z² + c − aw, z)',album:'../julia-album/?family=henon',defaults:{c:C(-1),memory:0.12,w:C(0)},params:[{key:'memory',label:'Memory a (real)',type:'number',family:true},{key:'w',label:'Initial previous state w',type:'complex',family:true},{key:'c',label:'Parameter c',type:'complex'}],distinguished:'fixed initial state z=0, w selected; not a critical orbit for a ≠ 0',spaces:{parameter:{id:'henonparam',title:'Parameter plane',description:'pixel = c; fixed initial state (0,w)',defaultLayer:'fhenonplus',layers:HENON_LAYERS,view:{cx:-.5,cy:0,w:4},markers:[]},dynamical:{id:'henon',title:'Dynamical slice',description:'pixel = initial z; initial previous state w fixed in ℂ²',defaultLayer:'fhenonplus',layers:HENON_LAYERS,view:{cx:0,cy:0,w:3.5},markers:['orbit']}}}
   ,ikeda:{id:'ikeda',category:'experiment',title:'Optical cavity · Ikeda',rule:'c + ρ z exp(i(θ − κ|z|²))',album:'../julia-album/?family=ikeda',defaults:{c:C(1),retention:.9,theta:.4,kappa:1},params:[{key:'retention',label:'Field retention ρ (0 < ρ < 1)',type:'number',family:true},{key:'theta',label:'Detuning θ (radians)',type:'number',family:true},{key:'kappa',label:'Nonlinearity κ',type:'number',family:true},{key:'c',label:'Input field c',type:'complex'}],distinguished:'fixed zero-field probe; not a critical orbit',spaces:{parameter:{id:'ikedaparam',title:'Parameter plane',catalogTitle:'Optical cavity parameter plane',description:'pixel = input field c; fixed zero-field seed',defaultLayer:'waves',layers:[...COMMON_SENS,SPH,'freal','fimag','fminor','faxis','faniso','fstate'],view:{cx:1,cy:0,w:4},markers:[]},dynamical:{id:'ikeda',title:'Dynamical plane',catalogTitle:'Optical cavity',description:'pixel = initial electric field; time = cavity round trips',defaultLayer:'waves',layers:[...COMMON_SENS,SPH,'freal','fimag','fminor','faxis','faniso','fstate'],view:{cx:0,cy:0,w:6},markers:['orbit']}}}
-  ,feigenbaumfp:{id:'feigenbaumfp',category:'universal-fixed-point',title:'Feigenbaum — Period Doubling — Critical Degree 2',rule:'g(z) = α g(g(z/α)) · g(0) = 1',model:'feigenbaum-doubling-2',album:null,defaults:{mode:'native'},params:[{key:'mode',label:'Dynamical mode',type:'select',family:true,options:[['native','Native · zₙ₊₁ = g(zₙ)'],['scaled','Scaled · zₙ₊₁ = g(λzₙ)']]}],distinguished:'The universal function itself generates the dynamics (no parameter plane). Values come from the analytic continuation of the Feigenbaum fixed point through its functional equation (Buff 1999), never from the Taylor polynomial outside its local disk. Unresolved evaluations are not singularities.',spaces:{dynamical:{id:'feigenbaumfp',title:'Dynamical plane',catalogTitle:'Feigenbaum fixed point',description:'pixel = z₀; native g or scaled g(λz); domain Ŵ by continuation',defaultLayer:'ufpoutcome',layers:UFP_LAYERS,view:{cx:0,cy:0,w:8},markers:['critical-points','fixed-points','local-disk','orbit'],pinLink:true}}}
+  ,feigenbaumfp:{id:'feigenbaumfp',category:'universal-fixed-point',title:'Feigenbaum — Period Doubling — Critical Degree 2',rule:'g(z) = α g(g(z/α)) · g(0) = 1',model:'feigenbaum-doubling-2',album:null,defaults:{mode:'native'},params:[{key:'mode',label:'Dynamical mode',type:'select',family:true,options:[['native','Native · zₙ₊₁ = g(zₙ)'],['scaled','Scaled · zₙ₊₁ = g(λzₙ)']]}],distinguished:'The universal function itself generates the dynamics (no parameter plane). Values come from the analytic continuation of the Feigenbaum fixed point through its functional equation (Buff 1999), never from the Taylor polynomial outside its local disk. Unresolved evaluations are not singularities.',spaces:{dynamical:{id:'feigenbaumfp',title:'Dynamical plane',catalogTitle:'Feigenbaum fixed point',description:'pixel = z₀; native g or scaled g(λz); domain Ŵ by continuation',defaultLayer:'ufpoutcome',layers:UFP_LAYERS,view:{cx:0,cy:0,w:8},maxWidth:2e4,markers:['critical-points','fixed-points','local-disk','orbit'],pinLink:true}}}
 };
 const SPACES={};
 for(const f of Object.values(FAMILIES)) for(const [kind,s] of Object.entries(f.spaces)){ if(s.layers.includes('ridges'))s.layers=[...s.layers.slice(0,s.layers.indexOf('ridges')+1),...(f.id==='ikeda'?[]:['ridgephase']),'ridgemagnitude',...s.layers.slice(s.layers.indexOf('ridges')+1)]; s.family=f.id; s.kind=kind; s.thumbnail='family-thumbs/'+s.id+'.png'; SPACES[s.id]=s; }
@@ -1056,7 +1056,9 @@ function engine(c,spaceId){
   const s=SPACES[spaceId], fam=FAMILIES[s.family], p=normalized(s.family,c.fk?.[s.family]), h=spaceId==='composition'&&c.relativeBranch?{cx:-1,cy:0,w:10}:homeView(spaceId,c.fk);
   const err=validate(s.family,p);
   return {kind:s.kind==='parameter'?0:1,fam:fam.id,famSpace:spaceId,famError:err,pw:['mcmullen','anti'].includes(fam.id)?p.n:fam.id==='cubic'?3:2,kr:0,ki:0,R2:4,
-    name:fam.title+' · '+s.title.toLowerCase(),rule:ruleText(spaceId,c.fk),hx:h.cx,hy:h.cy,span:h.w,bx:Math.max(50,h.w*50),by:Math.max(50,h.w*50)};
+    name:fam.title+' · '+s.title.toLowerCase(),rule:ruleText(spaceId,c.fk),hx:h.cx,hy:h.cy,span:h.w,bx:Math.max(50,h.w*50,s.maxWidth||0),by:Math.max(50,h.w*50,s.maxWidth||0),
+    // a space may declare how far out the camera may go (default: the Lab's 2.2 × home width)
+    ...(s.maxWidth?{maxW:s.maxWidth}:{})};
 }
 function iterations(spaceId,w,homeW,fk){
   if(spaceId==="universality")return UNIVERSAL_MODELS.find(m=>m.id===normalized("universality",fk?.universality).model).n;
@@ -1168,6 +1170,18 @@ function selectedCycle(c,re,im,maxIt=4000){
   }
   if(Math.hypot(z[0]-start[0],z[1]-start[1])>1e-9||!(Math.hypot(mr,mi)<1))return null;
   return {period:q.period,points,multiplier:[mr,mi]};
+}
+// parameter planes: the orbit of the plane's distinguished point for the parameter (re, im), in dynamical coordinates;
+// null where the plane follows several inequivalent orbits (elliptic: three critical values)
+const SEED_LABELS={sine:'orbit of the critical value λ',tangent:'orbit of the asymptotic value iλ',mcmullen:'orbit of the free critical point',newton:'orbit of the free critical point 0',
+  anti:'orbit of the critical point 0',cubic:'orbit of a critical value',composition:'orbit of the fixed probe 0',rational:'orbit of the critical point 0',ikeda:'orbit of the zero-field probe',henon:'orbit of the initial state (0, w), z coordinate'};
+function distinguishedOrbit(c,re,im,count=200){
+  const s=SPACES[c.fractal]; if(!s||s.kind!=='parameter'||!SEED_LABELS[s.family]) return null;
+  const dyn=dynamicalConfig(c,C(re,im)), P=workerParams(dyn.fractal,dyn.fk,{maxIt:count});
+  K.familySetParam(P,re,im);
+  if(P.degenerate) return {label:SEED_LABELS[s.family]+' (degenerate parameter)',points:[]};
+  const x=s.family==='henon'?0:P.sx, y=s.family==='henon'?0:P.sy;
+  return {label:SEED_LABELS[s.family],points:K.familyOrbit(P,x,y,count)};
 }
 function orbit(c,re,im,count=200){
   const s=SPACES[c.fractal]; if(!s||s.kind!=='dynamical') return [];
@@ -1530,6 +1544,6 @@ function writePixel(L,i,q){
 
 return {relativeLift:K.relativeLift,relativeForward:K.relativeForward,kernelSource:familyKernel.toString(),familyKernel,kernel:K,UNIVERSAL_MODELS,UFP_MODELS,UFP_LAYERS,isUfp,ufpModel,ufpEvaluate,ufpCriticalPoints,ufpFixedPoints,FAMILIES,SPACES,MODES,MODE_IDS,STATES,STATE_RGB,ROUTES,LATTICES,MARKERS,HASH_KEYS,
   defaults,cloneParams,normalized,validate,workerParams,nchOf,computeFlags,systemKey,homeView,ruleText,engine,iterations,hashParts,fromHash,hashFor,parseComplex,
-  otherSpace,dynamicalConfig,parameterConfig,classifyPoint,selectedCycle,verifyPreset,orbit,markers,colorize,renderTile,writePixel,latticeOf,ellipticParams,weierstrass,spaceOf,familyOf,paramKey,C};
+  otherSpace,dynamicalConfig,parameterConfig,classifyPoint,distinguishedOrbit,selectedCycle,verifyPreset,orbit,markers,colorize,renderTile,writePixel,latticeOf,ellipticParams,weierstrass,spaceOf,familyOf,paramKey,C};
 });
 

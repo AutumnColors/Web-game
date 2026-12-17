@@ -145,7 +145,7 @@ function draw(overlays=!cfg.clean){
   ctx.save(); ctx.scale(DPR,DPR);
   if(cfg.bottcher){drawBottcherAxes();if(!window.birthHideScale)drawCoordinateScale('G '+sci(cfg.bottcherGMin,3)+' – '+sci(cfg.bottcherGMax,3));ctx.restore();return;}
   if(cfg.logPolar&&cfg.fractal==='julia'){if(circularLog()){if(!four)drawCircularLogAxes();}else drawLogAxes();window.LabMeasure?.draw();if(!window.birthHideScale)drawCoordinateScale('r '+sci(Math.exp(cfg.logOuter-cfg.logSpan),3)+' – '+sci(Math.exp(cfg.logOuter),3));ctx.restore();return;}
-  window.ParameterRays?.draw(ctx,cfg,spots); window.FermatLandings?.draw(ctx,cfg,spots); JuliaAlbumMarkers.draw(ctx,cfg,spots); window.FeigenbaumDirections?.draw(ctx,cfg,spots); window.GoldenBridge?.draw(ctx,cfg,spots); window.FamilyUI?.draw(ctx,spots); drawSections(); drawPin(); window.LabMeasure?.draw(); if(four) drawTags(); if(!window.birthHideCompass) drawCompass(); if(!window.birthHideScale) drawScale();
+  window.ParameterRays?.draw(ctx,cfg,spots); window.FermatLandings?.draw(ctx,cfg,spots); JuliaAlbumMarkers.draw(ctx,cfg,spots); window.FeigenbaumDirections?.draw(ctx,cfg,spots); window.GoldenBridge?.draw(ctx,cfg,spots); window.FamilyUI?.draw(ctx,spots); window.PinOrbit?.draw(ctx,spots); drawSections(); drawPin(); window.LabMeasure?.draw(); if(four) drawTags(); if(!window.birthHideCompass) drawCompass(); if(!window.birthHideScale) drawScale();
   ctx.restore();
 }
 // where a point of the plane appears, in CSS pixels: once, or once per panel in the comparison
@@ -390,7 +390,7 @@ function drawPin(){
   const f1='600 13px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace', f2='11px system-ui,sans-serif';
   const t1=(cfg.expCoord?'u = ':'')+fixed(pin.re,pin.d), t2=(pin.im<0?'− ':'+ ')+Math.abs(pin.im).toFixed(pin.d)+' i', t3=pin.overlayLabel||orbitText(pin.r);
   ctx.font=f1; const w1=Math.max(ctx.measureText(t1).width, ctx.measureText(t2).width);
-  const extra=pin.r.cycle?['θ '+(pin.r.theta==null?'—':pin.r.theta.toFixed(1)+'°')+' · γ '+pin.r.gamma.toPrecision(3),...(cfg.fractal==='julia'?['Checked at '+num(pin.r.n)+' steps'+(pin.r.phase==null?'':' · phase '+pin.r.phase)]:[])]:[];
+  const extra=[...(pin.r.cycle?['θ '+(pin.r.theta==null?'—':pin.r.theta.toFixed(1)+'°')+' · γ '+pin.r.gamma.toPrecision(3),...(cfg.fractal==='julia'?['Checked at '+num(pin.r.n)+' steps'+(pin.r.phase==null?'':' · phase '+pin.r.phase)]:[])]:[]),...(window.PinOrbit?.lines()||[])];
   const shift=extra.length*15;
   ctx.font=f2; const w2=Math.max(ctx.measureText(t3).width,...extra.map(s=>ctx.measureText(s).width)), bw=Math.max(w1,w2,lens?100:0)+20, bh=(lens?96:62)+shift;
   let bx=p.x+16, by=p.y-bh-10;

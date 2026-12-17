@@ -17,7 +17,7 @@ function mountMarkers(root){
   const s=space(); if(!s||!s.markers?.length) return;
   const box=el('section');box.style.cssText='display:grid;gap:4px;border-top:1px solid #ffffff35;padding-top:8px;margin-top:4px';
   box.append(el('b','Markers'));
-  for(const kind of s.markers){
+  for(const kind of s.markers.filter(k=>k!=='orbit')){   // the pin orbit is the Lab-wide switch (pin-orbit.js)
     const label=el('label'),input=el('input');label.style.cssText='display:flex;align-items:center;gap:9px;padding:6px 0';
     input.type='checkbox';input.checked=on(kind);input.dataset.marker=kind;input.setAttribute('aria-label',FK.MARKERS[kind]);
     input.onchange=()=>{ if(!enabled.has(cfg.fractal)) enabled.set(cfg.fractal,new Set()); const set=enabled.get(cfg.fractal); input.checked?set.add(kind):set.delete(kind); needDraw=true; };
@@ -42,13 +42,7 @@ function draw(g,project){
   g.save();
   for(const kind of set){
     const color=COLORS[kind]||'#fff';
-    if(kind==='orbit'){
-      if(!pin) continue;
-      const pts=FK.orbit(cfg,pin.re,pin.im,200); g.strokeStyle=color; g.globalAlpha=.75; g.lineWidth=1;
-      for(const frame of project(pts[0],pts[1]).map((_,k)=>k)){ g.beginPath(); for(let j=0;j<pts.length;j+=2){ const p=project(pts[j],pts[j+1])[frame]; if(!Number.isFinite(p.x)) continue; j?g.lineTo(p.x,p.y):g.moveTo(p.x,p.y); } g.stroke();
-        g.fillStyle=color; for(let j=0;j<pts.length;j+=2){ const p=project(pts[j],pts[j+1])[frame]; g.beginPath(); g.arc(p.x,p.y,1.8,0,2*Math.PI); g.fill(); } }
-      g.globalAlpha=1; continue;
-    }
+    if(kind==='orbit') continue;   // the pin orbit is drawn by pin-orbit.js
     const items=FK.markers(cfg,kind,box);
     g.strokeStyle=color; g.fillStyle=color; g.lineWidth=1.25;
     for(const m of items){

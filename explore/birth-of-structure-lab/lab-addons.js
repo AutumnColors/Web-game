@@ -43,7 +43,7 @@ draw=function(overlays=!cfg.clean){
 // 3. the link: the lab writes its own parameters; the add-ons' parts are added after them
 const writeHash0=writeHash; let extraT=0;
 writeHash=function(){ writeHash0(); clearTimeout(extraT); extraT=setTimeout(()=>{
-  const h=location.hash.replace(/&(mu|cy)=[^&]*/g,''); if(!/^#f=/.test(h)) return;
+  const h=location.hash.replace(/&(mu|cy|po)=[^&]*/g,''); if(!/^#f=/.test(h)) return;
   const parts=Object.entries(FL.hashParts).filter(([,v])=>v).map(([k,v])=>k+'='+v);
   if(FL.hashExtra) parts.unshift(FL.hashExtra);
   try{ history.replaceState(null,'',h+parts.map(p=>'&'+p).join('')); }catch(_){}
