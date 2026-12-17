@@ -204,7 +204,8 @@ test('album presets: every stated property recomputes',()=>{
     } else if(e.classification) assert.equal(v.verified,true,e.id+': '+v.detail); else assert.equal(v.verified,null);
     if(e.classification) assert.ok(['exact','exact up to rounding','exact (roots); picture numerical','numerical','theorem + certified condition','certified condition, one hypothesis unchecked','comparison'].includes(e.classification.status),e.id+' status');
   }
-  for(const f of Object.keys(FK.FAMILIES).filter(f=>!['universality','zeta'].includes(f))) assert.ok(per[f]>=(f==='composition'?3:4),'a modest collection for '+f);
+  // universality, zeta and the universal fixed points are parameter-free explorers without album presets
+  for(const f of Object.keys(FK.FAMILIES).filter(f=>!['universality','zeta'].includes(f)&&!FK.isUfp(f))) assert.ok(per[f]>=(f==='composition'?3:4),'a modest collection for '+f);
   assert.ok(P.entries.some(e=>e.family==='mcmullen'&&e.params.n===3&&e.params.m===3),'McMullen n = m = 3'); assert.ok(P.entries.some(e=>e.family==='mcmullen'&&e.params.n===2&&e.params.m===2),'n = m = 2 comparison');
 });
 
@@ -249,7 +250,7 @@ test('worker integration: the Lab worker runs the kernel and returns states, per
     const P=FK.workerParams(id,FK.defaults()), v=FK.homeView(id,FK.defaults()), W=16, s=v.w/W;
     ctx.onmessage({data:{W,y0row:0,rows:12,or:v.cx-s*W/2,oi:v.cy+s*6,exr:s,exi:0,eyr:0,eyi:-s,maxIt:60,kind:FK.SPACES[id].kind==='parameter'?0:1,pw:2,kr:0,ki:0,R2:4,stopMode:'outward',needD:true,needDLD:false,fam:P}});
     assert.equal(result.T.length,192); assert.equal(result.K.length,192); assert.equal(result.Y.length,192*P.nch);
-    assert.ok(result.K.every(k=>k>=1&&k<=10),id+' every pixel has a state');
+    assert.ok(result.K.every(k=>k>=1&&k<FK.STATES.length),id+' every pixel has a state');
     const ref=new Float64Array(20); K.sampleFamily(v.cx-s*W/2,v.cy+s*6,{...FK.workerParams(id,FK.defaults()),maxIt:60},ref);
     assert.equal(result.K[0],ref[4],id+' worker = main-thread kernel'); assert.equal(result.S[0],ref[2]);
   }

@@ -40,7 +40,17 @@ function query(s){
   const c=s.cam[s.src];
   return {uv:s.cls,usp:s.sp,un:s.n,usrc:s.src,utf:s.tf,unorm:s.norm,ucmp:s.cmp,utr:s.T,ucam:[+c.x.toPrecision(10),+c.y.toPrecision(10),+c.w.toPrecision(8)].join(','),urg:s.range};
 }
+/* The universal fixed point of this class as a dynamical system of its own (Universal Fixed Points family), when one is registered.
+   In the fixed-point model with the raw frame the camera coordinate u is the argument of g, so the camera carries over. */
+function dynamicsLink(){
+  const a=$('uvDynamics');if(!a)return;const FKs=window.FamilyKernels,m=FKs?.UFP_MODELS?.find(x=>x.visualizerClass===st?.cls);
+  a.hidden=!m;if(!m)return;
+  const c=st.cam[st.src],same=st.src==='fixed'&&st.tf==='raw',fam=FKs.FAMILIES[m.family],view=same?{cx:c.x,cy:c.y,w:c.w}:undefined;
+  a.href=location.pathname+'#'+FKs.hashFor(fam.spaces.dynamical.id,{mode:'native'},view?{view}:{});
+  a.title=same?'Same coordinates (fixed-point model, raw frame)':'Opens at the home view: only the raw fixed-point frame shares coordinates with g';
+}
 function writeURL(push){
+  dynamicsLink();
   const url=new URL(location.href);for(const k of KEYS)url.searchParams.delete(k);
   if(active)for(const [k,v] of Object.entries(query(st)))if(v!==null&&v!==undefined)url.searchParams.set(k,String(v));
   try{history[push?'pushState':'replaceState'](history.state,'',url);}catch(_){}
@@ -57,6 +67,8 @@ body.universality-view #tools,body.universality-view #chip,body.universality-vie
 #uvTop{display:flex;align-items:center;gap:8px;padding:6px calc(10px + env(safe-area-inset-right)) 6px calc(10px + env(safe-area-inset-left));border-bottom:1px solid #ffffff22;min-width:0}
 #uvTop b{flex:1;min-width:0;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #uvTop button{flex:none}
+#uvTop a{flex:none;color:#bfe3ff;font-size:12px;white-space:nowrap}
+#uvTop a[hidden]{display:none}
 #uvStage{position:relative;flex:1;min-height:120px;overflow:hidden}
 #uvCanvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:grab;touch-action:none}
 #uvStage .uv-label{position:absolute;padding:2px 6px;border-radius:6px;background:#000a;font-size:11px;pointer-events:none;color:#dfe8f3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -93,7 +105,7 @@ function build(){
   if(root)return;
   document.head.append(el('style',{text:css}));
   root=el('section',{id:'uvView','aria-label':'Universality view',hidden:''});
-  const top=el('div',{id:'uvTop'},el('b',{id:'uvTitle',text:'Universality'}),el('button',{type:'button',id:'uvExit','aria-label':'Leave Universality view',text:'Exit ×'}));
+  const top=el('div',{id:'uvTop'},el('b',{id:'uvTitle',text:'Universality'}),el('a',{id:'uvDynamics',href:'#',hidden:'',text:'Fixed-point dynamics →'}),el('button',{type:'button',id:'uvExit','aria-label':'Leave Universality view',text:'Exit ×'}));
   const stage=el('div',{id:'uvStage'},el('canvas',{id:'uvCanvas','aria-label':'Return-time field'}),el('div',{id:'uvLegend'}),el('div',{id:'uvState','aria-live':'polite'}),el('div',{id:'uvBlocked',hidden:''}));
   const dock=el('div',{id:'uvDock'});
   dock.append(
@@ -316,7 +328,7 @@ function step(k){const cls=clsOf(),n=Math.max(0,Math.min(cls.levels.max,st.n+k))
 /* ---------- controls and diagnostics ---------- */
 function apply({url=true}={}){
   const cls=clsOf(),sp=spOf();
-  $('uvTitle').textContent='Universality · '+cls.name;
+  $('uvTitle').textContent='Universality · '+cls.name;dynamicsLink();
   const sel=$('uvClass');if(sel.options.length!==registry.classes.length){sel.replaceChildren(...registry.classes.map(c=>el('option',{value:c.id,text:c.name+(c.readiness==='supported'?'':' · browse only')})));}
   sel.value=cls.id;
   $('uvSpec').replaceChildren(...cls.specimens.map(s=>el('option',{value:s.id,text:s.name})));$('uvSpec').value=sp?.id||'';

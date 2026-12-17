@@ -10,6 +10,8 @@ Required preflight for ChatGPT, Claude and human contributors. Read this guide b
 - Inspect `geometry.js`, `engine.js`, Lab UI and Julia Album integration. Reuse registry-driven behavior rather than duplicate family lists. Update explicit mappings only where needed.
 - Add album presets to `../julia-album/family-presets.json`. A dynamical classification must have a reproducible check supported by `verifyPreset`. A parameter-only comparison is not a dynamical classification: test its actual parameter and map identities explicitly, and do not mark it dynamically verified. Normally provide at least four presets; document and test intentional smaller collections (Composition has three).
 
+Universal fixed points (category `universal-fixed-point`) follow [UNIVERSAL-FIXED-POINTS.md](UNIVERSAL-FIXED-POINTS.md) in addition: each model brings its own construction, and `universal-fixed-points.test.cjs` / `universal-fixed-points.browser.test.cjs` must cover it.
+
 ## 2. Mandatory test updates
 
 | File (relative to this directory unless noted) | What to inspect/update |

@@ -31,7 +31,9 @@ def select(paths):
             if name.startswith(('julia-album-markers','julia-lens','julia-album-capture')):
                 selected.add(ALL[0]); add('controls')
             elif name.startswith('family-') or name.startswith('families'):
-                add('families','controls')
+                add('families','controls','universal-fixed-points')
+            elif name.startswith('universal-fixed-points'):
+                add('universal-fixed-points','controls')
             elif name.startswith('universality-view'):
                 add('universality-view','controls')
             elif name.startswith('return-map'):
