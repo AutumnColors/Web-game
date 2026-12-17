@@ -12,6 +12,8 @@ family offers; it does not contain family-specific mathematics.
 | Newton | z − p/p′, p = (z − 1)[(z + ½)² − λ²] | free critical point 0 | Root destination | Root destination |
 | Elliptic | ℘_Λ(z) + c (square, triangular or custom lattice) | critical values e₁ + c, e₂ + c, e₃ + c (three orbits) | Distinguished-orbit classification (three orbits) | Orbit sensitivity (spatial) |
 
+The Universal Fixed Points category (the Feigenbaum fixed point as a dynamical system, states 11 *evaluation unresolved* and 12 *established outside the analytic domain*) is described in [UNIVERSAL-FIXED-POINTS.md](UNIVERSAL-FIXED-POINTS.md).
+
 ## Architecture
 
 - `family-kernels.js` — registry (families, spaces, layers, parameters, markers, defaults, hash keys), the

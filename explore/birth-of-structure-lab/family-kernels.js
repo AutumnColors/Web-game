@@ -24,9 +24,9 @@
 function familyKernel(scope){
 'use strict';
 const TAU=6.283185307179586, PI=3.141592653589793, LN2=0.6931471805599453, LN10=2.302585092994046;
-const SINE=1, MCM=2, TAN=3, NEWTON=4, ELLIPTIC=5, ANTI=6, CUBIC=7, COMPOSITION=8, UNIVERSAL=9, RATIONAL=10, ZETA=11, IKEDA=12, HENON=13;
+const SINE=1, MCM=2, TAN=3, NEWTON=4, ELLIPTIC=5, ANTI=6, CUBIC=7, COMPOSITION=8, UNIVERSAL=9, RATIONAL=10, ZETA=11, IKEDA=12, HENON=13, UFP=14;
 // States (see STATES in the registry for the wording shown to people)
-const S_ESCAPE=1, S_CYCLE=2, S_ROOT=3, S_POLE=4, S_EXCURSION=5, S_INVALID=6, S_BOUNDED=7, S_LARGE=8, S_DEGENERATE=9, S_EXPANDED=10;
+const S_ESCAPE=1, S_CYCLE=2, S_ROOT=3, S_POLE=4, S_EXCURSION=5, S_INVALID=6, S_BOUNDED=7, S_LARGE=8, S_DEGENERATE=9, S_EXPANDED=10, S_UNRESOLVED=11, S_EXCLUDED=12;
 const PMAX=512;
 // one evaluation: value F, derivative D = f'(z), parameter derivative G = ∂f/∂θ, distance to the nearest pole
 let FX=0,FY=0,DX=0,DY=0,GX=0,GY=0,PDIST=Infinity;
@@ -38,7 +38,7 @@ const PW=new Float64Array(56);   // theta-series powers w^k, w^-k (k ≤ 13), re
 function setParam(P,re,im){
   P.lr=re; P.li=im; P.degenerate=false;
   const fam=P.fam;
-  if(fam===HENON){P.sx=P.sy=P.sdx=P.sdy=0;} else if(fam===IKEDA){ P.sx=P.sy=P.sdx=P.sdy=0; } else if(fam===RATIONAL){ P.sx=P.sy=P.sdx=P.sdy=0; P.degenerate=P.br*re-P.bi*im===1&&P.br*im+P.bi*re===0; P.R=Math.max(2,Math.hypot(re,im)+1); P.R2=P.R*P.R; } else if(fam===UNIVERSAL){ P.sx=0; P.sy=0; P.sdx=0; P.sdy=0; } else if(fam===COMPOSITION){
+  if(fam===UFP){P.sx=P.sy=P.sdx=P.sdy=0;} else if(fam===HENON){P.sx=P.sy=P.sdx=P.sdy=0;} else if(fam===IKEDA){ P.sx=P.sy=P.sdx=P.sdy=0; } else if(fam===RATIONAL){ P.sx=P.sy=P.sdx=P.sdy=0; P.degenerate=P.br*re-P.bi*im===1&&P.br*im+P.bi*re===0; P.R=Math.max(2,Math.hypot(re,im)+1); P.R2=P.R*P.R; } else if(fam===UNIVERSAL){ P.sx=0; P.sy=0; P.sdx=0; P.sdy=0; } else if(fam===COMPOSITION){
     P.sx=0; P.sy=0; P.sdx=0; P.sdy=0;
   } else if(fam===ANTI){
     P.sx=0; P.sy=0; P.sdx=0; P.sdy=0;
@@ -109,6 +109,84 @@ function setParam(P,re,im){
   P.ready=true;
 }
 
+/* ---------- universal fixed points: analytic continuation through the functional equation ----------
+   Model data on P (see UFP_MODELS in the registry): ua = coefficients of G in u = z^d (re, im interleaved), uaa = their moduli,
+   ud = critical degree d, um = repetition m, uar/uai = α, uR2 = (local radius)², utail = estimated truncation error at the
+   local radius, ueps = relative rounding constant, uwork / ugen / udepth = budgets, urange2 = (working range)², utol = tolerance.
+   g(z) = α g^m(z/α) and g = G(z^d). Inside the local disk |z| ≤ R the series is used. Outside, Buff's Lemma 5 form
+       g(z) = αⁿ g(fⁿ(z)),   f(z) = g^(m−1)(z/α)        (for doubling f(z) = g(z/α) = g(λz), the scaled map)
+   follows the chain z, f(z), f²(z), … until it enters the local disk; every inner value g(w) is evaluated the same way.
+   For the Feigenbaum fixed point the analytic domain Ŵ is the basin of the attracting fixed point of f (Buff, Lemma 2), so a
+   chain that reaches the disk is a numerical membership witness and n is its continuation generation. A chain that does not
+   reach the disk within the budgets is unresolved: it is never reported as a singularity or as a point outside Ŵ. */
+let UW=0, UFAIL=0, UGEN=0, UV0=0, UV1=0, UD0=0, UD1=0, UE=0;
+// failure reasons: 1 work budget · 2 generation/depth budget · 3 non-finite arithmetic · 4 beyond working range · 5 error estimate above tolerance
+function ufpSeries(P,x,y){
+  const d=P.ud, a=P.ua, aa=P.uaa, n=a.length>>1;
+  let pr=1,pi=0; for(let k=1;k<d;k++){ const t=pr*x-pi*y; pi=pr*y+pi*x; pr=t; }   // z^(d−1)
+  const u=pr*x-pi*y, v=pr*y+pi*x, su=Math.hypot(u,v);
+  let r=a[2*n-2], i=a[2*n-1], dr=0, di=0, ab=aa[n-1];
+  for(let k=n-2;k>=0;k--){
+    const t=dr*u-di*v+r; di=dr*v+di*u+i; dr=t;
+    const t2=r*u-i*v+a[2*k]; i=r*v+i*u+a[2*k+1]; r=t2; ab=ab*su+aa[k];
+  }
+  UV0=r; UV1=i; UD0=d*(dr*pr-di*pi); UD1=d*(dr*pi+di*pr); UE=P.utail+P.ueps*ab;
+}
+function ufpEval(P,x,y,depth){
+  if(!(Math.abs(x)<1e300&&Math.abs(y)<1e300)){ UFAIL=3; return false; }
+  if(x*x+y*y<=P.uR2){ ufpSeries(P,x,y); if(depth===0) UGEN=0; return true; }
+  if(x*x+y*y>P.urange2){ UFAIL=4; return false; }
+  if(depth>P.udepth){ UFAIL=2; return false; }
+  const ar=P.uar, ai=P.uai, am=Math.hypot(ar,ai), ia=1/(ar*ar+ai*ai), m=P.um;
+  let n=0, qr=1, qi=0, ql=0, ez=0;            // Q = ∏ α f′(z_k) (kept as e^ql·q), ez = error of the current chain point
+  while(x*x+y*y>P.uR2){
+    if(++UW>P.uwork){ UFAIL=1; if(depth===0) UGEN=n; return false; }
+    if(++n>P.ugen){ UFAIL=2; if(depth===0) UGEN=n; return false; }
+    let wr=(x*ar+y*ai)*ia, wi=(y*ar-x*ai)*ia, ew=ez/am;
+    for(let j=1;j<m;j++){
+      if(!ufpEval(P,wr,wi,depth+1)){ if(depth===0) UGEN=n; return false; }
+      const gr=UV0, gi=UV1, dr=UD0, di=UD1, gm=Math.hypot(dr,di);
+      ew=UE+gm*ew;
+      const t=qr*dr-qi*di; qi=qr*di+qi*dr; qr=t;
+      const s=Math.abs(qr)+Math.abs(qi); if(s>1e100||s>0&&s<1e-100){ qr/=s; qi/=s; ql+=Math.log(s); }
+      wr=gr; wi=gi;
+    }
+    x=wr; y=wi; ez=ew;
+    if(!(Math.abs(x)<1e300&&Math.abs(y)<1e300)){ UFAIL=3; if(depth===0) UGEN=n; return false; }
+    if(x*x+y*y>P.urange2){ UFAIL=4; if(depth===0) UGEN=n; return false; }
+  }
+  ufpSeries(P,x,y);
+  // g(z) = αⁿ G(z_n), g′(z) = G′(z_n) ∏ α f′(z_k); αⁿ in polar form
+  const lr=n*Math.log(am), th=n*Math.atan2(ai,ar);
+  if(lr>700||ql>700){ UFAIL=3; if(depth===0) UGEN=n; return false; }
+  // a real α keeps real values exactly real (sin nπ is not 0 in floating point)
+  const sc=Math.exp(lr), cr=ai===0?(ar<0&&n%2?-sc:sc):sc*Math.cos(th), ci=ai===0?0:sc*Math.sin(th), eq=Math.exp(ql);
+  const v0=cr*UV0-ci*UV1, v1=cr*UV1+ci*UV0, d0=eq*(UD0*qr-UD1*qi), d1=eq*(UD0*qi+UD1*qr);
+  UE=sc*(UE+Math.hypot(UD0,UD1)*ez); UV0=v0; UV1=v1; UD0=d0; UD1=d1;
+  if(depth===0) UGEN=n;
+  return Number.isFinite(UV0+UV1+UD0+UD1+UE)||(UFAIL=3,false);
+}
+// one top-level evaluation with fresh budgets; the most recent point is remembered (the native first step re-uses the domain probe)
+function ufpTop(P,x,y){
+  const key=P.uwork+1e6*P.udepth;
+  if(P.umemo&&P.umx===x&&P.umy===y&&P.umk===key){ const q=P.umemo; UFAIL=q[0]; UGEN=q[1]; UV0=q[2]; UV1=q[3]; UD0=q[4]; UD1=q[5]; UE=q[6]; return UFAIL===0; }
+  UW=0; UFAIL=0; UGEN=0;
+  let ok=ufpEval(P,x,y,0);
+  if(ok&&UE>P.utol*Math.max(1,Math.hypot(UV0,UV1))){ ok=false; UFAIL=5; }   // mixed absolute/relative: zeros of g stay evaluable
+  const q=P.umemo||(P.umemo=new Float64Array(7)); P.umx=x; P.umy=y; P.umk=key;
+  q[0]=UFAIL; q[1]=UGEN; q[2]=UV0; q[3]=UV1; q[4]=UD0; q[5]=UD1; q[6]=UE;
+  return ok;
+}
+// analytic-domain information of one point, independent of the dynamical mode, into out[13..19]:
+// 13 domain code = state + 8·reason (state 1 evaluated · 2 established outside · 3 unresolved · 4 numerical failure),
+// 14/15 g(z), 16 ln|g′(z)|, 17 arg g′(z), 18 continuation generation n, 19 log₁₀ of the estimated error / max(1, |g(z)|)
+function ufpDomain(P,x,y,out){
+  const ok=ufpTop(P,x,y);
+  out[18]=UGEN;
+  if(ok){ out[13]=1; out[14]=UV0; out[15]=UV1; out[16]=Math.log(Math.hypot(UD0,UD1)); out[17]=Math.atan2(UD1,UD0); out[19]=Math.log10(Math.max(1e-300,UE)/Math.max(1,Math.hypot(UV0,UV1))); }
+  else { out[13]=(UFAIL===3?4:3)+8*UFAIL; out[14]=out[15]=out[16]=out[17]=out[19]=NaN; }
+}
+
 /* ---------- one evaluation; returns 0 ok, 1 pole reached, 2 cannot be evaluated reliably ---------- */
 // Euler–Maclaurin analytic continuation, differentiated term by term.
 const ZB=[1/12,-1/720,1/30240,-1/1209600,1/47900160,-691/1307674368000,1/74724249600,-3617/10670622842880000];
@@ -146,6 +224,13 @@ function zetaEval(x,y){
 function evalF(P,x,y,wantG){
   const fam=P.fam, lr=P.lr, li=P.li;
   if(fam===ZETA)return zetaEval(x,y);
+  if(fam===UFP){
+    // native: f = g · scaled: f(z) = g(σz), σ = λ (Feigenbaum). Status 3 = evaluation unresolved (not a singularity).
+    PDIST=Infinity; GX=0; GY=0;
+    const sc=P.uscaled?P.usigma:1;
+    if(!ufpTop(P,sc*x,sc*y)) return UFAIL===3?2:3;
+    FX=UV0; FY=UV1; DX=sc*UD0; DY=sc*UD1; return 0;
+  }
   if(fam===IKEDA){
     const q=P.theta-P.kappa*(x*x+y*y), co=Math.cos(q),si=Math.sin(q);
     FX=lr+P.retention*(co*x-si*y); FY=li+P.retention*(si*x+co*y);
@@ -404,6 +489,7 @@ function runOrbit(P,x,y,dr,di,param,maxIt,fixed=false){
     if(PDIST<pole) pole=PDIST;
     if(st===1){ state=S_POLE; oT=n+1; oConv=n+1; n++; break; }
     if(st===2){ state=S_INVALID; break; }
+    if(st===3){ state=S_UNRESOLVED; oT=n; oConv=n; break; }
     if(fam===ANTI){
       const a=DX*er+DY*ei,b=DY*er-DX*ei;
       er=a; ei=b+(param?Math.exp(-dl):0);
@@ -531,6 +617,18 @@ function sampleFamily(pr,pq,P,out){
   if(P.space===0) setParam(P,pr,pq); else if(!P.ready) setParam(P,P.lr0,P.li0);
   if(fam===HENON)return henonSample(P,pr,pq,out);
   if(P.degenerate){ out[2]=0; out[3]=0; out[4]=S_DEGENERATE; out[6]=pr; out[7]=pq; out[9]=0; out[10]=0; return out; }
+  if(fam===UFP){
+    // the budget refines with the iteration count (and so with zoom); the domain probe of z₀ is independent of the mode
+    P.uwork=Math.max(64,4*maxIt); P.udepth=Math.min(400,Math.max(16,Math.round(maxIt/6)));
+    ufpDomain(P,pr,pq,out);
+    const keep=out.slice(13,20);
+    runOrbit(P,pr,pq,1,0,false,maxIt);
+    pack(out,pr,pq,false); out.set(keep,13);
+    // scaled dynamics: g linearizes f(z) = g(λz) at x₀ (g∘f = −λg, Buff Lemma 1), so |fⁿ(z₀) − x₀| ≈ λⁿ|g(z₀)|/|g′(x₀)| and
+    // τ = ln|g(z₀)| / ln(1/λ) is the smooth approach time up to a constant (Koenigs); stored in channel 2
+    out[10]=P.uscaled&&out[4]===S_CYCLE&&out[5]===1&&out[13]===1?Math.log(Math.hypot(out[14],out[15]))/-Math.log(P.usigma):NaN;
+    return out;
+  }
   if(P.space===1){
     if(fam===COMPOSITION&&P.relativeBranch) [pr,pq]=relativeLift(pr,pq,P.relativeBranch);
     if(fam===COMPOSITION&&P.dominance){
@@ -629,6 +727,7 @@ function orbitPoints(P,x,y,count){
 }
 function familyEval(P,x,y){ if(!P.ready) setParam(P,P.lr0,P.li0); if(P.fam===HENON){const z=henonStep([x,y,P.wr,P.wi],[P.lr,P.li],P.memory);return {status:0,f:z.slice(0,2),d:[2*x,2*y],g:[1,0],state:z,complexJacobian:[[[2*x,2*y],[-P.memory,0]],[[1,0],[0,0]]],pole:Infinity};} const st=evalF(P,x,y,true); return {status:st,f:[FX,FY],d:[DX,DY],anti:P.fam===ANTI,g:[GX,GY],pole:PDIST}; }
 function familyWeierstrass(P,x,y){ const st=weierstrass(P,x,y); return {status:st,p:[FX,FY],dp:[DX,DY],pole:PDIST}; }
+scope.ufpEvaluate=(P,x,y)=>{ const ok=ufpTop(P,x,y); return ok?{ok,reason:0,generation:UGEN,work:UW,value:[UV0,UV1],derivative:[UD0,UD1],error:UE}:{ok,reason:UFAIL,generation:UGEN,work:UW,value:[NaN,NaN],derivative:[NaN,NaN],error:NaN}; };
 scope.sampleFamily=sampleFamily; scope.familySetParam=setParam; scope.familyEval=familyEval; scope.familyWeierstrass=familyWeierstrass; scope.familyOrbit=orbitPoints;
 scope.familyRunOrbit=(P,x,y,dr,di,param,maxIt)=>{ if(P.fam===HENON)throw Error('Use full-state Hénon orbit and Green sampler'); runOrbit(P,x,y,dr,di,param,maxIt); return {state:oState,T:oT,n:oN,period:oPer,conv:oConv,dest:oDest,route:oRoute,mu:[oMr,oMi],z:[oX,oY],L:oL,arg:oArg,pole:oPole,F:oF,lnZ:oLnZ}; };
 }
@@ -640,9 +739,9 @@ const K={}; familyKernel(K);
 const TAU=2*Math.PI;
 const C=(re,im=0)=>({re,im});
 const cAbs=z=>Math.hypot(z.re,z.im);
-const CODES={sine:1,mcmullen:2,tangent:3,newton:4,elliptic:5,anti:6,cubic:7,composition:8,universality:9,rational:10,zeta:11,ikeda:12,henon:13};
-const STATES=['','certified escape','attracting cycle (numerical)','converged to a root','pole reached (orbit ends at ∞)','large finite excursion (numerical cutoff, not proven escape)','overflow or invalid evaluation','iteration budget exhausted, bounded (unresolved)','iteration budget exhausted, large (unresolved)','degenerate parameter','strong expansion: |D| > e⁴⁰ before a decision (numerical cutoff, unresolved)'];
-const STATE_RGB=[[0,0,0],[90,130,235],[70,140,255],[255,214,120],[255,70,170],[210,120,60],[150,30,95],[120,120,128],[150,90,170],[60,60,60],[95,80,70]];
+const CODES={sine:1,mcmullen:2,tangent:3,newton:4,elliptic:5,anti:6,cubic:7,composition:8,universality:9,rational:10,zeta:11,ikeda:12,henon:13,feigenbaumfp:14};
+const STATES=['','certified escape','attracting cycle (numerical)','converged to a root','pole reached (orbit ends at ∞)','large finite excursion (numerical cutoff, not proven escape)','overflow or invalid evaluation','iteration budget exhausted, bounded (unresolved)','iteration budget exhausted, large (unresolved)','degenerate parameter','strong expansion: |D| > e⁴⁰ before a decision (numerical cutoff, unresolved)','evaluation unresolved (continuation budget, range or precision; not a singularity)','established outside the analytic domain'];
+const STATE_RGB=[[0,0,0],[90,130,235],[70,140,255],[255,214,120],[255,70,170],[210,120,60],[150,30,95],[120,120,128],[150,90,170],[60,60,60],[95,80,70],[112,48,150],[245,245,245]];
 const ROUTES=['','critical value beyond the certified radius R','critical value in the certified trap disk','critical orbit enters the trap disk later','critical orbit crosses R later, trap disk not seen'];
 
 /* ---------- lattices ---------- */
@@ -695,6 +794,25 @@ const polyLayers=['escape','binary','fcycle','waves','ridges','fradius','fregion
 const antiLayers=[...polyLayers,'freal','fimag','fminor'];
 // Snapshot of the supported shared registry; tested against classes.json.
 const UNIVERSAL_MODELS=[{"id":"quadratic-doubling","name":"Quadratic period doubling","d":2,"a":[1,0,-1.5276330719415283,0,0.10481007944230959,0,0.026734399388028098,0,-0.0035890658989487997,0,0.00014239822106209762,0],"n":64,"guard":1.2},{"id":"quadratic-tripling-upper","name":"Complex period tripling · upper (GSK)","d":2,"a":[1,0,0.0547724617,0.749228631,-0.024537583,0.0524123604,-0.00256588791,0.00112735564,-0.0000815880438,-0.000151206879,0.0000022836677,-0.0000287991655],"n":81,"guard":2},{"id":"quadratic-tripling-lower","name":"Complex period tripling · lower (exact conjugate)","d":2,"a":[1,0,0.0547724617,-0.749228631,-0.024537583,-0.0524123604,-0.00256588791,-0.00112735564,-0.0000815880438,0.000151206879,0.0000022836677,0.0000287991655],"n":81,"guard":2},{"id":"quartic-doubling","name":"Quartic period doubling","d":4,"a":[1,0,-1.8339788883350117,0,0.009191643907823396,0,0.3320398054397978,0,-0.10629589818732678,0,0.007437192110243837,0],"n":64,"guard":1.2},{"id":"sextic-doubling","name":"Sextic period doubling","d":6,"a":[1,0,-1.906630963603157,0,-0.3632435535829063,0,0.8716316373754234,0,-0.297195591723342,0,0.014142595255961565,0],"n":64,"guard":1.2}];
+/* Universal fixed points: each model carries its own normalization, constants, local representation, construction,
+   modes, layers, precision information and references. The evaluator in the kernel is generic in (d, m, α) but a model is
+   registered only with a construction established for it; the quadratic Feigenbaum domain construction is Buff's and is not
+   assumed for other classes. Coefficients: snapshot of shared/universality/fixed-points.json (tested for equality). */
+const UFP_MODELS=[{id:'feigenbaum-doubling-2',family:'feigenbaumfp',title:'Feigenbaum — Period Doubling — Critical Degree 2',
+  universality:'Period doubling',criticalDegree:2,repetition:2,visualizerClass:'quadratic-doubling',
+  normalization:'g(0) = 1, g even (g = G(z²)), g(z) = α g(g(z/α)); equivalently g(g(λz)) = −λ g(z), λ = 1/|α| = −g(1)',
+  alpha:-2.5029078750958926,lambda:0.3995352805231345,alphaText:'−2.502907875095892822…',lambdaText:'0.399535280523134489…',
+  series:{variable:'u = z²',coefficients:[1,-1.5276329970363014,0.10481519478730374,0.026705670525193355,-0.0035274096609087093,0.00008160096654753174,0.000025285084233963537,-0.000002556317166278494,-9.651271550891203e-8,2.8193463974504092e-8,-2.773051160799012e-10,-3.0284270221305663e-10,2.6705892807480755e-11,9.962291641028482e-13,-3.624202982904156e-13,2.1796577448270705e-14,1.5292328994809633e-15,-3.184728789952788e-16,1.134672106212042e-17,1.8816760568232668e-18,-2.275612564607026e-19,-9.82244765569283e-22,2.064129758497692e-21,-1.249320080686484e-22,-1.0770610377047474e-23,1.8727456323338913e-24,-2.5776334884038022e-26,-1.554233189736463e-26,1.2806626551535968e-27,5.57502057968908e-29,-1.523753513286714e-29,4.895530186344178e-31,1.0622452565178962e-31,-1.1299306720516882e-32,-2.445999906432994e-34,1.2036337963740244e-34,-5.6301313116674985e-36,-7.523727281858807e-37,1.034718874659242e-37,5.659145050921973e-41,-9.808539271771293e-40,6.767031359269816e-41,4.45165366781215e-42,-9.219717279681503e-43,1.3637631488738939e-44,1.0250829085134575e-44,-1.384897837784479e-45,8.496245387820227e-47,-2.219945708056414e-48],localRadius:2,radiusEstimate:3.0665,tail:4.52e-18,
+    method:'collocation of the functional equation at 48 Chebyshev nodes, Newton, 110-digit arithmetic (shared/universality/tools/feigenbaum-fixed-point.py)'},
+  construction:{id:'buff-doubling',text:'Buff (1999), Lemma 5: g = (−1/λ)ⁿ g∘f_λⁿ with f_λ(z) = g(λz); Lemma 2: the maximal domain Ŵ is the basin of the attracting fixed point x₀ of f_λ; Theorem 2: Ŵ is dense in ℂ',
+    exclusion:'none: Ŵ is dense, so no open set lies outside it and no point is classified outside'},
+  modes:[['native','Native · zₙ₊₁ = g(zₙ)'],['scaled','Scaled · zₙ₊₁ = g(λzₙ)']],
+  budgets:{generation:400,depth:48,range:1e4,tolerance:1e-6,rounding:8e-16},
+  precision:'binary64; local Taylor representation on |z| ≤ 2 (estimated truncation error 4.5·10⁻¹⁸, radius of convergence ≈ 3.07 estimated); first-order error estimate propagated through every continuation step; no interval arithmetic, so every result is numerically supported, not certified',
+  references:[{title:'Xavier Buff, Geometry of the Feigenbaum map, Conform. Geom. Dyn. 3 (1999)',url:'https://arxiv.org/abs/math/9711216'}]}];
+const UFP_LAYERS=['ufpoutcome','ufpdomain','ufpgen','ufpzeros','ufpfmag','ufpfphase','ufpdmag','ufperror','waves','ridges','fradius','fregions','fcalibrated','fsph','fstate','fbasin','fperiod','fspeed','fftle','fexcursion'];
+const isUfp=fam=>FAMILIES[fam]?.category==='universal-fixed-point';
+const ufpModel=fam=>UFP_MODELS.find(m=>m.family===fam)||null;
 const HENON_LAYERS=['fhenonplus','fhenonminus','fhenonboth','fhenonproduct','fhenondust'];
 const FAMILIES={
   rational:{id:'rational',title:'Rational quadratic',rule:'(z² + c)/(1 + bz²)',album:'../julia-album/?family=rational',defaults:{c:C(-1),b:C(0.1)},params:[{key:'b',label:'Family parameter b',type:'complex',family:true},{key:'c',label:'Parameter c',type:'complex'}],distinguished:'critical orbit of 0 only; second critical point ∞ for b ≠ 0; bc = 1 is degree-degenerate',spaces:{parameter:{id:'rationalparam',title:'Parameter plane',catalogTitle:'Rational parameter plane',description:'pixel = c; b fixed; critical orbit of 0 only',defaultLayer:'fperiod',layers:[...COMMON_SENS,SPH,'fstate','fperiod','fpole'],view:{cx:-0.5,cy:0,w:4},markers:['exceptional']},dynamical:{id:'rational',title:'Dynamical plane',catalogTitle:'Rational Julia',description:'b and c fixed; pixel = z₀; poles stop the finite-coordinate computation',defaultLayer:SPH,layers:[...COMMON_SENS,SPH,'fratsph','fstate','fbasin','fperiod','fpole'],view:{cx:0,cy:0,w:4},markers:['critical-points','critical-values','poles','orbit']}}},
@@ -759,6 +877,7 @@ const FAMILIES={
 
   ,henon:{id:'henon',title:'Complex Hénon',rule:'(z,w) → (z² + c − aw, z)',album:'../julia-album/?family=henon',defaults:{c:C(-1),memory:0.12,w:C(0)},params:[{key:'memory',label:'Memory a (real)',type:'number',family:true},{key:'w',label:'Initial previous state w',type:'complex',family:true},{key:'c',label:'Parameter c',type:'complex'}],distinguished:'fixed initial state z=0, w selected; not a critical orbit for a ≠ 0',spaces:{parameter:{id:'henonparam',title:'Parameter plane',description:'pixel = c; fixed initial state (0,w)',defaultLayer:'fhenonplus',layers:HENON_LAYERS,view:{cx:-.5,cy:0,w:4},markers:[]},dynamical:{id:'henon',title:'Dynamical slice',description:'pixel = initial z; initial previous state w fixed in ℂ²',defaultLayer:'fhenonplus',layers:HENON_LAYERS,view:{cx:0,cy:0,w:3.5},markers:['orbit']}}}
   ,ikeda:{id:'ikeda',category:'experiment',title:'Optical cavity · Ikeda',rule:'c + ρ z exp(i(θ − κ|z|²))',album:'../julia-album/?family=ikeda',defaults:{c:C(1),retention:.9,theta:.4,kappa:1},params:[{key:'retention',label:'Field retention ρ (0 < ρ < 1)',type:'number',family:true},{key:'theta',label:'Detuning θ (radians)',type:'number',family:true},{key:'kappa',label:'Nonlinearity κ',type:'number',family:true},{key:'c',label:'Input field c',type:'complex'}],distinguished:'fixed zero-field probe; not a critical orbit',spaces:{parameter:{id:'ikedaparam',title:'Parameter plane',catalogTitle:'Optical cavity parameter plane',description:'pixel = input field c; fixed zero-field seed',defaultLayer:'waves',layers:[...COMMON_SENS,SPH,'freal','fimag','fminor','faxis','faniso','fstate'],view:{cx:1,cy:0,w:4},markers:[]},dynamical:{id:'ikeda',title:'Dynamical plane',catalogTitle:'Optical cavity',description:'pixel = initial electric field; time = cavity round trips',defaultLayer:'waves',layers:[...COMMON_SENS,SPH,'freal','fimag','fminor','faxis','faniso','fstate'],view:{cx:0,cy:0,w:6},markers:['orbit']}}}
+  ,feigenbaumfp:{id:'feigenbaumfp',category:'universal-fixed-point',title:'Feigenbaum — Period Doubling — Critical Degree 2',rule:'g(z) = α g(g(z/α)) · g(0) = 1',model:'feigenbaum-doubling-2',album:null,defaults:{mode:'native'},params:[{key:'mode',label:'Dynamical mode',type:'select',family:true,options:[['native','Native · zₙ₊₁ = g(zₙ)'],['scaled','Scaled · zₙ₊₁ = g(λzₙ)']]}],distinguished:'The universal function itself generates the dynamics (no parameter plane). Values come from the analytic continuation of the Feigenbaum fixed point through its functional equation (Buff 1999), never from the Taylor polynomial outside its local disk. Unresolved evaluations are not singularities.',spaces:{dynamical:{id:'feigenbaumfp',title:'Dynamical plane',catalogTitle:'Feigenbaum fixed point',description:'pixel = z₀; native g or scaled g(λz); domain Ŵ by continuation',defaultLayer:'ufpoutcome',layers:UFP_LAYERS,view:{cx:0,cy:0,w:8},markers:['critical-points','fixed-points','local-disk','orbit'],pinLink:true}}}
 };
 const SPACES={};
 for(const f of Object.values(FAMILIES)) for(const [kind,s] of Object.entries(f.spaces)){ if(s.layers.includes('ridges'))s.layers=[...s.layers.slice(0,s.layers.indexOf('ridges')+1),...(f.id==='ikeda'?[]:['ridgephase']),'ridgemagnitude',...s.layers.slice(s.layers.indexOf('ridges')+1)]; s.family=f.id; s.kind=kind; s.thumbnail='family-thumbs/'+s.id+'.png'; SPACES[s.id]=s; }
@@ -766,6 +885,14 @@ const paramKey=f=>['elliptic','anti','rational','ikeda','henon'].includes(f)?'c'
 
 /* ---------- layer catalogue (merged into the Lab's MODES) ---------- */
 const MODES=[
+ {v:'ufpoutcome',t:'Orbit outcome',s:'Universal fixed point: gold = attracted to a numerically detected attracting cycle (shade = steps), blue = numerically supported magnitude growth (|z| > 10³, not proven escape; shade = step), violet = the next evaluation became unresolved (shade = step; not a singularity), dark red = numerical failure, black = bounded through the horizon',tag:'Orbit outcome'},
+ {v:'ufpdomain',t:'Analytic domain Ŵ',s:'Best available approximation of the maximal analytic domain at the current budget: teal = evaluated by continuation (numerically supported membership; shade = continuation generation), violet = unresolved at this budget or precision (not outside), dark red = numerical failure. Ŵ is dense (Buff), so no region is shown as outside',tag:'Analytic domain'},
+ {v:'ufpgen',t:'Continuation generation',s:'n in g(z) = αⁿ g(fⁿ(z)) (Buff, Lemma 5): steps of the scaled map until the local series disk |z| ≤ 2 is reached; masked where unresolved',tag:'Continuation generation'},
+ {v:'ufpzeros',t:'Real and imaginary zero contours',s:'Cyan: Im g(z) = 0 (preimages of the real axis, Buff’s skeleton of Ŵ); orange: Re g(z) = 0. Sign changes between neighbouring pixels of the continued function; unresolved pixels dark',tag:'Zero contours'},
+ {v:'ufpfmag',t:'Function magnitude',s:'log(1 + |g(z)|) of the continued function at the pixel; unresolved pixels dark',tag:'|g| magnitude'},
+ {v:'ufpfphase',t:'Function phase',s:'arg g(z) of the continued function at the pixel; unresolved pixels dark',tag:'arg g phase'},
+ {v:'ufpdmag',t:'Derivative magnitude',s:'ln |g′(z)| of the continued function at the pixel; critical points are dark wells; unresolved pixels dark',tag:'|g′| magnitude'},
+ {v:'ufperror',t:'Estimated evaluation error',s:'log₁₀ of the first-order error estimate of g(z) divided by max(1, |g(z)|) (truncation + rounding propagated through the continuation); a numerical estimate, not a certified bound',tag:'Evaluation error'},
  {v:'fhenonplus',t:'Hénon · Future Green potential',s:'Forward escape rate G+ on the selected slice; zero means unresolved at this horizon',tag:'G+'},
  {v:'fhenonminus',t:'Hénon · Past Green potential',s:'Backward escape rate G−; undefined at a = 0',tag:'G−'},
  {v:'fhenonboth',t:'Hénon · Dual Green potentials',s:'Cyan G+, orange G−; black unresolved, at a = 0 only G+ is shown',tag:'G±'},
@@ -814,6 +941,7 @@ const spaceOf=id=>SPACES[id]||null;
 const familyOf=id=>SPACES[id]?FAMILIES[SPACES[id].family]:null;
 function normalized(fam,p){
   if(fam==='zeta')return {};
+  if(isUfp(fam)){ const m=ufpModel(fam), q={...FAMILIES[fam].defaults,...(p||{})}; return {mode:m.modes.some(x=>x[0]===q.mode)?q.mode:FAMILIES[fam].defaults.mode}; }
   const d=FAMILIES[fam].defaults, q={...d,...(p||{})};
   if(fam==='anti'){ q.n=Math.round(+q.n); if(!(q.n>=2&&q.n<=8)) q.n=d.n; }
   if(fam==='mcmullen'){ q.n=Math.round(+q.n); q.m=Math.round(+q.m); if(!(q.n>=2&&q.n<=8)) q.n=d.n; if(!(q.m>=1&&q.m<=8)) q.m=d.m; }
@@ -834,7 +962,7 @@ function normalized(fam,p){
 }
 function validate(fam,p){
   const q=normalized(fam,p), k=paramKey(fam);
-  if(fam==='universality'||fam==='zeta')return null;
+  if(fam==='universality'||fam==='zeta'||isUfp(fam))return null;
   if(!Number.isFinite(q[k].re)||!Number.isFinite(q[k].im)) return 'Parameter must be a finite complex number';
   if(fam==='henon'&&(!Number.isFinite(q.memory)||Math.abs(q.memory)>1||!Number.isFinite(q.w.re)||!Number.isFinite(q.w.im)))return 'Require real memory −1 ≤ a ≤ 1 and finite previous state w';
   if(fam==='ikeda'&&(!(q.retention>0&&q.retention<1)||!Number.isFinite(q.theta)||!Number.isFinite(q.kappa)))return 'Require 0 < retention < 1 and finite detuning/nonlinearity';
@@ -847,6 +975,13 @@ function workerParams(spaceId,fkAll,opt={}){
   const s=SPACES[spaceId], fam=s.family, p=normalized(fam,fkAll?.[fam]), k=paramKey(fam);
   const P={fam:CODES[fam],space:s.kind==='parameter'?0:1,maxIt:opt.maxIt||300,nch:fam==='ikeda'||fam==='anti'||fam==='elliptic'&&s.kind==='parameter'?12:6,imCut:64,reCut:1e8,dcut:['mcmullen','anti','cubic'].includes(fam)?0:DCUT,lr0:p[k]?.re||0,li0:p[k]?.im||0,ready:false,relativeBranch:spaceId==='composition'&&[1,-1].includes(opt.relativeBranch)?opt.relativeBranch:0,compare:!!opt.compare,dominance:spaceId==='composition'&&!!opt.dominance};
   if(fam==='universality'){const m=UNIVERSAL_MODELS.find(m=>m.id===p.model);P.coefficients=m.a;P.criticalDegree=m.d;P.guard=m.guard;P.dcut=0;if(p.imported){const u=p.imported;P.imported=true;P.criticalDegree=u.d;if(u.kind==='return'){P.direct=u;P.guard=1e6;}else{P.coefficients=u.b.flat();P.guard=u.radius;}}}
+  if(isUfp(fam)){
+    const m=ufpModel(fam), a=m.series.coefficients, b=m.budgets, re=Array.isArray(a[0]);
+    P.ua=new Float64Array(2*a.length); P.uaa=new Float64Array(a.length);
+    a.forEach((c,k)=>{ const z=re?c:[c,0]; P.ua[2*k]=z[0]; P.ua[2*k+1]=z[1]; P.uaa[k]=Math.hypot(z[0],z[1]); });
+    Object.assign(P,{nch:12,dcut:DCUT,ud:m.criticalDegree,um:m.repetition,uar:m.alpha,uai:0,uR2:m.series.localRadius**2,utail:m.series.tail,ueps:b.rounding,
+      uwork:Math.max(64,4*P.maxIt),ugen:b.generation,udepth:b.depth,urange2:b.range*b.range,utol:b.tolerance,uscaled:p.mode==='scaled',usigma:m.lambda,reCut:1e3,imCut:1e3});
+  }
   if(fam==='rational'){ P.br=p.b.re;P.bi=p.b.im;P.dcut=0;const m=Math.hypot(P.br,P.bi),t=Math.atan2(P.bi,P.br);P.px=m?Math.cos((Math.PI-t)/2)/Math.sqrt(m):Infinity;P.py=m?Math.sin((Math.PI-t)/2)/Math.sqrt(m):Infinity; }
   if(fam==='zeta'){P.dcut=0;P.imCut=128;}
   if(fam==='henon'){
@@ -860,7 +995,7 @@ function workerParams(spaceId,fkAll,opt={}){
   if(P.space===1) K.familySetParam(P,P.lr0,P.li0);
   return P;
 }
-const nchOf=spaceId=>['anti','ikeda'].includes(SPACES[spaceId]?.family)||SPACES[spaceId]?.family==='elliptic'&&SPACES[spaceId].kind==='parameter'?12:6;
+const nchOf=spaceId=>['anti','ikeda','feigenbaumfp'].includes(SPACES[spaceId]?.family)||SPACES[spaceId]?.family==='elliptic'&&SPACES[spaceId].kind==='parameter'?12:6;
 // compute-affecting choices beyond the family parameters (changing them needs new numbers, not a repaint)
 const computeFlags=(spaceId,mode)=>({dominance:spaceId==='composition'&&mode==='fdominance',compare:SPACES[spaceId]?.family==='mcmullen'&&SPACES[spaceId].kind==='parameter'&&mode==='fdisagree'});
 function systemKey(c){ const s=SPACES[c.fractal]; if(!s) return ''; return JSON.stringify([s.id,normalized(s.family,c.fk?.[s.family]),computeFlags(s.id,c.mode),...(s.id==='composition'?[c.relativeBranch||0]:[])]); }
@@ -877,6 +1012,7 @@ const cText=z=>(+z.re.toPrecision(10))+(z.im<0?' − ':' + ')+Math.abs(+z.im.toP
 function ruleText(spaceId,fkAll){
   const s=SPACES[spaceId], fam=s.family, p=normalized(fam,fkAll?.[fam]);
   if(fam==='universality')return p.imported?(p.imported.kind==='return'?'Imported exact finite return P'+p.imported.p:'Imported fitted series · degree '+p.imported.d):UNIVERSAL_MODELS.find(m=>m.id===p.model).name+' · finite polynomial';
+  if(isUfp(fam)){ const m=ufpModel(fam); return (p.mode==='scaled'?'zₙ₊₁ = g(λzₙ), λ = '+m.lambdaText:'zₙ₊₁ = g(zₙ)')+' · g(z) = α g(g(z/α)), α = '+m.alphaText+' · analytic continuation (Buff)'; }
   if(fam==='anti') return 'conj(z)'+sup(p.n)+' + c'+(s.kind==='dynamical'?' · c = '+cText(p.c):'');
   if(fam==='zeta')return FAMILIES.zeta.rule;
   if(fam==='henon')return FAMILIES[fam].rule+' · a = '+p.memory+' · initial w = '+cText(p.w)+(s.kind==='dynamical'?' · c = '+cText(p.c):'');
@@ -898,7 +1034,7 @@ function engine(c,spaceId){
 }
 function iterations(spaceId,w,homeW,fk){
   if(spaceId==="universality")return UNIVERSAL_MODELS.find(m=>m.id===normalized("universality",fk?.universality).model).n;
-  const s=SPACES[spaceId], base={henon:48,zeta:24,ikeda:40,rational:300,universality:27,composition:300,anti:300,cubic:300,sine:300,mcmullen:s.kind==='parameter'?500:300,tangent:300,newton:120,elliptic:s.kind==='parameter'?160:200}[s.family];
+  const s=SPACES[spaceId], base={feigenbaumfp:96,henon:48,zeta:24,ikeda:40,rational:300,universality:27,composition:300,anti:300,cubic:300,sine:300,mcmullen:s.kind==='parameter'?500:300,tangent:300,newton:120,elliptic:s.kind==='parameter'?160:200}[s.family];
   return Math.round(Math.min(4000,base*(1+0.6*Math.max(0,Math.log10(homeW/w)))));
 }
 
@@ -906,7 +1042,7 @@ function iterations(spaceId,w,homeW,fk){
 const fmt=v=>String(+(+v).toPrecision(17));
 function hashParts(c){
   const s=SPACES[c.fractal]; if(!s) return {};
-  const fam=s.family, p=normalized(fam,c.fk?.[fam]), k=paramKey(fam); if(fam==='zeta')return {}; if(fam==='universality')return p.imported?{ku:p.model,kui:JSON.stringify(p.imported)}:{ku:p.model}; const q={kp:fmt(p[k].re)+','+fmt(p[k].im)};
+  const fam=s.family, p=normalized(fam,c.fk?.[fam]), k=paramKey(fam); if(fam==='zeta')return {}; if(isUfp(fam))return {kfm:p.mode}; if(fam==='universality')return p.imported?{ku:p.model,kui:JSON.stringify(p.imported)}:{ku:p.model}; const q={kp:fmt(p[k].re)+','+fmt(p[k].im)};
   if(fam==='henon'){q.kha=fmt(p.memory);q.khw=fmt(p.w.re)+','+fmt(p.w.im);}
   if(fam==='ikeda'){q.kir=fmt(p.retention);q.kit=fmt(p.theta);q.kik=fmt(p.kappa);}
   if(fam==='rational')q.krb=fmt(p.b.re)+','+fmt(p.b.im);
@@ -916,11 +1052,12 @@ function hashParts(c){
   if(s.id==='composition'&&[1,-1].includes(c.relativeBranch))q.kb=c.relativeBranch;
   return q;
 }
-const HASH_KEYS=['kp','kn','km','kL','kt','ks','ka','kb','ku','kui','krb','kir','kit','kik','kha','khw'];
+const HASH_KEYS=['kp','kn','km','kL','kt','ks','ka','kb','ku','kui','krb','kir','kit','kik','kha','khw','kfm'];
 function parseComplex(t){ if(t==null) return null; const m=String(t).split(','); if(m.length!==2) return null; const z=C(+m[0],+m[1]); return Number.isFinite(z.re)&&Number.isFinite(z.im)?z:null; }
 function fromHash(q,c){
   const s=SPACES[c.fractal]; if(!s) return c;
   const fam=s.family, k=paramKey(fam), p={...normalized(fam,c.fk?.[fam])};
+  if(isUfp(fam)){ c.fk=cloneParams(c.fk); c.fk[fam]=normalized(fam,{mode:q.kfm}); if(!q.m||!s.layers.includes(c.mode)) c.mode=s.defaultLayer; return c; }
   if(fam==='universality'){p.model=q.ku;delete p.imported;if(q.kui&&q.kui.length<4096)try{p.imported=JSON.parse(q.kui)}catch(_){}}
   const z=parseComplex(q.kp); if(z) p[k]=z;
   if(fam==='henon'){if(q.kha!=null&&Number.isFinite(+q.kha))p.memory=+q.kha;const w=parseComplex(q.khw);if(w)p.w=w;}
@@ -965,6 +1102,7 @@ function classifyPoint(c,re,im,maxIt=4000){
   let P; try{ P=workerParams(s.id,c.fk,{maxIt,relativeBranch:c.relativeBranch,compare:s.family==='mcmullen'&&s.kind==='parameter'}); }catch(e){ return {kind:'family',text:e.message}; }
   const out=K.sampleFamily(re,im,P,new Float64Array(20)), st=out[4], fam=s.family;
   if(fam==='henon'){const fmt=v=>Number.isFinite(v)?v.toPrecision(5):'undefined';return {kind:'family',state:st,period:null,text:'Slice probe · G+ '+fmt(out[8])+' · G− '+fmt(out[9])+' · product '+fmt(out[10])+' · ΔG+ '+fmt(out[13]),S:NaN};}
+  if(isUfp(fam)) return ufpClassify(c,P,out,re,im,maxIt);
   let t=STATES[st]||'unresolved';
   if(st===2){ const mu=Math.hypot(out[6],out[7]); t+=' · period '+out[5]+(fam==='anti'&&out[5]%2?' · |antilinear coefficient| ':' · |μ| ')+(mu<1e-3?mu.toExponential(1):mu.toPrecision(4)); }
   if(st===3) t+=' r'+'₁₂₃'[out[10]-1]+' after '+out[9]+' steps';
@@ -975,6 +1113,19 @@ function classifyPoint(c,re,im,maxIt=4000){
   if(st===7||st===8) t+=' after '+maxIt+' steps';
   if(fam==='elliptic'&&s.kind==='parameter') t+=' · orbits: '+[0,1,2].map(j=>{const code=out[17+j],k=Math.floor(code/1024),p=code%1024;return 'e'+'₁₂₃'[j]+' '+(k===2?'period '+p:STATES[k].split(' (')[0]);}).join(', ');
   return {kind:'family',state:st,period:out[5]||null,n:out[9],text:t,S:out[2]};
+}
+const UFP_REASONS=['','work budget','continuation generation budget','non-finite arithmetic','beyond the working range |z| ≤ 10⁴','error estimate above tolerance'];
+const zText=(x,y)=>cText(C(x,y)).replace(/(\d\.\d{6})\d+/g,'$1');
+function ufpClassify(c,P,out,re,im,maxIt){
+  const st=out[4], code=out[13]|0, dom=code&7, why=code>>3, s=SPACES[c.fractal], mode=normalized(s.family,c.fk?.[s.family]).mode;
+  let t=STATES[st]||'unresolved';
+  if(st===2){ const mu=Math.hypot(out[6],out[7]); t+=' · period '+out[5]+' · |μ| '+(mu<1e-3?mu.toExponential(1):mu.toPrecision(4))+' after '+out[9]+' steps'; }
+  if(st===5||st===11) t+=' at step '+out[0];
+  if(st===7||st===8) t+=' after '+maxIt+' steps';
+  const d=dom===1?'z₀ ∈ Ŵ (numerically supported) · g(z₀) = '+zText(out[14],out[15])+' · generation '+out[18]+' · est. rel. error 10^'+out[19].toFixed(1)
+    :dom===3?'domain membership of z₀ unresolved ('+UFP_REASONS[why]+'; not outside Ŵ)':dom===4?'numerical failure evaluating g(z₀)':'z₀ established outside Ŵ';
+  const pts=K.familyOrbit(P,re,im,6), vals=[]; for(let k=2;k<pts.length;k+=2) vals.push('z'+'₁₂₃₄₅₆'[k/2-1]+' = '+zText(pts[k],pts[k+1]));
+  return {kind:'family',state:st,period:out[5]||null,n:out[9],text:(mode==='scaled'?'g(λz) · ':'g(z) · ')+t+' · '+d+(vals.length?' · '+vals.join(', '):''),S:out[2],domain:dom,orbit:pts};
 }
 function selectedCycle(c,re,im,maxIt=4000){
   if(c.fractal!=='composition')return null;
@@ -1032,7 +1183,7 @@ function verifyPreset(e){
 }
 
 /* ---------- markers (optional overlays; all off by default) ---------- */
-const MARKERS={'zeta-lines':'Critical line and strip','zeta-fixed':'Known fixed point',symmetry:'Symmetry axes',exceptional:'Exceptional parameters','critical-points':'Critical points','critical-values':'Critical values','asymptotic-values':'Asymptotic values',poles:'Poles',roots:'Roots','escape-circle':'Certified escape circle and trap disk',cell:'Fundamental cell',lattice:'Lattice points (poles)','half-periods':'Half-periods (critical points)',orbit:'Orbit of the pin'};
+const MARKERS={'zeta-lines':'Critical line and strip','zeta-fixed':'Known fixed point',symmetry:'Symmetry axes',exceptional:'Exceptional parameters','critical-points':'Critical points','critical-values':'Critical values','asymptotic-values':'Asymptotic values',poles:'Poles',roots:'Roots','escape-circle':'Certified escape circle and trap disk',cell:'Fundamental cell',lattice:'Lattice points (poles)','half-periods':'Half-periods (critical points)',orbit:'Orbit of the pin','fixed-points':'Fixed points','local-disk':'Local series disk (|z| ≤ 2)'};
 // points/segments inside the box [x0,x1]×[y0,y1] (world coordinates), capped
 function markers(c,kind,box){
   const s=SPACES[c.fractal]; if(!s) return [];
@@ -1053,6 +1204,7 @@ function markers(c,kind,box){
     }
     return out;
   }
+  if(isUfp(fam)) return ufpMarkers(c,kind,box,p);
   const lam=p.lambda;
   if(fam==='rational'){
     const P=workerParams(s.id,c.fk);
@@ -1113,6 +1265,51 @@ function markers(c,kind,box){
   return out;
 }
 
+/* ---------- universal fixed points: special points (numerically located with the continued function) ---------- */
+const ufpCache=new Map();
+function ufpParams(fam,mode='native',maxIt=4000){ return workerParams(FAMILIES[fam].spaces.dynamical.id,{[fam]:{mode}},{maxIt}); }
+// g, g′ at one point by continuation (native function, independent of the mode); null where unresolved
+function ufpEvaluate(fam,re,im,maxIt=4000){ const P=ufpParams(fam,'native',maxIt); P.uwork=Math.max(64,4*maxIt); return K.ufpEvaluate(P,re,im); }
+// zeros of g′ in a box: Newton from a seed grid, g″ by central differences of the continued g′; deduplicated and verified
+function ufpCriticalPoints(fam,box,seeds=12){
+  const key=fam+JSON.stringify([box.x0,box.y0,box.x1,box.y1].map(v=>+v.toPrecision(6)),seeds); if(ufpCache.has(key)) return ufpCache.get(key);
+  const P=ufpParams(fam,'native',1000), ev=(x,y)=>{ const q=K.ufpEvaluate(P,x,y); return q.ok?q:null; }, out=[{x:0,y:0,label:'critical point 0 (degree 2, unique in W)'}];
+  for(let a=0;a<seeds;a++) for(let b=0;b<seeds;b++){
+    let x=box.x0+(box.x1-box.x0)*(a+.5)/seeds, y=box.y0+(box.y1-box.y0)*(b+.5)/seeds, ok=false;
+    for(let it=0;it<40;it++){
+      const q=ev(x,y); if(!q) break; const h=1e-6*Math.max(1,Math.hypot(x,y)), p1=ev(x+h,y), m1=ev(x-h,y); if(!p1||!m1) break;
+      const sr=(p1.derivative[0]-m1.derivative[0])/(2*h), si=(p1.derivative[1]-m1.derivative[1])/(2*h), den=sr*sr+si*si; if(!(den>0)) break;
+      const [dr,di]=q.derivative, stx=(dr*sr+di*si)/den, sty=(di*sr-dr*si)/den; x-=stx; y-=sty;
+      if(Math.hypot(stx,sty)<1e-12*(1+Math.hypot(x,y))){ ok=true; break; }
+    }
+    if(!ok||x<box.x0||x>box.x1||y<box.y0||y>box.y1) continue;
+    const q=ev(x,y); if(!q||Math.hypot(...q.derivative)>1e-7*(1+Math.hypot(...q.value))) continue;
+    if(out.some(r=>Math.hypot(r.x-x,r.y-y)<1e-6*(1+Math.hypot(x,y)))) continue;
+    out.push({x,y,label:'critical point g′ = 0 · g = '+zText(...q.value)});
+    if(out.length>=200) break;
+  }
+  if(ufpCache.size>32) ufpCache.clear(); ufpCache.set(key,out); return out;
+}
+// fixed points by Newton: scaled map g(λz) (x₀, attracting, multiplier −λ) and g itself (x*, repelling)
+function ufpFixedPoints(fam){
+  const key=fam+':fixed'; if(ufpCache.has(key)) return ufpCache.get(key);
+  const m=ufpModel(fam), P=ufpParams(fam,'native',1000), res=[];
+  for(const [scaled,start] of [[true,0.83],[false,0.55]]){
+    let x=start, y=0, ok=false, mu=null; const s=scaled?m.lambda:1;
+    for(let it=0;it<60;it++){ const q=K.ufpEvaluate(P,s*x,s*y); if(!q.ok) break; const fr=q.value[0]-x, fi=q.value[1]-y, dr=s*q.derivative[0]-1, di=s*q.derivative[1], den=dr*dr+di*di;
+      const stx=(fr*dr+fi*di)/den, sty=(fi*dr-fr*di)/den; x-=stx; y-=sty; if(Math.hypot(stx,sty)<1e-15){ ok=true; break; } }
+    if(ok){ const q=K.ufpEvaluate(P,s*x,s*y); mu=[s*q.derivative[0],s*q.derivative[1]]; res.push({scaled,x,y,mu}); }
+  }
+  ufpCache.set(key,res); return res;
+}
+function ufpMarkers(c,kind,box,p){
+  const s=SPACES[c.fractal], fam=s.family, m=ufpModel(fam), out=[];
+  if(kind==='local-disk'){ out.push({circle:true,x:0,y:0,r:m.series.localRadius,label:'local series disk |z| = '+m.series.localRadius}); if(p.mode==='scaled') out.push({circle:true,x:0,y:0,r:m.series.localRadius/m.lambda,label:'|λz| = '+m.series.localRadius}); }
+  if(kind==='fixed-points') for(const f of ufpFixedPoints(fam)) if(f.scaled===(p.mode==='scaled')) out.push({x:f.x,y:f.y,label:(f.scaled?'x₀ = g(λx₀), first zero of g · attracting, μ = ':'fixed point of g · repelling, μ = ')+(+f.mu[0].toPrecision(8))});
+  if(kind==='critical-points') return ufpCriticalPoints(fam,box).filter(q=>q.x>=box.x0&&q.x<=box.x1&&q.y>=box.y0&&q.y<=box.y1);
+  return out;
+}
+
 /* ---------- colour: numbers to pixels (shared by the Lab, the lens, the album and the thumbnail generator) ---------- */
 const BLACK=0xFF000000;
 const rgb=(r,g,b)=>(BLACK|((b&255)<<16)|((g&255)<<8)|(r&255))>>>0;
@@ -1156,6 +1353,44 @@ function colorize(L,mode,pal={}){
       if(mode.endsWith('phase')){o[i]=Number.isFinite(phase)?rgb(...[0,1,2].map(k=>Math.round(25+200*(.55+.45*Math.cos(phase+2*Math.PI*k/3))))):rgb(12,12,12);}
       else {const v=Number.isNaN(mag)?0:.5+.5*Math.tanh(mag/2);const b=Math.round(25+200*v);o[i]=rgb(b,b,b);}
     }
+  } else if(mode.startsWith('ufp')){
+    // universal fixed points: Y5 domain code (state + 8·reason), Y6/Y7 g(z), Y8 ln|g′|, Y9 arg g′, Y10 generation, Y11 log₁₀ relative error
+    const dom=i=>{ const c=ch(i,5); return Number.isFinite(c)?(c|0)&7:0; }, dark=rgb(22,14,34), fail=rgb(110,24,30);
+    const phase=a=>rgb(...[0,1,2].map(k=>Math.round(25+200*(.55+.45*Math.cos(a+2*Math.PI*k/3)))));
+    if(mode==='ufpoutcome'){
+      const ex=rangeOf(N,i=>St[i]===5||St[i]===11?T[i]:NaN,0,.99), cv=rangeOf(N,i=>St[i]===2?Math.log1p(ch(i,1)):NaN,.01,.99);
+      const f=(v,r)=>Math.max(0,Math.min(1,(v-r[0])/Math.max(1e-9,r[1]-r[0])));
+      for(let i=0;i<N;i++){ const k=St[i];
+        if(k===2){ const t=f(Math.log1p(ch(i,1)),cv), tau=ch(i,2), b=Number.isFinite(tau)?.5+.5*Math.cos(2*Math.PI*tau):.5, c=Pd[i]===1?[150+105*b-60*t,105+100*b-60*t,30+60*b-20*t]:hsv(periodHue(Pd[i]),.75,1-.55*t); o[i]=rgb(c[0],c[1],c[2]); }
+        else if(k===5){ const t=f(T[i],ex); o[i]=rgb(40+50*(1-t),90+110*(1-t),170+80*(1-t)); }
+        else if(k===11){ const t=f(T[i],ex), w=.5+.5*Math.cos(Math.PI*Math.sqrt(T[i])); o[i]=rgb(55+95*(1-t)*w,28+42*(1-t)*w,80+110*(1-t)*w); }
+        else if(k===6) o[i]=fail; else if(k===12) o[i]=rgb(245,245,245);
+        else if(k===10) o[i]=rgb(95,80,70); else if(k===8) o[i]=rgb(80,80,90); else o[i]=BLACK;
+      }
+      rng=ex;
+    } else if(mode==='ufpdomain'){
+      const gr=rangeOf(N,i=>dom(i)===1?ch(i,10):NaN,0,.995), span=Math.max(1,gr[1]);
+      for(let i=0;i<N;i++){ const d=dom(i);
+        if(d===1){ const t=Math.min(1,Math.sqrt(ch(i,10)/span)); o[i]=rgb(40+150*(1-t),120+110*(1-t),120+90*(1-t)); }
+        else o[i]=d===2?rgb(245,245,245):d===4?fail:d===3?rgb(70,30,95):BLACK; }
+      rng=[0,span];
+    } else if(mode==='ufpgen'){ rng=seqPaint(i=>dom(i)===1?ch(i,10):NaN,0,.995,dark); }
+    else if(mode==='ufpfmag'){ rng=seqPaint(i=>dom(i)===1?Math.log1p(Math.hypot(ch(i,6),ch(i,7))):NaN,.01,.99,dark); }
+    else if(mode==='ufpdmag'){ rng=seqPaint(i=>dom(i)===1?ch(i,8):NaN,.01,.99,dark); }
+    else if(mode==='ufperror'){ rng=[-18,-6]; for(let i=0;i<N;i++){ const v=dom(i)===1?ch(i,11):NaN; o[i]=Number.isFinite(v)?Q[Math.round(1023*Math.max(0,Math.min(1,(v+18)/12)))]:dark; } }
+    else if(mode==='ufpfphase'){ rng=[-Math.PI,Math.PI]; for(let i=0;i<N;i++) o[i]=dom(i)===1?phase(Math.atan2(ch(i,7),ch(i,6))):dark; }
+    else if(mode==='ufpzeros'){
+      // a pixel lies on a contour when the sign of Re g or Im g differs from its right or lower neighbour (both evaluated)
+      rng=[0,1];
+      for(let i=0;i<N;i++){
+        if(dom(i)!==1){ o[i]=dark; continue; }
+        const x=i%W, a=Math.atan2(ch(i,7),ch(i,6)); let re=false, im=false;
+        for(const j of [x+1<W?i+1:-1,i+W<N?i+W:-1]){ if(j<0||dom(j)!==1) continue;
+          if(Math.sign(ch(i,6))!==Math.sign(ch(j,6))) re=true; if(Math.sign(ch(i,7))!==Math.sign(ch(j,7))) im=true; }
+        if(im) o[i]=rgb(80,230,255); else if(re) o[i]=rgb(255,160,60);
+        else { const c=.18+.1*Math.cos(a); o[i]=rgb(30+80*c,30+80*c,40+90*c); }
+      }
+    } else return null;
   } else if(mode==='fratsph'){
     rng=[-16,16];
     for(let i=0;i<N;i++){const a=ch(i,5);if(!Number.isFinite(a)){o[i]=BLACK;continue;}const v=.5+.5*Math.tanh(a/16);o[i]=rgb(Math.round(255*Math.min(1,v*2)),Math.round(220*Math.max(0,1-Math.abs(v-.55)*2)),Math.round(255*Math.max(0,1-v*2)));}
@@ -1263,7 +1498,7 @@ function writePixel(L,i,q){
   if(L.nch>6){ L.Y[b+6]=q[14]; L.Y[b+7]=q[15]; L.Y[b+8]=q[16]; L.Y[b+9]=q[17]; L.Y[b+10]=q[18]; L.Y[b+11]=q[19]; }
 }
 
-return {relativeLift:K.relativeLift,relativeForward:K.relativeForward,kernelSource:familyKernel.toString(),familyKernel,kernel:K,UNIVERSAL_MODELS,FAMILIES,SPACES,MODES,MODE_IDS,STATES,STATE_RGB,ROUTES,LATTICES,MARKERS,HASH_KEYS,
+return {relativeLift:K.relativeLift,relativeForward:K.relativeForward,kernelSource:familyKernel.toString(),familyKernel,kernel:K,UNIVERSAL_MODELS,UFP_MODELS,UFP_LAYERS,isUfp,ufpModel,ufpEvaluate,ufpCriticalPoints,ufpFixedPoints,FAMILIES,SPACES,MODES,MODE_IDS,STATES,STATE_RGB,ROUTES,LATTICES,MARKERS,HASH_KEYS,
   defaults,cloneParams,normalized,validate,workerParams,nchOf,computeFlags,systemKey,homeView,ruleText,engine,iterations,hashParts,fromHash,hashFor,parseComplex,
   otherSpace,dynamicalConfig,parameterConfig,classifyPoint,selectedCycle,verifyPreset,orbit,markers,colorize,renderTile,writePixel,latticeOf,ellipticParams,weierstrass,spaceOf,familyOf,paramKey,C};
 });

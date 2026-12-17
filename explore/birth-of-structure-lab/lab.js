@@ -370,6 +370,8 @@ function applyConfig(next,cam){
   if(diffMode(next.mode)&&!logDerivativeAllowed(next)||next.mode==='distance'||next.mode==='scalar'&&scalarSourceFor(next.fractal,next.scalarSource)==='distance')next={...next,polar:false,bottcher:false,logPolar:false};
   if(isGeometry(next.fractal)){next={...next,mode:allowedFor(next,next.mode)?next.mode:'construction',bottcher:false};vectorOverlay.enabled=false;}else if(next.mode==='construction')next={...next,mode:'escape'};
   if(next.bottcher&&!supportsBottcher(next))next={...next,bottcher:false};
+  // a universal fixed point's dynamical mode (native g / scaled g(λz)) is a new system on the same plane: camera, selected coordinate and layer stay
+  const keepPin=started&&next.fractal===cfg.fractal&&!!FamilyKernels.FAMILIES[SPACE_REGISTRY[next.fractal]?.family]&&FamilyKernels.isUfp(SPACE_REGISTRY[next.fractal].family)?pin:null;
   const oldDistance=distanceActive(),coordinateChange=needCoordinate(next)!==needCoordinate(); const mandelChange=(cfg.mode==='mandelLayers')!==(next.mode==='mandelLayers')||next.mode==='mandelLayers'&&JSON.stringify(mandelSelections(cfg))!==JSON.stringify(mandelSelections(next));
   const world=!started || !!next.expCoord!==!!cfg.expCoord || next.fractal!==cfg.fractal || (!!SPACE_REGISTRY[next.fractal]?.kernel&&FamilyKernels.systemKey(next)!==FamilyKernels.systemKey(cfg)) || (isGeometry(next.fractal)&&(next.geometryDepth!==cfg.geometryDepth||JSON.stringify(geometryParameters(next))!==JSON.stringify(geometryParameters(cfg)))) || (next.fractal==='multibrot' && next.power!==cfg.power) || JSON.stringify(next.returnMap||null)!==JSON.stringify(cfg.returnMap||null) || (next.fractal==='expparam'&&next.expParamCoord!==cfg.expParamCoord) || (next.fractal==='exponential' && (JSON.stringify(expoSystem(next))!==JSON.stringify(expoSystem(cfg)) || (next.mode==='xexplore')!==(cfg.mode==='xexplore') || (expoField(next.mode)||expoField(cfg.mode))&&next.mode!==cfg.mode || expoField(next.mode)!==expoField(cfg.mode) || (expoField(next.mode)&&(next.expAnchor.re!==cfg.expAnchor.re||next.expAnchor.im!==cfg.expAnchor.im||next.expQ!==cfg.expQ||next.expR!==cfg.expR||next.expNorm!==cfg.expNorm||next.expMethod!==cfg.expMethod||next.expExp!==cfg.expExp||next.expPeriod!==cfg.expPeriod)))) || (next.fractal==='julia' && (next.seed.re!==cfg.seed.re || next.seed.im!==cfg.seed.im || juliaSeedParts(next.seed).join(',')!==juliaSeedParts(cfg.seed).join(',') || next.juliaPower!==cfg.juliaPower));
   const oldCoord=coordOf(cfg),oldDomain=logDomainSpan();const numeric=next.scalarSource!==cfg.scalarSource||next.radius!==cfg.radius || next.iter!==cfg.iter || next.stopMode!==cfg.stopMode || !!next.fullOrbit!==!!cfg.fullOrbit || next.bottcher!==cfg.bottcher || next.bottcherGMin!==cfg.bottcherGMin || next.bottcherGMax!==cfg.bottcherGMax || next.polar!==cfg.polar || next.logPolar!==cfg.logPolar;
@@ -380,7 +382,7 @@ function applyConfig(next,cam){
   if(['stablephase','normphase'].includes(cfg.mode)&&(cfg.iter===0||cfg.iter>phaseCap())) cfg.iter=phaseCap();
   document.body.classList.toggle('cmp',cmp()); document.body.classList.toggle('clean',cfg.clean);
   fitHome();
-  if(world){ if(!window.birthRecordingActive?.()&&!['running','paused'].includes(window.birthExpeditionStatus?.()?.stage))lastRidgeRange=ridgePlaybackRange=null; externalZoomLimit='';pin=null; window.LabMeasure?.clear(); sections=[]; secSel=-1; closeSec(); base=null; under=null; cur=null; queue=queue.filter(q=>q.tag!=='main'); cancel(homeId); home=null; back=null; rotAnim=null; glide=null; lastMin=0; boost=1; stats=null; Object.assign(view,HOME); }
+  if(world){ if(!window.birthRecordingActive?.()&&!['running','paused'].includes(window.birthExpeditionStatus?.()?.stage))lastRidgeRange=ridgePlaybackRange=null; externalZoomLimit='';pin=keepPin?{...keepPin,r:classify(keepPin.re,keepPin.im,eng)}:null; if(!keepPin)window.LabMeasure?.clear(); sections=[]; secSel=-1; closeSec(); base=null; under=null; cur=null; queue=queue.filter(q=>q.tag!=='main'); cancel(homeId); home=null; back=null; rotAnim=null; glide=null; lastMin=0; boost=1; stats=null; Object.assign(view,HOME); }
   if(cam){if(cam.w>view.w*(1+1e-8))externalZoomLimit=''; view.cx=cam.cx; view.cy=cam.cy; view.w=cam.w; view.a=wrap(cam.a||0); lastMin=0; boost=1; }
   if(oldDistance!==distanceActive()){base=null;under=null;}if(mandelChange||coordinateChange){base=null;under=null;cur=null;}if(world||numeric||mandelChange||coordinateChange||oldDistance!==distanceActive()){ renderHome(); if(pin) pin.r=classify(pin.re,pin.im,eng); }
   logPlaying=false;if(oldCoord!==coordOf(cfg)){base=null;under=null;cur=null;if(zeroLog()&&!cam)resetLogAngular();if(cfg.bottcher&&!cam)view.a=Math.PI;}if(zeroLog()&&oldCoord==='logpolar'&&oldDomain!==logDomainSpan()){resetLogAngular();base=null;under=null;cur=null;}clampView(); dirty=true; repaint(); updateChip(); syncQuick(); writeHash();
@@ -505,7 +507,7 @@ function coordinatePinInfo(){
 }
 function fillInfo(){
   const d=digitsFor(view.w/Wd*DPR), D=depthOf(view.w), deg=view.a*180/Math.PI, s=stats, sg=x=>(x>0?'+':x<0?'−':'')+Math.abs(x).toFixed(1).replace(/\.0$/,'')+'°';
-  const what= eng.fam?(eng.kind?(eng.fam==='universality'?'pixel = z₀ · fixed universal polynomial':eng.fam==='henon'?'pixel = initial z; previous state w fixed (complex 4D state)':'pixel = z₀, parameter fixed'):'pixel = parameter · '+FamilyKernels.FAMILIES[eng.fam].distinguished):eng.geometry?'finite recursive construction':eng.returnMap?'pixel = u, z = s·u; one step = '+eng.returnMap.period+' steps of z² + c':eng.expparam?(eng.expparam.coord?'pixel = c, w₀ = c, w → e^w + c (λ = e^c)':'pixel = λ, z₀ = 0, z → λe^z'):eng.kind ? 'pixel = z₀, c fixed' : 'pixel = c, z₀ = 0';
+  const what= eng.fam?(eng.kind?(eng.fam==='universality'?'pixel = z₀ · fixed universal polynomial':FamilyKernels.isUfp(eng.fam)?'pixel = z₀ · the universal fixed point generates the dynamics (analytic continuation)':eng.fam==='henon'?'pixel = initial z; previous state w fixed (complex 4D state)':'pixel = z₀, parameter fixed'):'pixel = parameter · '+FamilyKernels.FAMILIES[eng.fam].distinguished):eng.geometry?'finite recursive construction':eng.returnMap?'pixel = u, z = s·u; one step = '+eng.returnMap.period+' steps of z² + c':eng.expparam?(eng.expparam.coord?'pixel = c, w₀ = c, w → e^w + c (λ = e^c)':'pixel = λ, z₀ = 0, z → λe^z'):eng.kind ? 'pixel = z₀, c fixed' : 'pixel = c, z₀ = 0';
   const coord=coordinatePinInfo();
   const rows=[
     ['Fractal', eng.name],
@@ -556,7 +558,7 @@ function currentLinkHash(){
     if(cfg.fractal==='exponential')Object.assign(q,expoHashParts(cfg),cfg.expCoord?{xc:1}:{});
     if(cfg.fractal==='expparam'){q.ec=cfg.expParamCoord==='additive'?'add':'mul';q.eb=+cfg.expBoundary;}
     if(SPACE_REGISTRY[cfg.fractal]?.kernel)Object.assign(q,FamilyKernels.hashParts(cfg));
-    if(cfg.fractal==='mandelbrot'){Object.assign(q,mandelSelections(cfg));if(pin)q.pc=pin.re+','+pin.im;}if(cmp()) q.ps=cfg.panels.join('.'); if(cfg.clean) q.clean=1;
+    if(cfg.fractal==='mandelbrot'){Object.assign(q,mandelSelections(cfg));if(pin)q.pc=pin.re+','+pin.im;}else if(pin&&FamilyKernels.SPACES[cfg.fractal]?.pinLink)q.pc=pin.re+','+pin.im;if(cmp()) q.ps=cfg.panels.join('.'); if(cfg.clean) q.clean=1;
   if(cfg.fractal==='henon'){
     const z=cfg.henonZ||{re:0,im:0};q.khz=z.re+','+z.im;q.khv=cfg.henonView||'both';q.kht=cfg.henonTime||0;
   }
@@ -600,7 +602,7 @@ function readHash(hash=location.hash){
   if(['white','black','colored','green'].includes(q.cc))c.contourColor=q.cc;
   c.clean=q.clean==='1';
   const cam= isFinite(+q.x)&&isFinite(+q.y)&&+q.w>0 ? {cx:+q.x, cy:+q.y, w:+q.w, a:(+q.r||0)*Math.PI/180} : null;
-  return {c,cam,selected:c.fractal==='mandelbrot'&&q.pc?parseC(q.pc):null};
+  return {c,cam,selected:(c.fractal==='mandelbrot'||FamilyKernels.SPACES[c.fractal]?.pinLink)&&q.pc?parseC(q.pc):null};
 }
 
 /* ---------- capture: the picture with labels, the picture alone, and the configuration inside both files ---------- */

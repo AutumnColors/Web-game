@@ -95,7 +95,14 @@ function openParameter(){
   pin={re:d.probe.re,im:d.probe.im,d:12,r:classify(d.probe.re,d.probe.im,eng)}; needDraw=true;
 }
 function mountNavigation(root,close){
-  const s=space(); if(!s||!FK.otherSpace(s.id)) return;
+  const s=space();
+  if(s&&FK.isUfp(s.family)){   // the class in the Universal Visualizer: fixed-point model, raw frame (same coordinates as g)
+    const m=FK.ufpModel(s.family);
+    if(m.visualizerClass){ const a=el('a','Universal Visualizer · '+m.universality+' fixed-point model →'); a.className='opt'; a.id='ufp-visualizer-link';
+      a.href=location.pathname+'?'+new URLSearchParams({uv:m.visualizerClass,usrc:'fixed',utf:'raw',ucam:[view.cx,view.cy,view.w].map(v=>+v.toPrecision(10)).join(',')})+location.hash; root.prepend(a); }
+    return;
+  }
+  if(!s||!FK.otherSpace(s.id)) return;
   const b=el('button',s.kind==='parameter'?(pin?'Open dynamical plane of the pin':'Pin a parameter to open its dynamical plane'):'Parameter plane at this '+(FK.paramKey(s.family)==='c'?'c':'λ'));
   b.type='button';b.className='opt';b.disabled=s.kind==='parameter'&&!pin;
   b.onclick=()=>{ close(); s.kind==='parameter'?openDynamical(pin):openParameter(); };
@@ -172,7 +179,7 @@ function descriptor(famId,kind){
     return {key:'fk.'+famId+'.'+d.key,label:d.label,get,set,format:v=>String(v),parse:v=>{const x=Number(v);return Number.isFinite(x)?(d.type==='int'?Math.round(x):x):null;}};
   });
   const own=fam.params.filter(d=>d.family);
-  return {catalog:kind==='dynamical'&&famId!=='universality'?famId:null,filters:[['period','Cycle length']],fields,
+  return {catalog:kind==='dynamical'&&famId!=='universality'&&!FK.isUfp(famId)?famId:null,filters:[['period','Cycle length']],fields,
     validate:state=>FK.validate(famId,FK.normalized(famId,state.fk?.[famId])),albumLink:fam.album,
     // parameter plane: the distinct family-level settings that album entries use (e.g. n = m = 3 and n = m = 2)
     planePresets:kind==='parameter'&&own.length?all=>{

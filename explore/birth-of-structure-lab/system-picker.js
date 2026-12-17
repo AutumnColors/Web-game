@@ -28,6 +28,9 @@
    if(id==='julia')window.QuadraticPair.mount(section,launch,true);
    root.before(section);root.hidden=true;
    const body=el('div');body.className='picker-body';section.append(body);
+   if(FamilyKernels.isUfp(space.family)){   // universal fixed point: the dynamical mode is the only choice (no catalog, no parameters)
+     const m=FamilyKernels.ufpModel(space.family);for(const [mode,label] of m.modes)body.append(btn(label+' →',()=>launch(id,null,FamilyKernels.hashFor(id,{mode}))));
+     const note=el('small',m.normalization+' · '+m.precision);body.append(note);return;}
    if(id==='universality'){for(const m of FamilyKernels.UNIVERSAL_MODELS)body.append(btn(m.name+' →',()=>launch(id,null,FamilyKernels.hashFor(id,{model:m.id},{iterations:m.n}))));return;}
    const custom=el('details');custom.append(el('summary','Custom parameters'));section.append(custom);
    const form=el('form'), state=clone(DEFAULTS);form.className='picker-body';custom.append(form);
