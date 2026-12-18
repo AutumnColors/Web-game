@@ -8,25 +8,32 @@ let lastJulia=null, lastFraction={p:5,q:8,mirror:false,mode:'resonance'};
 function remember(config,camera){lastJulia={config:clone(config),camera:{...camera}};}
 function blocked(){if(window.birthExpeditionActive?.()||window.birthRecordingActive?.()||window.MandelbrotSpatial?.locked()||window.labTime?.state()){toast('Stop the current journey or time playback first.');return true;}return false;}
 function cartesian(next){setCoord(next,'cartesian');next.returnMap=null;next.clean=false;return next;}
+// Polynomial pair: Julia zᵈ + c ↔ its parameter plane (Mandelbrot for d = 2, Multibrot for d = 3…8).
+const MULTIBROT=[3,4,5,6,7,8];
+const planeDegree=()=>cfg.fractal==='mandelbrot'?2:cfg.fractal==='multibrot'?cfg.power:null;
+const hasPlane=d=>d===2||MULTIBROT.includes(d);
 function openMandelbrot(){
- if(blocked()||cfg.fractal!=='julia'||cfg.juliaPower!==2)return;
+ const d=cfg.juliaPower;
+ if(blocked()||cfg.fractal!=='julia'||!hasPlane(d))return;
  const c={...cfg.seed};remember(cfg,view);cancelSpatialCameraMotion();
- applyConfig({...cartesian(clone(cfg)),fractal:'mandelbrot',mode:'escape',iter:1400,stopMode:'outward',radius:2},{cx:c.re,cy:c.im,w:.12,a:0});
- setMandelbrotPin(c);
+ if(d===2){applyConfig({...cartesian(clone(cfg)),fractal:'mandelbrot',mode:'escape',iter:1400,stopMode:'outward',radius:2},{cx:c.re,cy:c.im,w:.12,a:0});setMandelbrotPin(c);return;}
+ applyConfig({...cartesian(clone(cfg)),fractal:'multibrot',power:d,mode:'escape',stopMode:'outward',radius:2},{cx:c.re,cy:c.im,w:.25,a:0});
+ pin={re:c.re,im:c.im,d:12,r:classify(c.re,c.im,eng)};window.JuliaLens?.picked(pin);needDraw=true;
 }
 function parameter(){return pin?{re:pin.re,im:pin.im}:coordOf(cfg)==='cartesian'?{re:view.cx,im:view.cy}:null;}
 function openJulia(selected){
- if(blocked()||cfg.fractal!=='mandelbrot')return;
- const c=selected?{re:selected.re,im:selected.im}:parameter();if(!c||!parseC(c.re+','+c.im)){toast('Pin a valid quadratic parameter in Cartesian coordinates.');return;}
+ const d=planeDegree();
+ if(blocked()||!d)return;
+ const c=selected?{re:selected.re,im:selected.im}:parameter();if(!c||!parseC(c.re+','+c.im)){toast('Pin a valid parameter in Cartesian coordinates.');return;}
  cancelSpatialCameraMotion();window.JuliaLens?.clear();
- const old=lastJulia, same=old&&old.config.seed.re===c.re&&old.config.seed.im===c.im;
- const next=same?clone(old.config):{...cartesian(clone(cfg)),fractal:'julia',juliaPower:2,seed:c,mode:'escape',stopMode:'outward'};
- applyConfig(next,same?old.camera:{cx:0,cy:0,w:3.4,a:0});
+ const old=lastJulia, same=old&&old.config.juliaPower===d&&old.config.seed.re===c.re&&old.config.seed.im===c.im;
+ const next=same?clone(old.config):{...cartesian(clone(cfg)),fractal:'julia',juliaPower:d,seed:c,mode:'escape',stopMode:'outward'};
+ applyConfig(next,same?old.camera:{cx:0,cy:0,w:d===2?3.4:3,a:0});
 }
 function mountNavigation(root,close){
- if(cfg.fractal==='julia'&&cfg.juliaPower===2){
-  root.prepend(btn('Open Mandelbrot at this c',()=>{close();openMandelbrot();}));
- }else if(cfg.fractal==='mandelbrot'){
+ if(cfg.fractal==='julia'&&hasPlane(cfg.juliaPower)){
+  root.prepend(btn((cfg.juliaPower===2?'Open Mandelbrot':'Open Multibrot (d = '+cfg.juliaPower+')')+' at this c',()=>{close();openMandelbrot();}));
+ }else if(planeDegree()){
   const b=btn(pin?'Open Julia at pinned c':'Open Julia at view center',()=>{close();openJulia();});b.disabled=!parameter();root.prepend(b);
  }else return;
 }

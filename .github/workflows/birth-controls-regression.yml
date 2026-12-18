@@ -72,6 +72,8 @@ jobs:
         run: node --test explore/birth-of-structure-lab/physics-dynamics.test.cjs
       - name: Universal fixed points (Feigenbaum) mathematics
         run: node --test explore/birth-of-structure-lab/universal-fixed-points.test.cjs
+      - name: Renormalization circle mathematics
+        run: node --test explore/birth-of-structure-lab/renormalization-math.test.cjs
       - name: Pin orbit (every plane) mathematics
         run: node --test explore/birth-of-structure-lab/pin-orbit.test.cjs
       - name: Kernel family thumbnails follow the mathematics

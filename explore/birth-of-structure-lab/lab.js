@@ -174,7 +174,7 @@ function up(e){
       if(e.type==='pointerup'&&window.CornPhysicalAnchors?.placeTap(x,y)){clearTimeout(pinTimer);tapT=0;return;}
       if(!cfg.clean){
         if(!circularLog()&&hitCompass(rx,ry)){if(cfg.polar){view.a=0;dirty=true;needDraw=true;}else northUp();tapT=0;return;}
-        if(hit(window.JuliaLens?.buttonBox,rx,ry)&&pin&&(cfg.fractal==='mandelbrot'||cfg.fractal==='expparam'||window.FamilyUI?.lensSpace())){window.JuliaLens.show(pin);tapT=0;return;}
+        if(hit(window.JuliaLens?.buttonBox,rx,ry)&&pin&&window.JuliaLens?.available()){window.JuliaLens.show(pin);tapT=0;return;}
         if(window.LabMeasure?.hitLabel(rx,ry)){ tapT=0; return; }
         if(hit(labelBox,rx,ry)&&pin){ copyPin(); tapT=0; return; }
         const tg=tagBoxes.find(b=>hit(b,rx,ry));
@@ -315,16 +315,13 @@ function group(el,items,get,set){
 function syncGroups(root){ root.querySelectorAll('.grp').forEach(g=>[...g.children].forEach(b=>b.classList.toggle('on',b._v===g._get()))); }
 group($('qMode'),[MODES.find(m=>m.v==='xexplore'),...MODES.filter(m=>m.v!=='xexplore'&&m.v!=='externalRays')],()=>cfg.mode,v=>setMode(v));
 group($('qPal'),Object.keys(PALETTES).map(v=>({v,t:PALETTES[v].t})),()=>cfg.palette,v=>setPalette(v));
-function syncQuick(){window.syncRidgeColorControls?.();syncBalanceControls();for(const b of $('qMode').children)b.hidden=!allowedFor(cfg,b._v);$('qVector').hidden=!!eng.geometry;$('qContours').hidden=!!eng.geometry||cfg.fractal==='mandelbrot'||(coordinateSpaceSupported(cfg)&&gridOverlayAvailable());syncGeometryOverlayControls(); $('dldOptions').style.display=cfg.mode==='dld'?'block':'none'; $('dldContrast').value=cfg.dldContrast; $('dldContrastOut').textContent=cfg.dldContrast.toFixed(1)+'×'; $('dldIterations').value=String(cfg.dldIterations); $('qVector').querySelector('b').textContent='Vector arrows: '+(vectorOverlay.enabled?'on':'off'); $('qVector').classList.toggle('on',vectorOverlay.enabled); $('vectorOptions').style.display=vectorOverlay.enabled?'block':'none'; syncPolarButton(); syncGroups($('pop')); $('qClean').classList.toggle('on',cfg.clean); $('qContours').classList.toggle('on',cfg.contours); }
+function syncQuick(){window.syncRidgeColorControls?.();syncBalanceControls();for(const b of $('qMode').children)b.hidden=!allowedFor(cfg,b._v);$('qContours').hidden=!!eng.geometry||cfg.fractal==='mandelbrot'||(coordinateSpaceSupported(cfg)&&gridOverlayAvailable());syncGeometryOverlayControls(); $('dldOptions').style.display=cfg.mode==='dld'?'block':'none'; $('dldContrast').value=cfg.dldContrast; $('dldContrastOut').textContent=cfg.dldContrast.toFixed(1)+'×'; $('dldIterations').value=String(cfg.dldIterations); syncPolarButton(); syncGroups($('pop')); $('qClean').classList.toggle('on',cfg.clean); $('qContours').classList.toggle('on',cfg.contours); }
 const closePop=()=>{ $('pop').classList.remove('on'); $('bView').classList.remove('on'); };
 $('dldContrast').oninput=ev=>{cfg.dldContrast=+ev.target.value; $('dldContrastOut').textContent=cfg.dldContrast.toFixed(1)+'×';repaint();};
 $('dldContrast').onchange=()=>writeHash();
 $('dldIterations').onchange=ev=>{cfg.dldIterations=+ev.target.value;dirty=true;needDraw=true;writeHash();};
 $('bView').onclick=()=>{ const on=!$('pop').classList.contains('on'); $('pop').classList.toggle('on',on); $('bView').classList.toggle('on',on); syncQuick(); };
-$('qVector').onclick=()=>{vectorOverlay.enabled=!vectorOverlay.enabled;if(vectorOverlay.enabled&&['sens','valley'].includes(vectorOverlay.source)&&base&&!base.S)dirty=true;needDraw=true;syncQuick();};
-$('vectorSource').onchange=e=>{vectorOverlay.source=e.target.value;if(vectorOverlay.enabled&&['sens','valley'].includes(vectorOverlay.source)&&base&&!base.S)dirty=true;needDraw=true;};
-$('vectorSign').onclick=()=>{vectorOverlay.sign*=-1;$('vectorSign').textContent='Direction: '+(vectorOverlay.sign<0?'−∇':'+∇');needDraw=true;};
-$('vectorDensity').onclick=()=>{vectorOverlay.density=vectorOverlay.density===12?20:vectorOverlay.density===20?8:12;$('vectorDensity').textContent='Density: '+vectorOverlay.density;needDraw=true;};
+// Vector arrows have no viewer control; vectorOverlay stays available to expeditions that draw direction glyphs.
 $('qClean').onclick=()=>setClean(!cfg.clean);
 $('qContours').onclick=()=>{cfg.contours=!cfg.contours;syncContourSettings(cfg);repaint();syncQuick();writeHash();};
 function mountGeometryOverlays(host){
@@ -536,8 +533,8 @@ function fillInfo(){
     coord ? ['Pin · arg Q',Number.isFinite(coord.rotationDeg)?coord.rotationDeg.toFixed(3)+'°':'Undefined (zero derivative)'] : null
   ].filter(Boolean);
   $('infoT').innerHTML=rows.map(r=>'<tr><td>'+r[0]+'</td><td>'+r[1]+'</td></tr>').join('');
-  $('pinJuliaLens').style.display = (cfg.fractal==='mandelbrot'||cfg.fractal==='expparam'||SPACE_REGISTRY[cfg.fractal]?.kernel&&SPACE_REGISTRY[cfg.fractal].space==='parameter') && pin ? '' : 'none';
-  $('pinJulia').style.display = (cfg.fractal==='mandelbrot'||cfg.fractal==='expparam'||SPACE_REGISTRY[cfg.fractal]?.kernel&&SPACE_REGISTRY[cfg.fractal].space==='parameter') && pin ? '' : 'none';
+  $('pinJuliaLens').style.display = window.JuliaLens?.available() && pin ? '' : 'none';
+  $('pinJulia').style.display = (cfg.fractal==='mandelbrot'||cfg.fractal==='multibrot'||cfg.fractal==='expparam'||SPACE_REGISTRY[cfg.fractal]?.kernel&&SPACE_REGISTRY[cfg.fractal].space==='parameter') && pin ? '' : 'none';
   if($('pinJuliaScreen')) $('pinJuliaScreen').style.display = cfg.fractal==='expparam' && pin ? '' : 'none';
   $('infoNote').textContent = eng.geometry?'Finite recursive geometry; white in binary mode marks the construction. No complex orbit is evaluated.':(s&&isFinite(s.rTS) ? '' : 'Correlations appear in the two sensitivity views and in Comparison, where the derivative is computed. ')
     +'Correlations are descriptive: they belong to this grid, this frame and this iteration limit, and say nothing about cause. '
@@ -548,8 +545,8 @@ function closeInfo(){ infoOpen=false; $('info').classList.remove('on'); }
 $('infoX').onclick=closeInfo;
 $('copyLink').onclick=()=>{ writeHash(); copyText(location.href,'Link copied'); };
 $('copyJson').onclick=()=>copyText(JSON.stringify(snapshot(),null,1),'Copied as JSON');
-$('pinJuliaLens').onclick=()=>{if((cfg.fractal==='mandelbrot'||cfg.fractal==='expparam'||SPACE_REGISTRY[cfg.fractal]?.kernel)&&pin){closeInfo();window.JuliaLens.show(pin);}};
-$('pinJulia').onclick=()=>{ if(!pin) return; closeInfo(); if(cfg.fractal==='expparam'){ window.ExponentialUI?.openJulia(pin); return; } if(SPACE_REGISTRY[cfg.fractal]?.kernel){ window.FamilyUI.openDynamical(pin); return; } applyConfig({...clone(cfg),fractal:'julia',seed:{re:pin.re,im:pin.im}}); };
+$('pinJuliaLens').onclick=()=>{if(window.JuliaLens?.available()&&pin){closeInfo();window.JuliaLens.show(pin);}};
+$('pinJulia').onclick=()=>{ if(!pin) return; closeInfo(); if(cfg.fractal==='expparam'){ window.ExponentialUI?.openJulia(pin); return; } if(SPACE_REGISTRY[cfg.fractal]?.kernel){ window.FamilyUI.openDynamical(pin); return; } applyConfig({...clone(cfg),fractal:'julia',juliaPower:cfg.fractal==='multibrot'?cfg.power:2,seed:{re:pin.re,im:pin.im}}); };   // Mandelbrot ↔ z² + c, Multibrot ↔ zᵈ + c
 
 /* ---------- link: the whole configuration and camera in the address ---------- */
 let hashT=0;
@@ -585,7 +582,7 @@ function readHash(hash=location.hash){
   if(+q.n>=3 && +q.n<=8) c.power=Math.round(+q.n);
   if(q.c){ const s=parseC(q.c); if(s) c.seed=s; }
   if(q.jp!==undefined && JULIA_EXPONENTS.includes(+q.jp))c.juliaPower=+q.jp;
-  if(c.fractal==='julia'&&c.juliaPower===2&&Number.isInteger(+q.rk)&&+q.rk>=1&&+q.rk<=12&&q.rs){const scale=parseC(q.rs);if(scale&&Math.hypot(scale.re,scale.im)>0&&Number.isFinite(1/Math.hypot(scale.re,scale.im))){c.returnMap={c:{...c.seed},period:+q.rk,scale};if(!RETURN_MAP_LAYERS.includes(c.mode))c.mode='escape';c.stopMode='outward';c.bottcher=false;c.polar=false;c.logPolar=false;}}
+  if(c.fractal==='julia'&&c.juliaPower===2&&Number.isInteger(+q.rk)&&+q.rk>=1&&+q.rk<=4096&&q.rs){const scale=parseC(q.rs);if(scale&&Math.hypot(scale.re,scale.im)>0&&Number.isFinite(1/Math.hypot(scale.re,scale.im))){c.returnMap={c:{...c.seed},period:+q.rk,scale};if(!RETURN_MAP_LAYERS.includes(c.mode))c.mode='escape';c.stopMode='outward';c.bottcher=false;c.polar=false;c.logPolar=false;}}
   if(c.fractal==='exponential'){Object.assign(c,expoFromHash(q));if(!q.m)c.mode='xexplore';c.expCoord=q.xc==='1'&&supportsExpCoord(c);}
   if(c.fractal==='expparam'){c.expParamCoord=q.ec==='add'?'additive':'multiplicative';c.expBoundary=q.eb==='1';if(!q.m)c.mode='xperiodic';}
   if(SPACE_REGISTRY[c.fractal]?.kernel)FamilyKernels.fromHash(q,c);

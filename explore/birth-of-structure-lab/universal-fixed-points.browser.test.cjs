@@ -1,6 +1,6 @@
 'use strict';
 /* Universal Fixed Points in the Universal Lab (phone viewport): landing category and card, mode picker, viewer and layers,
-   selected coordinate, mode switch through Fractal controls without camera or pin reset, deep link with the pin. */
+   selected coordinate, mode switch through Layers → Computation without camera or pin reset, deep link with the pin. */
 const {test}=require('node:test'), assert=require('node:assert/strict');
 const {chromium}=require('playwright');
 const URL='http://127.0.0.1:8765/explore/birth-of-structure-lab/';
@@ -40,7 +40,7 @@ test('mode switch keeps camera, selected coordinate and layer; the pin survives 
   await page.evaluate(()=>setMandelbrotPin({re:1.25,im:0.5}));
   const camera=()=>page.evaluate(()=>({...window.FractalLab.view}));
   const before=await camera();
-  await page.getByRole('button',{name:'Fractal controls',exact:true}).click();
+  await page.getByRole('button',{name:'Layers',exact:true}).click();await page.locator('#layer-computation > summary').click();
   await page.getByRole('combobox',{name:'Dynamical mode',exact:true}).selectOption('scaled');
   await page.getByRole('button',{name:'Apply changes',exact:true}).click();
   assert.equal(await page.evaluate(()=>cfg.fk.feigenbaumfp.mode),'scaled');

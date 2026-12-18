@@ -1139,7 +1139,9 @@ function paint(L,mode){
  } else if(mode==='binary'||mode==='externalRays'){ for(let i=0;i<N;i++) o[i]=T[i]===NO?BLACK:WHITE; }
   else if(mode==='escape'){
     // 0.5288 = −log₂ ln 2: keeps the colours of the existing maps, which use ln instead of log₂ inside μ
-    for(let i=0;i<N;i++){ if(T[i]===NO){ o[i]=BLACK; continue; } const mu=T[i]+F[i]+0.5288; o[i]=C[((Math.sqrt(mu>0?mu:0)*90)|0)&1023]; }
+    // Renormalization panel: escape time counted in steps of Rⁿf, one of which is mⁿ steps of f (labEscapeTimeScale = mⁿ; 1 otherwise).
+    const timeScale=globalThis.labEscapeTimeScale>1?globalThis.labEscapeTimeScale:1;
+    for(let i=0;i<N;i++){ if(T[i]===NO){ o[i]=BLACK; continue; } const mu=(T[i]+F[i])/timeScale+0.5288; o[i]=C[((Math.sqrt(mu>0?mu:0)*90)|0)&1023]; }
   } else {
     let get, lo=0.01, hi=0.99;
     if(mode==='potential'){ // Finite-escape approximation to the exterior Green function.

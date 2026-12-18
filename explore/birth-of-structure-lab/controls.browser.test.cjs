@@ -13,9 +13,9 @@ test('mobile toolbar shell and panel lifecycle',async()=>{
  await page.goto('http://127.0.0.1:8765/explore/birth-of-structure-lab/',{waitUntil:'load'});
  await page.waitForSelector('#tools.unified-tools',{state:'attached'});
  const buttons=page.locator('#tools.unified-tools > button');
- assert.equal(await buttons.count(),7);
+ assert.equal(await buttons.count(),6);
  assert.equal(await page.evaluate(()=>window.birthCameraOrientation()),'portrait');
- assert.deepEqual(await buttons.evaluateAll(bs=>bs.map(b=>b.getAttribute('aria-label'))),['Picture','Expedition','Layers','Fractal controls','Current layer','Navigation','Tools']);
+ assert.deepEqual(await buttons.evaluateAll(bs=>bs.map(b=>b.getAttribute('aria-label'))),['Picture','Expedition','Layers','Navigation','Renormalization','Tools']);
  const legacyChoices=await page.locator('#entryChoices [data-expedition]').evaluateAll(bs=>bs.map(b=>b.dataset.expedition));
  for(const id of ["corn-valley-function","corn-valley-potential","corn-valley-reconstruction","corn-valley","corn-valley-perturbation","corn-valley-quartic","corn-valley-sextic","corn-valley-period-3","complete","lifetime","accumulation","delta","coherence","renormalization-error","birth"])assert.ok(legacyChoices.includes(id),'Missing expedition '+id);
  assert.deepEqual(await page.evaluate(()=>({fractal:draft.fractal,degree:draft.juliaPower,seed:draft.seed})),{fractal:'julia',degree:2,seed:{re:-1.4011551890920506,im:0}});
@@ -60,16 +60,17 @@ test('mobile toolbar shell and panel lifecycle',async()=>{
  await selectExpedition(page,'complete');
  assert.equal(await page.getByRole('button',{name:'Choose / generate starting cycle'}).isVisible(),true);
  await page.evaluate(()=>{document.querySelector('#cfg')?.classList.remove('on');document.body.classList.remove('clean');});
- await buttons.nth(2).click();
+ await page.getByRole('button',{name:'Layers',exact:true}).click();
  assert.equal(await page.locator('#unified-panel').isVisible(),true);
- await buttons.nth(6).click();
+ const tools=page.getByRole('button',{name:'Tools',exact:true});
+ await tools.click();
  assert.equal(await page.locator('#unified-panel').isVisible(),true);
  assert.equal(await page.locator('#unified-panel strong').textContent(),'Tools');
- await buttons.nth(6).click();
+ await tools.click();
  assert.equal(await page.locator('#unified-panel').isVisible(),false);
  const bounds=await buttons.evaluateAll(bs=>bs.map(b=>{const r=b.getBoundingClientRect();return {top:r.top,bottom:r.bottom,left:r.left,right:r.right};}));
- for(const b of bounds)assert.ok(b.top>=0&&b.bottom<=844&&b.left>=0&&b.right<=390);
- for(let i=1;i<bounds.length;i++)assert.ok(bounds[i].top>=bounds[i-1].bottom);
+ for(const b of bounds.filter(b=>b.bottom>b.top))assert.ok(b.top>=0&&b.bottom<=844&&b.left>=0&&b.right<=390);
+ {const shown=bounds.filter(b=>b.bottom>b.top);for(let i=1;i<shown.length;i++)assert.ok(shown[i].top>=shown[i-1].bottom);}
  await page.evaluate(()=>{const F=window.FractalLab;F.apply({...F.clone(F.cfg),fractal:'julia',juliaPower:2,seed:{re:-1.4011551890920506,im:0}},{...F.view});window.birthSelectExpedition('accumulation');if(!window.birthSaveInitialCheckpoint({zoom:6.264548,interval:12}))throw Error('checkpoint save failed');});
  const cp=await page.evaluate(()=>window.birthGetInitialCheckpoint());
  await page.evaluate(()=>{const F=window.FractalLab;F.apply(F.clone(F.cfg),{...F.view,w:F.view.w*.7});});
@@ -174,13 +175,13 @@ expeditionTest(["coherence"],'coherence zoom settles and stays deterministic wit
  }finally{await browser.close();}
 });
 
-test('fractal controls change geometry and preserve the camera across reload',async()=>{
+test('computation controls (Layers) change geometry and preserve the camera across reload',async()=>{
  const browser=await chromium.launch({headless:true});
  try{
  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://127.0.0.1:8765/explore/birth-of-structure-lab/',{waitUntil:'load'});
- const open=()=>page.getByRole('button',{name:'Fractal controls',exact:true}).click();
+ const open=async()=>{await page.getByRole('button',{name:'Layers',exact:true}).click();await page.locator('#layer-computation > summary').click();};
  await page.evaluate(()=>{document.querySelector('#cfg').classList.remove('on');const F=window.FractalLab;F.apply({...F.clone(F.cfg),fractal:'tree',mode:'construction',geometryDepth:5},{cx:0,cy:0,w:2.1,a:.1});});
  const camera=()=>page.evaluate(()=>({...window.FractalLab.view}));
  const before=await camera();
@@ -193,7 +194,7 @@ test('fractal controls change geometry and preserve the camera across reload',as
  await page.reload({waitUntil:'load'});
  assert.equal(await page.evaluate(()=>window.FractalLab.cfg.treeAngle),50);
  await open();
- await page.getByRole('button',{name:'Reset fractal controls',exact:true}).click();
+ await page.getByRole('button',{name:'Reset computation',exact:true}).click();
  assert.equal(await page.evaluate(()=>window.FractalLab.cfg.treeAngle),32);
  for(const [family,label] of [['koch','Bump height'],['carpet','Subdivision grid (n × n)'],['gasket','Triangle scale'],['dust','Corner scale']]){
   await page.evaluate(family=>{const F=window.FractalLab;F.apply({...F.clone(F.cfg),fractal:family,geometryDepth:3,mode:'construction'},{cx:0,cy:0,w:1.4,a:0});},family);
@@ -207,7 +208,7 @@ test('fractal controls change geometry and preserve the camera across reload',as
  }finally{await browser.close();}
 });
 
-test('shared scalar fields on geometric and orbit families',async()=>{const browser=await chromium.launch({headless:true});try{const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('http://127.0.0.1:8765/explore/birth-of-structure-lab/',{waitUntil:'load'});await page.evaluate(()=>{document.querySelector('#cfg').classList.remove('on');const F=window.FractalLab;F.apply({...F.clone(F.cfg),fractal:'dust',geometryDepth:3,mode:'construction'},{cx:0,cy:0,w:1.5,a:0});});const open=()=>page.getByRole('button',{name:'Layers',exact:true}).click();await open();await page.getByRole('button',{name:'Distance to set',exact:true}).click();await page.waitForFunction(()=>window.FractalLab.settled(),{},{timeout:60000});assert.ok(await page.evaluate(()=>base.g['scalar:distance'].some(v=>v>0)&&base.g['scalar:distance'].some(v=>v===0)));await open();await page.locator('#legacy-layer-controls > summary').click();await page.getByRole('combobox',{name:'Scalar source'}).selectOption('construction');await page.getByRole('button',{name:'Scalar Laplacian',exact:true}).click();await page.waitForFunction(()=>window.FractalLab.settled(),{},{timeout:60000});assert.ok(await page.evaluate(()=>base.g['scalar:construction']?.length>0));await page.evaluate(()=>{const F=window.FractalLab;F.apply({...F.clone(F.cfg),fractal:'julia',juliaPower:2,seed:{re:0,im:0},scalarSource:'auto',mode:'distance',iter:60},{cx:0,cy:0,w:3,a:0});});await page.waitForFunction(()=>window.FractalLab.settled(),{},{timeout:60000});assert.ok(await page.evaluate(()=>base.g['scalar:distance'].some(v=>v>0)&&base.g['scalar:distance'].some(v=>v===0)));assert.deepEqual(errors,[]);}finally{await browser.close();}});
+test('shared scalar fields on geometric and orbit families',async()=>{const browser=await chromium.launch({headless:true});try{const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('http://127.0.0.1:8765/explore/birth-of-structure-lab/',{waitUntil:'load'});await page.evaluate(()=>{document.querySelector('#cfg').classList.remove('on');const F=window.FractalLab;F.apply({...F.clone(F.cfg),fractal:'dust',geometryDepth:3,mode:'construction'},{cx:0,cy:0,w:1.5,a:0});});const open=()=>page.getByRole('button',{name:'Layers',exact:true}).click();await open();await page.getByRole('button',{name:'Distance to set',exact:true}).click();await page.waitForFunction(()=>window.FractalLab.settled(),{},{timeout:60000});assert.ok(await page.evaluate(()=>base.g['scalar:distance'].some(v=>v>0)&&base.g['scalar:distance'].some(v=>v===0)));await open();await page.getByRole('combobox',{name:'Scalar source'}).selectOption('construction');await page.getByRole('button',{name:'Scalar Laplacian',exact:true}).click();await page.waitForFunction(()=>window.FractalLab.settled(),{},{timeout:60000});assert.ok(await page.evaluate(()=>base.g['scalar:construction']?.length>0));await page.evaluate(()=>{const F=window.FractalLab;F.apply({...F.clone(F.cfg),fractal:'julia',juliaPower:2,seed:{re:0,im:0},scalarSource:'auto',mode:'distance',iter:60},{cx:0,cy:0,w:3,a:0});});await page.waitForFunction(()=>window.FractalLab.settled(),{},{timeout:60000});assert.ok(await page.evaluate(()=>base.g['scalar:distance'].some(v=>v>0)&&base.g['scalar:distance'].some(v=>v===0)));assert.deepEqual(errors,[]);}finally{await browser.close();}});
 
 test('automatic recursive detail and hard camera limits',async()=>{const browser=await chromium.launch({headless:true});try{const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('http://127.0.0.1:8765/explore/birth-of-structure-lab/',{waitUntil:'load'});await page.evaluate(()=>{document.querySelector('#cfg').classList.remove('on');const F=window.FractalLab;F.apply({...F.clone(F.cfg),fractal:'dust',geometryDepth:0,mode:'distance',scalarSource:'auto'},{cx:0,cy:0,w:1.3,a:0});});const depth=await page.evaluate(()=>itFor(view.w));await page.evaluate(()=>zoomAt(Wd/2,Hd/2,100));assert.ok(await page.evaluate(d=>itFor(view.w)>d,depth));await page.evaluate(()=>zoomAt(Wd/2,Hd/2,1e30));assert.ok(await page.locator('#zoomLimitMarker').isVisible());assert.match(await page.locator('#zoomLimitMarker').textContent(),/Construction limit/);const before=await page.evaluate(()=>({...view}));await page.evaluate(()=>zoomAt(Wd/2,Hd/2,10));assert.deepEqual(await page.evaluate(()=>({...view})),before);assert.equal(await page.evaluate(()=>back),null);await page.evaluate(()=>zoomAt(Wd/2,Hd/2,.5));assert.equal(await page.locator('#zoomLimitMarker').isVisible(),false);await page.evaluate(()=>{const F=window.FractalLab;F.apply({...F.clone(F.cfg),fractal:'julia',juliaPower:2,seed:{re:0,im:0},mode:'escape',iter:32},{cx:.9,cy:0,w:1e-20,a:0});});assert.match(await page.locator('#zoomLimitMarker').textContent(),/Numerical precision/);assert.equal(await page.evaluate(()=>back),null);assert.deepEqual(errors,[]);}finally{await browser.close();}});
 
@@ -261,7 +262,7 @@ test('Böttcher selection and exterior rendering on mobile',async()=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://127.0.0.1:8765/explore/birth-of-structure-lab/',{waitUntil:'load'});
  await page.evaluate(()=>{document.querySelector('#cfg').classList.remove('on');const F=window.FractalLab;F.apply({...F.clone(F.cfg),fractal:'julia',juliaPower:6,seed:{re:-.3,im:.2},mode:'sgrad',iter:128,polar:false,logPolar:false,bottcher:false},{cx:0,cy:0,w:3,a:0});});
- await page.getByRole('button',{name:'Current layer',exact:true}).click();
+ await page.getByRole('button',{name:'Layers',exact:true}).click();
  await page.locator('#coordPickerQuick').selectOption('bottcher');
  await page.waitForFunction(()=>window.FractalLab.settled()&&base?.bottcher,{},{timeout:60000});
  assert.equal(await page.evaluate(()=>window.FractalLab.cfg.mode),'sens');
@@ -395,12 +396,13 @@ expeditionTest(["lifetime"],'mobile dictionary expedition preview keeps canvas v
    await last.scrollIntoViewIfNeeded();
    const bounds=await last.evaluate(el=>{const r=el.getBoundingClientRect(),panel=document.querySelector('#unified-panel').getBoundingClientRect(),bar=document.querySelector('#birth-step-preview').getBoundingClientRect(),hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return {top:r.top,bottom:r.bottom,panelTop:panel.top,panelBottom:panel.bottom,barTop:bar.top,clickable:hit===el||el.contains(hit)};});
    assert.ok(bounds.top>=bounds.panelTop&&bounds.bottom<=bounds.panelBottom&&bounds.panelBottom<=bounds.barTop-4&&bounds.clickable,JSON.stringify(bounds));
-   const legacy=menu.locator('#legacy-layer-controls');
-   assert.equal(await legacy.evaluate(e=>e.open),false);
-   await legacy.locator('summary').click();
-   const legacyLast=legacy.locator('button:visible').last();
-   await legacyLast.scrollIntoViewIfNeeded();
-   assert.ok(await legacyLast.evaluate(el=>{const r=el.getBoundingClientRect(),p=document.querySelector('#unified-panel').getBoundingClientRect(),hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return r.top>=p.top&&r.bottom<=p.bottom&&(hit===el||el.contains(hit));}));
+   assert.equal(await menu.locator('#legacy-layer-controls').count(),0);   // Advanced / legacy was removed
+   const computation=menu.locator('#layer-computation');
+   assert.equal(await computation.evaluate(e=>e.open),false);
+   await computation.locator('summary').click();
+   const computationLast=computation.locator('button:visible').last();
+   await computationLast.scrollIntoViewIfNeeded();
+   assert.ok(await computationLast.evaluate(el=>{const r=el.getBoundingClientRect(),p=document.querySelector('#unified-panel').getBoundingClientRect(),hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return r.top>=p.top&&r.bottom<=p.bottom&&(hit===el||el.contains(hit));}));
 
    await page.getByRole('button',{name:'Layers',exact:true}).click();
    await page.locator('#birth-step-preview').getByRole('button',{name:/^(Next step →|Apply α)$/}).click();await ready(1);await visible();
@@ -563,23 +565,23 @@ expeditionTest(["corn-valley-perturbation"],'Corn Leaf stem study is manual, rev
  await page.evaluate(async()=>{await window.birthLoadUniversality();document.querySelector('#cfg').classList.remove('on');const F=window.FractalLab;F.apply({...F.clone(F.cfg),fractal:'julia',juliaPower:2,seed:{re:-1.4011551890920506,im:0},mode:'escape',iter:64,polar:false,logPolar:false,bottcher:false},{cx:0,cy:0,w:3.6,a:0});window.birthSelectExpedition('accumulation');if(!window.birthSaveInitialCheckpoint({interval:1})||!window.birthPrepareStepPreview())throw Error('preview');});
  const ready=n=>page.waitForFunction(n=>{const s=window.birthExpeditionStatus();return s.manualStep&&!s.stepPending&&s.step===n;},n,{timeout:60000});await ready(0);const bar=page.locator('#birth-step-preview'),fit=bar.getByRole('button',{name:'Apply α + fit',exact:true}),raw=bar.getByRole('button',{name:'Apply α',exact:true});assert.ok(await fit.isDisabled());
  // Use the actual settings panel, rather than bypassing the UI with a synthetic change.
- await page.getByRole('button',{name:'Current layer',exact:true}).click();
- const pop=page.locator('#pop'),picker=page.locator('#coordPickerQuick');
+ await page.getByRole('button',{name:'Layers',exact:true}).click();   // the coordinate selector lives in Layers
+ const pop=page.locator('#unified-panel'),picker=page.locator('#coordPickerQuick');
  await pop.waitFor({state:'visible'});
- await page.waitForFunction(()=>{const p=document.querySelector('#pop').getBoundingClientRect(),b=document.querySelector('#birth-step-preview').getBoundingClientRect();return p.bottom<=b.top-1&&p.top>=0;});
+ await page.waitForFunction(()=>{const p=document.querySelector('#unified-panel').getBoundingClientRect(),b=document.querySelector('#birth-step-preview').getBoundingClientRect();return p.bottom<=b.top-1&&p.top>=0;});
  assert.ok(await pop.evaluate(e=>e.scrollHeight>e.clientHeight));
  await picker.scrollIntoViewIfNeeded();
  assert.ok(await pop.evaluate(e=>e.scrollTop>0));
- const reachable=await picker.evaluate(e=>{const r=e.getBoundingClientRect(),p=document.querySelector('#pop').getBoundingClientRect(),b=document.querySelector('#birth-step-preview').getBoundingClientRect(),hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return r.top>=p.top-1&&r.bottom<=Math.min(p.bottom,b.top)+1&&(hit===e||e.contains(hit));});
+ const reachable=await picker.evaluate(e=>{const r=e.getBoundingClientRect(),p=document.querySelector('#unified-panel').getBoundingClientRect(),b=document.querySelector('#birth-step-preview').getBoundingClientRect(),hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return r.top>=p.top-1&&r.bottom<=Math.min(p.bottom,b.top)+1&&(hit===e||e.contains(hit));});
  assert.ok(reachable,'coordinate selector must be fully visible and hittable above the preview dock');
- assert.ok(await page.evaluate(()=>{const w=document.querySelector('#viewer-workspace'),p=document.querySelector('#pop'),b=document.querySelector('#birth-step-preview');return p.parentElement===w&&w.getBoundingClientRect().bottom<=b.getBoundingClientRect().top+1;}));
- await page.setViewportSize({width:360,height:640});await page.waitForFunction(()=>{const p=document.querySelector('#pop').getBoundingClientRect(),b=document.querySelector('#birth-step-preview').getBoundingClientRect(),w=document.querySelector('#viewer-workspace').getBoundingClientRect();return p.top>=w.top&&p.bottom<=b.top-1;});await picker.scrollIntoViewIfNeeded();assert.ok(await picker.evaluate(e=>{const r=e.getBoundingClientRect(),hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return hit===e||e.contains(hit);}));
+ assert.ok(await page.evaluate(()=>{const w=document.querySelector('#viewer-workspace'),p=document.querySelector('#unified-panel'),b=document.querySelector('#birth-step-preview');return p.parentElement===w&&w.getBoundingClientRect().bottom<=b.getBoundingClientRect().top+1;}));
+ await page.setViewportSize({width:360,height:640});await page.waitForFunction(()=>{const p=document.querySelector('#unified-panel').getBoundingClientRect(),b=document.querySelector('#birth-step-preview').getBoundingClientRect(),w=document.querySelector('#viewer-workspace').getBoundingClientRect();return p.top>=w.top&&p.bottom<=b.top-1;});await picker.scrollIntoViewIfNeeded();assert.ok(await picker.evaluate(e=>{const r=e.getBoundingClientRect(),hit=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return hit===e||e.contains(hit);}));
  await picker.selectOption('logpolar');
  await page.getByRole('button',{name:'Navigation',exact:true}).click();const navPicker=page.getByRole('combobox',{name:'Navigation coordinate system'});assert.equal(await navPicker.inputValue(),'logpolar');await navPicker.selectOption('cartesian');await page.getByRole('button',{name:'Navigation',exact:true}).click();await navPicker.selectOption('logpolar');
  await page.evaluate(()=>setLogDomain('fundamental'));await page.waitForFunction(()=>cfg.logPolar&&cfg.logDomain==='fundamental');const snap=()=>page.evaluate(()=>({polar:cfg.polar,log:cfg.logPolar,domain:cfg.logDomain,span:cfg.logSpan,w:view.w,seed:cfg.seed}));const initial=await snap();await raw.click();await ready(1);const first=await snap();assert.equal(first.domain,'fundamental');assert.ok(first.log);assert.equal(first.span,initial.span);assert.deepEqual(first.seed,initial.seed);await fit.click();await ready(2);const second=await snap();assert.ok(second.log);assert.equal(second.domain,'fundamental');assert.ok(second.span<=first.span);assert.ok((await bar.innerText()).includes('· Fit'));await bar.getByRole('button',{name:'Previous step'}).click();await ready(1);assert.deepEqual(await snap(),first);assert.deepEqual(errors,[]);
  }finally{await browser.close();}});
 
-test('Alpha Grid follows physical radius, survives clean view and does not move the camera',async()=>{const browser=await chromium.launch({headless:true});try{const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('http://127.0.0.1:8765/explore/birth-of-structure-lab/',{waitUntil:'load'});await page.evaluate(async()=>{await window.birthLoadUniversality();document.querySelector('#cfg').classList.remove('on');const F=window.FractalLab;F.apply({...F.clone(F.cfg),fractal:'julia',juliaPower:2,seed:{re:-1.4011551890920506,im:0},mode:'sens',iter:64,polar:true,logPolar:true,bottcher:false,logDomain:'fundamental',logAngleSpan:Math.PI/2,logOuter:Math.log(1.8),logSpan:Math.log(100)},{cx:0,cy:0,w:3.6,a:Math.PI/4});});const snap=()=>page.evaluate(()=>({c:cfg.seed,w:view.w,a:view.a,outer:cfg.logOuter,span:cfg.logSpan}));const initial=await snap();await page.getByRole('button',{name:'Navigation',exact:true}).click();await page.locator('#legacy-navigation > summary').click();const on=page.getByRole('checkbox',{name:'Alpha Grid',exact:true});await on.check();const mag=page.getByRole('spinbutton',{name:'Grid alpha magnitude'});await mag.fill('3');await mag.press('Tab');assert.equal(await page.evaluate(()=>window.birthAlphaGridState().magnitude),3);await page.getByRole('button',{name:'Use dictionary α'}).click();assert.ok(Math.abs((await page.evaluate(()=>window.birthAlphaGridState().magnitude))-2.5029)<.001);assert.deepEqual(await snap(),initial);const gridMode=page.getByRole('combobox',{name:'Alpha grid mode'});await gridMode.selectOption('orbit');assert.ok((await page.evaluate(()=>window.birthAlphaGridState().orbit.returns.length))>5);await gridMode.selectOption('normalized');const anchor=await page.evaluate(()=>window.birthAlphaGridState().orbit.anchor);assert.ok(anchor>1.399&&anchor<1.400);await mag.fill('3');await mag.press('Tab');assert.equal(await page.evaluate(()=>window.birthAlphaGridState().orbit.anchor),anchor);assert.deepEqual(await snap(),initial);await page.getByRole('button',{name:'Clean view · double tap to exit'}).click();assert.ok(await page.evaluate(()=>window.birthAlphaGridState().enabled));await page.touchscreen.tap(190,300);await page.touchscreen.tap(190,300);await page.waitForFunction(()=>!window.birthFullCleanView());assert.deepEqual(await snap(),initial);await page.evaluate(()=>shiftLog(Math.log(window.birthAlphaGridState().magnitude)));assert.ok(await page.evaluate(()=>window.birthAlphaGridState().enabled));assert.deepEqual(errors,[]);}finally{await browser.close();}});
+test('Alpha Grid follows physical radius, survives clean view and does not move the camera',async()=>{const browser=await chromium.launch({headless:true});try{const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});const errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('http://127.0.0.1:8765/explore/birth-of-structure-lab/',{waitUntil:'load'});await page.evaluate(async()=>{await window.birthLoadUniversality();document.querySelector('#cfg').classList.remove('on');const F=window.FractalLab;F.apply({...F.clone(F.cfg),fractal:'julia',juliaPower:2,seed:{re:-1.4011551890920506,im:0},mode:'sens',iter:64,polar:true,logPolar:true,bottcher:false,logDomain:'fundamental',logAngleSpan:Math.PI/2,logOuter:Math.log(1.8),logSpan:Math.log(100)},{cx:0,cy:0,w:3.6,a:Math.PI/4});});const snap=()=>page.evaluate(()=>({c:cfg.seed,w:view.w,a:view.a,outer:cfg.logOuter,span:cfg.logSpan}));const initial=await snap();await page.getByRole('button',{name:'Renormalization',exact:true}).click();await page.locator('#renorm-alpha-grid > summary').click();const on=page.getByRole('checkbox',{name:'Alpha Grid',exact:true});await on.check();const mag=page.getByRole('spinbutton',{name:'Grid alpha magnitude'});await mag.fill('3');await mag.press('Tab');assert.equal(await page.evaluate(()=>window.birthAlphaGridState().magnitude),3);await page.getByRole('button',{name:'Use dictionary α'}).click();assert.ok(Math.abs((await page.evaluate(()=>window.birthAlphaGridState().magnitude))-2.5029)<.001);assert.deepEqual(await snap(),initial);const gridMode=page.getByRole('combobox',{name:'Alpha grid mode'});await gridMode.selectOption('orbit');assert.ok((await page.evaluate(()=>window.birthAlphaGridState().orbit.returns.length))>5);await gridMode.selectOption('normalized');const anchor=await page.evaluate(()=>window.birthAlphaGridState().orbit.anchor);assert.ok(anchor>1.399&&anchor<1.400);await mag.fill('3');await mag.press('Tab');assert.equal(await page.evaluate(()=>window.birthAlphaGridState().orbit.anchor),anchor);assert.deepEqual(await snap(),initial);await page.getByRole('button',{name:'Navigation',exact:true}).click();await page.getByRole('button',{name:'Clean view · double tap to exit'}).click();assert.ok(await page.evaluate(()=>window.birthAlphaGridState().enabled));await page.touchscreen.tap(190,300);await page.touchscreen.tap(190,300);await page.waitForFunction(()=>!window.birthFullCleanView());assert.deepEqual(await snap(),initial);await page.evaluate(()=>shiftLog(Math.log(window.birthAlphaGridState().magnitude)));assert.ok(await page.evaluate(()=>window.birthAlphaGridState().enabled));assert.deepEqual(errors,[]);}finally{await browser.close();}});
 
 for(const mobile of [true,false])expeditionTest(["corn-valley-reconstruction"],'Corn Valley Reconstruction · '+(mobile?'phone':'desktop')+' · reversible Preview and unobstructed controls',async()=>{
  const browser=await chromium.launch({headless:true});try{
@@ -780,10 +782,9 @@ test('clean family launcher opens existing spaces without altering viewer layers
    assert.equal(await page.locator('#coordPicker').isVisible(),false);
    assert.equal(await page.locator('#gMode').isVisible(),false);
    assert.equal(await page.locator('#gPal').isVisible(),false);
-   await page.locator('#advancedSetup > summary').click();
-   assert.equal(await page.getByRole('link',{name:'Julia Album →',exact:true}).getAttribute('href'),'../julia-album/');
-   assert.equal(await page.getByRole('link',{name:'Universal polynomials →',exact:true}).getAttribute('href'),'../julia-album/?view=universality');
-   await page.locator('#advancedSetup > summary').click();
+   assert.equal(await page.locator('#advancedSetup').isVisible(),false);   // the launcher hides Advanced setup; the album links sit in the landing
+   assert.equal(await page.locator('#familyLanding').getByRole('link',{name:'Julia Album →',exact:true}).getAttribute('href'),'../julia-album/');
+   assert.equal(await page.locator('#familyLanding').getByRole('link',{name:'Universal polynomials →',exact:true}).getAttribute('href'),'../julia-album/?view=universality');
    await page.locator('#familyLanding [data-space="'+id+'"]').click();
    if(['julia','multibrot','exponential','feigenbaumfp'].includes(id))await page.getByRole('button',{name:'Open default →'}).click();
    assert.deepEqual(await page.evaluate(()=>[cfg.fractal,cfg.mode,document.querySelector('#cfg').classList.contains('on')]),[id,mode,false]);
@@ -969,3 +970,69 @@ expeditionTest(["fibonacci-flowers-entry"],'Fibonacci flower deep link prepares 
 
 // Exercise the real scheduler and completion UI using the last two checkpoints, at a small test-only iteration budget.
 expeditionTest(["fibonacci-flowers-entry"],'Fibonacci terminal preview releases the player and preserves the tenth frame',async()=>{const browser=await chromium.launch({headless:true});try{const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true}),errors=[];page.on('pageerror',e=>errors.push(e.message));await page.goto('http://127.0.0.1:8765/explore/birth-of-structure-lab/?scenario=fibonacci-flowers',{waitUntil:'load'});assert.deepEqual(errors,[]);assert.equal(await page.evaluate(()=>window.birthGetInitialCheckpoint().scenario.id),'fibonacci-flowers');const final=await page.evaluate(()=>{const s=ScenarioEngine.scenarios.find(s=>s.id==='fibonacci-flowers');if(s.frames.length!==10||s.frames.at(-1).q!==144)throw Error('Expected ten rational checkpoints');s.frames=s.frames.slice(-2).map(f=>({...f,iterations:96}));if(!LabRecall.prepare(s.id))throw Error('Failed to prepare terminal checkpoints');return s.frames.at(-1).at;});assert.equal(await page.evaluate(()=>window.birthLaunchCheckpoint(false)),true);await page.waitForFunction(()=>window.birthExpeditionStatus().stage==='idle',{},{timeout:25000});assert.deepEqual(await page.evaluate(()=>[cfg.seed.re,cfg.seed.im]),final);assert.equal(await page.evaluate(()=>!!window.birthPreviewQuality),false);assert.equal(await page.evaluate(()=>document.body.classList.contains('clean-view')),false);assert.deepEqual(errors,[]);}finally{await browser.close();}});
+
+test('minimap, parameter minimap and Julia preview extend beyond the classical pair',async()=>{
+ const browser=await chromium.launch({headless:true});
+ try{
+ const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto('http://127.0.0.1:8765/explore/birth-of-structure-lab/',{waitUntil:'load'});
+ const go=async(patch,cam)=>{await page.evaluate(([p,cam])=>{document.querySelector('#cfg').classList.remove('on');const F=window.FractalLab;F.apply({...F.clone(F.cfg),...p},cam);},[patch,cam]);await page.waitForFunction(()=>settled(),null,{timeout:30000});};
+ // Layers hosts colour, coordinates and computation; no legacy section, no vector arrows
+ await go({fractal:'julia',juliaPower:2,seed:{re:-1,im:0},mode:'escape'},{cx:0,cy:0,w:3.6,a:0});
+ await page.getByRole('button',{name:'Layers',exact:true}).click();
+ const layers=page.locator('#unified-panel');
+ for(const id of ['#layerColour','#layerCoordinates','#layer-computation'])assert.equal(await layers.locator(id).count(),1,id);
+ assert.equal(await page.locator('#legacy-layer-controls,#qVector,#vectorOptions').count(),0);
+ await page.getByRole('button',{name:'Layers',exact:true}).click();
+ assert.equal(await page.evaluate(()=>document.getElementById('layerColour').parentElement.id),'pop','colour controls return home when Layers closes');
+ // plane minimap: tap recentres without changing the zoom
+ await page.getByRole('button',{name:'Navigation',exact:true}).click();
+ assert.equal(await page.locator('#legacy-navigation').count(),0);
+ await page.getByRole('button',{name:'Minimap · off',exact:true}).click();
+ const mm=page.locator('#lab-minimap canvas');await mm.waitFor({state:'visible'});
+ const w0=await page.evaluate(()=>view.w);const b=await mm.boundingBox();
+ await page.mouse.click(b.x+b.width*.7,b.y+b.height*.5);await page.waitForFunction(()=>settled()&&view.cx>0.1,null,{timeout:30000});
+ assert.equal(await page.evaluate(()=>view.w),w0);
+ // parameter minimap in a cubic Julia set: Multibrot d = 3, tap changes c and keeps the camera
+ await go({fractal:'julia',juliaPower:3,seed:{re:0,im:0},mode:'escape'},{cx:0,cy:0,w:3,a:0});
+ await page.locator('#lab-minimap [data-tab=parameter]').click();
+ assert.match(await page.locator('#lab-minimap .mm-note').textContent(),/Multibrot d = 3/);
+ const cam=await page.evaluate(()=>({...view}));const b2=await mm.boundingBox();
+ await page.mouse.click(b2.x+b2.width*.5,b2.y+b2.height*.25);await page.waitForFunction(()=>settled()&&cfg.seed.im>0.3,null,{timeout:30000});
+ assert.deepEqual(await page.evaluate(()=>[cfg.fractal,cfg.juliaPower,{...view}]),['julia',3,cam]);
+ // kernel dynamical plane: the parameter minimap edits λ of the sine family
+ await go({fractal:'sine'},{cx:0,cy:0,w:6,a:0});
+ await page.waitForFunction(()=>cfg.fractal==='sine'&&LabMinimap.state().parameter,null,{timeout:30000});
+ const before=await page.evaluate(()=>JSON.stringify(cfg.fk.sine));
+ await page.locator('#lab-minimap [data-tab=parameter]').click();const b3=await mm.boundingBox();
+ await page.mouse.click(b3.x+b3.width*.62,b3.y+b3.height*.4);await page.waitForFunction(b=>settled()&&JSON.stringify(cfg.fk.sine)!==b,before,{timeout:30000});
+ assert.equal(await page.evaluate(()=>cfg.fractal),'sine');
+ // Multibrot: Julia preview of the pin and navigation to the degree-d Julia set and back
+ await go({fractal:'multibrot',power:4,mode:'escape'},{cx:0,cy:0,w:3,a:0});
+ await page.evaluate(()=>{pin={re:-.2,im:.7,d:8,r:classify(-.2,.7,eng)};JuliaLens.show(pin);});
+ await page.locator('#julia-lens').waitFor({state:'visible'});
+ assert.match(await page.locator('#julia-lens').innerText(),/z → z⁴ \+ c/);
+ await page.getByRole('button',{name:'Navigation',exact:true}).click();
+ await page.getByRole('button',{name:'Open Julia at pinned c',exact:true}).click();await page.waitForFunction(()=>settled()&&cfg.fractal==='julia',null,{timeout:30000});
+ assert.deepEqual(await page.evaluate(()=>[cfg.juliaPower,cfg.seed]),[4,{re:-.2,im:.7}]);
+ await page.getByRole('button',{name:'Navigation',exact:true}).click();
+ await page.getByRole('button',{name:'Open Multibrot (d = 4) at this c',exact:true}).click();await page.waitForFunction(()=>settled()&&cfg.fractal==='multibrot',null,{timeout:30000});
+ assert.deepEqual(await page.evaluate(()=>[cfg.power,pin&&pin.re,pin&&pin.im]),[4,-.2,.7]);
+ assert.deepEqual(errors,[]);
+ }finally{await browser.close();}
+});
+
+test('Julia picker keeps rotation resonance collapsed; landing hides Advanced setup',async()=>{
+ const browser=await chromium.launch({headless:true});
+ try{
+ const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ await page.goto('http://127.0.0.1:8765/explore/birth-of-structure-lab/',{waitUntil:'load'});
+ assert.equal(await page.locator('#advancedSetup').isVisible(),false);
+ await page.locator('#familyLanding [data-space="julia"]').click();
+ const picker=page.locator('#systemPicker .resonance-picker');await picker.waitFor({state:'attached'});
+ assert.equal(await picker.evaluate(e=>e.open),false);
+ assert.deepEqual(errors,[]);
+ }finally{await browser.close();}
+});

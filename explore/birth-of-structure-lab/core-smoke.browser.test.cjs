@@ -28,23 +28,24 @@ test('PR smoke: catalog ordering and expansion',()=>phone(async page=>{
  await more.click();assert.equal(await page.locator('#entryChoices > .opt:visible').count(),Math.min(3,ranked.length)+1);
 }));
 test('PR smoke: Explore opens viewer and mobile toolbar',()=>phone(async page=>{
+ // The landing is a launcher: Advanced setup appears only while preparing an expedition.
  const advanced=page.locator('#advancedSetup');
- assert.equal(await advanced.evaluate(e=>e.open),false);
- await advanced.locator('summary').first().click();
- assert.equal(await page.locator('#gMode').isVisible(),true);
- await advanced.locator('summary').first().click();
+ assert.equal(await advanced.isVisible(),false);
  assert.equal(await page.locator('#gMode').isVisible(),false);
  const toolbar=page.locator('#tools.unified-tools > button');
- assert.deepEqual(await toolbar.evaluateAll(bs=>bs.map(b=>b.getAttribute('aria-label'))),['Picture','Expedition','Layers','Fractal controls','Current layer','Navigation','Tools']);
+ assert.deepEqual(await toolbar.evaluateAll(bs=>bs.map(b=>b.getAttribute('aria-label'))),['Picture','Expedition','Layers','Navigation','Renormalization','Tools']);
  await openExpedition(page,'[data-expedition=birth]');
+ assert.equal(await advanced.isVisible(),true);
+ assert.equal(await advanced.evaluate(e=>e.open),false);
  await page.locator('#useCfg').click();
  await page.waitForFunction(()=>!document.querySelector('#cfg').classList.contains('on'),null,{timeout:8000});
- await toolbar.nth(2).click();
+ await page.getByRole('button',{name:'Layers',exact:true}).click();
  assert.equal(await page.locator('#unified-panel').isVisible(),true);
  assert.equal(await page.locator('#returnContours').isChecked(),false);
- await toolbar.nth(6).click();
+ const tools=page.getByRole('button',{name:'Tools',exact:true});
+ await tools.click();
  assert.equal(await page.locator('#unified-panel strong').textContent(),'Tools');
- await toolbar.nth(6).click();
+ await tools.click();
  assert.equal(await page.locator('#unified-panel').isVisible(),false);
 }));
 
@@ -64,7 +65,7 @@ test('PR smoke: colored sensitivity ridges share geometry and lock range',()=>ph
  assert.equal(result.mode,'ridgephase');assert.ok(result.count>10&&result.colors>1);assert.equal(result.bad,0);
  await page.getByRole('button',{name:'Layers',exact:true}).click();
  await panel.getByRole('button',{name:'Sensitivity ridges — Magnitude',exact:true}).click();
- await page.getByRole('button',{name:'Current layer',exact:true}).click();
+ await page.getByRole('button',{name:'Layers',exact:true}).click();   // colour and coordinates live in Layers
  const lock=page.getByRole('button',{name:'Lock current scale',exact:true});await lock.click();
  const range=await page.evaluate(()=>cfg.ridgeMagnitudeRange);assert.ok(range[1]>range[0]);
  await page.waitForFunction(()=>location.hash.includes('rmr='));
@@ -250,6 +251,7 @@ test('PR smoke: rotation resonance and reciprocal quadratic navigation',()=>phon
  await launcher.locator('[data-space=julia]').click();
  const picker=page.locator('#systemPicker .resonance-picker');
  assert.ok(await picker.isVisible());
+ assert.equal(await picker.evaluate(e=>e.open),false,'collapsed until asked for');await picker.locator('summary').click();
  await picker.getByLabel('Numerator p').fill('3');await picker.getByLabel('Denominator q').fill('9');
  assert.match(await picker.getByRole('status').textContent(),/primitive order 3, not 9/);
  await picker.getByLabel('Numerator p').fill('9');assert.ok(await picker.getByRole('button',{name:'Open resonance Julia →'}).isDisabled());
@@ -358,7 +360,7 @@ test('PR smoke: full Julia orbit reveals false convergence without moving camera
  await page.waitForFunction(()=>settled(),null,{timeout:15000});
  const snapshot=()=>page.evaluate(()=>({camera:[view.cx,view.cy,view.w,view.a],seed:[cfg.seed.re,cfg.seed.im],iter:cfg.iter,mode:cfg.mode,full:!!cfg.fullOrbit,centre:base.T[Math.floor(base.H/2)*base.W+Math.floor(base.W/2)]}));
  const before=await snapshot();assert.equal(before.centre,65535);assert.equal(before.full,false);
- const open=()=>page.getByRole('button',{name:'Fractal controls',exact:true}).click();
+ const open=async()=>{await page.getByRole('button',{name:'Layers',exact:true}).click();await page.locator('#layer-computation > summary').click();};   // iterations and precision live in Layers → Computation
  await open();await page.getByRole('checkbox',{name:'Precision mode',exact:true}).check();
  await page.getByRole('button',{name:'Apply changes',exact:true}).click();
  await page.waitForFunction(()=>settled()&&cfg.fullOrbit,null,{timeout:15000});
@@ -576,7 +578,7 @@ test('PR smoke: exterior coordinate measurements share data and retain geometric
  await page.getByRole('button',{name:'Layers',exact:true}).click();
  await page.locator('#unified-panel').getByRole('button',{name:'Coordinate balance',exact:true}).click();
  await page.waitForFunction(()=>settled()&&cfg.mode==='coordBalance');
- await page.getByRole('button',{name:'Current layer',exact:true}).click();
+ await page.getByRole('button',{name:'Layers',exact:true}).click();   // colour and coordinates live in Layers
  await page.locator('#balanceVertical').click();
  assert.equal(await page.evaluate(()=>cfg.balanceAngle),90);
  assert.equal(await page.evaluate(()=>base===window.coordinateSmokeBase),true);
@@ -612,7 +614,7 @@ test('PR smoke: Julia coordinate field uses fixed parameter and shares data acro
  assert.equal(await page.evaluate(()=>base===window.juliaCoordinateBase),true);
  assert.deepEqual(await page.evaluate(()=>base.rng.coordBalance),[-1,1]);
  // Each existing layer-local color choice must repaint cached measurements.
- await page.getByRole('button',{name:'Current layer',exact:true}).click();
+ await page.getByRole('button',{name:'Layers',exact:true}).click();   // colour and coordinates live in Layers
  for(const mode of ['coordField','coordRotation','coordStretch']){
   await page.evaluate(m=>setMode(m),mode);
   await page.waitForFunction(m=>cfg.mode===m,mode);
@@ -687,3 +689,27 @@ test('PR smoke: Yoccoz puzzle layer at c = i shows the exact critical nest',()=>
  await panel.getByRole('checkbox',{name:'Show puzzle',exact:true}).uncheck();
  assert.deepEqual(await page.evaluate(()=>{const s=YoccozPuzzle.state();return [s.armed,s.rayQueue,s.enabled];}),[false,0,false]);
 },URL+'#f=julia&jp=2&c=0,1&x=0&y=0&w=3.6'));
+
+test('PR smoke: renormalization circle steps z² + c through the album α on the engine return map',()=>phone(async page=>{
+ await page.waitForFunction(()=>settled(),null,{timeout:15000});
+ const circle=page.getByRole('button',{name:'Renormalization',exact:true});
+ await circle.click();
+ const panel=page.locator('#renormalization-panel');
+ await page.waitForFunction(()=>window.RenormalizationPanel.state().source==='class:quadratic-doubling');
+ const camera=await page.evaluate(()=>({...view}));
+ const step=panel.locator('#renorm-step');
+ await step.click();await step.click();
+ const s=await page.evaluate(()=>({st:RenormalizationPanel.state(),rm:cfg.returnMap,cam:{...view}}));
+ assert.equal(s.st.n,2);assert.equal(s.rm.period,4);
+ assert.ok(Math.abs(s.rm.scale.re*2.5029079987208442**2-1)<1e-12&&s.rm.scale.im===0,JSON.stringify(s.rm.scale));
+ assert.deepEqual(s.cam,camera,'the screen keeps its window in renormalized coordinates');
+ assert.match(await panel.locator('#renorm-level').textContent(),/n = 2 · return time N = mⁿ = 4/);
+ await page.waitForFunction(()=>settled()&&eng.name==='Normalized finite return map',null,{timeout:15000});
+ await panel.getByRole('button',{name:'Undo',exact:true}).click();
+ assert.equal(await page.evaluate(()=>cfg.returnMap.period),2);
+ await panel.getByRole('button',{name:'Back to f (n = 0)',exact:true}).click();
+ assert.deepEqual(await page.evaluate(()=>[cfg.returnMap,RenormalizationPanel.state().n]),[null,0]);
+ // the circle belongs to the dynamics: hidden in a parameter plane
+ await page.evaluate(()=>{const F=window.FractalLab;F.apply({...F.clone(cfg),fractal:'mandelbrot',mode:'escape'},{cx:-.75,cy:0,w:3,a:0});});
+ await page.waitForFunction(()=>document.querySelector('#tools.unified-tools > button[aria-label="Renormalization"]').hidden);
+},URL+'#f=julia&jp=2&c=-1.4011551890920506,0&x=0&y=0&w=3.6&m=escape&it=200'));
