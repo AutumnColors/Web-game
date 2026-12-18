@@ -28,7 +28,7 @@
  #advancedSetup[hidden],#cfg .bar[hidden] {display:none!important}
  `;
  document.head.append(style);
- function setup(open){advanced.open=false;bar.hidden=!open;}
+ function setup(open){advanced.open=false;advanced.hidden=!open;bar.hidden=!open;}   // Advanced setup only while preparing an expedition or reconfiguring from the viewer
  advanced.addEventListener("toggle",()=>{if(advanced.open)bar.hidden=false;});
  function launch(id,state,hash){
    const saved=hash?readHash(hash):null;
@@ -71,8 +71,9 @@
    }
    row.append(title,pair);if(family.id==='polynomial')window.QuadraticPair.mount(row,launch);root.append(row);
  }
- const album=document.createElement('a');album.className='opt';album.href='../julia-album/';album.textContent='Julia Album →';advanced.append(album);
- const universal=document.createElement('a');universal.className='opt';universal.href='../julia-album/?view=universality';universal.textContent='Universal polynomials →';advanced.append(universal);
+ const album=document.createElement('a');album.className='opt';album.href='../julia-album/';album.textContent='Julia Album →';
+ const universal=document.createElement('a');universal.className='opt';universal.href='../julia-album/?view=universality';universal.textContent='Universal polynomials →';
+ const links=document.createElement('div');links.id='landing-album-links';links.className='family-pair';links.append(album,universal);root.append(heading('Julia Album'),links);
  root.append(heading('Other fractals'));
  const other=document.createElement('div');other.className='family-pair';
  for(const f of FRACTALS.filter(f=>!SPACE_REGISTRY[f.v])){other.append(card(f.t,f.v));}

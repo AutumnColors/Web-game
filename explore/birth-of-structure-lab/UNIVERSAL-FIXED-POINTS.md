@@ -36,7 +36,7 @@ Dynamical modes (family parameter `mode`, link key `kfm`):
 | A · native | zₙ₊₁ = g(zₙ) | Dₙ₊₁ = g′(zₙ) Dₙ |
 | B · scaled | zₙ₊₁ = g(λzₙ) | Dₙ₊₁ = λ g′(λzₙ) Dₙ |
 
-For Mode B the argument given to g is λz, not z. Changing the mode in **Fractal controls** recomputes the picture
+For Mode B the argument given to g is λz, not z. Changing the mode in **Layers → Computation** recomputes the picture
 and keeps the camera, the selected coordinate (pin) and the layer.
 
 ## Evaluator (`family-kernels.js`, kernel functions `ufpSeries`, `ufpEval`, `ufpTop`, `ufpDomain`)

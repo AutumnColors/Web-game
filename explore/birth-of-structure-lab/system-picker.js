@@ -25,7 +25,7 @@
    const title=el('b','Choose '+(space.kernel?space.catalogTitle:space.title));section.append(title);
    const back=btn('← Back',()=>{section.remove();root.hidden=false;});section.append(back);
    section.append(btn('Open default →',()=>launch(id)));
-   if(id==='julia')window.QuadraticPair.mount(section,launch,true);
+   if(id==='julia')window.QuadraticPair.mount(section,launch);   // collapsed: optional, not the main way to choose a Julia set
    root.before(section);root.hidden=true;
    const body=el('div');body.className='picker-body';section.append(body);
    if(FamilyKernels.isUfp(space.family)){   // universal fixed point: the dynamical mode is the only choice (no catalog, no parameters)

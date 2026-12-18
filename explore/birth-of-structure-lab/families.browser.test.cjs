@@ -56,10 +56,10 @@ for(const F of FAMILIES) test(F.id+' family: landing, configuration, layers, sen
       // a layer switch repaints the same numbers; the Lab re-renders on entering or leaving its full-field sensitivity
       // or its Green potential (setMode, unchanged behaviour) and the McMullen orbit comparison computes a second orbit
       if(![m,previous].some(v=>['waves','potential','fdisagree'].includes(v))) assert.equal(await page.evaluate(()=>cur.id),job,'layer '+m+' reuses the computed orbits'); previous=m; }
-    // custom configuration through the fractal controls; the old picture is not kept
+    // custom configuration through Layers → Computation (former fractal controls); the old picture is not kept
     await page.evaluate(()=>setMode(SPACE_REGISTRY[cfg.fractal].defaultLayer)); await settle(page);
     const before=await page.evaluate(()=>FamilyKernels.systemKey(cfg));
-    await page.getByRole('button',{name:'Fractal controls'}).click();
+    await page.getByRole('button',{name:'Layers',exact:true}).click(); await page.locator('#layer-computation > summary').click();
     await page.locator('#unified-panel').getByLabel(F.custom[0],{exact:true}).fill(F.custom[1]);
     await page.locator('#unified-panel').getByRole('button',{name:'Apply changes'}).click();
     await settle(page);
