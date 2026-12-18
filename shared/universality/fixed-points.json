@@ -77,6 +77,251 @@
      "url": "https://arxiv.org/abs/math/9711216"
     }
    ]
+  },
+  {
+   "id": "feigenbaum-doubling-4",
+   "name": "Feigenbaum \u00b7 Period doubling \u00b7 Critical degree 4",
+   "universality": "period doubling",
+   "criticalDegree": 4,
+   "repetition": 2,
+   "normalization": "g(0) = 1, g(z) = G(z^4), g(z) = alpha g(g(z/alpha)); equivalently g(g(lambda z)) = -lambda g(z), lambda = 1/|alpha| = -g(1) (Mathar: -lambda g(x) = g(g(lambda x)))",
+   "alpha": "-1.690302971405244853343780150324161348228278059709",
+   "lambda": "0.591609916634438150139624354381628953790222989",
+   "evaluation": "unrestricted",
+   "series": {
+    "variable": "u = z^4",
+    "truncation": "n <= 128 (32 terms), as in Mathar's table",
+    "coefficients": [
+     "1",
+     "-1.834107907009410664777220327861676587536",
+     "0.01296222619137174819424995452650069242336",
+     "0.3119017366428453740938210685407183598371",
+     "-0.06201462328384941541680209151707800009635",
+     "-0.03753947601804480185528397178056201490305",
+     "0.01764821416990457216688379164367447925575",
+     "0.001935029902508615245390456963439449578043",
+     "-0.002811394115124136184245956801096918548557",
+     "0.00009519227150370368772733484141602357637646",
+     "0.0004354913108223460462333541278947743211435",
+     "-0.00007517314650039795556956147467542273243273",
+     "-0.00006736728882241037232621045798247001274231",
+     "0.00002693447246594572608271408743486463935571",
+     "0.000006286772295217247380353332949596038036386",
+     "-0.000005950245464829596093789765324546690469788",
+     "0.0000002101623794439990936606624061315629128202",
+     "0.0000009189230440398699384664254734675942995471",
+     "-0.0000002130278836530807513265006199294480206085",
+     "-0.0000001052938523901313920094552482498228831507",
+     "0.00000005264619469046999336943561111695007810085",
+     "0.000000007613578269311387256139754866595047850396",
+     "-0.000000009844458690011952155840284623976299942042",
+     "0.0000000004708067242052437711185429734222119590551",
+     "0.000000001543456626563916525322022412089676063208",
+     "-0.0000000003568479477058682021861279483824377830097",
+     "-0.0000000001899690783736932715092815619943317816927",
+     "0.00000000009357108066435629147196129344135600792048",
+     "0.00000000001396143371805424194493433161975562962982",
+     "-0.00000000001773103558544176239155457421899488584464",
+     "8.794373016711539090034475700269067355689e-13",
+     "0.000000000002723841626847647334631998421350077042506",
+     "-6.104779864992998018422078604144706117483e-13"
+    ],
+    "source": "independent solution of the functional equation (collocation at 72 Chebyshev nodes in u = z^4, Newton, mpmath 110 digits), checked against every entry of Mathar's Sec. 3.3 table that was read",
+    "publishedCheck": [
+     {
+      "n": 4,
+      "published": "-1.83410790700941066477722032786167658753580656671",
+      "difference": 7.91e-48,
+      "lastPrintedUnit": 1e-47
+     },
+     {
+      "n": 8,
+      "published": "0.012962226191371748194249954526500692423364159",
+      "difference": 2.28e-46,
+      "lastPrintedUnit": 1e-45
+     },
+     {
+      "n": 12,
+      "published": "0.3119017366428453740938210685407183598371022",
+      "difference": 8.07e-44,
+      "lastPrintedUnit": 1e-43
+     },
+     {
+      "n": 16,
+      "published": "-0.0620146232838494154168020915170780000963",
+      "difference": 5.31e-41,
+      "lastPrintedUnit": 1e-40
+     },
+     {
+      "n": 32,
+      "published": "-0.002811394115124136184245956801096",
+      "difference": 9.19e-34,
+      "lastPrintedUnit": 1e-33
+     },
+     {
+      "n": 64,
+      "published": "0.0000002101623794439990936",
+      "difference": 6.07e-26,
+      "lastPrintedUnit": 1e-25
+     },
+     {
+      "n": 128,
+      "published": "-0.0000000000006104",
+      "difference": 7.8e-17,
+      "lastPrintedUnit": 1e-16
+     }
+    ],
+    "alphaCheck": "|alpha| = 1/lambda of Mathar to all 49 printed digits (difference 5.62e-49); Briggs 1991: 1.690302971...",
+    "collocationResidual": "1.35e-100"
+   },
+   "functionalEquationResidual": {
+    "definition": "max |g(z) - alpha g(g(z/alpha))| on |z| = r for the stored (truncated) polynomial",
+    "values": {
+     "0.1": 3.07e-13,
+     "0.25": 3.43e-13,
+     "0.5": 1.83e-12,
+     "0.75": 1.98e-09,
+     "1": 0.0337,
+     "1.25": 301000000000.0
+    }
+   },
+   "references": [
+    {
+     "title": "R. J. Mathar, Chebyshev series representation of Feigenbaum's period-doubling function (2010), Sec. 3.3 (z = 4)",
+     "url": "https://arxiv.org/abs/1008.4608"
+    },
+    {
+     "title": "K. Briggs, A precise calculation of the Feigenbaum constants, Math. Comp. 57 (1991) 435-439",
+     "url": "https://doi.org/10.1090/S0025-5718-1991-1079009-6"
+    }
+   ]
+  },
+  {
+   "id": "gsk-tripling-2",
+   "name": "GSK \u00b7 Complex period tripling \u00b7 Critical degree 2",
+   "universality": "complex period tripling (Golberg-Sinai-Khanin)",
+   "criticalDegree": 2,
+   "repetition": 3,
+   "normalization": "g(0) = 1, g(z) = G(z^2), g(z) = alpha g(g(g(z/alpha))), alpha = 1/g(g(1)); this alpha pairs with these coefficients (the complex-conjugate pair describes the conjugate accumulation point)",
+   "alpha": "-2.09691989+2.35827964i",
+   "alphaRe": "-2.09691989",
+   "alphaIm": "2.35827964",
+   "evaluation": "unrestricted",
+   "series": {
+    "variable": "u = z^2",
+    "truncation": "z^14 (7 terms), as published",
+    "coefficients": [
+     [
+      "1",
+      "0"
+     ],
+     [
+      "0.054665304",
+      "-0.749020944"
+     ],
+     [
+      "-0.024397241",
+      "-0.052466461"
+     ],
+     [
+      "-0.002529112",
+      "-0.00119743"
+     ],
+     [
+      "-8.8081e-5",
+      "0.000137556"
+     ],
+     [
+      "7.29e-7",
+      "1.8289e-5"
+     ],
+     [
+      "5.41e-7",
+      "1.194e-6"
+     ],
+     [
+      "7.4e-8",
+      "4.8e-8"
+     ]
+    ],
+    "published": [
+     "1",
+     "0.054665304-0.749020944j",
+     "-0.024397241-0.052466461j",
+     "-0.002529112-0.001197430j",
+     "-0.000088081+0.000137556j",
+     "0.000000729+0.000018289j",
+     "0.000000541+0.000001194j",
+     "0.000000074+0.000000048j"
+    ],
+    "precision": "9 decimal places (published)",
+    "source": "published verbatim; an independent solution (collocation at 32 Chebyshev nodes, Newton, mpmath 80 digits) agrees with every coefficient within one printed unit",
+    "independentCheck": [
+     {
+      "n": 2,
+      "published": "0.054665304-0.749020944j",
+      "independent": "(0.0546653036404542 - 0.749020943912195j)",
+      "difference": 3.7e-10
+     },
+     {
+      "n": 4,
+      "published": "-0.024397241-0.052466461j",
+      "independent": "(-0.0243972413990195 - 0.0524664608082011j)",
+      "difference": 4.43e-10
+     },
+     {
+      "n": 6,
+      "published": "-0.002529112-0.001197430j",
+      "independent": "(-0.00252911242708359 - 0.00119743049787538j)",
+      "difference": 6.56e-10
+     },
+     {
+      "n": 8,
+      "published": "-0.000088081+0.000137556j",
+      "independent": "(-8.80813998634122e-5 + 0.000137556148912129j)",
+      "difference": 4.27e-10
+     },
+     {
+      "n": 10,
+      "published": "0.000000729+0.000018289j",
+      "independent": "(7.28666707728363e-7 + 1.82892796707232e-5j)",
+      "difference": 4.35e-10
+     },
+     {
+      "n": 12,
+      "published": "0.000000541+0.000001194j",
+      "independent": "(5.41414124099032e-7 + 1.19365172450143e-6j)",
+      "difference": 5.41e-10
+     },
+     {
+      "n": 14,
+      "published": "0.000000074+0.000000048j",
+      "independent": "(7.36658838400689e-8 + 4.77057144870849e-8j)",
+      "difference": 4.45e-10
+     }
+    ],
+    "alphaCheck": "independent alpha = (-2.09691988981168 + 2.35827964131879j); implied by the published series alone 1/g(g(1)) = (-2.096914929 + 2.358280165j)"
+   },
+   "functionalEquationResidual": {
+    "definition": "max |g(z) - alpha g(g(g(z/alpha)))| on |z| = r for the published polynomial and the published alpha",
+    "values": {
+     "0.1": 1.61e-06,
+     "0.25": 1.74e-06,
+     "0.5": 2.33e-06,
+     "0.75": 3.78e-06,
+     "1": 7.39e-06
+    }
+   },
+   "references": [
+    {
+     "title": "O. B. Isaeva, S. P. Kuznetsov, Scaling properties in dynamics of non-analytic complex maps near the accumulation point of the period-tripling cascade (2001), Table 1",
+     "url": "https://arxiv.org/abs/nlin/0110032"
+    },
+    {
+     "title": "A. I. Golberg, Ya. G. Sinai, K. M. Khanin, Universal properties for sequences of bifurcations of period three, Russian Math. Surveys 38:1 (1983) 187-188",
+     "url": "https://mathnet.ru/eng/rm2832"
+    }
+   ]
   }
  ]
 }

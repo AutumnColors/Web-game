@@ -196,3 +196,122 @@ test('raw measurements stay mode independent, while active critical markers foll
     assert.ok(mk.some(q=>Math.hypot(q.x-x,q.y)<1e-8),mode);
   }
 });
+
+/* ---------- Stage 1: quartic Feigenbaum and complex GSK tripling, unrestricted finite polynomials ----------
+   The universal function is separated from its evaluation strategy: these models evaluate the published (or published-
+   verified) coefficient expansion everywhere, with no local radius, continuation, domain decision or error rejection. */
+const UNRES=[['feigenbaum4fp','feigenbaum-doubling-4'],['gskfp','gsk-tripling-2']];
+const UP=(fam,mode='native',maxIt=400)=>FK.workerParams(fam,{[fam]:{mode}},{maxIt});
+const cmul=(a,b)=>[a[0]*b[0]-a[1]*b[1],a[0]*b[1]+a[1]*b[0]], cdiv=(a,b)=>{const d=b[0]*b[0]+b[1]*b[1];return [(a[0]*b[0]+a[1]*b[1])/d,(a[1]*b[0]-a[0]*b[1])/d];};
+// direct power sum, independent of the kernel's Horner evaluator
+function direct(m,z){ const a=m.series.coefficients, d=m.criticalDegree; let s=[0,0], zp=[1,0], ds=[0,0], zm=[1,0];
+  for(let j=0;j<d;j++) zm=cmul(zm,z);   // z^d
+  let zd1=[1,0]; for(let j=0;j<d-1;j++) zd1=cmul(zd1,z);   // z^(d−1)
+  a.forEach((c,k)=>{ const b=Array.isArray(c)?c:[c,0]; s=[s[0]+b[0]*zp[0]-b[1]*zp[1],s[1]+b[0]*zp[1]+b[1]*zp[0]];
+    if(k>0){ const t=cmul(cmul(b,[k*d,0]),cmul(zp,cdiv(zd1,zm))); ds=[ds[0]+t[0],ds[1]+t[1]]; } zp=cmul(zp,zm); });
+  return {value:s,derivative:ds}; }
+const alphaOf=m=>[m.alpha,m.alphaIm||0];
+
+test('Stage 1 models: explicit evaluation strategy, published data and literature constants',()=>{
+  assert.equal(FK.ufpModel('feigenbaumfp').evaluation,'continuation');
+  const q=FK.ufpModel('feigenbaum4fp'), g=FK.ufpModel('gskfp');
+  for(const [fam,id] of UNRES){ const m=FK.ufpModel(fam), j=FIXED.models.find(x=>x.id===id); assert.equal(m.id,id); assert.equal(m.evaluation,'unrestricted'); assert.equal(j.evaluation,'unrestricted');
+    assert.equal(m.label,'Finite polynomial approximation · unrestricted evaluation');
+    assert.deepEqual(m.series.coefficients,j.series.coefficients.map(c=>Array.isArray(c)?c.map(Number):Number(c)),'snapshot of fixed-points.json');
+    for(const key of ['title','universality','criticalDegree','repetition','normalization','alpha','sigma','series','modes','precision','references']) assert.ok(m[key]!==undefined,key); }
+  // quartic: |α| = 1/λ (Mathar 2010, 49 digits; Briggs 1991 1.690302971…), Mathar's printed coefficients
+  assert.equal(q.criticalDegree,4); assert.equal(q.repetition,2); assert.equal(q.series.coefficients.length,33);
+  assert.ok(Math.abs(q.alpha+1.690302971405244853343780150324161348228278059709)<4e-16);
+  const mathar={1:-1.83410790700941066477722032786167658753580656671,2:0.012962226191371748194249954526500692423364159,3:0.3119017366428453740938210685407183598371022,4:-0.0620146232838494154168020915170780000963,8:-0.002811394115124136184245956801096,16:0.0000002101623794439990936,32:-0.0000000000006104};
+  for(const [k,v] of Object.entries(mathar)) assert.ok(Math.abs(q.series.coefficients[k]-v)<=Math.max(1e-16,2e-16*Math.abs(v)),'b_'+4*k);
+  // GSK: published α and the published 7 coefficients (Isaeva and Kuznetsov 2001, Table 1), verbatim
+  assert.deepEqual([g.alpha,g.alphaIm],[-2.09691989,2.35827964]); assert.equal(g.criticalDegree,2); assert.equal(g.repetition,3);
+  assert.deepEqual(g.series.coefficients,[[1,0],[0.054665304,-0.749020944],[-0.024397241,-0.052466461],[-0.002529112,-0.00119743],[-0.000088081,0.000137556],[7.29e-7,0.000018289],[5.41e-7,0.000001194],[7.4e-8,4.8e-8]]);
+  const gj=FIXED.models.find(x=>x.id==='gsk-tripling-2'); assert.ok(gj.series.independentCheck.every(c=>c.difference<1e-9),'independent solution within one printed unit');
+  assert.ok(gj.references.some(r=>r.url==='https://arxiv.org/abs/nlin/0110032')&&gj.references.some(r=>/rm2832/.test(r.url)));
+  assert.ok(FIXED.models.find(x=>x.id==='feigenbaum-doubling-4').series.publishedCheck.every(c=>c.difference<c.lastPrintedUnit));
+});
+
+test('Stage 1 models: g(0) = 1, symmetries, complex coefficients and analytic derivatives',()=>{
+  for(const [fam] of UNRES){ const m=FK.ufpModel(fam), P=UP(fam), e=(x,y)=>K.ufpEvaluate(P,x,y);
+    const g0=e(0,0); assert.ok(g0.ok); assert.deepEqual(g0.value,[1,0]); assert.equal(abs(g0.derivative),0);
+    for(const z of [[0.3,0.2],[0.7,-0.4],[-0.5,0.61],[1.1,0.3],[0.2,-1.05]]){
+      const a=e(...z), b=direct(m,z); assert.ok(a.ok);
+      assert.ok(rel(a.value,b.value)<1e-12,fam+' Horner in u = z^d = direct sum '+z); assert.ok(rel(a.derivative,b.derivative)<1e-11,fam+' analytic derivative '+z);
+      const n=e(-z[0],-z[1]); assert.ok(rel(n.value,a.value)<1e-14,fam+' even');
+      if(m.criticalDegree===4){ const r=e(-z[1],z[0]); assert.ok(rel(r.value,a.value)<1e-13,'quartic g(iz) = g(z) '+z); }
+      const h=1e-6, p=e(z[0]+h,z[1]), q=e(z[0]-h,z[1]), u=e(z[0],z[1]+h), v=e(z[0],z[1]-h);
+      const dx=[(p.value[0]-q.value[0])/(2*h),(p.value[1]-q.value[1])/(2*h)], dy=[(u.value[0]-v.value[0])/(2*h),(u.value[1]-v.value[1])/(2*h)];
+      assert.ok(rel(dx,a.derivative)<1e-6&&rel([dy[1],-dy[0]],a.derivative)<1e-6,fam+' finite differences and Cauchy–Riemann '+z);
+    }
+    if(fam==='gskfp'){ const c=e(0.4,0), cc=e(0.4,0); assert.ok(Math.abs(c.value[1])>1e-3,'complex coefficients give a complex value on the real axis'); assert.deepEqual(c.value,cc.value); }
+  }
+});
+
+test('Stage 1 models: unrestricted evaluation beyond any local radius; non-finite arithmetic fails safely',()=>{
+  for(const [fam] of UNRES){ const m=FK.ufpModel(fam), P=UP(fam);
+    for(const z of [[2.5,0.3],[3,-2],[0.1,6]]){ const a=K.ufpEvaluate(P,...z), b=direct(m,z); assert.ok(a.ok,fam+' evaluated at '+z); assert.equal(a.generation,0); assert.ok(rel(a.value,b.value)<1e-10,fam+' '+z); }
+    const big=K.ufpEvaluate(P,1e200,0); assert.equal(big.ok,false); assert.equal(big.reason,3,'overflow is numerical failure');
+    assert.equal(K.ufpEvaluate(P,NaN,0).ok,false);
+    const out=new Float64Array(20); K.sampleFamily(1e6,0,P,out); assert.ok([5,6].includes(out[4]),'magnitude growth or numerical failure, never certified escape: '+out[4]);
+    K.sampleFamily(2.6,0.4,P,out); assert.equal(out[4],5,'a polynomial excursion is magnitude growth (not escape)');
+    assert.equal(out[13],1); assert.ok(P.reCut<=1e3&&P.reCut>=100);
+  }
+});
+
+test('Stage 1 models: native F = g and scaled F(z) = g(z/α) with F′(z) = g′(z/α)/α',()=>{
+  for(const [fam] of UNRES){ const m=FK.ufpModel(fam), a=alphaOf(m), N=UP(fam,'native'), S=UP(fam,'scaled');
+    assert.ok(Math.abs(cmul([m.sigma.re,m.sigma.im],a)[0]-1)<1e-15&&Math.abs(cmul([m.sigma.re,m.sigma.im],a)[1])<1e-15,'σ = 1/α');
+    for(const z of [[0.3,0.1],[-0.6,0.45],[1.2,-0.2]]){
+      const n=K.familyOrbit(N,...z,1), s=K.familyOrbit(S,...z,1), w=cdiv(z,a), gw=direct(m,w), gz=direct(m,z);
+      assert.ok(rel([n[2],n[3]],gz.value)<1e-12,fam+' native step'); assert.ok(rel([s[2],s[3]],gw.value)<1e-12,fam+' scaled step = g(z/α)');
+    }
+    // the derivative used for sensitivity: F′ = σ g′(σz)
+    const z=[0.37,-0.21], w=cdiv(z,a), gp=direct(m,w).derivative, want=cdiv(gp,a), h=1e-6;
+    const f=(x,y)=>{const o=K.familyOrbit(S,x,y,1);return [o[2],o[3]];}, p=f(z[0]+h,z[1]), q=f(z[0]-h,z[1]);
+    assert.ok(rel([(p[0]-q[0])/(2*h),(p[1]-q[1])/(2*h)],want)<1e-6,fam+' scaled derivative');
+  }
+  // quartic: the scaled map has an attracting fixed point of multiplier −λ (g∘f = −λg, as for degree 2)
+  const fx=FK.ufpFixedPointsIn('feigenbaum4fp',true,{x0:0,x1:1.2,y0:-0.1,y1:0.1}), x0=fx.find(f=>Math.hypot(f.mu[0],f.mu[1])<1);
+  assert.ok(x0&&Math.abs(x0.mu[0]+FK.ufpModel('feigenbaum4fp').lambda)<1e-9&&Math.abs(x0.mu[1])<1e-12,JSON.stringify(fx.slice(0,3)));
+  assert.ok(Math.abs(K.ufpEvaluate(UP('feigenbaum4fp'),x0.x,0).value[0])<1e-9,'x₀ is a zero of g');
+});
+
+test('Stage 1 models: renormalization equation g ≈ α g^∘p(z/α) near the origin (tolerances from the published precision)',()=>{
+  const tol={feigenbaum4fp:[[0.25,1e-12],[0.5,5e-12],[0.75,1e-8]],gskfp:[[0.25,3e-6],[0.5,4e-6],[0.75,6e-6],[1,1e-5]]};
+  for(const [fam] of UNRES){ const m=FK.ufpModel(fam), P=UP(fam), a=alphaOf(m), e=z=>K.ufpEvaluate(P,...z).value;
+    for(const [r,t] of tol[fam]){ let worst=0;
+      for(let k=0;k<64;k++){ const th=2*Math.PI*(k+1/3)/64, z=[r*Math.cos(th),r*Math.sin(th)]; let w=cdiv(z,a); for(let j=0;j<m.repetition;j++) w=e(w);
+        worst=Math.max(worst,abs(sub(e(z),cmul(a,w)))); }
+      assert.ok(worst<t,fam+' residual on |z| = '+r+': '+worst.toExponential(2)); }
+    // recorded measurements agree with the binary64 evaluator
+    const rec=FIXED.models.find(x=>x.id===m.id).functionalEquationResidual.values; assert.ok(rec['0.5']<tol[fam][1][1]);
+  }
+});
+
+test('Stage 1 models: registry, layers, markers, links and the quadratic model unchanged',()=>{
+  for(const [fam] of UNRES){ const s=FK.SPACES[fam];
+    assert.equal(FK.FAMILIES[fam].category,'universal-fixed-point'); assert.equal(s.kind,'dynamical'); assert.equal(FK.otherSpace(fam),null);
+    for(const hidden of ['ufpdomain','ufpgen','ufperror','potential','escape']) assert.ok(!s.layers.includes(hidden),fam+' hides '+hidden);
+    for(const kept of ['ufpoutcome','ufpzeros','ufpfmag','ufpfphase','ufpdmag','waves','fbasin','fperiod','fftle']) assert.ok(s.layers.includes(kept),fam+' keeps '+kept);
+    assert.ok(!s.markers.includes('local-disk')); assert.equal(s.defaultLayer,'ufpoutcome');
+    for(const mode of ['native','scaled']){ const h=FK.hashFor(fam,{mode}); assert.match(h,new RegExp('f='+fam)); const q=Object.fromEntries(new URLSearchParams(h.replace(/^#/,'')));
+      const c=FK.fromHash(q,{fractal:fam,fk:FK.defaults(),mode:'ufpoutcome'}); assert.equal(c.fk[fam].mode,mode); }
+    assert.match(FK.ruleText(fam,{[fam]:{mode:'scaled'}}),/g\(z\/α\).*Finite polynomial approximation · unrestricted evaluation/);
+    assert.match(FK.classifyPoint({fractal:fam,fk:{[fam]:{mode:'native'}}},0.1,0.05,400).text,/Finite polynomial approximation · unrestricted evaluation/);
+    const box={x0:-1,x1:1,y0:-1,y1:1}, crit=FK.markers({fractal:fam,fk:{[fam]:{mode:'native'}}},'critical-points',box);
+    assert.ok(crit.some(c=>c.x===0&&c.y===0)); assert.ok(crit.every(c=>c.x>=-1&&c.x<=1&&c.y>=-1&&c.y<=1));
+    const scaled=FK.markers({fractal:fam,fk:{[fam]:{mode:'scaled'}}},'critical-points',{x0:-2,x1:2,y0:-2,y1:2}), P=UP(fam), sg=FK.ufpModel(fam).sigma;
+    for(const c of scaled.slice(0,6)){ const q=K.ufpEvaluate(P,sg.re*c.x-sg.im*c.y,sg.re*c.y+sg.im*c.x); assert.ok(abs(q.derivative)<1e-6*(1+abs(q.value)),'critical point of g(z/α)'); }
+  }
+  const P2=FK.workerParams('feigenbaumfp',{feigenbaumfp:{mode:'scaled'}},{maxIt:400});
+  assert.ok(!P2.uunres&&P2.ukoenigs&&P2.usi===0&&P2.usigma===FK.ufpModel('feigenbaumfp').lambda&&P2.reCut===1e3);
+  assert.ok(FK.SPACES.feigenbaumfp.layers.includes('ufpdomain')&&FK.SPACES.feigenbaumfp.markers.includes('local-disk'));
+});
+
+test('Stage 1 models: the Lab-wide pin orbit follows the active map (0 → 1 → g(1) …)',()=>{
+  const PO=require('./pin-orbit.js');
+  for(const [fam] of UNRES){ const m=FK.ufpModel(fam), u=PO.trace({fractal:fam,fk:{[fam]:{mode:'native'}}},0,0,3,{FamilyKernels:FK}), g1=direct(m,[1,0]).value;
+    assert.deepEqual(u.points.slice(0,4),[0,0,1,0]); assert.ok(rel([u.points[4],u.points[5]],g1)<1e-13,fam);
+    if(fam==='feigenbaum4fp') assert.ok(Math.abs(u.points[4]+m.lambda)<1e-12,'quartic g(1) = −λ'); }
+});
