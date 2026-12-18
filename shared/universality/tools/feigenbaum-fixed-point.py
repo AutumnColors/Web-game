@@ -9,7 +9,7 @@ u = z^2 converges geometrically inside the Bernstein ellipse of [0, 1] that avoi
 (|u| ~ 9.6), so the low coefficients converge to the Taylor coefficients far beyond binary64; the result is
 compared with an independent solve at N/2 (reported as `coefficientChangeHalfN`).
 
-Writes shared/universality/fixed-points.json (the single source used by the Lab's evaluator snapshot).
+Writes (upserts) its model in shared/universality/fixed-points.json (the single source used by the Lab's evaluator snapshot).
 Usage:  python3 shared/universality/tools/feigenbaum-fixed-point.py [N=48]   (needs mpmath)
 """
 import json, math, os, sys
@@ -71,5 +71,8 @@ out = {
   }]
 }
 path = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'fixed-points.json')
+# upsert: other models in the file (ufp-published-models.py) are kept
+if os.path.exists(path):
+    data = json.load(open(path)); data['models'] = out['models'] + [m for m in data['models'] if m['id'] != out['models'][0]['id']]; out = data
 with open(path, 'w') as fh: json.dump(out, fh, indent=1); fh.write('\n')
 print('alpha', mp.nstr(alpha, 30), 'residual', mp.nstr(res, 3), 'change N/2', mp.nstr(change, 3), 'rho', rho, 'tail', tail)

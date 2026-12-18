@@ -184,6 +184,14 @@ function descriptor(famId,kind){
     }:null};
 }
 
+/* ---------- approximation label: models evaluated as finite polynomials say so on the canvas (concise, never blocking) ---------- */
+const approx=el('div');approx.id='ufp-approx-label';approx.hidden=true;approx.setAttribute('role','note');
+approx.style.cssText='position:fixed;top:calc(var(--viewer-top,60px) + 10px);left:50%;transform:translateX(-50%);max-width:calc(100vw - 150px);z-index:3;pointer-events:none;font:11px system-ui;color:#e8f0ff;background:#0d1320b8;border:1px solid #ffffff30;border-radius:9px;padding:3px 8px;text-align:center';
+document.body.append(approx);
+{const st=el('style');st.textContent='#ufp-approx-label[hidden],body.clean #ufp-approx-label,body.clean-view #ufp-approx-label,body:has(#cfg.on) #ufp-approx-label{display:none!important}';document.head.append(st);}
+function syncApprox(){ const s=space(), m=s&&FK.isUfp(s.family)?FK.ufpModel(s.family):null, text=m?.evaluation==='unrestricted'?m.label+'.':'';
+  if(approx.textContent!==text) approx.textContent=text; if(approx.hidden!==!text) approx.hidden=!text; (window.birthSchedulePassiveUI||(f=>setTimeout(f,250)))(syncApprox); }
+setTimeout(syncApprox,0);
 window.FamilyUI={descriptor,space,draw,mountMarkers,lensSpace,lensText,lensDraw,lensPoint:null,openDynamical,openParameter,mountNavigation,mountControls,thumbnail,enabled};
 })();
 

@@ -134,6 +134,9 @@ function ufpSeries(P,x,y){
 }
 function ufpEval(P,x,y,depth){
   if(!(Math.abs(x)<1e300&&Math.abs(y)<1e300)){ UFAIL=3; return false; }
+  // evaluation strategy 'unrestricted': the finite polynomial everywhere (Stage 1 models); no local radius, continuation,
+  // range or truncation-error rejection. Overflow and other non-finite arithmetic is the only failure.
+  if(P.uunres){ ufpSeries(P,x,y); if(depth===0) UGEN=0; return Number.isFinite(UV0+UV1+UD0+UD1)||(UFAIL=3,false); }
   if(x*x+y*y<=P.uR2){ ufpSeries(P,x,y); if(depth===0) UGEN=0; return true; }
   if(x*x+y*y>P.urange2){ UFAIL=4; return false; }
   if(depth>P.udepth){ UFAIL=2; return false; }
@@ -172,7 +175,7 @@ function ufpTop(P,x,y){
   if(P.umemo&&P.umx===x&&P.umy===y&&P.umk===key){ const q=P.umemo; UFAIL=q[0]; UGEN=q[1]; UV0=q[2]; UV1=q[3]; UD0=q[4]; UD1=q[5]; UE=q[6]; return UFAIL===0; }
   UW=0; UFAIL=0; UGEN=0;
   let ok=ufpEval(P,x,y,0);
-  if(ok&&(!Number.isFinite(UE)||UE>P.utol*Math.max(1,Math.hypot(UV0,UV1)))){ ok=false; UFAIL=5; }   // mixed absolute/relative: zeros of g stay evaluable
+  if(ok&&!P.uunres&&(!Number.isFinite(UE)||UE>P.utol*Math.max(1,Math.hypot(UV0,UV1)))){ ok=false; UFAIL=5; }   // mixed absolute/relative: zeros of g stay evaluable
   const q=P.umemo||(P.umemo=new Float64Array(7)); P.umx=x; P.umy=y; P.umk=key;
   q[0]=UFAIL; q[1]=UGEN; q[2]=UV0; q[3]=UV1; q[4]=UD0; q[5]=UD1; q[6]=UE;
   return ok;
@@ -227,6 +230,11 @@ function evalF(P,x,y,wantG){
   if(fam===UFP){
     // native: f = g · scaled: f(z) = g(σz), σ = λ (Feigenbaum). Status 3 = evaluation unresolved (not a singularity).
     PDIST=Infinity; GX=0; GY=0;
+    if(P.uscaled&&P.usi){   // complex scale σ = 1/α: F(z) = g(σz), F′(z) = σ g′(σz)
+      const sr=P.usr, si=P.usi;
+      if(!ufpTop(P,sr*x-si*y,sr*y+si*x)) return UFAIL===3?2:3;
+      FX=UV0; FY=UV1; DX=sr*UD0-si*UD1; DY=sr*UD1+si*UD0; return 0;
+    }
     const sc=P.uscaled?P.usigma:1;
     if(!ufpTop(P,sc*x,sc*y)) return UFAIL===3?2:3;
     FX=UV0; FY=UV1; DX=sc*UD0; DY=sc*UD1; return 0;
@@ -409,10 +417,12 @@ function weierstrass(P,x,y){
 // independently of the derivative from z₀ (which can vanish at a critical point).
 // UE is the fresh local evaluation error from the immediately preceding evalF.
 function ufpOrbitError(P,error,x,y){
+  if(P.uunres) return 0;   // no evaluation-error model for unrestricted finite polynomials (Stage 1)
   const inputRound=P.uscaled?P.ueps*Math.hypot(x,y):0;
   return UE+Math.hypot(DX,DY)*(error+inputRound);
 }
 function ufpOrbitReliable(P,error,x,y){
+  if(P.uunres) return true;
   return Number.isFinite(error)&&error<=P.utol*Math.max(1,Math.hypot(x,y));
 }
 
@@ -523,7 +533,8 @@ function runOrbit(P,x,y,dr,di,param,maxIt,fixed=false){
     if(mag>1e100||(!param&&mag<1e-100&&mag>0)){ dr/=mag; di/=mag; er/=mag; ei/=mag; dl+=Math.log(mag); }
     x=FX; y=FY;
     // derivative cutoff: past |D| = e^dcut a double-precision orbit no longer follows its own initial value
-    if(P.dcut&&dl+Math.log(Math.hypot(dr,di))>P.dcut){ state=S_EXPANDED; oT=n+1; oConv=n+1; n++; break; }
+    // (unrestricted universal polynomials: a jump past the magnitude cut is magnitude growth, decided at the top of the loop)
+    if(P.dcut&&dl+Math.log(Math.hypot(dr,di))>P.dcut&&!(P.uunres&&Math.max(Math.abs(x),Math.abs(y))>P.reCut)){ state=S_EXPANDED; oT=n+1; oConv=n+1; n++; break; }
     {
       const eps=1e-11*Math.max(1,Math.abs(x)+Math.abs(y));
       if(!fixed&&Math.abs(x-qx)+Math.abs(y-qy)+(fam===UFP?Math.SQRT2*(orbitError+checkpointError):0)<=eps){
@@ -651,7 +662,7 @@ function sampleFamily(pr,pq,P,out){
     pack(out,pr,pq,false); out.set(keep,13);
     // scaled dynamics: g linearizes f(z) = g(λz) at x₀ (g∘f = −λg, Buff Lemma 1), so |fⁿ(z₀) − x₀| ≈ λⁿ|g(z₀)|/|g′(x₀)| and
     // τ = ln|g(z₀)| / ln(1/λ) is the smooth approach time up to a constant (Koenigs); stored in channel 2
-    out[10]=P.uscaled&&out[4]===S_CYCLE&&out[5]===1&&out[13]===1&&Math.hypot(out[14],out[15])>10**out[19]*Math.max(1,Math.hypot(out[14],out[15]))?Math.log(Math.hypot(out[14],out[15]))/-Math.log(P.usigma):NaN;
+    out[10]=P.ukoenigs&&P.uscaled&&out[4]===S_CYCLE&&out[5]===1&&out[13]===1&&Math.hypot(out[14],out[15])>10**out[19]*Math.max(1,Math.hypot(out[14],out[15]))?Math.log(Math.hypot(out[14],out[15]))/-Math.log(P.usigma):NaN;
     return out;
   }
   if(P.space===1){
@@ -765,7 +776,7 @@ const K={}; familyKernel(K);
 const TAU=2*Math.PI;
 const C=(re,im=0)=>({re,im});
 const cAbs=z=>Math.hypot(z.re,z.im);
-const CODES={sine:1,mcmullen:2,tangent:3,newton:4,elliptic:5,anti:6,cubic:7,composition:8,universality:9,rational:10,zeta:11,ikeda:12,henon:13,feigenbaumfp:14};
+const CODES={sine:1,mcmullen:2,tangent:3,newton:4,elliptic:5,anti:6,cubic:7,composition:8,universality:9,rational:10,zeta:11,ikeda:12,henon:13,feigenbaumfp:14,feigenbaum4fp:14,gskfp:14};
 const STATES=['','certified escape','attracting cycle (numerical)','converged to a root','pole reached (orbit ends at ∞)','large finite excursion (numerical cutoff, not proven escape)','overflow or invalid evaluation','iteration budget exhausted, bounded (unresolved)','iteration budget exhausted, large (unresolved)','degenerate parameter','strong expansion: |D| > e⁴⁰ before a decision (numerical cutoff, unresolved)','evaluation unresolved (continuation budget, range, precision or accumulated orbit uncertainty; not a singularity)','established outside the analytic domain'];
 const STATE_RGB=[[0,0,0],[90,130,235],[70,140,255],[255,214,120],[255,70,170],[210,120,60],[150,30,95],[120,120,128],[150,90,170],[60,60,60],[95,80,70],[112,48,150],[245,245,245]];
 const ROUTES=['','critical value beyond the certified radius R','critical value in the certified trap disk','critical orbit enters the trap disk later','critical orbit crosses R later, trap disk not seen'];
@@ -825,7 +836,7 @@ const UNIVERSAL_MODELS=[{"id":"quadratic-doubling","name":"Quadratic period doub
    registered only with a construction established for it; the quadratic Feigenbaum domain construction is Buff's and is not
    assumed for other classes. Coefficients: snapshot of shared/universality/fixed-points.json (tested for equality). */
 const UFP_MODELS=[{id:'feigenbaum-doubling-2',family:'feigenbaumfp',title:'Feigenbaum — Period Doubling — Critical Degree 2',
-  universality:'Period doubling',criticalDegree:2,repetition:2,visualizerClass:'quadratic-doubling',
+  universality:'Period doubling',criticalDegree:2,repetition:2,visualizerClass:'quadratic-doubling',evaluation:'continuation',
   normalization:'g(0) = 1, g even (g = G(z²)), g(z) = α g(g(z/α)); equivalently g(g(λz)) = −λ g(z), λ = 1/|α| = −g(1)',
   alpha:-2.5029078750958926,lambda:0.3995352805231345,alphaText:'−2.502907875095892822…',lambdaText:'0.399535280523134489…',
   series:{variable:'u = z²',coefficients:[1,-1.5276329970363014,0.10481519478730374,0.026705670525193355,-0.0035274096609087093,0.00008160096654753174,0.000025285084233963537,-0.000002556317166278494,-9.651271550891203e-8,2.8193463974504092e-8,-2.773051160799012e-10,-3.0284270221305663e-10,2.6705892807480755e-11,9.962291641028482e-13,-3.624202982904156e-13,2.1796577448270705e-14,1.5292328994809633e-15,-3.184728789952788e-16,1.134672106212042e-17,1.8816760568232668e-18,-2.275612564607026e-19,-9.82244765569283e-22,2.064129758497692e-21,-1.249320080686484e-22,-1.0770610377047474e-23,1.8727456323338913e-24,-2.5776334884038022e-26,-1.554233189736463e-26,1.2806626551535968e-27,5.57502057968908e-29,-1.523753513286714e-29,4.895530186344178e-31,1.0622452565178962e-31,-1.1299306720516882e-32,-2.445999906432994e-34,1.2036337963740244e-34,-5.6301313116674985e-36,-7.523727281858807e-37,1.034718874659242e-37,5.659145050921973e-41,-9.808539271771293e-40,6.767031359269816e-41,4.45165366781215e-42,-9.219717279681503e-43,1.3637631488738939e-44,1.0250829085134575e-44,-1.384897837784479e-45,8.496245387820227e-47,-2.219945708056414e-48],localRadius:2,radiusEstimate:3.0665,tail:4.52e-18,
@@ -835,10 +846,39 @@ const UFP_MODELS=[{id:'feigenbaum-doubling-2',family:'feigenbaumfp',title:'Feige
   modes:[['native','Native · zₙ₊₁ = g(zₙ)'],['scaled','Scaled · zₙ₊₁ = g(λzₙ)']],
   budgets:{generation:400,depth:48,range:1e4,tolerance:1e-6,rounding:8e-16},
   precision:'binary64; local Taylor representation on |z| ≤ 2 (estimated truncation error 4.5·10⁻¹⁸, radius of convergence ≈ 3.07 estimated); first-order error estimate propagated through every continuation step; no interval arithmetic, so every result is numerically supported, not certified',
-  references:[{title:'Xavier Buff, Geometry of the Feigenbaum map, Conform. Geom. Dyn. 3 (1999)',url:'https://arxiv.org/abs/math/9711216'}]}];
+  references:[{title:'Xavier Buff, Geometry of the Feigenbaum map, Conform. Geom. Dyn. 3 (1999)',url:'https://arxiv.org/abs/math/9711216'}]},
+/* Stage 1 models: the evaluation strategy is 'unrestricted' (the finite polynomial everywhere). No local radius, analytic
+   continuation, domain decision or approximation-error rejection is attached yet; the registry keeps room for them (Stage 2:
+   reliable regions, continuation strategy, domain witnesses, error estimates, truncation comparison). */
+{id:'feigenbaum-doubling-4',family:'feigenbaum4fp',title:'Feigenbaum — Period Doubling — Critical Degree 4',
+  universality:'Period doubling',criticalDegree:4,repetition:2,evaluation:'unrestricted',label:'Finite polynomial approximation · unrestricted evaluation',
+  normalization:'g(0) = 1, g(z) = G(z⁴), g(z) = α g(g(z/α)); equivalently g(g(λz)) = −λ g(z), λ = 1/|α| = −g(1)',
+  alpha:-1.6903029714052449,lambda:0.5916099166344382,sigma:{re:-0.5916099166344382,im:0},alphaText:'−1.690302971405244853…',lambdaText:'0.591609916634438…',
+  series:{variable:'u = z⁴',truncation:'n ≤ 128 (32 terms, as in Mathar’s table)',coefficients:[1,-1.8341079070094106,0.012962226191371749,0.3119017366428454,-0.062014623283849414,-0.037539476018044804,0.017648214169904572,0.0019350299025086152,-0.0028113941151241364,0.0000951922715037037,0.00043549131082234603,-0.00007517314650039796,-0.00006736728882241037,0.000026934472465945727,0.0000062867722952172475,-0.000005950245464829596,2.101623794439991e-7,9.189230440398699e-7,-2.1302788365308074e-7,-1.052938523901314e-7,5.2646194690469994e-8,7.613578269311387e-9,-9.844458690011952e-9,4.708067242052438e-10,1.5434566265639166e-9,-3.568479477058682e-10,-1.8996907837369328e-10,9.35710806643563e-11,1.3961433718054243e-11,-1.7731035585441763e-11,8.794373016711539e-13,2.7238416268476472e-12,-6.104779864992998e-13],
+    method:'independent solution of the functional equation (72 Chebyshev nodes, Newton, 110 digits) agreeing with every entry of Mathar (2010) Sec. 3.3 that was checked; shared/universality/tools/ufp-published-models.py'},
+  modes:[['native','Native · zₙ₊₁ = g(zₙ)'],['scaled','Scaled · zₙ₊₁ = g(z/α)']],
+  budgets:{rounding:8e-16},
+  precision:'binary64 evaluation of the degree-128 polynomial by Horner in u = z⁴; functional-equation residual ≈ 3·10⁻¹³ for |z| ≤ 0.25, 2·10⁻⁹ at |z| = 0.75, 3·10⁻² at |z| = 1 (the coefficients decay like 0.8ⁿ, so the series radius is about 1.25); beyond that the picture belongs to the polynomial, not to g',
+  references:[{title:'R. J. Mathar, Chebyshev series representation of Feigenbaum’s period-doubling function (2010), Sec. 3.3',url:'https://arxiv.org/abs/1008.4608'},{title:'K. Briggs, A precise calculation of the Feigenbaum constants, Math. Comp. 57 (1991) 435–439',url:'https://doi.org/10.1090/S0025-5718-1991-1079009-6'}]},
+{id:'gsk-tripling-2',family:'gskfp',title:'GSK — Complex Period Tripling — Critical Degree 2',
+  universality:'Complex period tripling (Golberg–Sinai–Khanin)',criticalDegree:2,repetition:3,evaluation:'unrestricted',label:'Finite polynomial approximation · unrestricted evaluation',
+  normalization:'g(0) = 1, g(z) = G(z²), g(z) = α g(g(g(z/α))), α = 1/g(g(1)); complex coefficients (the conjugate pair describes the conjugate accumulation point)',
+  alpha:-2.09691989,alphaIm:2.35827964,sigma:{re:-0.21056465556916626,im:-0.2368093995867326},alphaText:'−2.09691989 + 2.35827964i',lambdaText:'1/α',
+  series:{variable:'u = z²',truncation:'z¹⁴ (7 terms, as published)',coefficients:[[1,0],[0.054665304,-0.749020944],[-0.024397241,-0.052466461],[-0.002529112,-0.00119743],[-0.000088081,0.000137556],[7.29e-7,0.000018289],[5.41e-7,0.000001194],[7.4e-8,4.8e-8]],
+    method:'published verbatim (Isaeva and Kuznetsov 2001, Table 1, 9 decimals); an independent solution agrees with every coefficient within one printed unit'},
+  modes:[['native','Native · zₙ₊₁ = g(zₙ)'],['scaled','Scaled · zₙ₊₁ = g(z/α)']],
+  budgets:{rounding:8e-16},
+  precision:'binary64 evaluation of the published degree-14 polynomial by complex Horner in u = z²; functional-equation residual ≈ 2·10⁻⁶ for |z| ≤ 0.5 and 7·10⁻⁶ at |z| = 1 (set by the published 9-decimal coefficients and 8-decimal α); the picture belongs to the polynomial, not to g',
+  references:[{title:'O. B. Isaeva, S. P. Kuznetsov, Scaling properties in dynamics of non-analytic complex maps near the accumulation point of the period-tripling cascade (2001), Table 1',url:'https://arxiv.org/abs/nlin/0110032'},{title:'A. I. Golberg, Ya. G. Sinai, K. M. Khanin, Universal properties for sequences of bifurcations of period three, Russian Math. Surveys 38:1 (1983) 187–188',url:'https://mathnet.ru/eng/rm2832'}]}];
+// unrestricted models: no analytic-domain, continuation-generation or evaluation-error layers (Stage 2)
+const UFP_UNRESTRICTED_LAYERS=['ufpoutcome','ufpzeros','ufpfmag','ufpfphase','ufpdmag','waves','ridges','fradius','fregions','fcalibrated','fsph','fstate','fbasin','fperiod','fspeed','fftle','fexcursion'];
 const UFP_LAYERS=['ufpoutcome','ufpdomain','ufpgen','ufpzeros','ufpfmag','ufpfphase','ufpdmag','ufperror','waves','ridges','fradius','fregions','fcalibrated','fsph','fstate','fbasin','fperiod','fspeed','fftle','fexcursion'];
 const isUfp=fam=>FAMILIES[fam]?.category==='universal-fixed-point';
 const ufpModel=fam=>UFP_MODELS.find(m=>m.family===fam)||null;
+const ufpUnrestricted=fam=>ufpModel(fam)?.evaluation==='unrestricted';
+// magnitude growth cut of an unrestricted polynomial of degree D: min(10³, 10^(280/D)), so one more step from inside the cut stays in
+// binary64 and a large jump is reported as magnitude growth rather than overflow (degree 128 → about 154; degree 14 → 10³)
+const ufpMagnitudeCut=m=>Math.min(1e3,10**(280/(m.criticalDegree*(m.series.coefficients.length-1))));
 const HENON_LAYERS=['fhenonplus','fhenonminus','fhenonboth','fhenonproduct','fhenondust'];
 const FAMILIES={
   rational:{id:'rational',title:'Rational quadratic',rule:'(z² + c)/(1 + bz²)',album:'../julia-album/?family=rational',defaults:{c:C(-1),b:C(0.1)},params:[{key:'b',label:'Family parameter b',type:'complex',family:true},{key:'c',label:'Parameter c',type:'complex'}],distinguished:'critical orbit of 0 only; second critical point ∞ for b ≠ 0; bc = 1 is degree-degenerate',spaces:{parameter:{id:'rationalparam',title:'Parameter plane',catalogTitle:'Rational parameter plane',description:'pixel = c; b fixed; critical orbit of 0 only',defaultLayer:'fperiod',layers:[...COMMON_SENS,SPH,'fstate','fperiod','fpole'],view:{cx:-0.5,cy:0,w:4},markers:['exceptional']},dynamical:{id:'rational',title:'Dynamical plane',catalogTitle:'Rational Julia',description:'b and c fixed; pixel = z₀; poles stop the finite-coordinate computation',defaultLayer:SPH,layers:[...COMMON_SENS,SPH,'fratsph','fstate','fbasin','fperiod','fpole'],view:{cx:0,cy:0,w:4},markers:['critical-points','critical-values','poles','orbit']}}},
@@ -904,6 +944,8 @@ const FAMILIES={
   ,henon:{id:'henon',title:'Complex Hénon',rule:'(z,w) → (z² + c − aw, z)',album:'../julia-album/?family=henon',defaults:{c:C(-1),memory:0.12,w:C(0)},params:[{key:'memory',label:'Memory a (real)',type:'number',family:true},{key:'w',label:'Initial previous state w',type:'complex',family:true},{key:'c',label:'Parameter c',type:'complex'}],distinguished:'fixed initial state z=0, w selected; not a critical orbit for a ≠ 0',spaces:{parameter:{id:'henonparam',title:'Parameter plane',description:'pixel = c; fixed initial state (0,w)',defaultLayer:'fhenonplus',layers:HENON_LAYERS,view:{cx:-.5,cy:0,w:4},markers:[]},dynamical:{id:'henon',title:'Dynamical slice',description:'pixel = initial z; initial previous state w fixed in ℂ²',defaultLayer:'fhenonplus',layers:HENON_LAYERS,view:{cx:0,cy:0,w:3.5},markers:['orbit']}}}
   ,ikeda:{id:'ikeda',category:'experiment',title:'Optical cavity · Ikeda',rule:'c + ρ z exp(i(θ − κ|z|²))',album:'../julia-album/?family=ikeda',defaults:{c:C(1),retention:.9,theta:.4,kappa:1},params:[{key:'retention',label:'Field retention ρ (0 < ρ < 1)',type:'number',family:true},{key:'theta',label:'Detuning θ (radians)',type:'number',family:true},{key:'kappa',label:'Nonlinearity κ',type:'number',family:true},{key:'c',label:'Input field c',type:'complex'}],distinguished:'fixed zero-field probe; not a critical orbit',spaces:{parameter:{id:'ikedaparam',title:'Parameter plane',catalogTitle:'Optical cavity parameter plane',description:'pixel = input field c; fixed zero-field seed',defaultLayer:'waves',layers:[...COMMON_SENS,SPH,'freal','fimag','fminor','faxis','faniso','fstate'],view:{cx:1,cy:0,w:4},markers:[]},dynamical:{id:'ikeda',title:'Dynamical plane',catalogTitle:'Optical cavity',description:'pixel = initial electric field; time = cavity round trips',defaultLayer:'waves',layers:[...COMMON_SENS,SPH,'freal','fimag','fminor','faxis','faniso','fstate'],view:{cx:0,cy:0,w:6},markers:['orbit']}}}
   ,feigenbaumfp:{id:'feigenbaumfp',category:'universal-fixed-point',title:'Feigenbaum — Period Doubling — Critical Degree 2',rule:'g(z) = α g(g(z/α)) · g(0) = 1',model:'feigenbaum-doubling-2',album:null,defaults:{mode:'native'},params:[{key:'mode',label:'Dynamical mode',type:'select',family:true,options:[['native','Native · zₙ₊₁ = g(zₙ)'],['scaled','Scaled · zₙ₊₁ = g(λzₙ)']]}],distinguished:'The universal function itself generates the dynamics (no parameter plane). Values come from the analytic continuation of the Feigenbaum fixed point through its functional equation (Buff 1999), never from the Taylor polynomial outside its local disk. Unresolved evaluations are not singularities.',spaces:{dynamical:{id:'feigenbaumfp',title:'Dynamical plane',catalogTitle:'Feigenbaum fixed point',description:'pixel = z₀; native g or scaled g(λz); domain Ŵ by continuation',defaultLayer:'ufpoutcome',layers:UFP_LAYERS,view:{cx:0,cy:0,w:8},maxWidth:2e4,markers:['critical-points','fixed-points','local-disk','orbit'],pinLink:true}}}
+  ,feigenbaum4fp:{id:'feigenbaum4fp',category:'universal-fixed-point',title:'Feigenbaum — Period Doubling — Critical Degree 4',rule:'g(z) = α g(g(z/α)) · g(0) = 1 · z⁴ critical',model:'feigenbaum-doubling-4',album:null,defaults:{mode:'native'},params:[{key:'mode',label:'Dynamical mode',type:'select',family:true,options:[['native','Native · zₙ₊₁ = g(zₙ)'],['scaled','Scaled · zₙ₊₁ = g(z/α)']]}],distinguished:'The universal function itself generates the dynamics (no parameter plane). Finite polynomial approximation · unrestricted evaluation: every pixel evaluates the published coefficient expansion directly, so far from the origin the picture belongs to the polynomial, not to the exact universal function. Magnitude growth is not proven escape.',spaces:{dynamical:{id:'feigenbaum4fp',title:'Dynamical plane',catalogTitle:'Feigenbaum fixed point (degree 4)',description:'pixel = z₀; native g or scaled g(z/α); finite polynomial approximation · unrestricted evaluation',defaultLayer:'ufpoutcome',layers:UFP_UNRESTRICTED_LAYERS,view:{cx:0,cy:0,w:3},markers:['critical-points','fixed-points','orbit'],pinLink:true,unrestricted:true}}}
+  ,gskfp:{id:'gskfp',category:'universal-fixed-point',title:'GSK — Complex Period Tripling — Critical Degree 2',rule:'g(z) = α g(g(g(z/α))) · g(0) = 1 · complex',model:'gsk-tripling-2',album:null,defaults:{mode:'native'},params:[{key:'mode',label:'Dynamical mode',type:'select',family:true,options:[['native','Native · zₙ₊₁ = g(zₙ)'],['scaled','Scaled · zₙ₊₁ = g(z/α)']]}],distinguished:'The universal function itself generates the dynamics (no parameter plane). Finite polynomial approximation · unrestricted evaluation: every pixel evaluates the published coefficient expansion directly, so far from the origin the picture belongs to the polynomial, not to the exact universal function. Magnitude growth is not proven escape.',spaces:{dynamical:{id:'gskfp',title:'Dynamical plane',catalogTitle:'GSK fixed point (degree 2)',description:'pixel = z₀; native g or scaled g(z/α); finite polynomial approximation · unrestricted evaluation',defaultLayer:'ufpoutcome',layers:UFP_UNRESTRICTED_LAYERS,view:{cx:0,cy:0,w:4},markers:['critical-points','fixed-points','orbit'],pinLink:true,unrestricted:true}}}
 };
 const SPACES={};
 for(const f of Object.values(FAMILIES)) for(const [kind,s] of Object.entries(f.spaces)){ if(s.layers.includes('ridges'))s.layers=[...s.layers.slice(0,s.layers.indexOf('ridges')+1),...(f.id==='ikeda'?[]:['ridgephase']),'ridgemagnitude',...s.layers.slice(s.layers.indexOf('ridges')+1)]; s.family=f.id; s.kind=kind; s.thumbnail='family-thumbs/'+s.id+'.png'; SPACES[s.id]=s; }
@@ -1005,8 +1047,10 @@ function workerParams(spaceId,fkAll,opt={}){
     const m=ufpModel(fam), a=m.series.coefficients, b=m.budgets, re=Array.isArray(a[0]);
     P.ua=new Float64Array(2*a.length); P.uaa=new Float64Array(a.length);
     a.forEach((c,k)=>{ const z=re?c:[c,0]; P.ua[2*k]=z[0]; P.ua[2*k+1]=z[1]; P.uaa[k]=Math.hypot(z[0],z[1]); });
-    Object.assign(P,{nch:12,dcut:DCUT,ud:m.criticalDegree,um:m.repetition,uar:m.alpha,uai:0,uR2:m.series.localRadius**2,utail:m.series.tail,ueps:b.rounding,
-      uwork:Math.max(64,4*P.maxIt),ugen:b.generation,udepth:b.depth,urange2:b.range*b.range,utol:b.tolerance,uscaled:p.mode==='scaled',usigma:m.lambda,reCut:1e3,imCut:1e3});
+    if(m.evaluation==='unrestricted') Object.assign(P,{nch:12,dcut:DCUT,ud:m.criticalDegree,um:m.repetition,uar:m.alpha,uai:m.alphaIm||0,uunres:true,uR2:Infinity,utail:0,ueps:b.rounding,
+      uwork:Infinity,ugen:0,udepth:0,urange2:Infinity,utol:Infinity,uscaled:p.mode==='scaled',usigma:m.sigma.re,usr:m.sigma.re,usi:m.sigma.im,ukoenigs:false,reCut:ufpMagnitudeCut(m),imCut:ufpMagnitudeCut(m)});
+    else Object.assign(P,{nch:12,dcut:DCUT,ud:m.criticalDegree,um:m.repetition,uar:m.alpha,uai:0,uR2:m.series.localRadius**2,utail:m.series.tail,ueps:b.rounding,
+      uwork:Math.max(64,4*P.maxIt),ugen:b.generation,udepth:b.depth,urange2:b.range*b.range,utol:b.tolerance,uscaled:p.mode==='scaled',usigma:m.lambda,usr:m.lambda,usi:0,ukoenigs:true,reCut:1e3,imCut:1e3});
   }
   if(fam==='rational'){ P.br=p.b.re;P.bi=p.b.im;P.dcut=0;const m=Math.hypot(P.br,P.bi),t=Math.atan2(P.bi,P.br);P.px=m?Math.cos((Math.PI-t)/2)/Math.sqrt(m):Infinity;P.py=m?Math.sin((Math.PI-t)/2)/Math.sqrt(m):Infinity; }
   if(fam==='zeta'){P.dcut=0;P.imCut=128;}
@@ -1021,7 +1065,7 @@ function workerParams(spaceId,fkAll,opt={}){
   if(P.space===1) K.familySetParam(P,P.lr0,P.li0);
   return P;
 }
-const nchOf=spaceId=>['anti','ikeda','feigenbaumfp'].includes(SPACES[spaceId]?.family)||SPACES[spaceId]?.family==='elliptic'&&SPACES[spaceId].kind==='parameter'?12:6;
+const nchOf=spaceId=>['anti','ikeda'].includes(SPACES[spaceId]?.family)||isUfp(SPACES[spaceId]?.family)||SPACES[spaceId]?.family==='elliptic'&&SPACES[spaceId].kind==='parameter'?12:6;
 // compute-affecting choices beyond the family parameters (changing them needs new numbers, not a repaint)
 const computeFlags=(spaceId,mode)=>({dominance:spaceId==='composition'&&mode==='fdominance',compare:SPACES[spaceId]?.family==='mcmullen'&&SPACES[spaceId].kind==='parameter'&&mode==='fdisagree'});
 function systemKey(c){ const s=SPACES[c.fractal]; if(!s) return ''; return JSON.stringify([s.id,normalized(s.family,c.fk?.[s.family]),computeFlags(s.id,c.mode),...(s.id==='composition'?[c.relativeBranch||0]:[])]); }
@@ -1038,7 +1082,9 @@ const cText=z=>(+z.re.toPrecision(10))+(z.im<0?' − ':' + ')+Math.abs(+z.im.toP
 function ruleText(spaceId,fkAll){
   const s=SPACES[spaceId], fam=s.family, p=normalized(fam,fkAll?.[fam]);
   if(fam==='universality')return p.imported?(p.imported.kind==='return'?'Imported exact finite return P'+p.imported.p:'Imported fitted series · degree '+p.imported.d):UNIVERSAL_MODELS.find(m=>m.id===p.model).name+' · finite polynomial';
-  if(isUfp(fam)){ const m=ufpModel(fam); return (p.mode==='scaled'?'zₙ₊₁ = g(λzₙ), λ = '+m.lambdaText:'zₙ₊₁ = g(zₙ)')+' · g(z) = α g(g(z/α)), α = '+m.alphaText+' · analytic continuation (Buff)'; }
+  if(isUfp(fam)){ const m=ufpModel(fam);
+    if(m.evaluation==='unrestricted') return (p.mode==='scaled'?'zₙ₊₁ = g(z/α)':'zₙ₊₁ = g(zₙ)')+' · g(z) = α '+'g('.repeat(m.repetition)+'z/α'+')'.repeat(m.repetition)+', α = '+m.alphaText+' · '+m.label;
+    return (p.mode==='scaled'?'zₙ₊₁ = g(λzₙ), λ = '+m.lambdaText:'zₙ₊₁ = g(zₙ)')+' · g(z) = α g(g(z/α)), α = '+m.alphaText+' · analytic continuation (Buff)'; }
   if(fam==='anti') return 'conj(z)'+sup(p.n)+' + c'+(s.kind==='dynamical'?' · c = '+cText(p.c):'');
   if(fam==='zeta')return FAMILIES.zeta.rule;
   if(fam==='henon')return FAMILIES[fam].rule+' · a = '+p.memory+' · initial w = '+cText(p.w)+(s.kind==='dynamical'?' · c = '+cText(p.c):'');
@@ -1062,7 +1108,7 @@ function engine(c,spaceId){
 }
 function iterations(spaceId,w,homeW,fk){
   if(spaceId==="universality")return UNIVERSAL_MODELS.find(m=>m.id===normalized("universality",fk?.universality).model).n;
-  const s=SPACES[spaceId], base={feigenbaumfp:96,henon:48,zeta:24,ikeda:40,rational:300,universality:27,composition:300,anti:300,cubic:300,sine:300,mcmullen:s.kind==='parameter'?500:300,tangent:300,newton:120,elliptic:s.kind==='parameter'?160:200}[s.family];
+  const s=SPACES[spaceId], base={feigenbaumfp:96,feigenbaum4fp:96,gskfp:96,henon:48,zeta:24,ikeda:40,rational:300,universality:27,composition:300,anti:300,cubic:300,sine:300,mcmullen:s.kind==='parameter'?500:300,tangent:300,newton:120,elliptic:s.kind==='parameter'?160:200}[s.family];
   return Math.round(Math.min(4000,base*(1+0.6*Math.max(0,Math.log10(homeW/w)))));
 }
 
@@ -1150,6 +1196,11 @@ function ufpClassify(c,P,out,re,im,maxIt){
   if(st===2){ const mu=Math.hypot(out[6],out[7]); t+=' · period '+out[5]+' · |μ| '+(mu<1e-3?mu.toExponential(1):mu.toPrecision(4))+' after '+out[9]+' steps'; }
   if(st===5||st===11) t+=' at step '+out[0];
   if(st===7||st===8) t+=' after '+out[9]+' steps';
+  if(ufpUnrestricted(s.family)){   // Stage 1: no domain decision; the finite polynomial is evaluated as is
+    const m=ufpModel(s.family), pts=K.familyOrbit(P,re,im,6), vals=[]; for(let k=2;k<pts.length;k+=2) vals.push('z'+'₁₂₃₄₅₆'[k/2-1]+' = '+zText(pts[k],pts[k+1]));
+    const g=dom===1?'g(z₀) = '+zText(out[14],out[15]):dom===4?'numerical overflow evaluating g(z₀)':'g(z₀) not evaluated';
+    return {kind:'family',state:st,period:out[5]||null,n:out[9],text:(mode==='scaled'?'g(z/α) · ':'g(z) · ')+t+' · '+m.label+' · '+g+(vals.length?' · '+vals.join(', '):''),S:out[2],domain:dom,orbit:pts};
+  }
   const d=dom===1?'z₀ ∈ Ŵ (numerically supported) · g(z₀) = '+zText(out[14],out[15])+' · generation '+out[18]+' · est. rel. error 10^'+out[19].toFixed(1)
     :dom===3?'domain membership of z₀ unresolved ('+UFP_REASONS[why]+'; not outside Ŵ)':dom===4?'numerical failure evaluating g(z₀)':'z₀ established outside Ŵ';
   const pts=K.familyOrbit(P,re,im,6), vals=[]; for(let k=2;k<pts.length;k+=2) vals.push('z'+'₁₂₃₄₅₆'[k/2-1]+' = '+zText(pts[k],pts[k+1]));
@@ -1313,7 +1364,7 @@ function ufpEvaluate(fam,re,im,maxIt=4000){ const P=ufpParams(fam,'native',maxIt
 // zeros of g′ in a box: Newton from a seed grid, g″ by central differences of the continued g′; deduplicated and verified
 function ufpCriticalPoints(fam,box,seeds=12){
   const key=fam+JSON.stringify([box.x0,box.y0,box.x1,box.y1].map(v=>+v.toPrecision(6)),seeds); if(ufpCache.has(key)) return ufpCache.get(key);
-  const P=ufpParams(fam,'native',1000), ev=(x,y)=>{ const q=K.ufpEvaluate(P,x,y); return q.ok?q:null; }, out=[{x:0,y:0,label:'critical point 0 (degree 2, unique in W)'}];
+  const P=ufpParams(fam,'native',1000), ev=(x,y)=>{ const q=K.ufpEvaluate(P,x,y); return q.ok?q:null; }, out=[{x:0,y:0,label:ufpUnrestricted(fam)?'critical point 0 (order '+ufpModel(fam).criticalDegree+') · finite polynomial':'critical point 0 (degree 2, unique in W)'}];
   for(let a=0;a<seeds;a++) for(let b=0;b<seeds;b++){
     let x=box.x0+(box.x1-box.x0)*(a+.5)/seeds, y=box.y0+(box.y1-box.y0)*(b+.5)/seeds, ok=false;
     for(let it=0;it<40;it++){
@@ -1325,7 +1376,7 @@ function ufpCriticalPoints(fam,box,seeds=12){
     if(!ok||x<box.x0||x>box.x1||y<box.y0||y>box.y1) continue;
     const q=ev(x,y); if(!q||Math.hypot(...q.derivative)>1e-7*(1+Math.hypot(...q.value))) continue;
     if(out.some(r=>Math.hypot(r.x-x,r.y-y)<1e-6*(1+Math.hypot(x,y)))) continue;
-    out.push({x,y,label:'critical point g′ = 0 · g = '+zText(...q.value)});
+    out.push({x,y,label:'critical point g′ = 0 · g = '+zText(...q.value)+(ufpUnrestricted(fam)?' · finite polynomial':'')});
     if(out.length>=200) break;
   }
   if(ufpCache.size>32) ufpCache.clear(); ufpCache.set(key,out); return out;
@@ -1342,8 +1393,31 @@ function ufpFixedPoints(fam){
   }
   ufpCache.set(key,res); return res;
 }
+// unrestricted models: fixed points of the active map F(z) = g(σz) (σ = 1 native, 1/α scaled) in a box, Newton from a seed grid
+function ufpFixedPointsIn(fam,scaled,box,seeds=10){
+  const key=fam+':fixed:'+scaled+JSON.stringify([box.x0,box.y0,box.x1,box.y1].map(v=>+v.toPrecision(6))); if(ufpCache.has(key)) return ufpCache.get(key);
+  const m=ufpModel(fam), P=ufpParams(fam,'native',1000), sr=scaled?m.sigma.re:1, si=scaled?m.sigma.im:0, res=[];
+  const F=(x,y)=>{ const q=K.ufpEvaluate(P,sr*x-si*y,sr*y+si*x); if(!q.ok) return null; return {f:q.value,d:[sr*q.derivative[0]-si*q.derivative[1],sr*q.derivative[1]+si*q.derivative[0]]}; };
+  for(let a=0;a<seeds;a++) for(let b=0;b<seeds;b++){
+    let x=box.x0+(box.x1-box.x0)*(a+.5)/seeds, y=box.y0+(box.y1-box.y0)*(b+.5)/seeds, ok=false;
+    for(let it=0;it<50;it++){ const q=F(x,y); if(!q) break; const fr=q.f[0]-x, fi=q.f[1]-y, dr=q.d[0]-1, di=q.d[1], den=dr*dr+di*di; if(!(den>0)) break;
+      const stx=(fr*dr+fi*di)/den, sty=(fi*dr-fr*di)/den; x-=stx; y-=sty; if(Math.hypot(stx,sty)<1e-14*(1+Math.hypot(x,y))){ ok=true; break; } }
+    if(!ok||x<box.x0||x>box.x1||y<box.y0||y>box.y1||res.some(r=>Math.hypot(r.x-x,r.y-y)<1e-7*(1+Math.hypot(x,y)))) continue;
+    const q=F(x,y); res.push({scaled,x,y,mu:q.d}); if(res.length>=60) break;
+  }
+  if(ufpCache.size>32) ufpCache.clear(); ufpCache.set(key,res); return res;
+}
 function ufpMarkers(c,kind,box,p){
   const s=SPACES[c.fractal], fam=s.family, m=ufpModel(fam), out=[];
+  if(m.evaluation==='unrestricted'){   // complex σ = 1/α in scaled mode: critical points of g(σz) are raw critical points divided by σ
+    if(kind==='fixed-points') return ufpFixedPointsIn(fam,p.mode==='scaled',box).map(f=>{ const mu=Math.hypot(f.mu[0],f.mu[1]); return {x:f.x,y:f.y,label:'fixed point of '+(f.scaled?'g(z/α)':'g')+' · |μ| = '+(+mu.toPrecision(6))+(mu<1?' (attracting)':mu>1?' (repelling)':'')+' · finite polynomial'}; });
+    if(kind==='critical-points'){
+      const sr=p.mode==='scaled'?m.sigma.re:1, si=p.mode==='scaled'?m.sigma.im:0, cs=[[box.x0,box.y0],[box.x1,box.y0],[box.x0,box.y1],[box.x1,box.y1]].map(([x,y])=>[sr*x-si*y,sr*y+si*x]);
+      const raw={x0:Math.min(...cs.map(q=>q[0])),x1:Math.max(...cs.map(q=>q[0])),y0:Math.min(...cs.map(q=>q[1])),y1:Math.max(...cs.map(q=>q[1]))}, den=sr*sr+si*si;
+      return ufpCriticalPoints(fam,raw).map(q=>({...q,x:(q.x*sr+q.y*si)/den,y:(q.y*sr-q.x*si)/den,label:p.mode==='scaled'?q.label.replace('g′ = 0 · g =','g′(z/α) = 0 · g(z/α) =')+' · scaled map':q.label})).filter(q=>q.x>=box.x0&&q.x<=box.x1&&q.y>=box.y0&&q.y<=box.y1);
+    }
+    return out;
+  }
   if(kind==='local-disk'){ out.push({circle:true,x:0,y:0,r:m.series.localRadius,label:'local series disk |z| = '+m.series.localRadius}); if(p.mode==='scaled') out.push({circle:true,x:0,y:0,r:m.series.localRadius/m.lambda,label:'|λz| = '+m.series.localRadius}); }
   if(kind==='fixed-points') for(const f of ufpFixedPoints(fam)) if(f.scaled===(p.mode==='scaled')) out.push({x:f.x,y:f.y,label:(f.scaled?'x₀ = g(λx₀), first zero of g · attracting, μ = ':'fixed point of g · repelling, μ = ')+(+f.mu[0].toPrecision(8))});
   if(kind==='critical-points'){
@@ -1542,7 +1616,7 @@ function writePixel(L,i,q){
   if(L.nch>6){ L.Y[b+6]=q[14]; L.Y[b+7]=q[15]; L.Y[b+8]=q[16]; L.Y[b+9]=q[17]; L.Y[b+10]=q[18]; L.Y[b+11]=q[19]; }
 }
 
-return {relativeLift:K.relativeLift,relativeForward:K.relativeForward,kernelSource:familyKernel.toString(),familyKernel,kernel:K,UNIVERSAL_MODELS,UFP_MODELS,UFP_LAYERS,isUfp,ufpModel,ufpEvaluate,ufpCriticalPoints,ufpFixedPoints,FAMILIES,SPACES,MODES,MODE_IDS,STATES,STATE_RGB,ROUTES,LATTICES,MARKERS,HASH_KEYS,
+return {relativeLift:K.relativeLift,relativeForward:K.relativeForward,kernelSource:familyKernel.toString(),familyKernel,kernel:K,UNIVERSAL_MODELS,UFP_MODELS,UFP_LAYERS,UFP_UNRESTRICTED_LAYERS,isUfp,ufpModel,ufpUnrestricted,ufpFixedPointsIn,ufpEvaluate,ufpCriticalPoints,ufpFixedPoints,FAMILIES,SPACES,MODES,MODE_IDS,STATES,STATE_RGB,ROUTES,LATTICES,MARKERS,HASH_KEYS,
   defaults,cloneParams,normalized,validate,workerParams,nchOf,computeFlags,systemKey,homeView,ruleText,engine,iterations,hashParts,fromHash,hashFor,parseComplex,
   otherSpace,dynamicalConfig,parameterConfig,classifyPoint,distinguishedOrbit,selectedCycle,verifyPreset,orbit,markers,colorize,renderTile,writePixel,latticeOf,ellipticParams,weierstrass,spaceOf,familyOf,paramKey,C};
 });

@@ -71,3 +71,35 @@ test('Universal Visualizer ↔ fixed-point dynamics links keep the coordinate',(
   assert.match(back,/\?uv=quadratic-doubling&usrc=fixed&utf=raw&ucam=0\.5%2C0\.25%2C2#f=feigenbaumfp/);
 }));
 
+
+test('Stage 1: quartic Feigenbaum and GSK tripling open from the category, label the approximation and keep camera, pin and layer across modes',()=>phone(async page=>{
+  // both follow the quadratic model under the same heading
+  assert.deepEqual(await page.evaluate(()=>{const out=[];let n=document.querySelector('#universal-fixed-points-heading').nextElementSibling;while(n&&n.dataset.family){out.push(n.dataset.family);n=n.nextElementSibling;}return out;}),['feigenbaumfp','feigenbaum4fp','gskfp']);
+  const card=page.locator('#familyLanding [data-space="gskfp"]');await card.scrollIntoViewIfNeeded();await card.click();
+  assert.match(await page.locator('#systemPicker').innerText(),/Finite polynomial approximation · unrestricted evaluation/);
+  await page.getByRole('button',{name:'Native · zₙ₊₁ = g(zₙ) →',exact:true}).click();
+  await page.waitForFunction(()=>typeof cfg!=='undefined'&&cfg.fractal==='gskfp'&&!document.querySelector('#cfg').classList.contains('on'));
+  await settle(page);
+  const label=page.locator('#ufp-approx-label');await label.waitFor({state:'visible'});
+  assert.equal(await label.textContent(),'Finite polynomial approximation · unrestricted evaluation.');
+  // continuation-specific layers are not offered for the unrestricted models
+  await page.getByRole('button',{name:'Layers',exact:true}).click();
+  const panel=page.locator('#unified-panel');
+  for(const name of ['Analytic domain Ŵ','Continuation generation','Estimated evaluation error','Green\'s potential']) assert.equal(await panel.getByRole('button',{name,exact:true}).count(),0,name);
+  await panel.getByRole('button',{name:'Function phase',exact:true}).click();await settle(page);
+  await page.evaluate(()=>setMandelbrotPin({re:0.2,im:0.1}));
+  const before=await page.evaluate(()=>({...view}));
+  await page.getByRole('button',{name:'Layers',exact:true}).click();await page.locator('#layer-computation > summary').click();
+  await page.getByRole('combobox',{name:'Dynamical mode',exact:true}).selectOption('scaled');
+  await page.getByRole('button',{name:'Apply changes',exact:true}).click();await settle(page);
+  assert.deepEqual(await page.evaluate(()=>[cfg.fk.gskfp.mode,cfg.mode,pin&&pin.re,pin&&pin.im,eng.rule.includes('g(z/α)')]),['scaled','ufpfphase',0.2,0.1,true]);
+  assert.deepEqual(await page.evaluate(()=>({...view})),before);
+  assert.match(await page.evaluate(()=>FamilyKernels.classifyPoint(cfg,0.2,0.1).text),/^g\(z\/α\) · attracting cycle.*Finite polynomial approximation/);
+  // deep link restores the quartic model, its mode and layer; the label stays, the quadratic model has none
+  await page.goto(URL+'#f=feigenbaum4fp&m=ufpdmag&kfm=scaled&x=0.1&y=0&w=2.5&pc=0.3,0.2',{waitUntil:'load'});await page.reload({waitUntil:'load'});
+  await page.waitForFunction(()=>typeof cfg!=='undefined'&&cfg.fractal==='feigenbaum4fp');await settle(page);
+  assert.deepEqual(await page.evaluate(()=>[cfg.fk.feigenbaum4fp.mode,cfg.mode,view.cx,view.w,pin&&pin.re,pin&&pin.im]),['scaled','ufpdmag',0.1,2.5,0.3,0.2]);
+  await label.waitFor({state:'visible'});
+  await page.evaluate(()=>{const F=window.FractalLab;F.apply({...F.clone(cfg),fractal:'feigenbaumfp',mode:'ufpoutcome'},{cx:0,cy:0,w:8,a:0});});
+  await page.waitForFunction(()=>document.querySelector('#ufp-approx-label').hidden);
+}));
