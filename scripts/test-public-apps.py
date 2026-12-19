@@ -12,6 +12,11 @@ class CatalogTests(unittest.TestCase):
             self.assertTrue((root/(p+'index.html' if p.endswith('/') else p)).is_file(),p)
             self.assertNotRegex(p,r'/(dynamics|dynamics-map)/|^legacy/')
         self.assertEqual(set(paths),{a['path'] for a in json.loads((root/'app-catalog.json').read_text())['apps']})
+    def test_lattice_explorer(self):
+        path = "explore/lattice-explorer/"
+        self.assertIn(path, (root/"explore.js").read_text())
+        entry = next(a for a in json.loads((root/"app-catalog.json").read_text())["apps"] if a["path"] == path)
+        self.assertEqual((entry["title"], entry["category"]), ("Lattice Explorer", "Explore"))
     def test_planet_probe_discoverable(self):
         path = 'research/planet-probe-lab/'
         apps = json.loads((root/'public-apps.js').read_text().split('window.PUBLIC_APPS = ',1)[1].strip().removesuffix(';'))

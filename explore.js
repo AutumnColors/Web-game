@@ -1,5 +1,6 @@
 // Explore registry: interactive math pages (no score). Group viewers are listed in groups.js. To add one: create explore/name/index.html, then add an entry here.
 window.EXPLORE = [
+  {id:'lattice-explorer',badge:'⁙',title:'Lattice Explorer',path:'explore/lattice-explorer/',added:'2026-12-19'},
   {id:'modular-function',badge:'j(τ)',title:'Modular function',path:'explore/modular-function/',added:'2026-12-16'},
   {id:'universality-polynomial-lab',badge:'g(z)',title:'Universality Polynomial Lab',path:'explore/universality-polynomial-lab/',added:'2026-12-11'},
   {id:'field-viewer',badge:'E·B',title:'Field Viewer',path:'explore/field-viewer/',added:'2026-12-10'},

@@ -1,0 +1,56 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Lattice Explorer</title>
+<style>
+*{box-sizing:border-box}body{margin:auto;max-width:940px;padding:clamp(14px,4vw,36px);background:#101522;color:#eff3ff;font:15px system-ui}h1{letter-spacing:-1.4px;font-size:clamp(28px,5vw,42px);margin:0 0 18px}h1 span{color:#65e4cf}nav,footer,section{display:flex;gap:7px;align-items:center;flex-wrap:wrap}button{font:inherit;color:inherit;border:1px solid #374259;border-radius:10px;background:#1a2234;min-height:40px;padding:0 13px;cursor:pointer}button:hover{border-color:#65e4cf}button.active{background:#76ead3;color:#092f30;border-color:transparent;font-weight:650}#nums{margin:10px 0 18px}#nums small{width:100%}#nums{gap:4px}#nums button{flex:auto;padding:0 2px}small,aside{color:#acbad2}small{font-size:11px;text-transform:uppercase;letter-spacing:1.6px;font-weight:650}section,footer{justify-content:space-between}main{border-radius:20px;border:1px solid #33415c;overflow:hidden;background:#161f32}section,footer{padding:14px 17px}strong{font:22px Georgia;color:#79f1d8}svg{width:100%;height:clamp(290px,47svh,520px);display:block;background:radial-gradient(ellipse,#192d43,#0c1220);touch-action:none;cursor:crosshair}aside{margin:12px 2px;line-height:1.6;font-size:14px}b{font-weight:550}output{color:#ffcd83;font-size:22px}#pts{line-height:1.8}#zoom button{font-size:18px}#types button{flex:auto;padding:0 6px}#read{text-align:right}#read small{display:block}svg text{font:bold 14px system-ui;paint-order:stroke;stroke:#101928;stroke-width:4px}
+</style>
+<h1><span>⁙</span> Lattice Explorer</h1>
+<nav id=types></nav><nav id=nums><small>Heegner d</small></nav>
+<main><section><div><small>Steps</small><br><strong id=basis></strong></div><div id=zoom><button aria-label="Zoom out" id=minus>−</button> <button id=fit>Fit</button> <button aria-label="Zoom in" id=plus>+</button></div></section>
+<svg id=plot aria-label="Lattice with selectable points"></svg>
+<footer><div id=pts></div><div id=read><small>Distance</small><output id=result></output></div></footer></main>
+<aside id=hint></aside><aside>Each point is m + nτ. The pair (m, n) counts steps along 1 and τ. Drag to move the view.</aside>
+<script>
+const $=id=>document.getElementById(id),p=$('plot'),ds=[1,2,3,7,11,19,43,67,163]
+let d,x,y,w,h,s,u,v,A=[0,0],B=[0,1],dots=[],drag
+function button(id,name,k){let b=document.createElement('button');b.textContent=name;b.onclick=()=>choose(k);b.dataset.k=k;$(id).append(b)}
+;['Square','Rectangular','Triangular'].forEach((t,i)=>button('types',t,i+1))
+ds.forEach(k=>button('nums',k,k))
+function choose(k){d=k;x=k<=2?0:.5;y=Math.sqrt(k)*(x?.5:1)
+$('basis').textContent='1   and   τ = '+(k===1?'i':k===2?'i√2':'(1 + i√'+k+') / 2')
+document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',+b.dataset.k===k));fit()}
+function xy([m,n]){return [m+n*x,n*y]}
+function fit(){w=p.clientWidth;h=p.clientHeight;let [a,b]=xy(A),[c,e]=xy(B||A)
+s=Math.min(w/6.5,h/5,(w-72)/(Math.abs(a-c)+1),(h-72)/(Math.abs(b-e)+1),92)
+u=w/2-(a+c)*s/2;v=h/2+(b+e)*s/2;draw()}
+function pos(t){let [a,b]=xy(t);return [u+s*a,v-s*b]}
+function draw(){
+let html='',mint='#71f2d6',gold='#ffcb79'
+function line(a,b,c,l=1){html+='<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+b[0]+'" y2="'+b[1]+'" stroke="'+c+'" stroke-width="'+l+'"/>'}
+function dot([a,b],r,c){html+='<circle cx="'+a+'" cy="'+b+'" r="'+r+'" fill="'+c+'"/>'}
+function label([a,b],t,c){html+='<text x="'+(a+10)+'" y="'+(b-10)+'" fill="'+c+'">'+t+'</text>'}
+dots=[]
+for(let n=Math.floor((v-h)/s/y)-1;n<=Math.ceil(v/s/y)+1;n++){
+for(let m=Math.floor(-u/s-n*x)-2;m<=(w-u)/s-n*x+2;m++){
+let a=pos([m,n]);dots.push([a,[m,n]])
+for(let j of [[m+1,n],[m,n+1],...(d===3?[[m-1,n+1]]:[])])line(a,pos(j),'#30445a')
+}}
+line([0,v],[w,v],'#557088');line([u,0],[u,h],'#557088')
+for(let [a] of dots)dot(a,Math.min(3.6,s*.11),'#afc7e4')
+let a=pos(A),b=B&&pos(B)
+if(B){line(a,b,gold,3);let m=B[0]-A[0],n=B[1]-A[1],q=Math.round((m+n*x)**2+d*n*n*(x?.25:1)),r=Math.sqrt(q)
+$('result').textContent=Number.isInteger(r)?r:'√'+q+' ≈ '+r.toFixed(3)}
+else $('result').textContent='—'
+function mark(z,t,c){dot(z,13,c+'35');dot(z,8,'#101522');dot(z,6,c);label(z,t,c)}
+mark(a,'A',mint);if(B)mark(b,'B',gold)
+p.innerHTML=html
+$('pts').innerHTML='<b style="color:'+mint+'">A　('+A.join(', ')+')</b><br><b style="color:'+gold+'">B　'+(B?'('+B.join(', ')+')':'…')+'</b>'
+$('hint').textContent=B?'Tap any two points to measure. Switch lattices to compare the same steps.':'Tap another point to set B.'}
+p.onpointerdown=e=>{p.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,u,v]}
+p.onpointermove=e=>{if(!drag)return;let [a,b,c,f]=drag;if(Math.hypot(e.clientX-a,e.clientY-b)>5){drag[4]=true;u=c+e.clientX-a;v=f+e.clientY-b;draw()}}
+p.onpointercancel=()=>drag=null
+p.onpointerup=e=>{let tap=drag&&!drag[4];drag=null;if(!tap)return
+let rect=p.getBoundingClientRect(),best=23,t
+for(let [[a,b],j] of dots){let l=Math.hypot(a+rect.left-e.clientX,b+rect.top-e.clientY);if(l<best){best=l;t=j}}
+if(!t)return;if(B){A=t;B=null}else if(String(A)!==String(t))B=t;draw()}
+function zoom(k){k=Math.min(200,Math.max(14,s*k))/s;s*=k;u=w/2+(u-w/2)*k;v=h/2+(v-h/2)*k;draw()}
+$('plus').onclick=()=>zoom(1.3);$('minus').onclick=()=>zoom(1/1.3);$('fit').onclick=fit;window.onresize=fit;choose(3)
+</script><script src="../../site-chrome.js" defer></script></html>
