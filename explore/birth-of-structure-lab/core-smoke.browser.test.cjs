@@ -742,6 +742,32 @@ test('PR smoke: Modular Worlds opens and edits a lattice inside the Lab',()=>pho
   assert.ok(!hashes.has(hash),mode)
   hashes.add(hash)
  }
+ const check=await field.evaluate(()=>{
+  const orbit=equivalents(0,1,-1.1,1.1,.4,1.1)
+  const z=equivalents(.23,1.16,-2,2,.04,3)
+  const j=forms(.23,1.16)[0]
+  return {square:orbit.length,half:orbit.some(([a,b])=>a===.5&&b===.5),
+   invariant:z.length>20&&z.every(([a,b])=>{
+    const [l,t]=forms(a,b)[0]
+    return Math.abs(l-j[0])<1e-8&&Math.abs(Math.sin((t-j[1])/2))<1e-8
+   }),arc:Math.hypot(...snap(.25,.97).slice(0,2)),side:snap(.49,1.6)[0]}
+ })
+ assert.equal(check.square,5)
+ assert.ok(check.half&&check.invariant)
+ assert.ok(Math.abs(check.arc-1)<1e-12)
+ assert.equal(check.side,.5)
+ await f.locator('#magnet').uncheck()
+ assert.equal(await field.evaluate(()=>snap(.49,1.6)[0]),.49)
+ await f.locator('#magnet').check()
+ const near=await field.evaluate(()=>({x:innerWidth/2+5,y:innerHeight/2+(camera.y-1)*innerWidth/camera.width}))
+ await field.tap({position:near})
+ assert.equal(await f.locator('#pointTitle').innerText(),'Square')
+ await field.evaluate(()=>new Promise(requestAnimationFrame))
+ assert.ok(await field.evaluate(()=>linked.length>1))
+ await f.locator('#links').uncheck()
+ await field.evaluate(()=>new Promise(requestAnimationFrame))
+ assert.equal(await field.evaluate(()=>linked.length),0)
+ await f.locator('#links').check()
  await f.locator('#lens').selectOption('Shape')
  await f.locator('#targets').selectOption('1')
  assert.match(await f.locator('#values').innerText(),/Shape 1.0000/)

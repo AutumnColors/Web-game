@@ -54,6 +54,88 @@ function ratio(x,y){
  const {a,b}=reduceBasis(x,y)
  return Math.max(1,Math.hypot(a,b))
 }
+// A primitive bottom row (c,d) fixes an image up to integer translation.
+// Im(gτ) = b / |cτ+d|² bounds the search in any visible rectangle.
+function equivalents(x,y,left,right,bottom,top){
+ const {a,b}=reduceBasis(x,y)
+ bottom=Math.max(.04,bottom);top=Math.min(20,top)
+ const points=new Map()
+ function row(u,v){
+  if(v<bottom-1e-12||v>top+1e-12)return
+  for(let n=Math.ceil(left-u);n<=right-u;n++){
+   const key=(u+n).toFixed(10)+','+v.toFixed(10)
+   points.set(key,[u+n,v])
+  }
+ }
+ row(a,b)
+ for(let c=1;c*c*b*bottom<=1+1e-12;c++){
+  const span=Math.sqrt(Math.max(0,b/bottom-(c*b)**2))+1e-12
+  for(let d=Math.ceil(-c*a-span);d<=-c*a+span;d++){
+   let m=0
+   while(m<c&&(m*d-1)%c!==0)m++
+   if(m===c)continue
+   const r=(c*a+d)**2+(c*b)**2
+   row(m/c-(c*a+d)/(c*r),b/r)
+  }
+ }
+ return [...points.values()]
+}
+const edge=Math.sqrt(3)/2
+const landmarks=ds.map(k=>[k<=2?0:.5,Math.sqrt(k)*(k<=2?1:.5),k])
+landmarks.push([-.5,edge,3])
+const pointName=k=>k===1?'Square':k===3?'Triangular':'d = '+k
+let linked=[]
+function overlays(ctx,X,Y,W,H,k){
+ const hw=W*k/2,hh=H*k/2
+ linked=$('links').checked&&x!==undefined?equivalents(x,y,camera.x-hw,camera.x+hw,camera.y-hh,camera.y+hh):[]
+ ctx.save()
+ ctx.lineWidth=1.5
+ for(const [a,b] of linked){
+  if(Math.hypot(a-x,b-y)<1e-10)continue
+  ctx.beginPath();ctx.arc(X(a),Y(b),3.5,0,tau)
+  ctx.fillStyle='#76ffda';ctx.fill();ctx.strokeStyle='#0a2530';ctx.stroke()
+ }
+ if($('points').checked){
+  const labels=[]
+  ctx.font='bold 11px system-ui';ctx.lineJoin='round'
+  for(const [a,b,id] of landmarks){
+   const u=X(a),v=Y(b)
+   if(u<0||u>W||v<0||v>H)continue
+   ctx.beginPath();ctx.moveTo(u,v-5);ctx.lineTo(u+5,v);ctx.lineTo(u,v+5);ctx.lineTo(u-5,v);ctx.closePath()
+   ctx.fillStyle='white';ctx.fill();ctx.strokeStyle='black';ctx.stroke()
+   const name=pointName(id),width=ctx.measureText(name).width
+   const l=u+width+10>W?u-width-9:u+9
+   if(labels.some(([p,q,r])=>Math.abs(q-v)<15&&p<l+width&&l<r))continue
+   labels.push([l,v,l+width])
+   ctx.lineWidth=3;ctx.strokeText(name,l,v+4);ctx.fillText(name,l,v+4);ctx.lineWidth=1.5
+  }
+ }
+ ctx.restore()
+}
+function snap(a,b,dragging=false){
+ if(!$('magnet').checked)return [a,b]
+ const unit=camera.width/innerWidth
+ let best=16*unit,hit
+ function consider(u,v,id){
+  const dist=Math.hypot(a-u,b-v)
+  if(dist<best&&valid(u,v)){best=dist;hit=[u,v,id]}
+ }
+ if($('points').checked)for(const p of landmarks)consider(...p)
+ if(!dragging&&$('links').checked)for(const p of linked)consider(...p)
+ if(hit)return hit
+ if($('domain').checked){
+  best=10*unit
+  const t=limit(Math.atan2(b,a),tau/6,tau/3)
+  consider(Math.cos(t),Math.sin(t))
+  for(const side of [-.5,.5])consider(side,Math.max(edge,b))
+ }
+ return hit||[a,b]
+}
+function pick(a,b,dragging=false){
+ const [u,v,id]=snap(a,b,dragging)
+ if(id&&u>=0){$('preview').hidden=false;choose(id)}
+ else selectPoint(u,v)
+}
 function render(c,mini=false){
  const W=c.width,H=c.height,k=camera.width/W*(mini?Math.max(1,innerHeight*W/(innerWidth*H)):1)
  const ctx=c.getContext('2d'),img=ctx.createImageData(W,H)
@@ -111,6 +193,7 @@ function render(c,mini=false){
   ctx.arc(X(0),Y(0),1/k,-tau/3,-tau/6)
   ctx.lineTo(X(.5),0);ctx.strokeStyle='#11111199';ctx.lineWidth=3;ctx.stroke();ctx.strokeStyle='white';ctx.lineWidth=1.6;ctx.stroke()
  }
+ if(!mini)overlays(ctx,X,Y,W,H,k)
  if(x!==undefined){
   ctx.beginPath();ctx.arc(X(x),Y(y),mini?4:6,0,tau)
   ctx.strokeStyle='black';ctx.lineWidth=4;ctx.stroke()
@@ -130,6 +213,8 @@ function refresh(){
 }
 function syncMap(){
  if(x==null)return
+ const special=landmarks.find(([a,b])=>Math.hypot(a-x,b-y)<1e-10)
+ $('pointTitle').textContent=special?pointName(special[2]):'Lattice'
  const vals=forms(x,y).map(fmt)
  vals.push(ratio(x,y).toFixed(4)+' ×')
  const info='τ = '+(+x.toFixed(5))+' + '+(+y.toFixed(5))+'i'
@@ -188,7 +273,7 @@ $('targets').onchange=e=>{
  camera.x=k<=2?0:.5;camera.y=Math.sqrt(k)*(k<=2?1:.5)
  choose(k)
 }
-$('domain').onchange=refresh
+for(const id of ['domain','points','links'])$(id).onchange=refresh
 const descriptions={
  Grayscale:'Dark → bright · increasing magnitude',
  Topographic:'Lines follow equal magnitude',
@@ -247,12 +332,12 @@ field.onpointermove=e=>{
  const [a,b,r]=gesture()
  if(start.tap&&Math.hypot(a-start.a,b-start.b)<5)return
  start.tap=false
- if(start.pick&&touches.size===1)selectPoint(...world(a,b))
+ if(start.pick&&touches.size===1)pick(...world(a,b),true)
  else around(start.anchor,a,b,start.width*start.r/r)
 }
 field.onpointerup=field.onpointercancel=e=>{
  if(!touches.delete(e.pointerId))return
- if(start.tap&&e.type==='pointerup')selectPoint(...world(e.clientX,e.clientY))
+ if(start.tap&&e.type==='pointerup')pick(...world(e.clientX,e.clientY))
  if(touches.size)begin(false)
 }
 window.onresize=()=>atlas.hidden?fit():refresh()
