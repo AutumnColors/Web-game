@@ -18,12 +18,12 @@ button:disabled{opacity:.45}details{color:#bccbe4;margin-top:6px}summary{cursor:
 <main><section><div><small>Steps</small><br><strong id=basis></strong></div><div id=zoom><button aria-label="Zoom out" id=minus>−</button> <button id=fit>Fit</button> <button aria-label="Zoom in" id=plus>+</button></div></section>
 <svg id=plot aria-label="Lattice with selectable points"></svg>
 <footer><div id=pts></div><div id=read><small>Distance</small><output id=result></output></div></footer><div id=studio hidden>
-Draw a little curl anywhere. Try switching to Square.
+<div id=tip>Draw with one finger. Move or pinch with two.</div>
 <section><div id=colors><button aria-label="Mint" aria-pressed="true" data-ink="#71f2d6" style="--ink:#71f2d6"></button><button aria-label="Apricot" aria-pressed="false" data-ink="#ffcb79" style="--ink:#ffcb79"></button><button aria-label="Lilac" aria-pressed="false" data-ink="#baa2ff" style="--ink:#baa2ff"></button><button aria-label="Rose" aria-pressed="false" data-ink="#ff859e" style="--ink:#ff859e"></button></div><button id=undo>Undo</button><button id=clear>Clear</button></section>
-<section><button id=bloom>✿ Add flower</button><label><input id=guides type=checkbox checked> Show dots</label></section>
+<section><button id=move aria-pressed=false>✥ Move</button><button id=bloom>✿ Add flower</button><label><input id=guides type=checkbox checked> Show dots</label></section>
 <details><summary>What did I just make?</summary>
 Every dot gets a copy of your stroke. Slide the whole design by one lattice step and it matches itself. That’s translation symmetry. Hide the dots and see if you can still find a step.</details></div></main>
-<aside id=hint></aside><aside>Each point is m + nτ. The pair (m, n) counts steps along 1 and τ. Drag to move the view.</aside>
+<aside id=hint></aside><aside>Each point is m + nτ. The pair (m, n) counts steps along 1 and τ. Drag to move. Pinch to zoom.</aside>
 <script>
 const $=id=>document.getElementById(id),p=$('plot'),ds=[1,2,3,7,11,19,43,67,163]
 let d,x,y,w,h,s,u,v,A=[0,0],B=[0,1],dots=[],drag
@@ -99,7 +99,7 @@ function sample(e){
  if(!frame)frame=requestAnimationFrame(()=>{frame=0;if(painting)renderInk()})
 }
 function finish(){pen=null;drag=null}
-p.addEventListener('lostpointercapture',finish)
+p.addEventListener('lostpointercapture',release)
 $('mode').onclick=()=>{
  finish()
  painting=!painting
@@ -130,20 +130,68 @@ $('bloom').onclick=()=>{
  }
  renderInk()
 }
-p.onpointerdown=e=>{
-if(!e.isPrimary)return
-if(painting){
- p.setPointerCapture(e.pointerId)
- pen={points:[],color:ink}
- strokes.push(pen);sample(e);return
+const pointers=new Map()
+let pinch=null,moving=false
+$('move').onclick=()=>{
+ moving=!moving
+ $('move').setAttribute('aria-pressed',moving)
+ $('move').classList.toggle('active',moving)
+ $('move').textContent=moving?'✎ Draw':'✥ Move'
+ $('tip').textContent=moving?'Drag to move. Tap Draw to sketch again.':'Draw with one finger. Move or pinch with two.'
 }
-p.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,u,v]}
-p.onpointermove=e=>{if(pen&&e.isPrimary)return sample(e);if(!drag)return;let [a,b,c,f]=drag;if(Math.hypot(e.clientX-a,e.clientY-b)>5){drag[4]=true;u=c+e.clientX-a;v=f+e.clientY-b;draw()}}
-p.onpointercancel=finish
-p.onpointerup=e=>{if(!e.isPrimary)return;if(pen){sample(e);finish();return}let tap=drag&&!drag[4];drag=null;if(!tap)return
+function pair(){
+ const [a,b]=pointers.values(),r=p.getBoundingClientRect()
+ return {cx:(a.clientX+b.clientX)/2-r.left,cy:(a.clientY+b.clientY)/2-r.top,
+ distance:Math.max(1,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY))}
+}
+p.onpointerdown=e=>{
+ if(pointers.size>=2)return
+ p.setPointerCapture(e.pointerId)
+ pointers.set(e.pointerId,e)
+ if(pointers.size===2){
+   // Discard the tentative mark made while placing the first finger.
+   if(pen&&strokes.at(-1)===pen)strokes.pop()
+   finish()
+   pinch={...pair(),s,u,v}
+   draw()
+ }else if(painting&&!moving){
+   pen={points:[],color:ink}
+   strokes.push(pen)
+   sample(e)
+ }else drag=[e.clientX,e.clientY,u,v]
+}
+p.onpointermove=e=>{
+ if(!pointers.has(e.pointerId))return
+ pointers.set(e.pointerId,e)
+ if(pinch){
+   const {cx,cy,distance}=pair()
+   s=Math.min(200,Math.max(Math.min(14,pinch.s),pinch.s*(distance/pinch.distance)))
+   u=cx+(pinch.u-pinch.cx)*s/pinch.s
+   v=cy+(pinch.v-pinch.cy)*s/pinch.s
+   draw()
+ }else if(pen)sample(e)
+ else if(drag){
+   const dx=e.clientX-drag[0],dy=e.clientY-drag[1]
+   if(drag[4]||Math.hypot(dx,dy)>5){
+     drag[4]=true;u=drag[2]+dx;v=drag[3]+dy;draw()
+   }
+ }
+}
+function release(e){
+ if(!pointers.delete(e.pointerId))return
+ const tap=!painting&&drag&&!drag[4]&&e.type==='pointerup'
+ if(pen&&e.type==='pointerup')sample(e)
+ finish()
+ if(pinch&&pointers.size){
+   const a=pointers.values().next().value
+   drag=[a.clientX,a.clientY,u,v,true]
+ }
+ pinch=null
+ if(!tap)return
 let rect=p.getBoundingClientRect(),best=23,t
 for(let [[a,b],j] of dots){let l=Math.hypot(a+rect.left-e.clientX,b+rect.top-e.clientY);if(l<best){best=l;t=j}}
 if(!t)return;if(B){A=t;B=null}else if(String(A)!==String(t))B=t;draw()}
+p.onpointercancel=p.onpointerup=release
 function zoom(k){k=Math.min(200,Math.max(14,s*k))/s;s*=k;u=w/2+(u-w/2)*k;v=h/2+(v-h/2)*k;draw()}
 $('plus').onclick=()=>zoom(1.3);$('minus').onclick=()=>zoom(1/1.3);$('fit').onclick=fit;window.onresize=fit;choose(3)
 if(location.hash==="#echoes")$("mode").click()
