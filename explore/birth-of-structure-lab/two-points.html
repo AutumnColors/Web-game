@@ -1,0 +1,137 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Two points · Universal Lab</title>
+<style>
+*{box-sizing:border-box}body{background:#091420;color:#edf5ff;font:15px/1.45 system-ui;margin:auto;padding:16px;max-width:820px}header,nav,footer{display:flex;gap:6px;align-items:center;flex-wrap:wrap}header{justify-content:space-between;color:#71f2d6;letter-spacing:2px;font-size:11px}h1{font-size:clamp(23px,5vw,35px);margin:10px 0}button,select{font:inherit;background:#142537;color:inherit;border:1px solid #344960;border-radius:10px;padding:9px;cursor:pointer}button.active{background:#71f2d6;color:#082333}svg{display:block;width:100%;height:clamp(260px,41vh,480px);background:#0c1a2a;touch-action:none;border-radius:12px;margin:10px 0;font:bold 13px system-ui}text{paint-order:stroke;stroke:#091420;stroke-width:4px}p,summary{color:#b0c7df;margin:9px 0}b{color:#ffcb79}strong{color:#71f2d6}footer button{min-width:42px}#answer{border-left:3px solid #71f2d6;padding-left:12px;margin:14px 0}summary{cursor:pointer}
+</style>
+<header>UNIVERSAL LAB / LATTICES<button id=closeLab>Close ×</button></header>
+<h1>Can one point do the work of two?</h1>
+<nav><button id=five>5 · Different shape</button><button id=big>163 · Same shape</button><select aria-label="Number lattice" id=num></select></nav>
+<p id=basis></p>
+<nav><button id=a></button><button id=b></button><span>Tap a dot to replace the selected point.</span></nav>
+<svg id=plot aria-label="Lattice with highlighted multiples" role=img></svg>
+<footer><button id=minus>−</button><button id=plus>+</button><button id=fit>Fit</button><button id=one>A × L</button><button id=two>B × L</button><button id=sum>All sums</button></footer>
+<div id=answer aria-live=polite></div>
+<details><summary>How can we tell?</summary>
+<p>L is the full grid. Multiply every dot by A, then do the same for B. All sums takes one dot from each result and adds them, including zero. The resulting grid is called an ideal.</p>
+<p>If one point C generates the highlighted grid, multiplication by C rotates the original and scales its area by |C|². So look for a highlighted point whose squared distance from zero equals the area factor. Any such point works. The lab checks every candidate exactly.</p>
+<p>For 5, try A = 2 and B = 1 + τ. The rows alternate like a checkerboard. A generator would need m² + 5n² = 2, impossible for integers. For 163, try 2τ and 3τ. Subtract them to recover τ, which generates both sets of multiples.</p></details>
+<script>
+const $=id=>document.getElementById(id),p=$('plot'),pointers=new Map()
+let d,x,y,w,h,s,u,v,A,B,dots=[],drag,pinch,mode='sum',slot='a',contains,C,index
+const heegner=[1,2,3,7,11,19,43,67,163]
+for(let k of [...heegner,5,6,10,15,23,159,167]) $('num').add(new Option(k+(heegner.includes(k)?' · Heegner':' · Other'),k))
+function choose(k){
+ d=k;x=d%4===3?.5:0;y=Math.sqrt(d)*(x?.5:1)
+ $('num').value=k
+ updateBasis()
+ function updateBasis(){ $('basis').textContent='L = m + nτ   ·   τ = '+(x?'(1 + i√'+d+') / 2':d===1?'i':'i√'+d)+'   ·   m, n integers'}
+ A=k===163?[0,2]:[2,0];B=k===163?[0,3]:[1,1]
+ mode='sum';slot='a';compute();fit()
+}
+function fmt([m,n]){return !n?String(m):(m?m+(n<0?' − ':' + '):n<0?'−':'')+(Math.abs(n)===1?'':Math.abs(n))+'τ'}
+function gcd(a,b){return b?gcd(b,a%b):Math.abs(a)}
+function det([a,b],[c,e]){return a*e-b*c}
+function compute(){
+ const q=x?(d+1)/4:d
+ // Multiplication by τ uses τ² = 2xτ − q.
+ const G=(mode==='sum'?[A,B]:[mode==='one'?A:B]).flatMap(([m,n])=>[[m,n],[-q*n,m+2*x*n]])
+ // The gcd of the 2×2 minors is the index. Adding a member leaves it unchanged.
+ index=0
+ for(let j of G)for(let k of G)index=gcd(index,det(j,k))
+ contains=t=>G.every(j=>det(j,t)%index===0)
+ C=null
+ for(let n=0;n*n*d<=(x?4:1)*index&&!C;n++){
+ let z=Math.sqrt(4*index-(x?d:4*d)*n*n)
+ for(let r of [z,-z]){
+ let m=(r-2*x*n)/2
+ if(Number.isInteger(m)&&m*m+2*x*m*n+q*n*n===index&&contains([m,n])){C=[m,n];break}
+ }}
+ $('a').textContent='A = '+fmt(A);$('b').textContent='B = '+fmt(B)
+ for(let id of ['a','b','one','two','sum'])$(id).classList.toggle('active',id===slot||id===mode)
+ $('answer').innerHTML=(C?'<strong>Yes · C = '+fmt(C)+'</strong> generates every mint dot. The original grid turns by '+(Math.atan2(C[1]*y,C[0]+C[1]*x)*180/Math.PI).toFixed(1)+'° and scales by √'+index+'.':'<b>No single point works.</b> The mint grid has a different shape. No mint dot has squared distance '+index+' from zero.')+'<br>Area per dot × '+index+' · '+(mode==='sum'?'A × L + B × L':mode==='one'?'A × L':'B × L')
+}
+function pick(t){if(!t.some(Boolean)||Math.max(...t.map(Math.abs))>500){$('answer').textContent='Choose a nonzero point within ±500 steps on each axis.';return}
+ if(slot==='a')A=t;else B=t
+ slot=slot==='a'?'b':'a';compute();draw()}
+function fit(){
+ w=p.clientWidth;h=p.clientHeight
+ let pts=[[0,0],A,B,C||[0,0]].map(xy),xs=pts.map(t=>t[0]),ys=pts.map(t=>t[1])
+ s=Math.max(5,Math.min(w/8,h/(2.5*y),(w-60)/(Math.max(...xs)-Math.min(...xs)||1),(h-60)/(Math.max(...ys)-Math.min(...ys)||1)))
+ u=w/2-s*(Math.max(...xs)+Math.min(...xs))/2;v=h/2+s*(Math.max(...ys)+Math.min(...ys))/2;draw()
+}
+function xy([m,n]){return [m+n*x,n*y]}
+function pos(t){let [a,b]=xy(t);return [u+s*a,v-s*b]}
+function draw(){
+
+let html='',mint='#71f2d6',gold='#ffcb79'
+function line(a,b,c,l=1){html+='<line x1="'+a[0]+'" y1="'+a[1]+'" x2="'+b[0]+'" y2="'+b[1]+'" stroke="'+c+'" stroke-width="'+l+'"/>'}
+function dot([a,b],r,c){html+='<circle cx="'+a+'" cy="'+b+'" r="'+r+'" fill="'+c+'"/>'}
+function label([a,b],t,c){html+='<text x="'+(a+10)+'" y="'+(b-10)+'" fill="'+c+'">'+t+'</text>'}
+dots=[]
+for(let n=Math.floor((v-h)/s/y)-1;n<=Math.ceil(v/s/y)+1;n++){
+for(let m=Math.floor(-u/s-n*x)-2;m<=(w-u)/s-n*x+2;m++){
+let a=pos([m,n]);dots.push([a,[m,n]])
+for(let j of [[m+1,n],[m,n+1],...(d===3?[[m-1,n+1]]:[])])line(a,pos(j),'#30445a')
+}}
+line([0,v],[w,v],'#557088');line([u,0],[u,h],'#557088')
+
+for(let [a,t] of dots)dot(a,contains(t)?Math.min(5,s*.32):2,contains(t)?mint:'#617991')
+for(let [t,name,c] of [[A,'A',gold],[B,'B','#ffa9cc'],...(C?[[C,'C',mint]]:[])]){
+ let a=pos(t);html+='<circle cx="'+a[0]+'" cy="'+a[1]+'" r="'+(name==='C'?12:8)+'" fill="none" stroke="'+c+'" stroke-width="2"/>'
+ label([a[0],a[1]+(name==='C'?32:name==='B'? -12:0)],name,c)}
+label(pos([0,0]),'0','#eee');p.innerHTML=html}
+function pair(){
+ const [a,b]=pointers.values(),r=p.getBoundingClientRect()
+ return {cx:(a.clientX+b.clientX)/2-r.left,cy:(a.clientY+b.clientY)/2-r.top,
+ distance:Math.max(1,Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY))}
+}
+p.onpointerdown=e=>{
+ if(pointers.size>=2)return
+ p.setPointerCapture(e.pointerId)
+ pointers.set(e.pointerId,e)
+ if(pointers.size===2){
+   drag=null
+   pinch={...pair(),s,u,v}
+   draw()
+ }else drag=[e.clientX,e.clientY,u,v]
+}
+p.onpointermove=e=>{
+ if(!pointers.has(e.pointerId))return
+ pointers.set(e.pointerId,e)
+ if(pinch){
+   const {cx,cy,distance}=pair()
+   s=Math.min(200,Math.max(Math.min(Math.max(14,Math.sqrt(w*h/(9000*y))),pinch.s),pinch.s*(distance/pinch.distance)))
+   u=cx+(pinch.u-pinch.cx)*s/pinch.s
+   v=cy+(pinch.v-pinch.cy)*s/pinch.s
+   draw()
+ }
+ else if(drag){
+   const dx=e.clientX-drag[0],dy=e.clientY-drag[1]
+   if(drag[4]||Math.hypot(dx,dy)>5){
+     drag[4]=true;u=drag[2]+dx;v=drag[3]+dy;draw()
+   }
+ }
+}
+function release(e){
+ if(!pointers.delete(e.pointerId))return
+ const tap=drag&&!drag[4]&&e.type==='pointerup'
+ drag=null
+ if(pinch&&pointers.size){
+   const a=pointers.values().next().value
+   drag=[a.clientX,a.clientY,u,v,true]
+ }
+ pinch=null
+ if(!tap)return
+let rect=p.getBoundingClientRect(),best=23,t
+for(let [[a,b],j] of dots){let l=Math.hypot(a+rect.left-e.clientX,b+rect.top-e.clientY);if(l<best){best=l;t=j}}
+if(!t)return;pick(t)}
+p.onpointercancel=p.onpointerup=release
+function zoom(k){k=Math.min(200,Math.max(14,Math.sqrt(w*h/(9000*y)),s*k))/s;s*=k;u=w/2+(u-w/2)*k;v=h/2+(v-h/2)*k;draw()}
+$('plus').onclick=()=>zoom(1.3);$('minus').onclick=()=>zoom(1/1.3);$('fit').onclick=fit
+
+for(let id of ['one','two','sum'])$(id).onclick=()=>{mode=id;compute();draw()}
+for(let id of ['a','b'])$(id).onclick=()=>{slot=id;compute()}
+$('five').onclick=()=>choose(5);$('big').onclick=()=>choose(163);$('num').onchange=e=>choose(+e.target.value)
+if(parent===window)$('closeLab').hidden=true
+$('closeLab').onclick=()=>parent.postMessage({type:'close-lab-tutorial'},location.origin)
+choose(5);new ResizeObserver(fit).observe(p)
+</script></html>
