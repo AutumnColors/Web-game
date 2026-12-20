@@ -13,15 +13,14 @@ dialog.addEventListener('close',()=>frame.removeAttribute('src'));
 catalog.addEventListener('click',e=>{
  const link=e.target.closest('a');if(!link||e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
  e.preventDefault();
- if(window.birthExpeditionActive?.()||window.birthRecordingActive?.()||window.TutorialShell?.activeDock()){window.FractalLab.toast('Finish the active expedition before opening a laboratory');return;}
- frame.src=link.href;dialog.showModal();
+ openLab(link.href);
 });
+function openLab(url){
+ if(window.birthExpeditionActive?.()||window.birthRecordingActive?.()||window.TutorialShell?.activeDock()){window.FractalLab.toast('Finish the active expedition before opening a laboratory');return;}
+ frame.src=url;dialog.showModal();
+}
+window.openModularWorlds=(view='modular')=>openLab('modular-worlds.html'+(view==='modular'?'':'#'+view));
 window.addEventListener('message',e=>{if(e.origin===location.origin&&e.source===frame.contentWindow&&e.data?.type==='close-lab-tutorial'&&dialog.open)dialog.close();});
 const lab=new URLSearchParams(location.search).get("lab");
-if(["modular","lattice","echoes"].includes(lab)){
- const entry=document.getElementById("modular-entry");
- if(lab!=="modular")entry.hash=lab;
- entry.click();
- entry.hash="";
-}
+if(["modular", "lattice", "echoes"].includes(lab))window.openModularWorlds(lab);
 })();
