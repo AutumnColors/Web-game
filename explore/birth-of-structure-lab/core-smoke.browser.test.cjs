@@ -768,6 +768,22 @@ test('PR smoke: Modular Worlds opens and edits a lattice inside the Lab',()=>pho
  await field.evaluate(()=>new Promise(requestAnimationFrame))
  assert.equal(await field.evaluate(()=>linked.length),0)
  await f.locator('#links').check()
+ const coordinates=f.locator('#coordinates')
+ for(const mode of ['inverse','disk','q','half']){
+  await coordinates.selectOption(mode)
+  const result=await field.evaluate(async()=>{
+   await new Promise(requestAnimationFrame)
+   const [a,b]=unproject(...project(.21,1.22))
+   const boundary=snap(...project(.5,1.65))
+   return {a,b,x,y,chart,side:boundary[0],count:linked.length}
+  })
+  assert.equal(result.chart,mode)
+  assert.ok(Math.abs(result.a-.21)<1e-10&&Math.abs(result.b-1.22)<1e-10)
+  assert.deepEqual([result.x,result.y],[0,1])
+  assert.equal(result.side,.5)
+  assert.ok(result.count>0)
+  assert.equal(await color.inputValue(),'Magnitude')
+ }
  await f.locator('#lens').selectOption('Shape')
  await f.locator('#targets').selectOption('1')
  assert.match(await f.locator('#values').innerText(),/Shape 1.0000/)

@@ -84,22 +84,132 @@ const edge=Math.sqrt(3)/2
 const landmarks=ds.map(k=>[k<=2?0:.5,Math.sqrt(k)*(k<=2?1:.5),k])
 landmarks.push([-.5,edge,3])
 const pointName=k=>k===1?'Square':k===3?'Triangular':'d = '+k
+// The selection always lives in τ. Cameras and gestures live in the chosen chart.
+let chart='half'
+function project(a,b,mode=chart){
+ if(mode==='half')return [a,b]
+ if(mode==='inverse'){const r=a*a+b*b;return [-a/r,b/r]}
+ if(mode==='q'){
+  const r=Math.exp(-tau*b)
+  const turn=a-Math.round(a)
+  return [Math.abs(turn)===.25?0:r*Math.cos(tau*turn),Number.isInteger(2*a)?0:r*Math.sin(tau*turn)]
+ }
+ const r=a*a+(b+1)**2
+ return [(a*a+b*b-1)/r,-2*a/r]
+}
+function unproject(u,v,mode=chart){
+ if(mode==='half')return [u,v]
+ if(mode==='inverse')return project(u,v,mode)
+ if(mode==='q')return [Math.atan2(v,u)/tau,-Math.log(Math.hypot(u,v))/tau]
+ const r=(1-u)**2+v*v
+ return [-2*v/r,(1-u*u-v*v)/r]
+}
+const domainPaths=[t=>[Math.cos(t),Math.sin(t)],t=>[-.5,t],t=>[.5,t]]
+function outline(ctx,screen){
+ ctx.beginPath()
+ domainPaths.forEach((path,i)=>{
+  for(let n=0;n<=480;n++){
+   const t=i?edge*(20/edge)**(n/480):tau/6*(1+n/480)
+   const [u,v]=screen(...path(t))
+   if(n)ctx.lineTo(u,v);else ctx.moveTo(u,v)
+  }
+ })
+ ctx.strokeStyle='#11111199';ctx.lineWidth=3;ctx.stroke()
+ ctx.strokeStyle='white';ctx.lineWidth=1.6;ctx.stroke()
+}
+function home(){
+ if(chart==='half')return [0,1.15,homeWidth()]
+ if(chart==='inverse')return [0,.64,Math.min(5,1.9*innerWidth/innerHeight)]
+ return [0,0,2.15*Math.max(1,innerWidth/innerHeight)]
+}
+function focusAt(a,b){
+ const [u,v]=project(a,b)
+ camera.x=u;camera.y=v
+ if(chart==='q'){
+  const r=Math.hypot(u,v)
+  camera.width=Math.max(1e-56,Math.min(2.15,5*r))
+  if(r>=.0002&&r<.006){camera.x=0;camera.y=0;camera.width=.012}
+ }
+}
+const cameras=new Map()
+function changeChart(){
+ const prior=chart,old={...camera}
+ cameras.set(prior,old)
+ chart=$('coordinates').value
+ field.setAttribute('aria-label',$('coordinates').selectedOptions[0].text)
+ const saved=cameras.get(chart)
+ if(saved)view(saved.x,saved.y,saved.width)
+ else view(...home())
+ if(x!==undefined){
+  const [u,v]=project(x,y)
+  if((chart==='q'&&!saved)||Math.abs(u-camera.x)>.44*camera.width||Math.abs(v-camera.y)>.44*camera.width*innerHeight/innerWidth)focusAt(x,y)
+  syncMap()
+ }
+ $('legend').firstChild.textContent={
+  half:'Tap for lattice · drag to pan · pinch to zoom',
+  inverse:'−1/τ · the cusp moves to 0',
+  q:'q = exp(2πiτ) · translations coincide · Fit for disk',
+  disk:'(τ − i)/(τ + i) · i at center · cusp at right'
+ }[chart]
+ animateChart(prior,old)
+}
+let animation=0
+function animateChart(prior,old){
+ const id=++animation,layer=$('transition')
+ layer.hidden=true
+ if(matchMedia('(prefers-reduced-motion: reduce)').matches)return
+ const W=layer.width=innerWidth,H=layer.height=innerHeight
+ const ctx=layer.getContext('2d')
+ ctx.drawImage(field,0,0,W,H)
+ const before=document.createElement('canvas')
+ before.width=W;before.height=H;before.getContext('2d').drawImage(layer,0,0)
+ layer.hidden=false
+ const start=performance.now()
+ function frame(now){
+  if(id!==animation)return
+  const t=limit((now-start)/550,0,1),f=t*t*(3-2*t)
+  if(t===1){layer.hidden=true;return}
+  ctx.clearRect(0,0,W,H)
+  ctx.globalAlpha=1-f;ctx.drawImage(before,0,0);ctx.globalAlpha=1
+  function travel(a,b){
+   const [p,q]=project(a,b,prior),[u,v]=project(a,b)
+   return [W/2+W*((1-f)*(p-old.x)/old.width+f*(u-camera.x)/camera.width),
+    H/2-W*((1-f)*(q-old.y)/old.width+f*(v-camera.y)/camera.width)]
+  }
+  if($('domain').checked)outline(ctx,travel)
+  if(x!==undefined){
+   ctx.beginPath();ctx.arc(...travel(x,y),8,0,tau)
+   ctx.strokeStyle='#79ffdf';ctx.lineWidth=3;ctx.stroke()
+  }
+  requestAnimationFrame(frame)
+ }
+ requestAnimationFrame(frame)
+}
+$('coordinates').onchange=changeChart
 let linked=[]
-function overlays(ctx,X,Y,W,H,k){
+function overlays(ctx,screen,W,H,k){
  const hw=W*k/2,hh=H*k/2
- linked=$('links').checked&&x!==undefined?equivalents(x,y,camera.x-hw,camera.x+hw,camera.y-hh,camera.y+hh):[]
+ linked=[]
+ if($('links').checked&&x!==undefined){
+  const bounds=chart==='half'?[camera.x-hw,camera.x+hw,camera.y-hh,camera.y+hh]:
+   chart==='q'?[-.5,.5,.04,20]:[-20,20,.04,20]
+  linked=equivalents(x,y,...bounds).filter(([a,b])=>{
+   const [u,v]=project(a,b)
+   return valid(a,b)&&Math.abs(u-camera.x)<=hw&&Math.abs(v-camera.y)<=hh
+  })
+ }
  ctx.save()
  ctx.lineWidth=1.5
  for(const [a,b] of linked){
   if(Math.hypot(a-x,b-y)<1e-10)continue
-  ctx.beginPath();ctx.arc(X(a),Y(b),3.5,0,tau)
+  ctx.beginPath();ctx.arc(...screen(a,b),3.5,0,tau)
   ctx.fillStyle='#76ffda';ctx.fill();ctx.strokeStyle='#0a2530';ctx.stroke()
  }
  if($('points').checked){
   const labels=[]
   ctx.font='bold 11px system-ui';ctx.lineJoin='round'
   for(const [a,b,id] of landmarks){
-   const u=X(a),v=Y(b)
+   const [u,v]=screen(a,b)
    if(u<0||u>W||v<0||v>H)continue
    ctx.beginPath();ctx.moveTo(u,v-5);ctx.lineTo(u+5,v);ctx.lineTo(u,v+5);ctx.lineTo(u-5,v);ctx.closePath()
    ctx.fillStyle='white';ctx.fill();ctx.strokeStyle='black';ctx.stroke()
@@ -113,11 +223,14 @@ function overlays(ctx,X,Y,W,H,k){
  ctx.restore()
 }
 function snap(a,b,dragging=false){
- if(!$('magnet').checked)return [a,b]
+ const raw=unproject(a,b)
+ if(!Number.isFinite(raw[1]))return raw
+ if(!$('magnet').checked)return raw
  const unit=camera.width/innerWidth
  let best=16*unit,hit
  function consider(u,v,id){
-  const dist=Math.hypot(a-u,b-v)
+  const [p,q]=project(u,v)
+  const dist=Math.hypot(a-p,b-q)
   if(dist<best&&valid(u,v)){best=dist;hit=[u,v,id]}
  }
  if($('points').checked)for(const p of landmarks)consider(...p)
@@ -125,14 +238,15 @@ function snap(a,b,dragging=false){
  if(hit)return hit
  if($('domain').checked){
   best=10*unit
-  const t=limit(Math.atan2(b,a),tau/6,tau/3)
+  const t=limit(Math.atan2(raw[1],raw[0]),tau/6,tau/3)
   consider(Math.cos(t),Math.sin(t))
-  for(const side of [-.5,.5])consider(side,Math.max(edge,b))
+  for(const side of [-.5,.5])consider(side,Math.max(edge,raw[1]))
  }
- return hit||[a,b]
+ return hit||raw
 }
 function pick(a,b,dragging=false){
  const [u,v,id]=snap(a,b,dragging)
+ if(!valid(u,v))return
  if(id&&u>=0){$('preview').hidden=false;choose(id)}
  else selectPoint(u,v)
 }
@@ -143,10 +257,10 @@ function render(c,mini=false){
  const shape=kind===3,tiles=mode==='Tiles'
  const height=new Float32Array(W*H)
  for(let j=0;j<H;j++){
-  const b=camera.y+(H/2-j)*k
-  if(b<.04||b>20)continue
+  const v=camera.y+(H/2-j)*k
   for(let i=0;i<W;i++){
-   const a=camera.x+(i-W/2)*k
+   const u=camera.x+(i-W/2)*k
+   const [a,b]=unproject(u,v)
    if(!valid(a,b))continue
    const n=j*W+i,off=4*n
    img.data[off+3]=255
@@ -188,14 +302,21 @@ function render(c,mini=false){
  }
  ctx.putImageData(img,0,0)
  const X=a=>W/2+(a-camera.x)/k,Y=b=>H/2+(camera.y-b)/k
- if($('domain').checked){
-  ctx.beginPath();ctx.moveTo(X(-.5),0)
-  ctx.arc(X(0),Y(0),1/k,-tau/3,-tau/6)
-  ctx.lineTo(X(.5),0);ctx.strokeStyle='#11111199';ctx.lineWidth=3;ctx.stroke();ctx.strokeStyle='white';ctx.lineWidth=1.6;ctx.stroke()
+ const screen=(a,b)=>{const [u,v]=project(a,b);return [X(u),Y(v)]}
+ if((chart==='disk'||chart==='q')&&1/k<1e6){
+  ctx.beginPath();ctx.arc(X(0),Y(0),1/k,0,tau)
+  ctx.strokeStyle='#94b0c9';ctx.lineWidth=1;ctx.stroke()
  }
- if(!mini)overlays(ctx,X,Y,W,H,k)
+ if($('domain').checked)outline(ctx,screen)
+ if(!mini)overlays(ctx,screen,W,H,k)
+ if(!mini&&chart!=='half'&&$('points').checked){
+  const u=X(chart==='disk'?1:0),v=Y(0)
+  ctx.save();ctx.font='bold 16px system-ui';ctx.textAlign='center'
+  ctx.lineWidth=3;ctx.strokeStyle='#071421';ctx.fillStyle='#ffd493'
+  ctx.strokeText('∞',u,v-9);ctx.fillText('∞',u,v-9);ctx.restore()
+ }
  if(x!==undefined){
-  ctx.beginPath();ctx.arc(X(x),Y(y),mini?4:6,0,tau)
+  ctx.beginPath();ctx.arc(...screen(x,y),mini?4:6,0,tau)
   ctx.strokeStyle='black';ctx.lineWidth=4;ctx.stroke()
   ctx.strokeStyle='white';ctx.lineWidth=2;ctx.stroke()
  }
@@ -217,8 +338,10 @@ function syncMap(){
  $('pointTitle').textContent=special?pointName(special[2]):'Lattice'
  const vals=forms(x,y).map(fmt)
  vals.push(ratio(x,y).toFixed(4)+' ×')
+ const [cx,cy]=project(x,y)
  const info='τ = '+(+x.toFixed(5))+' + '+(+y.toFixed(5))+'i'
  $('values').textContent=info+'\nj  '+vals[0]+'\nE₄ '+vals[1]+'\nE₆ '+vals[2]
+ if(chart!=='half')$('values').textContent+='\n'+(chart==='q'?'q':'w')+' = '+(+cx.toPrecision(4))+(cy<0?' − ':' + ')+(+Math.abs(cy).toPrecision(4))+'i'
  if(lens.selectedIndex===3)$('values').textContent+='\nShape '+vals[3]
  $('reading').textContent=info+'\n'+lens.value+' = '+vals[lens.selectedIndex]
  $('explain').textContent=lens.selectedIndex===3?'Shape compares the longer and shorter steps of a reduced basis. Equal lengths give 1.':lens.selectedIndex?
@@ -226,8 +349,8 @@ function syncMap(){
  'j identifies the lattice shape up to rotation and scale. Changing the basis preserves j.'
  $('real').value=x;$('imag').value=y
  if(atlas.hidden){
-  if(Math.abs(x-camera.x)>.5*camera.width||Math.abs(y-camera.y)>.5*camera.width*innerHeight/innerWidth){
-   camera.x=x;camera.y=y
+  if(Math.abs(cx-camera.x)>.5*camera.width||Math.abs(cy-camera.y)>.5*camera.width*innerHeight/innerWidth){
+   focusAt(x,y)
   }
   render($('mini'),true)
  }else{
@@ -239,8 +362,8 @@ function syncMap(){
    }
   g.strokeStyle='#ffcb79';g.lineWidth=3;g.beginPath();g.moveTo(186+k,100);g.lineTo(186,100);g.lineTo(186+k*x,100-k*y);g.stroke()
   // Keep the selected point visible when the preview first opens.
-  const px=innerWidth*(.5+(x-camera.x)/camera.width)
-  const py=innerHeight/2+(camera.y-y)*innerWidth/camera.width
+  const px=innerWidth*(.5+(cx-camera.x)/camera.width)
+  const py=innerHeight/2+(camera.y-cy)*innerWidth/camera.width
   const card=$('preview')
   card.style.left=py>innerHeight-card.offsetHeight-30&&px>innerWidth/2?'10px':'auto'
   $('tools').style.left=card.style.left==='10px'?'auto':'10px'
@@ -270,7 +393,7 @@ ds.forEach(k=>$('targets').add(new Option(k===1?'Square':k===3?'Triangular':'d =
 $('targets').onchange=e=>{
  const k=+e.target.value;if(!k)return
  e.target.value='';$('preview').hidden=false
- camera.x=k<=2?0:.5;camera.y=Math.sqrt(k)*(k<=2?1:.5)
+ focusAt(k<=2?0:.5,Math.sqrt(k)*(k<=2?1:.5))
  choose(k)
 }
 for(const id of ['domain','points','links'])$(id).onchange=refresh
@@ -296,10 +419,10 @@ function updateStyle(){
 $('color').onchange=updateStyle
 lens.onchange=()=>{updateStyle();syncMap()}
 function view(a,b,width){
- Object.assign(camera,{x:limit(a,-20,20),y:limit(b,.04,20),width:limit(width,.005,14)})
+ Object.assign(camera,{x:limit(a,-20,20),y:limit(b,chart==='half' ? .04 : -20,20),width:limit(width,chart==='q' ? 1e-56 : .005,14)})
  refresh()
 }
-$('home').onclick=()=>view(0,1.15,homeWidth())
+$('home').onclick=()=>view(...home())
 $('zin').onclick=()=>view(camera.x,camera.y,camera.width/1.5)
 $('zout').onclick=()=>view(camera.x,camera.y,camera.width*1.5)
 function world(a,b){
@@ -307,7 +430,7 @@ function world(a,b){
  return [camera.x+(a-innerWidth/2)*k,camera.y-(b-innerHeight/2)*k]
 }
 function around([a,b],X,Y,width){
- width=limit(width,.005,14)
+ width=limit(width,chart==='q' ? 1e-56 : .005,14)
  view(a-(X-innerWidth/2)*width/innerWidth,b+(Y-innerHeight/2)*width/innerWidth,width)
 }
 field.onwheel=e=>{
@@ -321,7 +444,7 @@ function gesture(){
 }
 function begin(tap){
  const [a,b,r]=gesture()
- start={a,b,r,tap,width:camera.width,anchor:world(a,b),pick:!$('preview').hidden&&Math.hypot(...world(a,b).map((z,i)=>z-[x,y][i]))<24*camera.width/innerWidth}
+ start={a,b,r,tap,width:camera.width,anchor:world(a,b),pick:!$('preview').hidden&&Math.hypot(...world(a,b).map((z,i)=>z-project(x,y)[i]))<24*camera.width/innerWidth}
 }
 field.onpointerdown=e=>{
  field.setPointerCapture(e.pointerId);touches.set(e.pointerId,e);begin(touches.size===1)
