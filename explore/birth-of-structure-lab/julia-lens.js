@@ -2,10 +2,7 @@
    Polynomial (Mandelbrot z² + c and Multibrot zᵈ + c), exponential λe^z and every kernel family with a parameter plane. */
 (function(){
 'use strict';
-const panel=document.createElement('section');
-panel.id='julia-lens';panel.hidden=true;panel.setAttribute('aria-label','Julia Lens');
-panel.style.cssText='position:fixed;right:12px;bottom:calc(50px + env(safe-area-inset-bottom) + var(--step-preview-reserve,0px));z-index:8;width:min(42vw,240px);box-sizing:border-box;background:#101624;color:#eef6ff;border:1px solid #ffffff55;border-radius:12px;padding:7px;font:12px system-ui;box-shadow:0 3px 12px #0005';
-panel.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center"><strong>Julia Lens</strong><button type="button" aria-label="Close Julia Lens" style="min-width:34px;min-height:34px;background:transparent;border:0;color:inherit;font-size:23px">×</button></div><canvas width="180" height="180" aria-label="Finite escape-time Julia preview" style="display:block;width:100%;aspect-ratio:1; border-radius:6px"></canvas><div style="overflow-wrap:anywhere;margin-top:5px"></div>';
+const panel=viewerLens('julia-lens','Julia Lens');
 document.body.append(panel);
 const style=document.createElement('style');style.textContent='body.clean #julia-lens,body.clean-view #julia-lens,body:has(#cfg.on) #julia-lens,#julia-lens[hidden]{display:none!important}';document.head.append(style);
 const canvas=panel.querySelector('canvas'),g=canvas.getContext('2d'),readout=panel.lastElementChild;
@@ -45,3 +42,13 @@ panel.querySelector('button').onclick=()=>{clear();needDraw=true;};
 window.JuliaLens={get live(){return live;},buttonBox:null,available:lensFractal,show,picked,clear,sync,toggle};
 })();
 
+
+function viewerLens(id,title){
+const panel=document.createElement('section');
+panel.id=id;panel.hidden=true;panel.setAttribute('aria-label',title);
+panel.style.cssText='position:fixed;right:12px;bottom:calc(50px + env(safe-area-inset-bottom) + var(--step-preview-reserve,0px));z-index:8;width:min(42vw,240px);box-sizing:border-box;background:#101624;color:#eef6ff;border:1px solid #ffffff55;border-radius:12px;padding:7px;font:12px system-ui;box-shadow:0 3px 12px #0005';
+panel.innerHTML='<div style="display:flex;justify-content:space-between;align-items:center"><strong>Julia Lens</strong><button type="button" aria-label="Close Julia Lens" style="min-width:34px;min-height:34px;background:transparent;border:0;color:inherit;font-size:23px">×</button></div><canvas width="180" height="180" aria-label="Finite escape-time Julia preview" style="display:block;width:100%;aspect-ratio:1; border-radius:6px"></canvas><div style="overflow-wrap:anywhere;margin-top:5px"></div>';
+panel.querySelector('strong').textContent=title;
+panel.querySelector('button').setAttribute('aria-label','Close '+title);
+return panel;
+}

@@ -48,7 +48,7 @@ function polynomialPlane(d,v){
   x.putImageData(img,0,0);return c;
 }
 function planeAvailable(){return !!home&&cartesian();}
-function available(){return planeAvailable()||!!parameterPlane();}
+function available(){return !!window.modularViewer|| planeAvailable()||!!parameterPlane();}
 
 /* ---------- drawing ---------- */
 function planeWindow(){const w=.45*home.w;return {cx:home.cx,cy:home.cy,w};}
@@ -79,19 +79,25 @@ function drawParameter(){
   note.textContent=paramCache.error||pp.title+' · '+pp.name+' = '+(+pp.point.re.toPrecision(8))+(pp.point.im<0?' − ':' + ')+Math.abs(+pp.point.im.toPrecision(8))+'i · tap to change '+pp.name;
 }
 function draw(){
+  if(window.modularViewer){
+   tabs[0].hidden=false;tabs[1].hidden=true;tabs[0].setAttribute('aria-pressed','true')
+   window.modularViewer.drawOverview(canvas,note)
+   return
+  }
   const pp=parameterPlane(),pa=planeAvailable();
   tabs[1].hidden=!pp;tabs[0].hidden=!pa&&!!pp;
   if(tab==='parameter'&&!pp)tab='plane';if(tab==='plane'&&!pa&&pp)tab='parameter';
   for(const t of tabs)t.setAttribute('aria-pressed',String(t.dataset.tab===tab));
   tab==='parameter'?drawParameter():drawPlane();
 }
-function key(){return JSON.stringify([tab,cfg.fractal,cfg.seed,cfg.fk,cfg.juliaPower,cfg.power,cfg.polar,cfg.bottcher,cfg.expCoord,view.cx,view.cy,view.w,view.a,Wd,Hd,pin&&[pin.re,pin.im],home?.imgs?.length,home&&home.w]);}
+function key(){if(window.modularViewer)return window.modularViewer.mapKey();return JSON.stringify([tab,cfg.fractal,cfg.seed,cfg.fk,cfg.juliaPower,cfg.power,cfg.polar,cfg.bottcher,cfg.expCoord,view.cx,view.cy,view.w,view.a,Wd,Hd,pin&&[pin.re,pin.im],home?.imgs?.length,home&&home.w]);}
 function tick(){if(!open)return;const k=key();if(k!==lastKey){lastKey=k;draw();}birthSchedulePassiveUI(tick);}   // stays open across systems; draw() explains when a tab is unavailable
 function show(){if(!available())return false;open=true;box.hidden=false;lastKey='';tick();return true;}
 function hide(){open=false;box.hidden=true;}
 function busy(){if(window.birthExpeditionActive?.()||window.birthRecordingActive?.()||window.MandelbrotSpatial?.locked?.()||window.labTime?.state?.()){window.FractalLab.toast('Stop the current journey or time playback first.');return true;}return false;}
 canvas.addEventListener('click',e=>{
   const r=canvas.getBoundingClientRect(),mx=(e.clientX-r.left)/r.width*2*S,my=(e.clientY-r.top)/r.height*2*S;
+  if(window.modularViewer){window.modularViewer.recenter(mx/(2*S),my/(2*S));return}
   if(busy())return;
   if(tab==='parameter'){const pp=parameterPlane();if(!pp)return;pp.apply(fromMap(pp.view,mx,my));}
   else if(planeAvailable()){const p=fromMap(planeWindow(),mx,my);cancelSpatialCameraMotion();window.FractalLab.apply(clone(cfg),{...view,cx:p.re,cy:p.im});}
