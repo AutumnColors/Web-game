@@ -35,18 +35,8 @@ const JuliaAlbumMarkers=(()=>{
   label.append(input,document.createTextNode('◇ Known centers + Feigenbaum'));
   root.append(label);
   input.onchange=()=>{enabled=input.checked;needDraw=true;if(enabled)load();};
-  const list=document.createElement('details');list.id='personalMandelbrotPins';
-  function render(){
-   list.replaceChildren();const summary=document.createElement('summary');summary.textContent='My pins ('+saved.length+')';list.append(summary);
-   if(!saved.length){const note=document.createElement('small');note.textContent='Select a point on the map, then Pin point.';list.append(note);}
-   for(const p of saved){
-    const row=document.createElement('div');row.style.cssText='display:flex;gap:5px;margin:5px 0';
-    const go=document.createElement('button');go.type='button';go.className='opt';go.style.cssText='flex:1;min-width:0;overflow-wrap:anywhere';go.textContent=p.re.toPrecision(16)+' '+(p.im<0?'−':'+')+' '+Math.abs(p.im).toPrecision(16)+'i';
-    go.onclick=()=>{applyConfig({...clone(cfg),polar:false,logPolar:false,bottcher:false},{...view,cx:p.re,cy:p.im});setMandelbrotPin(p);};
-    const remove=document.createElement('button');remove.type='button';remove.textContent='Unpin';remove.onclick=()=>{toggle(p);render();};row.append(go,remove);list.append(row);
-   }
-  }
-  render();root.append(list);if(enabled)load();
+  mountViewerPins(root,'personalMandelbrotPins',()=>saved,toggle,p=>{applyConfig({...clone(cfg),polar:false,logPolar:false,bottcher:false},{...view,cx:p.re,cy:p.im});setMandelbrotPin(p);});
+  if(enabled)load();
  }
  function snap(x,y,config,project,radius=16){
   if(config.fractal!=='mandelbrot'||config.bottcher||config.clean)return null;
@@ -58,8 +48,7 @@ const JuliaAlbumMarkers=(()=>{
   return best;
  }
  function visible(p){return Number.isFinite(p.x)&&Number.isFinite(p.y)&&p.x>=p.x0&&p.y>=p.y0&&p.x<=p.x0+p.w&&p.y<=p.y0+p.h;}
- const control=document.createElement('button');control.id='mandelbrot-pin-toggle';control.type='button';control.className='glass';control.hidden=true;
- control.style.cssText='position:fixed;right:calc(12px + env(safe-area-inset-right));bottom:calc(80px + env(safe-area-inset-bottom) + var(--step-preview-reserve,0px));z-index:12;padding:8px 12px;border-radius:15px;font-size:13px';
+ const control=viewerPinButton('mandelbrot-pin-toggle');
  control.onclick=()=>{if(pin&&cfg.fractal==='mandelbrot')toggle(pin);};
  document.body.append(control);
  function syncSelected(){
@@ -92,3 +81,23 @@ const JuliaAlbumMarkers=(()=>{
  document.addEventListener('DOMContentLoaded',sync);
  return {mount,draw,snap,isSaved,toggle,load};
 })();
+
+function mountViewerPins(root,id,get,toggle,jump){
+  const list=document.createElement('details');list.id=id;
+  function render(){
+   const saved=get();list.replaceChildren();const summary=document.createElement('summary');summary.textContent='My pins ('+saved.length+')';list.append(summary);
+   if(!saved.length){const note=document.createElement('small');note.textContent='Select a point on the map, then Pin point.';list.append(note);}
+   for(const p of saved){
+    const row=document.createElement('div');row.style.cssText='display:flex;gap:5px;margin:5px 0';
+    const go=document.createElement('button');go.type='button';go.className='opt';go.style.cssText='flex:1;min-width:0;overflow-wrap:anywhere';go.textContent=p.re.toPrecision(16)+' '+(p.im<0?'−':'+')+' '+Math.abs(p.im).toPrecision(16)+'i';
+    go.onclick=()=>jump(p);
+    const remove=document.createElement('button');remove.type='button';remove.textContent='Unpin';remove.onclick=()=>{toggle(p);render();};row.append(go,remove);list.append(row);
+   }
+  }
+  render();root.append(list);
+}
+function viewerPinButton(id){
+ const control=document.createElement('button');control.id=id;control.type='button';control.className='glass';control.hidden=true;
+ control.style.cssText='position:fixed;right:calc(12px + env(safe-area-inset-right));bottom:calc(80px + env(safe-area-inset-bottom) + var(--step-preview-reserve,0px));z-index:12;padding:8px 12px;border-radius:15px;font-size:13px';
+ return control;
+}
