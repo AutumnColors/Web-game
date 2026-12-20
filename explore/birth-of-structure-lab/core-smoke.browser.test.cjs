@@ -720,6 +720,36 @@ test('PR smoke: Modular Worlds opens and edits a lattice inside the Lab',()=>pho
  const modular=page.locator('#familyLanding [data-family=modular]')
  await modular.getByRole('button',{name:'Modular Worlds',exact:true}).click()
  const f=page.frameLocator('#isolated-tutorial iframe')
+ const color=f.locator('#color')
+ assert.equal(await color.inputValue(),'Grayscale')
+ const field=f.locator('#field')
+ const sample=()=>field.evaluate(async c=>{
+  await new Promise(requestAnimationFrame)
+  const pixels=c.getContext('2d').getImageData(0,0,c.width,c.height).data
+  let gray=true,hash=0
+  for(let i=0;i<pixels.length;i+=68){
+   gray &&= pixels[i]===pixels[i+1]&&pixels[i]===pixels[i+2]
+   hash=(hash*31+pixels[i])|0
+  }
+  return {gray,hash}
+ })
+ const initial=await sample()
+ assert.ok(initial.gray)
+ const hashes=new Set([initial.hash])
+ for(const mode of ['Topographic','Relief','Real','Imaginary','Tiles','Phase','Phase + size','Magnitude']){
+  await color.selectOption(mode)
+  const {hash}=await sample()
+  assert.ok(!hashes.has(hash),mode)
+  hashes.add(hash)
+ }
+ await f.locator('#lens').selectOption('Shape')
+ await f.locator('#targets').selectOption('1')
+ assert.match(await f.locator('#values').innerText(),/Shape 1.0000/)
+ await color.selectOption('Relief')
+ const selection=await f.locator('#values').innerText()
+ await color.selectOption('Grayscale')
+ assert.equal(await f.locator('#values').innerText(),selection)
+ await f.locator('#dismiss').click()
  await f.locator('#lens').selectOption('E₆')
  await f.locator('#field').tap({position:{x:195,y:350}})
  await f.locator('#enter').waitFor()
