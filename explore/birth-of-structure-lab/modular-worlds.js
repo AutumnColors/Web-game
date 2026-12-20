@@ -1,4 +1,4 @@
-import {template} from './modular-template.js'
+import {template} from './modular-template.js?v=deviations1'
 export function start(entry){
 const host=document.createElement('div')
 host.id='modular-viewer'
@@ -25,7 +25,7 @@ function button(id,name,k){let b=document.createElement('button');b.textContent=
 ds.forEach(k=>button('nums',k,k))
 function choose(k){d=k;x=k<=2?0:.5;y=Math.sqrt(k)*(x?.5:1)
 $('basis').textContent='1   and   τ = '+(k===1?'i':k===2?'i√2':'(1 + i√'+k+') / 2')
-root.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',+b.dataset.k===k));if(!atlas.hidden)fit();syncMap()}
+root.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active',+b.dataset.k===k));if(atlas.hidden)fit();syncMap()}
 function xy([m,n]){return [m+n*x,n*y]}
 function fit(){w=p.clientWidth;h=p.clientHeight;if(painting)return paintFit();let [a,b]=xy(A),[c,e]=xy(B||A)
 s=Math.max(7,Math.sqrt(w*h/(9000*y)),Math.min(w/6.5,h/5,(w-72)/(Math.abs(a-c)+1),(h-72)/(Math.abs(b-e)+1),92))
@@ -218,10 +218,10 @@ function reduceBasis(a,b){
  }
  return {a,b,scale,angle,parity}
 }
-function forms(x,y){
+function forms(x,y,includeDifferences=false){
  const {a,b,scale,angle}=reduceBasis(x,y)
  const radius=Math.exp(-tau*b),qx=radius*Math.cos(tau*a),qy=radius*Math.sin(tau*a)
- let re=qx,im=qy,A=1,B=0,C=1,D=0,L=-tau*b,P=tau*a
+ let re=qx,im=qy,A=0,B=0,C=0,D=0,L=-tau*b,P=tau*a
  for(const [m,n] of coeff){
   A+=m*re;B+=m*im;C+=n*re;D+=n*im
   L+=12*Math.log1p(-2*re+re*re+im*im);P+=24*Math.atan2(-im,1-re)
@@ -229,8 +229,24 @@ function forms(x,y){
   const t=re*qx-im*qy;im=re*qy+im*qx;re=t
  }
  const polar=(r,i,k)=>[Math.hypot(r,i)<1e-13?-Infinity:Math.log(Math.hypot(r,i))+k*scale,Math.atan2(i,r)+k*angle]
- const e=polar(A,B,4)
- return [[3*(e[0]-4*scale)-L,3*Math.atan2(B,A)-P],e,polar(C,D,6)]
+ // A+iB and C+iD omit the constant term. Keep them separate even
+ // when adding 1 would round the entire correction away.
+ const e=polar(1+A,B,4)
+ const values=[[3*(e[0]-4*scale)-L,3*Math.atan2(B,1+A)-P],e,polar(1+C,D,6)]
+ if(includeDifferences){
+  // If reduction used inversion, undo the weight before subtracting 1.
+  function difference(r,i,k){
+   if(scale||angle){
+    const t=k*angle,m=Math.exp(k*scale),u=m*Math.cos(t),v=m*Math.sin(t)
+    const offset=Math.expm1(k*scale)-2*m*Math.sin(t/2)**2
+    ;[r,i]=[offset+u*r-v*i,v+v*r+u*i]
+   }
+   return [Math.log(Math.hypot(r,i)),Math.atan2(i,r)]
+  }
+  values[4]=difference(A,B,4)
+  values[5]=difference(C,D,6)
+ }
+ return values
 }
 function fmt([l,t]){
  if(l===-Infinity)return '0'
@@ -460,9 +476,9 @@ function render(c,mini=false,overviewMode=false){
     img.data[off]=shade;img.data[off+1]=shade+23;img.data[off+2]=shade+36
     continue
    }
-   const [l,t]=shape?[Math.log(ratio(a,b)),0]:forms(a,b)[kind]
+   const [l,t]=shape?[Math.log(ratio(a,b)),0]:forms(a,b,kind>=4)[kind]
    // Compress log magnitude before shading so even the cusp stays finite.
-   const center=kind===0?7:0,spread=kind===0?7:2
+   const center=kind>=4?-14:kind===0?7:0,spread=kind>=4?24:kind===0?7:2
    const h=shape?Math.tanh(l):.5+.5*Math.tanh((l-center)/spread)
    height[n]=h
    if(mode==='Real'||mode==='Imaginary'){
@@ -531,15 +547,19 @@ function syncMap(){
  const [ra,rb]=central()
  $('central').textContent='Central τ ↗\n'+formatPair(ra,rb)
  syncPin()
- const vals=forms(x,y).map(fmt)
- vals.push(ratio(x,y).toFixed(4)+' ×')
+ const values=forms(x,y,true)
+ const vals=values.map(fmt)
+ vals[3]=ratio(x,y).toFixed(4)+' ×'
+ const index=lens.selectedIndex
+ const logLabel=index>=4?'\nlog₁₀ |'+lens.value+'| = '+(values[index][0]/Math.LN10).toFixed(4):''
  const [cx,cy]=project(x,y)
  const info='τ = '+formatPair(x,y)
  $('values').textContent=info+'\nj  '+vals[0]+'\nE₄ '+vals[1]+'\nE₆ '+vals[2]
  if(chart!=='half')$('values').textContent+='\n'+(chart==='q'?'q':'w')+' = '+(+cx.toPrecision(4))+(cy<0?' − ':' + ')+(+Math.abs(cy).toPrecision(4))+'i'
+ if(index>=4)$('values').textContent+='\n'+lens.value+' = '+vals[index]+logLabel
  if(lens.selectedIndex===3)$('values').textContent+='\nShape '+vals[3]
- $('reading').textContent=info+'\nCentral τ = '+formatPair(ra,rb)+'\n'+lens.value+' = '+vals[lens.selectedIndex]
- $('explain').textContent=lens.selectedIndex===3?'Shape compares the longer and shorter steps of a reduced basis. Equal lengths give 1.':lens.selectedIndex?
+ $('reading').textContent=info+'\nCentral τ = '+formatPair(ra,rb)+'\n'+lens.value+' = '+vals[index]+logLabel
+ $('explain').textContent=index>=4?'Subtracting 1 removes the horizontal row’s contribution. Log magnitude shows how quickly the remaining sum shrinks with height.':lens.selectedIndex===3?'Shape compares the longer and shorter steps of a reduced basis. Equal lengths give 1.':lens.selectedIndex?
  lens.value+' sums inverse '+(lens.selectedIndex===1?'fourth':'sixth')+' powers of all nonzero lattice points, with normalization.':
  'j identifies the lattice shape up to rotation and scale. Changing the basis preserves j.'
  $('real').value=x;$('imag').value=y
@@ -576,11 +596,28 @@ function selectPoint(a,b){
  syncMap()
 }
 $('deform').onsubmit=e=>{e.preventDefault();selectPoint(+$('real').value,+$('imag').value)}
+// Both layouts use the same SVG, selected points, basis and drawing state.
+let classic=false
+function setClassic(on){
+ window.closeViewerPanel()
+ classic=on
+ $('inside').classList.toggle('classic',on)
+ document.body.classList.toggle('modular-classic',on)
+ $('layout').textContent=on?'Full-screen lattice':'Measure & compare'
+ if(on){
+  $('explain').before($('deform'))
+  root.querySelector('footer').after($('studio'))
+ }
+ host.scrollTop=0
+ fit()
+}
+$('layout').onclick=()=>setClassic(!classic)
 $('enter').onclick=()=>{
  backButton.setAttribute('aria-label','Back to Modular Worlds');atlas.hidden=true;$('inside').hidden=false;host.scrollTop=0;document.body.classList.add('modular-inside');syncPin()
  fit();render($('mini'),true)
 }
 $('mini').onclick=$('back').onclick=()=>{
+ if(classic)setClassic(false)
  backButton.setAttribute('aria-label','Back to families');document.body.classList.remove('modular-inside');$('inside').hidden=true;atlas.hidden=false;$('preview').hidden=false;syncMap()
 }
 $('dismiss').onclick=()=>$('preview').hidden=true
@@ -607,7 +644,7 @@ function updateStyle(){
  const shape=lens.selectedIndex===3,color=$('color')
  for(const opt of color.options)opt.disabled=shape&&['Real','Imaginary','Phase','Phase + size'].includes(opt.value)
  if(color.selectedOptions[0].disabled)color.value='Grayscale'
- const label=descriptions[color.value]
+ const label=descriptions[color.value]+(lens.selectedIndex>=4?' · logarithmic magnitude':'')
  $('legend').lastChild.textContent=shape?label.replace(/magnitude/i,'basis length ratio'):label
  refresh()
 }
@@ -835,7 +872,7 @@ function exit(){
  LabMinimap.hide()
  window.removeEventListener('resize',resize)
  animation++
- document.body.classList.remove('modular-active','modular-inside')
+ document.body.classList.remove('modular-active','modular-inside','modular-classic')
  host.remove();pinButton.remove()
  backButton.setAttribute('aria-label',previousLabel);backButton.title=previousLabel
  delete window.modularViewer
@@ -845,7 +882,7 @@ function exit(){
 window.modularViewer={
  mount,picture,drawOverview,recenter,
  mapKey:()=>JSON.stringify([atlas.hidden,camera,chart,x,y,lens.value,$('color').value,$('domain').checked,saved,innerWidth,innerHeight]),
- back:()=>atlas.hidden?$('back').click():exit(),
+ back:()=>classic?setClassic(false):atlas.hidden?$('back').click():exit(),
  // Geometry exposed for the shared viewer's browser checks.
  geometry:{equivalents,forms,snap,project,unproject,camera,central,get state(){return {x,y,chart,count:linked.length}}}
 }
