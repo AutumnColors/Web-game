@@ -14,7 +14,7 @@
  #systemPicker label {display:grid;gap:6px;margin:6px 0}
  #systemPicker input,#systemPicker select {width:100%;min-width:0;padding:10px;color:inherit;background:#181818;border:1px solid #555;border-radius:8px;font:inherit}
  #systemPicker .picker-preview {width:100%;max-height:140px;object-fit:contain;background:#000;border-radius:8px}
- #familyLanding canvas {width:100%;aspect-ratio:4/3;display:block;object-fit:contain;background:#000;border-radius:6px;margin-bottom:6px}
+ #familyLanding canvas, #familyLanding .modular-thumb {width:100%;aspect-ratio:4/3;display:block;object-fit:contain;background:#000;border-radius:6px;margin-bottom:6px}
  #familyLanding h2 {margin:8px 0 0}
  #familyLanding .family-row {border:1px solid #ffffff25;border-radius:12px;padding:12px;display:grid;gap:10px}
  #familyLanding .family-heading {display:flex;justify-content:space-between;align-items:center;gap:8px}
@@ -54,7 +54,27 @@
  function heading(label){const h=document.createElement('h2');h.textContent=label;return h;}
  const explore=button('Explore →',()=>launch(DEFAULTS.fractal));explore.id='landingExplore';root.append(explore);
  const physics=document.createElement('a');physics.id='physics-dynamics-entry';physics.className='opt';physics.href='physics-dynamics.html';physics.textContent='Physics Dynamics →';root.append(physics,heading('Families'));
- for(const family of DYNAMICAL_FAMILIES){
+ // Keep display order independent of the orbit kernel registry.
+ const featured=['polynomial','universality'];
+ const ordered=[...featured.map(id=>DYNAMICAL_FAMILIES.find(f=>f.id===id)),
+   ...DYNAMICAL_FAMILIES.filter(f=>!featured.includes(f.id))];
+ function modularRow(){
+   const row=document.createElement('section');
+   row.className='family-row';row.dataset.family='modular';
+   row.innerHTML='<div class="family-heading"><b>Modular Worlds</b><small>Λ = ℤ + τℤ</small></div>';
+   const pair=document.createElement('div');pair.className='family-pair';
+   for(const [id,kind,title,thumb] of [['modular','Parameter space','Modular Worlds','map'],['lattice','Lattice space','Lattice','lattice']]){
+     const column=document.createElement('div'),label=document.createElement('small');
+     label.textContent=kind;
+     const card=button(title,()=>window.openModularWorlds(id));
+     card.id=id+'-entry';card.dataset.space=id;
+     const img=document.createElement('img');
+     img.className='modular-thumb';img.alt='';img.src='modular-'+thumb+'.webp';
+     card.prepend(img);column.append(label,card);pair.append(column);
+   }
+   row.append(pair);return row;
+ }
+ for(const family of ordered){
    const category=CATEGORY_HEADINGS[family.category];
    if(category&&!root.querySelector('#'+category[0])){const h=heading(category[1]);h.id=category[0];root.append(h);}
    const row=document.createElement('section');row.className='family-row';row.dataset.family=family.id;
@@ -70,6 +90,7 @@
      pair.append(column);
    }
    row.append(title,pair);if(family.id==='polynomial')window.QuadraticPair.mount(row,launch);root.append(row);
+   if(family.id==='universality')root.append(modularRow());
  }
  const album=document.createElement('a');album.className='opt';album.href='../julia-album/';album.textContent='Julia Album →';
  const universal=document.createElement('a');universal.className='opt';universal.href='../julia-album/?view=universality';universal.textContent='Universal polynomials →';

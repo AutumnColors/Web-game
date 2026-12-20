@@ -715,8 +715,10 @@ test('PR smoke: renormalization circle steps z² + c through the album α on the
 },URL+'#f=julia&jp=2&c=-1.4011551890920506,0&x=0&y=0&w=3.6&m=escape&it=200'));
 
 test('PR smoke: Modular Worlds opens and edits a lattice inside the Lab',()=>phone(async page=>{
- await page.locator('#landing-tutorials > summary').click()
- await page.locator('#modular-entry').click()
+ const rows=page.locator('#familyLanding [data-family]')
+ assert.deepEqual(await rows.evaluateAll(es=>es.slice(0,3).map(e=>e.dataset.family)),['polynomial','universality','modular'])
+ const modular=page.locator('#familyLanding [data-family=modular]')
+ await modular.getByRole('button',{name:'Modular Worlds',exact:true}).click()
  const f=page.frameLocator('#isolated-tutorial iframe')
  await f.locator('#lens').selectOption('E₆')
  await f.locator('#field').tap({position:{x:195,y:350}})
@@ -737,4 +739,10 @@ test('PR smoke: Modular Worlds opens and edits a lattice inside the Lab',()=>pho
  assert.equal(await f.locator('#lens').inputValue(),'E₆')
  await f.locator('#targets').selectOption('3')
  assert.match(await f.locator('#values').innerText(),/E₄ 0/)
+ await page.getByRole('button',{name:'Close laboratory ✕'}).click()
+ await modular.getByRole('button',{name:'Lattice',exact:true}).click()
+ await f.locator('#inside').waitFor()
+ assert.equal(await f.locator('#result').innerText(),'1')
+ await f.locator('#back').click()
+ await f.locator('#field').waitFor()
 }))
