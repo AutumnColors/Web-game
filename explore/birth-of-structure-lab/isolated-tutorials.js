@@ -17,4 +17,11 @@ catalog.addEventListener('click',e=>{
  frame.src=link.href;dialog.showModal();
 });
 window.addEventListener('message',e=>{if(e.origin===location.origin&&e.source===frame.contentWindow&&e.data?.type==='close-lab-tutorial'&&dialog.open)dialog.close();});
+const lab=new URLSearchParams(location.search).get("lab");
+if(["modular","lattice","echoes"].includes(lab)){
+ const entry=document.getElementById("modular-entry");
+ if(lab!=="modular")entry.hash=lab;
+ entry.click();
+ entry.hash="";
+}
 })();

@@ -713,3 +713,28 @@ test('PR smoke: renormalization circle steps z² + c through the album α on the
  await page.evaluate(()=>{const F=window.FractalLab;F.apply({...F.clone(cfg),fractal:'mandelbrot',mode:'escape'},{cx:-.75,cy:0,w:3,a:0});});
  await page.waitForFunction(()=>document.querySelector('#tools.unified-tools > button[aria-label="Renormalization"]').hidden);
 },URL+'#f=julia&jp=2&c=-1.4011551890920506,0&x=0&y=0&w=3.6&m=escape&it=200'));
+
+test('PR smoke: Modular Worlds opens and edits a lattice inside the Lab',()=>phone(async page=>{
+ await page.locator('#landing-tutorials > summary').click()
+ await page.locator('#modular-entry').click()
+ const f=page.frameLocator('#isolated-tutorial iframe')
+ await f.locator('#lens').selectOption('E₆')
+ await f.locator('#field').tap({position:{x:195,y:350}})
+ await f.locator('#enter').waitFor()
+ await f.locator('#targets').selectOption('1')
+ assert.match(await f.locator('#values').innerText(),/j 1728[\s\S]*E₆ 0/)
+ await f.locator('#enter').click()
+ assert.equal(await f.locator('#result').innerText(),'1')
+ await f.locator('#real').fill('0.3')
+ await f.locator('#imag').fill('1.2')
+ await f.locator('#deform button').click()
+ assert.equal(await f.locator('#result').innerText(),Math.hypot(.3,1.2).toPrecision(6))
+ await f.locator('#mode').click()
+ await f.locator('#bloom').click()
+ assert.ok(await f.locator('#cloth path').count()>0)
+ await f.locator('#back').click()
+ assert.match(await f.locator('#values').innerText(),/0.3 \+ 1.2i/)
+ assert.equal(await f.locator('#lens').inputValue(),'E₆')
+ await f.locator('#targets').selectOption('3')
+ assert.match(await f.locator('#values').innerText(),/E₄ 0/)
+}))
