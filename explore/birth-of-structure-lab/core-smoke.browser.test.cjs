@@ -785,8 +785,8 @@ test('PR smoke: Modular Worlds opens and edits a lattice inside the Lab',()=>pho
  for(const mode of ['inverse','disk','q','half']){
   await coordinates.selectOption(mode)
   const result=await field.evaluate(async()=>{
-   const {snap,project,unproject,state:{x,y,chart,count}}=window.modularViewer.geometry
    await new Promise(requestAnimationFrame)
+   const {snap,project,unproject,state:{x,y,chart,count}}=window.modularViewer.geometry
    const [a,b]=unproject(...project(.21,1.22))
    const boundary=snap(...project(.5,1.65))
    return {a,b,x,y,chart,side:boundary[0],count}
