@@ -3,16 +3,20 @@ const {test}=require('node:test'),assert=require('node:assert/strict');
 const {chromium}=require('playwright');
 const {openExpedition,latestExpeditions}=require('./browser-catalog-helper.cjs');
 const URL='http://127.0.0.1:8765/explore/birth-of-structure-lab/';
+// Share only Chromium's process. Each test owns its cookies, storage, pages and workers.
+let browser
+test.after(async()=>{await browser?.close()})
 async function phone(fn,url=URL){
- const browser=await chromium.launch({headless:true,...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{})});
+ if(!browser?.isConnected())browser=await chromium.launch({headless:true,...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{})});
+ const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
  try{
-  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+  const page=await context.newPage();
   page.setDefaultTimeout(8000);
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto(url,{waitUntil:'load',timeout:15000});
   await fn(page);
   assert.deepEqual(errors,[]);
- }finally{await browser.close();}
+ }finally{await context.close();}
 }
 test('PR smoke: catalog ordering and expansion',()=>phone(async page=>{
  const section=page.locator('#landing-expeditions');
