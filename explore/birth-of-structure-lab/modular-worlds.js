@@ -13,15 +13,23 @@ const coeff=Array.from({length:12},(_,i)=>{
  for(let k=1;k<=i+1;k++)if((i+1)%k===0){a+=240*k**3;b-=504*k**5}
  return [a,b]
 })
-function forms(a,b){
+// Both translation by one and inversion swap the two tile colors.
+function reduceBasis(a,b){
+ let parity=0
  let scale=0,angle=0
  for(let i=0;i<32;i++){
-  a-=Math.round(a)
+  const shift=Math.round(a)
+  a-=shift;parity^=shift&1
   const r=a*a+b*b
   if(r>=1-1e-14)break
+  parity^=1
   scale-=Math.log(r)/2;angle-=Math.atan2(b,a)
   a=-a/r;b/=r
  }
+ return {a,b,scale,angle,parity}
+}
+function forms(x,y){
+ const {a,b,scale,angle}=reduceBasis(x,y)
  const radius=Math.exp(-tau*b),qx=radius*Math.cos(tau*a),qy=radius*Math.sin(tau*a)
  let re=qx,im=qy,A=1,B=0,C=1,D=0,L=-tau*b,P=tau*a
  for(const [m,n] of coeff){
@@ -41,23 +49,59 @@ function fmt([l,t]){
  const a=num(Math.cos(t)),b=num(Math.sin(t))
  return a+(b?(b>0?' + ':' − ')+Math.abs(b)+'i':'')
 }
+// After reduction the shorter basis vector has unit length.
+function ratio(x,y){
+ const {a,b}=reduceBasis(x,y)
+ return Math.max(1,Math.hypot(a,b))
+}
 function render(c,mini=false){
  const W=c.width,H=c.height,k=camera.width/W*(mini?Math.max(1,innerHeight*W/(innerWidth*H)):1)
  const ctx=c.getContext('2d'),img=ctx.createImageData(W,H)
- const kind=lens.selectedIndex,mode=$('color').selectedIndex
+ const kind=lens.selectedIndex,mode=$('color').value
+ const shape=kind===3,tiles=mode==='Tiles'
+ const height=new Float32Array(W*H)
  for(let j=0;j<H;j++){
   const b=camera.y+(H/2-j)*k
   if(b<.04||b>20)continue
   for(let i=0;i<W;i++){
    const a=camera.x+(i-W/2)*k
    if(!valid(a,b))continue
-   const [l,t]=forms(a,b)[kind]
-   const light=mode===1?.69:.5+.29*Math.tanh((l-(kind?0:7))/(kind?2:7))+.1*Math.cos(Number.isFinite(l)?l*3:0)
-   const phase=mode===2?3.85:t
-   const off=4*(j*W+i)
-   for(let channel=0;channel<3;channel++)
-    img.data[off+channel]=light*(166+104*Math.cos(phase-channel*tau/3))
+   const n=j*W+i,off=4*n
    img.data[off+3]=255
+   if(tiles){
+    const shade=reduceBasis(a,b).parity?65:114
+    img.data[off]=shade;img.data[off+1]=shade+23;img.data[off+2]=shade+36
+    continue
+   }
+   const [l,t]=shape?[Math.log(ratio(a,b)),0]:forms(a,b)[kind]
+   // Compress log magnitude before shading so even the cusp stays finite.
+   const center=kind===0?7:0,spread=kind===0?7:2
+   const h=shape?Math.tanh(l):.5+.5*Math.tanh((l-center)/spread)
+   height[n]=h
+   if(mode==='Real'||mode==='Imaginary'){
+    const component=mode==='Real'?Math.cos(t):Math.sin(t)
+    const v=Math.abs(component)<1e-12?0:Math.sign(component)*(.5+.5*Math.tanh((l+Math.log(Math.abs(component))-center)/spread))
+    const palette=v<0?[106,181,247]:[255,187,97]
+    for(let m=0;m<3;m++)img.data[off+m]=palette[m]*Math.abs(v)
+   }else if(mode==='Phase'||mode==='Phase + size'||mode==='Magnitude'){
+    const light=mode==='Phase'?.69:.21+.58*h+.1*Math.cos(Number.isFinite(l)?l*3:0)
+    const phase=mode==='Magnitude'?3.85:t
+    for(let m=0;m<3;m++)img.data[off+m]=light*(166+104*Math.cos(phase-m*tau/3))
+   }else{
+    const dx=i&&img.data[off-1]?h-height[n-1]:0
+    const dy=j&&img.data[off-4*W+3]?h-height[n-W]:0
+    let shade=255*h
+    if(mode==='Topographic'){
+     const band=Math.floor(h*14)
+     if(band!==Math.floor((h-dx)*14)||band!==Math.floor((h-dy)*14))shade=h>.5?45:205
+    }
+    if(mode==='Relief'){
+     const gain=mini?14:45
+     const diffuse=(1+gain*(dx+dy))/Math.sqrt(3*(1+gain*gain*(dx*dx+dy*dy)))
+     shade=48+52*h+148*diffuse
+    }
+    img.data[off]=img.data[off+1]=img.data[off+2]=shade
+   }
   }
  }
  ctx.putImageData(img,0,0)
@@ -65,7 +109,7 @@ function render(c,mini=false){
  if($('domain').checked){
   ctx.beginPath();ctx.moveTo(X(-.5),0)
   ctx.arc(X(0),Y(0),1/k,-tau/3,-tau/6)
-  ctx.lineTo(X(.5),0);ctx.strokeStyle='white';ctx.lineWidth=1.6;ctx.stroke()
+  ctx.lineTo(X(.5),0);ctx.strokeStyle='#11111199';ctx.lineWidth=3;ctx.stroke();ctx.strokeStyle='white';ctx.lineWidth=1.6;ctx.stroke()
  }
  if(x!==undefined){
   ctx.beginPath();ctx.arc(X(x),Y(y),mini?4:6,0,tau)
@@ -87,10 +131,12 @@ function refresh(){
 function syncMap(){
  if(x==null)return
  const vals=forms(x,y).map(fmt)
+ vals.push(ratio(x,y).toFixed(4)+' ×')
  const info='τ = '+(+x.toFixed(5))+' + '+(+y.toFixed(5))+'i'
  $('values').textContent=info+'\nj  '+vals[0]+'\nE₄ '+vals[1]+'\nE₆ '+vals[2]
+ if(lens.selectedIndex===3)$('values').textContent+='\nShape '+vals[3]
  $('reading').textContent=info+'\n'+lens.value+' = '+vals[lens.selectedIndex]
- $('explain').textContent=lens.selectedIndex?
+ $('explain').textContent=lens.selectedIndex===3?'Shape compares the longer and shorter steps of a reduced basis. Equal lengths give 1.':lens.selectedIndex?
  lens.value+' sums inverse '+(lens.selectedIndex===1?'fourth':'sixth')+' powers of all nonzero lattice points, with normalization.':
  'j identifies the lattice shape up to rotation and scale. Changing the basis preserves j.'
  $('real').value=x;$('imag').value=y
@@ -143,10 +189,27 @@ $('targets').onchange=e=>{
  choose(k)
 }
 $('domain').onchange=refresh
-$('color').onchange=()=>{
- $('legend').lastChild.textContent=['Hue shows phase · lightness shows magnitude','Hue shows phase','Lightness shows magnitude'][$('color').selectedIndex];refresh()
+const descriptions={
+ Grayscale:'Dark → bright · increasing magnitude',
+ Topographic:'Lines follow equal magnitude',
+ Relief:'Magnitude lit from the upper left',
+ Tiles:'Alternating domains · independent of lens',
+ Real:'Real part · blue − / black 0 / amber +',
+ Imaginary:'Imaginary part · blue − / black 0 / amber +',
+ Phase:'Hue shows phase',
+ 'Phase + size':'Hue shows phase · lightness shows magnitude',
+ Magnitude:'Brightness bands show magnitude'
 }
-lens.onchange=()=>{syncMap();refresh()}
+function updateStyle(){
+ const shape=lens.selectedIndex===3,color=$('color')
+ for(const opt of color.options)opt.disabled=shape&&['Real','Imaginary','Phase','Phase + size'].includes(opt.value)
+ if(color.selectedOptions[0].disabled)color.value='Grayscale'
+ const label=descriptions[color.value]
+ $('legend').lastChild.textContent=shape?label.replace(/magnitude/i,'basis length ratio'):label
+ refresh()
+}
+$('color').onchange=updateStyle
+lens.onchange=()=>{updateStyle();syncMap()}
 function view(a,b,width){
  Object.assign(camera,{x:limit(a,-20,20),y:limit(b,.04,20),width:limit(width,.005,14)})
  refresh()
