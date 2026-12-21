@@ -938,3 +938,18 @@ test('PR smoke: Moonshine Newton links a mobile lattice view to its target',()=>
  assert.equal(await page.evaluate(()=>FamilyUI.descriptor('moonshine','dynamical').fields.find(f=>f.label==='Target C').parse('1728').re),1728);
 }));
 
+test('PR smoke: Newton renormalization preset, returns and undo',()=>phone(async page=>{
+ await page.waitForFunction(()=>settled());
+ await page.getByRole('button',{name:'Renormalization',exact:true}).click();
+ await page.locator('#newton-feigenbaum').click();
+ const read=()=>page.evaluate(()=>[cfg.fractal,cfg.mode,cfg.fk.newton.lambda.im,view.w,RenormalizationPanel.state().n]);
+ assert.deepEqual(await read(),['newton','fspeed',.3247463553697757,.36,0]);
+ await page.getByLabel('Renormalization scale source').selectOption('measured');
+ await page.locator('#renorm-step').click();
+ assert.match(await page.locator('#renorm-formula').innerText(),/-2\.386425/);
+ assert.ok(Math.abs((await read())[3]-.36/2.386425133)<1e-8);
+ await page.getByLabel(/Alpha Grid · critical/).check();
+ await page.locator('#renorm-undo').click();
+ assert.ok(Math.abs((await read())[3]-.36)<1e-10);
+ assert.match(await page.locator('#renorm-probe').innerText(),/1\.8669e-1/);
+},URL+'#f=newton&m=fspeed&x=0&y=0&w=4'));
