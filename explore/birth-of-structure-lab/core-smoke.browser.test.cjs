@@ -857,3 +857,54 @@ test('PR smoke: Modular Worlds opens and edits a lattice inside the Lab',()=>pho
  await page.locator('#birth-end-expedition').click()
  await f.locator('#field').waitFor()
 }))
+
+test('Moonshine laboratory resumes independently on mobile',()=>phone(async page=>{
+ const before=await page.evaluate(()=>JSON.stringify(FractalLab.cfg))
+ await page.locator('#landing-tutorials > summary').click()
+ const open=()=>page.locator('#lattice-moonshine-entry').click()
+ await open()
+ const lab=page.frameLocator('#isolated-tutorial iframe')
+ await lab.locator('#forward').click()
+ await lab.getByRole('button',{name:'√2',exact:true}).click()
+ assert.match(await lab.locator('#lesson').innerText(),/Exact hit/)
+ await lab.locator('#chapter').selectOption('5')
+ await lab.locator('#reveal').click()
+ assert.equal(await lab.locator('#number strong').innerText(),'2')
+ await page.locator('#isolated-tutorial button').click()
+ await open()
+ await lab.locator('#number strong').waitFor()
+ assert.equal(await lab.locator('#precision').inputValue(),'13')
+ await page.locator('#isolated-tutorial button').click()
+ assert.equal(await page.evaluate(()=>JSON.stringify(FractalLab.cfg)),before)
+}))
+test('Moonshine direct launch supports forward and reverse',()=>phone(async page=>{
+ const lab=page.frameLocator('#isolated-tutorial iframe')
+ assert.equal(await lab.locator('#chapter').inputValue(),'0')
+ await lab.locator('#forward').click()
+ await lab.locator('#back').click()
+ assert.equal(await lab.locator('#chapter').inputValue(),'0')
+},URL+'?lab=moonshine'))
+test('Moonshine chapters connect geometry, arithmetic and the correction',()=>phone(async page=>{
+ const lab=page.frameLocator('#isolated-tutorial iframe')
+ const chapter=lab.locator('#chapter')
+ for(let i=0;i<8;i++){
+  await chapter.selectOption(String(i))
+  assert.ok(await lab.locator('body').evaluate(b=>b.scrollWidth<=innerWidth))
+  if(i===2){
+   assert.equal(await lab.locator('td strong').count(),2)
+   await lab.locator('[data-value="19"]').click()
+   assert.equal(await lab.locator('td strong').count(),0)
+  }
+  if(i===3){
+   await lab.locator('[data-value="23"]').click()
+   assert.equal(await lab.locator('[data-field="point"]').count(),3)
+  }
+  if(i===4){
+   await lab.locator('#pick button').filter({hasText:/^31$/}).click()
+   assert.match(await lab.locator('#why').innerText(),/irrational/)
+   await lab.locator('#pick button').filter({hasText:/^163$/}).click()
+  }
+  if(i===6)assert.ok(+await lab.locator('#residual').innerText()<1e-26)
+  if(i===7)assert.match(await lab.locator('#lesson').innerText(),/196884/)
+ }
+},URL+'?lab=moonshine'))

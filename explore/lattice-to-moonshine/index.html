@@ -1,0 +1,544 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width, initial-scale=1"
+  /><title>From Lattices to Moonshine</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #091321;
+      color: #ecf2fb;
+      font: 16px/1.5 system-ui;
+    }
+    main {
+      max-width: 930px;
+      margin: auto;
+      padding: 30px 15px;
+    }
+    h1,
+    h2 {
+      font: normal clamp(32px, 6vw, 56px)/1.08 Georgia;
+      margin: 10px 0 16px;
+    }
+    h2 {
+      font-size: 26px;
+    }
+    small,
+    label {
+      color: #9db5d1;
+      font-size: 13px;
+    }
+    header {
+      letter-spacing: 3px;
+      font-size: 11px;
+      color: #78e0cc;
+    }
+    section {
+      background: #101f32;
+      border: 1px solid #273c53;
+      padding: clamp(14px, 3vw, 26px);
+      border-radius: 20px;
+      margin: 14px 0;
+    }
+    button {
+      font: inherit;
+      background: #192e46;
+      color: #d4e2f6;
+      border: 1px solid #334b64;
+      padding: 9px 13px;
+      border-radius: 11px;
+      cursor: pointer;
+    }
+    button[aria-pressed="true"] {
+      background: #79e2ce;
+      color: #052a29;
+    }
+    nav,
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .row {
+      justify-content: space-between;
+    }
+    input {
+      width: 100%;
+      accent-color: #76decb;
+      height: 28px;
+      margin: 5px 0;
+    }
+    b,
+    output {
+      color: #80e6d1;
+    }
+    strong {
+      color: #ffc26e;
+    }
+    p {
+      color: #bacce0;
+      margin: 10px 0;
+    }
+    code,
+    #number {
+      font-family: monospace;
+      overflow-wrap: anywhere;
+    }
+    #number {
+      font-size: clamp(19px, 5vw, 41px);
+      line-height: 1.28;
+      margin: 12px 0;
+    }
+    #number span {
+      color: #8ba1bf;
+    }
+    #number strong {
+      background: #ffbe601c;
+      border-bottom: 2px solid;
+    }
+    #number b {
+      background: #76decb12;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .grid section {
+      margin: 0;
+      min-width: 0;
+    }
+    svg {
+      display: block;
+      width: 100%;
+    }
+    #sky {
+      touch-action: none;
+      cursor: crosshair;
+    }
+    details {
+      color: #b5c8df;
+      margin-top: 15px;
+    }
+    summary {
+      cursor: pointer;
+      color: #80e6d1;
+    }
+    aside {
+      background: #081626;
+      border-radius: 12px;
+      padding: 12px;
+      margin: 13px 0;
+    }
+    code {
+      display: block;
+      color: #f6cc88;
+      font-size: 15px;
+    }
+    #compare button {
+      display: grid;
+      grid-template-columns: 35px 1fr 36px;
+      width: 100%;
+      align-items: center;
+      gap: 10px;
+      margin: 5px 0;
+      text-align: left;
+    }
+    i {
+      display: block;
+      height: 7px;
+      border-radius: 6px;
+      background: currentColor;
+    }
+    @media (max-width: 680px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+      nav button {
+        flex: 1;
+        padding: 9px;
+      }
+      main {
+        padding-top: 20px;
+      }
+    }
+    select {
+      font: inherit;
+      max-width: 72%;
+      border: 1px solid #46627d;
+      background: #122941;
+      color: white;
+      padding: 10px;
+      border-radius: 9px;
+    }
+    progress {
+      width: 100%;
+      accent-color: #80e6d1;
+      height: 6px;
+    }
+    button:disabled {
+      opacity: 0.45;
+    }
+    [hidden] {
+      display: none !important;
+    }
+    #takeaway {
+      border-left: 3px solid #ffc26e;
+    }
+    main {
+      max-width: 800px;
+    }
+    h1 {
+      font-size: clamp(28px, 5vw, 43px);
+    }
+    #lesson svg {
+      max-height: 300px;
+    }
+    #lesson button {
+      margin: 3px;
+    }
+    #lesson table {
+      width: 100%;
+      text-align: center;
+      font-family: monospace;
+    }
+    td {
+      background: #172e44;
+      padding: 8px;
+    }
+  </style>
+  <main>
+    <header>UNIVERSAL LAB　 /　 GUIDED LABORATORY</header>
+    <h1>From Lattices to Moonshine</h1>
+    <div class="row">
+      <select aria-label="Chapter" id="chapter"></select
+      ><button id="reset">Restart</button>
+    </div>
+    <progress id="progress" max="8"></progress>
+    <h2 id="heading"></h2>
+    <p id="prompt"></p>
+    <div id="lesson"></div>
+    <div id="explore">
+      <nav id="pick"></nav>
+      <section id="digits">
+        <div class="row">
+          <span style="font: 26px Georgia">e<sup id="pow"></sup></span
+          ><b id="badge"></b>
+        </div>
+        <div id="number"></div>
+        <div class="row">
+          <label for="precision">Reveal decimal places</label
+          ><output id="places"></output>
+        </div>
+        <input type="range" id="precision" min="1" max="60" value="18" />
+        <div class="row">
+          <button id="reveal">Find the break</button
+          ><small>Digits shown without rounding</small>
+        </div>
+        <p id="story"></p>
+        <aside>
+          <small>Next integer</small><code id="next"></code
+          ><small>Distance up to it</small><code id="gap"></code>
+        </aside>
+      </section>
+      <div class="grid" id="geometry">
+        <section>
+          <header>01　 /　 GEOMETRY</header>
+          <h2>Climb the boundary</h2>
+          <div class="row">
+            <label for="radius">Radius² = n</label><output id="rad"></output>
+          </div>
+          <input type="range" id="radius" min="1" max="41" value="41" />
+          <svg id="sky" viewBox="0 0 340 262"></svg>
+          <small
+            >Drag vertically. Each dot is an endpoint with d = 4n − 1. Teal
+            marks integer j values.</small
+          >
+          <p id="coord"></p>
+          <small>Catalog number j(τ)</small><code id="jval"></code>
+          <p id="why"></p>
+        </section>
+        <section>
+          <header>02　 /　 COMPARISON</header>
+          <h2>Count the initial nines</h2>
+          <p>Tap a row to inspect its decimal expansion.</p>
+          <div id="compare"></div>
+          <p>
+            Compare 27 and 31. The higher point has a smaller series correction.
+            Does it come closer to an integer?
+          </p>
+          <details>
+            <summary>Why is 27 here?</summary>
+            At d = 27 the lattice gives a smaller ring inside the arithmetic
+            universe of √−3. Its discriminant is −27 and its class number is
+            one. Its j value is an integer too. The Heegner list concerns the
+            full rings of integers.
+          </details>
+        </section>
+      </div>
+      <section id="correction">
+        <header>03　 /　 THE CORRECTION</header>
+        <h2>What fills the gap?</h2>
+        <p>
+          Call the exponential X. On this wall q = −1/X, so the modular
+          expansion gives
+        </p>
+        <code>744 − j = X + 196884/X − 21493760/X² + 864299970/X³ − …</code>
+        <p id="target"></p>
+        <small>Modular correction · 744 − j − X</small><code id="full"></code>
+        <small>First term alone · 196884/X</small><code id="first"></code>
+        <aside>
+          <div class="row">
+            <label for="terms">Corrections included</label
+            ><output id="how"></output>
+          </div>
+          <input type="range" id="terms" min="0" max="3" value="1" />
+          <small>Distance still left to 744 − j</small
+          ><code id="residual"></code> <svg id="bars" viewBox="0 0 340 65"></svg
+          ><small>Each tick to the right means a tenfold smaller error.</small>
+        </aside>
+        <p id="insight"></p>
+        <details>
+          <summary>How can we know j is exactly an integer?</summary>
+          <p>
+            For each discriminant, complex multiplication gives a monic
+            polynomial with integer coefficients whose roots are the catalog
+            values of the companion lattices. For −163 there is just one shape.
+            Its polynomial is x + 640320³, so the root must be −640320³. Adding
+            744 to the positive cube gives the target above when d = 163.
+          </p>
+          <p>
+            For −15 there are two shapes. Their j values are (−191025 ±
+            85995√5)/2. Only their sum and product need to be integers.
+          </p>
+        </details>
+        <details>
+          <summary>Precision and data</summary>
+          Values for 41 endpoints were computed with 145 significant digits
+          using the exponential and the modular product for j. The decimal
+          slider reveals up to 60 places from stored strings. The exact integer
+          labels use the class-number-one discriminants on this wall. The
+          correction slider shows absolute residuals after truncating the
+          series.
+        </details>
+      </section>
+    </div>
+    <aside id="takeaway"></aside>
+    <div class="row">
+      <button id="back">← Back</button
+      ><button id="forward" aria-pressed="true">Next →</button>
+    </div>
+    <p><small id="saved"></small></p>
+  </main>
+  <script src="values.js"></script>
+  <script>
+    const data = values,
+      el = (id) => document.getElementById(id),
+      list = [3, 7, 11, 15, 19, 27, 31, 43, 67, 163],
+      count = (d) => data[d][0].split(".")[1].match(/^9*/)[0].length;
+    let d = 163;
+    function select(v) {
+      d = v;
+      draw();
+    }
+    function draw() {
+      if (typeof persist === "function") persist();
+      let [x, n, g, j, f, r, a] = data[d],
+        k = count(d),
+        p = +el("precision").value,
+        t = +el("terms").value,
+        [u, v] = x.split("."),
+        exact = !j.includes("…"),
+        h = Math.sqrt(d) / 2;
+      const put = (id, s) => (el(id).innerHTML = s);
+      for (let id of ["pick", "compare"])
+        put(
+          id,
+          list
+            .map(
+              (m) =>
+                '<button aria-pressed="' +
+                (m === d) +
+                '" onclick="select(' +
+                m +
+                ')">' +
+                m +
+                (id === "compare"
+                  ? '<i style="width:' +
+                    (100 * count(m)) / 12 +
+                    '%"></i>' +
+                    count(m)
+                  : "") +
+                "</button>",
+            )
+            .join(""),
+        );
+      put("pow", "π√" + d);
+      put("badge", k + " leading nines");
+      put("places", p + " / 60");
+      put(
+        "number",
+        u +
+          ".<br><b>" +
+          v.slice(0, Math.min(k, p)) +
+          "</b>" +
+          (p > k
+            ? "<strong>" +
+              v[k] +
+              "</strong><span>" +
+              v.slice(k + 1, p) +
+              "</span>"
+            : "") +
+          "…",
+      );
+      put(
+        "story",
+        p <= k
+          ? "All visible decimal digits are nines. Reveal one more than the streak length."
+          : "Digit <strong>" +
+              (k + 1) +
+              "</strong> after the decimal point is <strong>" +
+              v[k] +
+              "</strong>. Revealing more digits leaves it in place.",
+      );
+      put("next", n);
+      put("gap", g.slice(0, 2 + Math.max(18, p)) + "…");
+      el("radius").value = (d + 1) / 4;
+      put("rad", "n = " + (d + 1) / 4 + "　 d = " + d);
+      let Y = (y) => 247 - 34 * y,
+        sy = Y(h),
+        s =
+          '<path d="M85 12 V' +
+          Y(Math.sqrt(0.75)) +
+          " Q102 " +
+          Y(1.13) +
+          " 119 " +
+          Y(Math.sqrt(0.75)) +
+          ' V12" fill="#203951" stroke="#597892"/>';
+      for (let b = 1; b <= 6; b++)
+        s +=
+          '<path d="M56 ' +
+          Y(b) +
+          'h96" stroke="#405671"/><text x="36" y="' +
+          (Y(b) + 4) +
+          '" fill="#91abc7">' +
+          b +
+          "</text>";
+      for (let m in data) {
+        let y = Y(Math.sqrt(m) / 2);
+        s +=
+          '<circle cx="119" cy="' +
+          y +
+          '" r="2.2" fill="' +
+          (data[m][3].includes("…") ? "#647e98" : "#70e7cd") +
+          '"/>';
+      }
+      let R = 34 * Math.sqrt((d + 1) / 4);
+      s +=
+        '<path d="M85 ' +
+        sy +
+        " A" +
+        R +
+        " " +
+        R +
+        " 0 0 1 119 " +
+        sy +
+        ' H129" stroke="#ffc26e" stroke-width="2" fill="none"/><circle cx="119" cy="' +
+        sy +
+        '" r="5" fill="#ffc26e"/><text x="133" font-size="12" y="' +
+        (sy + 5) +
+        '" fill="#ffc26e">√' +
+        d +
+        " / 2</text>";
+      for (let i = -3; i <= 3; i++)
+        for (let l = -5; l <= 5; l++) {
+          let X = 270 + 26 * (i + l / 2),
+            y = 131 - l * 26 * h;
+          if (X > 206 && X < 337 && y > 20 && y < 233)
+            s +=
+              '<circle cx="' + X + '" cy="' + y + '" r="2.6" fill="#87c6da"/>';
+        }
+      s +=
+        '<text x="102" y="255" text-anchor="middle" fill="#a8bed6">τ plane</text><text x="262" y="255" text-anchor="middle" fill="#a8bed6">Lattice</text>';
+      put("sky", s);
+      put("coord", "τ = ½ + " + h.toFixed(6) + "i");
+      put("jval", j);
+      put(
+        "why",
+        exact
+          ? "One lattice class. The catalog number is an exact integer."
+          : "Several lattice classes. This catalog number is irrational.",
+      );
+      put(
+        "target",
+        d === 163
+          ? "Here 744 − j = 640320³ + 744. This is exactly the next integer."
+          : !exact
+            ? "Here 744 − j is irrational. The modular correction and the distance to the next integer measure different things."
+            : f.startsWith("0.")
+              ? "Here 744 − j is exactly the next integer."
+              : "Here 744 − j is an integer, but the correction exceeds 1. The target lies beyond the next integer.",
+      );
+      put("full", f.slice(0, 39) + "…");
+      put("first", a.slice(0, 39) + "…");
+      put("how", t + " / 3");
+      let z = Number(r[t]);
+      put("residual", z.toExponential(10));
+      let xx = (v) =>
+        Math.min(330, Math.max(8, 20 - 5 * Math.log10(Number(v))));
+      put(
+        "bars",
+        '<path d="M10 28H330" stroke="#54708c"/>' +
+          Array.from(
+            { length: 63 },
+            (_, i) =>
+              '<path d="M' +
+              (20 + i * 5) +
+              " 23v" +
+              (i % 10 ? 10 : 17) +
+              '" stroke="#69849f"/>' +
+              (i % 10
+                ? ""
+                : '<text x="' +
+                  (20 + i * 5) +
+                  '" y="57" text-anchor="middle" fill="#aec3de" font-size="11">10^' +
+                  -i +
+                  "</text>"),
+          ).join("") +
+          '<circle cx="' +
+          xx(z) +
+          '" cy="28" r="6" fill="#ffc26e"/>',
+      );
+      put(
+        "insight",
+        d === 163
+          ? "The gap is between 10⁻¹³ and 10⁻¹². Subtracting it from 1 gives twelve nines followed by 2. Adding more terms improves our estimate of the gap. The digits of X stay fixed."
+          : "Watch the residual shrink as you add terms. The exponential at the top stays fixed.",
+      );
+    }
+    for (let id of ["terms", "precision"]) el(id).oninput = draw;
+    el("radius").oninput = (e) => select(4 * e.target.value - 1);
+    el("reveal").onclick = () => {
+      el("precision").value = count(d) + 1;
+      draw();
+    };
+    function drag(e) {
+      let b = el("sky").getBoundingClientRect(),
+        h = Math.max(0, (247 - ((e.clientY - b.top) * 262) / b.height) / 34);
+      select(4 * Math.max(1, Math.min(41, Math.round(h * h + 0.25))) - 1);
+    }
+    el("sky").onpointerdown = (e) => {
+      el("sky").setPointerCapture(e.pointerId);
+      drag(e);
+    };
+    el("sky").onpointermove = (e) => {
+      if (el("sky").hasPointerCapture(e.pointerId)) drag(e);
+    };
+  </script>
+  <script src="guide.js"></script>
+</html>
