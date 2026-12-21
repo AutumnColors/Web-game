@@ -1,0 +1,367 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" /><meta
+    name="viewport"
+    content="width=device-width,initial-scale=1"
+  /><title>The Lattice Pendulum</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: 0;
+      background: #091420;
+      color: #eff5fa;
+      font: 16px/1.5 system-ui;
+    }
+    main {
+      max-width: 940px;
+      margin: auto;
+      padding: 22px 14px 48px;
+    }
+    nav,
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+    a,
+    output,
+    b {
+      color: #77e3ca;
+    }
+    a {
+      text-decoration: none;
+      font-size: 14px;
+    }
+    h1,
+    h2 {
+      font: normal clamp(32px, 6vw, 54px)/1.12 Georgia;
+      margin: 18px 0 6px;
+    }
+    h2 {
+      font-size: 24px;
+      margin: 5px 0;
+    }
+    p,
+    small,
+    label {
+      color: #b4c6da;
+    }
+    p {
+      margin: 9px 0;
+    }
+    section {
+      border: 1px solid #2b4056;
+      background: #102136;
+      border-radius: 19px;
+      margin: 14px 0;
+      padding: clamp(13px, 2vw, 22px);
+    }
+    button,
+    select {
+      font: inherit;
+      color: #e7effc;
+      background: #1b344d;
+      border: 1px solid #3b546b;
+      border-radius: 10px;
+      padding: 9px 12px;
+      cursor: pointer;
+    }
+    button[aria-pressed="true"],
+    #play {
+      background: #77e3ca;
+      color: #09251f;
+    }
+    input {
+      accent-color: #77e3ca;
+    }
+    input[type="range"] {
+      width: 100%;
+      height: 30px;
+      margin: 5px 0;
+    }
+    .tabs {
+      display: flex;
+      gap: 5px;
+      margin: 12px 0;
+    }
+    .tabs button {
+      flex: 1;
+      font-size: 14px;
+      padding: 10px 2px;
+    }
+    .pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .pair section {
+      margin: 0;
+      min-width: 0;
+    }
+    svg {
+      display: block;
+      width: 100%;
+      max-height: 370px;
+      overflow: visible;
+    }
+    svg text {
+      font: 12px system-ui;
+      fill: #b9cbe2;
+    }
+    #map,
+    #plot,
+    #disk,
+    #zoom {
+      touch-action: none;
+      cursor: crosshair;
+    }
+    #map {
+      max-width: 580px;
+      margin: auto;
+    }
+    code {
+      color: #ffd294;
+      font: 16px/1.7 monospace;
+      overflow-wrap: anywhere;
+      display: block;
+    }
+    strong {
+      color: #ffd294;
+    }
+    aside {
+      background: #091827;
+      border-radius: 12px;
+      padding: 12px;
+      margin: 12px 0;
+    }
+    summary {
+      color: #77e3ca;
+      cursor: pointer;
+    }
+    #read {
+      font-size: 21px;
+    }
+    hr {
+      border: 0;
+      border-top: 1px solid #324558;
+      margin: 18px 0;
+    }
+    @media (max-width: 660px) {
+      .pair {
+        grid-template-columns: 1fr;
+      }
+      section {
+        margin: 11px 0;
+      }
+      body {
+        font-size: 15px;
+      }
+      #read {
+        font-size: 17px;
+      }
+    }
+  </style>
+  <main>
+    <nav>
+      <a href="../../#laboratory">← All laboratories</a
+      ><a href="../lattice-to-moonshine/">Lattices to Moonshine →</a>
+    </nav>
+    <h1>The Lattice Pendulum</h1>
+    <p>
+      Keep both vectors one unit long. Swing one of them and follow the gold
+      point from the circular arc to a straight line.
+    </p>
+    <div class="tabs">
+      <button id="motion" aria-pressed="true">01　The swing</button
+      ><button id="search" aria-pressed="false">02　Hunting for π</button>
+    </div>
+    <div id="swing">
+      <section>
+        <div class="row">
+          <code id="read"></code><button id="play">▶ Play</button>
+        </div>
+        <svg
+          id="map"
+          viewBox="0 0 360 236"
+          aria-label="Angle on the unit arc and corresponding position along the disk diameter"
+        ></svg>
+        <input
+          id="angle"
+          aria-label="Angle in degrees"
+          type="range"
+          min="60"
+          max="120"
+          step=".01"
+          value="75"
+        />
+        <div class="row">
+          <small>60°</small><small>90°</small><small>120°</small>
+        </div>
+        <div class="tabs" id="presets"></div>
+        <div class="row">
+          <label
+            >Uniform
+            <select id="mode">
+              <option>angle</option>
+              <option>line position</option>
+            </select></label
+          ><label
+            >Spacing
+            <select id="step">
+              <option>15</option>
+              <option>10</option>
+              <option selected>5</option>
+              <option>2</option>
+              <option>1</option></select
+            >°</label
+          >
+        </div>
+        <div class="row" style="margin-top: 12px">
+          <label><input type="checkbox" id="links" checked /> Connections</label
+          ><label><input type="checkbox" id="snap" /> Snap to steps</label>
+        </div>
+        <p>
+          Drag either gold point. The angle slider increases to the right. On
+          the disk line, increasing θ moves the point left.
+        </p>
+      </section>
+      <div class="pair">
+        <section>
+          <h2>The Poincaré disk</h2>
+          <svg id="disk" viewBox="0 0 340 280"></svg>
+          <code>w = −i(i − τ)/(i + τ)</code>
+          <p>
+            The two walls meet at the top. The bottom arc becomes the little
+            central segment, with endpoints ±(2 − √3).
+          </p>
+        </section>
+        <section>
+          <h2 id="shape">The lattice</h2>
+          <svg id="lattice" viewBox="0 0 340 280"></svg><code id="tau"></code>
+          <p id="area"></p>
+          <code id="diags"></code
+          ><small
+            >Squared diagonal lengths always sum to four. Mirror angles describe
+            the same lattice shape.</small
+          >
+        </section>
+      </div>
+      <section>
+        <h2>Does equal spacing survive?</h2>
+        <svg viewBox="0 0 360 136" id="gaps"></svg
+        ><label
+          ><input type="checkbox" checked id="magnify" /> Magnify displacement
+          ×10</label
+        >
+        <p id="ratio"></p>
+        <hr />
+        <h2>Speed along the line</h2>
+        <svg id="speed" viewBox="0 0 360 125"></svg><code id="rate"></code>
+        <p>
+          For equal changes of angle, the point moves slowest near the square.
+          Switch to uniform line position and watch the angle compensate.
+        </p>
+        <button id="continue">Measure a smaller swing →</button>
+      </section>
+    </div>
+    <div id="hunt" hidden>
+      <section>
+        <h2>Can eight swings make π?</h2>
+        <p>
+          Find a window that captures 22.5° of rotation. Its width L stays fixed
+          while its center c slides across the disk line.
+        </p>
+        <div class="row">
+          <output id="locationText"></output><button id="scan">▶ Scan</button>
+        </div>
+        <svg id="plot" viewBox="0 0 360 238"></svg>
+        <label
+          >Center <output id="cVal"></output
+          ><input
+            type="range"
+            id="center"
+            min="-1"
+            max="1"
+            step=".00001"
+            value="0"
+        /></label>
+        <label
+          >Width <output id="lVal"></output
+          ><input
+            type="range"
+            id="width"
+            min=".19"
+            max=".21"
+            step=".000001"
+            value=".2"
+        /></label>
+        <div class="tabs">
+          <button id="narrow">Narrow</button><button id="touch">Tangency</button
+          ><button id="two">Two crossings</button>
+        </div>
+        <aside>
+          <code id="estimate"></code><code>π　 3.141592653589793</code
+          ><code id="error"></code>
+        </aside>
+        <p id="status"></p>
+        <div class="tabs" id="roots"></div>
+        <h2>Magnify the error</h2>
+        <svg id="zoom" viewBox="0 0 360 176"></svg>
+        <div class="row">
+          <label
+            >Zoom
+            <select id="factor">
+              <option>10</option>
+              <option selected>100</option>
+              <option>10000</option>
+              <option>1000000</option></select
+            >×</label
+          ><button id="minus">← Step</button><button id="plus">Step →</button>
+        </div>
+        <p>
+          Drag the graph to move the center. The horizontal line means zero
+          error. Near tangency the two crossings merge without changing sign.
+        </p>
+      </section>
+      <section>
+        <h2>Build the calculator</h2>
+        <code>x = L / (1 + c² − L²/4)<br />P = 16 arctan(x)</code>
+        <p>
+          The angle between the two window endpoints is twice arctan(x). Replace
+          arctan with its alternating series and watch the crossings move.
+        </p>
+        <label
+          ><input type="checkbox" id="series" /> Use the series for the
+          search</label
+        ><br />
+        <label
+          >Terms <output id="count"></output
+          ><input type="range" id="terms" min="1" max="14" value="4"
+        /></label>
+        <code>16(x − x³/3 + x⁵/5 − …)</code>
+        <aside><code id="compare"></code></aside>
+        <details>
+          <summary>Can we compute π without supplying it?</summary>
+          <p>
+            The search compares with known π. At the exact central tangency,
+            construct L using three successive half-angle steps beginning with a
+            right angle to reach π/16, then take twice the tangent of its half
+            angle.
+          </p>
+          <code>u = √(2 + √(2 + √2))<br />L = 2√((2 − u)/(2 + u))</code>
+          <button id="construct">Use this algebraic width</button>
+          <p>
+            Raise the term count. The series now uses only arithmetic and square
+            roots. Browser numbers carry about 15 significant digits. A
+            displayed zero error can mean rounding.
+          </p>
+        </details>
+      </section>
+    </div>
+  </main>
+  <script src="pendulum.js"></script>
+</html>

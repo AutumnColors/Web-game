@@ -1,5 +1,6 @@
 // Explicit public entry points. Add new labs deliberately; internal HTML is not a public app.
 window.PUBLIC_APPS = [
+  {"path":"explore/lattice-pendulum/","title":"The Lattice Pendulum","badge":"θ","status":"core"},
   {"path":"explore/lattice-to-moonshine/","title":"From Lattices to Moonshine","badge":"√163","status":"core"},
   {"path":"explore/lattice-explorer/","title":"Lattice Explorer","badge":"⁙","status":"core"},
   {"path":"explore/modular-function/","title":"Modular function","badge":"j(τ)","status":"core"},

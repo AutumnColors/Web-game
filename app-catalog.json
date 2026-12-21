@@ -1,6 +1,7 @@
 {
   "generatedAt": "2026-12-05T13:24:18.240Z",
   "apps": [
+    {"path":"explore/lattice-pendulum/","title":"The Lattice Pendulum","category":"Explore","date":"2026-12-21T17:10:00+07:00","update":"Swing a lattice through the Cayley map and search for π"},
     {"path":"explore/lattice-to-moonshine/","title":"From Lattices to Moonshine","category":"Explore","date":"2026-12-21T17:00:00+07:00","update":"Follow the lattice pendulum to 163 and the Monster"},
     {"path":"explore/lattice-explorer/","title":"Lattice Explorer","category":"Explore","date":"2026-12-19T22:25:00+07:00","update":"Explore nine lattices and measure distances between points"},
     {"path":"explore/modular-function/","title":"Modular function","category":"Explore","date":"2026-12-16T21:27:30+07:00","update":"Add Modular function lab to Explore"},

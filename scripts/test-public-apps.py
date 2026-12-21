@@ -12,6 +12,14 @@ class CatalogTests(unittest.TestCase):
             self.assertTrue((root/(p+'index.html' if p.endswith('/') else p)).is_file(),p)
             self.assertNotRegex(p,r'/(dynamics|dynamics-map)/|^legacy/')
         self.assertEqual(set(paths),{a['path'] for a in json.loads((root/'app-catalog.json').read_text())['apps']})
+    def test_independent_lattice_labs(self):
+        apps = json.loads((root/'public-apps.js').read_text().split('window.PUBLIC_APPS = ',1)[1].strip().removesuffix(';'))
+        for slug in ('lattice-pendulum', 'lattice-to-moonshine'):
+            path = f'explore/{slug}/'
+            self.assertIn(path, (root/'explore.js').read_text())
+            self.assertEqual(next(a for a in apps if a['path']==path)['status'], 'core')
+            self.assertIn('viewport', (root/path/'index.html').read_text())
+
     def test_lattice_explorer(self):
         path = "explore/lattice-explorer/"
         self.assertIn(path, (root/"explore.js").read_text())
