@@ -80,6 +80,14 @@ function lensDraw(g,N,p,readout){
 function openDynamical(p){
   const s=space(); if(!s||s.kind!=='parameter') return;
   const d=FK.dynamicalConfig(cfg,p), next={...clone(cfg),fractal:d.fractal,fk:d.fk,mode:d.mode};
+  if(s.id==='moonparam'&&p.im===0){
+    const q=NewtonReturns.cascades.find(q=>q.target.re===p.re||q.centers.includes(p.re));
+    if(q){
+      Object.assign(next.fk.moonshine,{seed:q.seed,chart:'half'});
+      next.polar=next.logPolar=false;
+      d.view={cx:q.origin.re,cy:q.origin.im,w:q.width};
+    }
+  }
   window.JuliaLens?.clear(); window.FractalLab.apply(next,{...d.view,a:0});
 }
 function openParameter(){
