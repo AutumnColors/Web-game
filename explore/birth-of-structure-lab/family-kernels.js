@@ -976,9 +976,9 @@ const FAMILIES={
     params:[{key:'lambda',label:'Parameter λ (roots 1, −½ ± λ)',type:'complex'}],
     distinguished:'free critical point 0 (the cubic is centred); the roots are superattracting fixed points',
     spaces:{
-      parameter:{id:'newtonparam',title:'Parameter plane',catalogTitle:'Newton Parameter Plane',description:'pixel = λ: where Newton’s method sends the free critical point 0',defaultLayer:'froot',
+      parameter:{id:'newtonparam',pinLink:true,title:'Parameter plane',catalogTitle:'Newton Parameter Plane',description:'pixel = λ: where Newton’s method sends the free critical point 0',defaultLayer:'froot',
         layers:['froot','waves','ridges','fradius','fregions','fcalibrated',SPH,'fspeed','fperiod','fstate','fftle'],view:{cx:0,cy:0,w:4},markers:['exceptional']},
-      dynamical:{id:'newton',title:'Dynamical plane',catalogTitle:'Newton',description:'Newton’s method for a fixed cubic: pixel = z₀',defaultLayer:'froot',
+      dynamical:{id:'newton',pinLink:true,title:'Dynamical plane',catalogTitle:'Newton',description:'Newton’s method for a fixed cubic: pixel = z₀',defaultLayer:'froot',
         layers:['froot','waves','ridges','fradius','fregions','fcalibrated',SPH,'fspeed','fbasin','fftle','fpole','fstate'],view:{cx:0,cy:0,w:4},markers:['roots','poles','critical-points','orbit']}}},
   moonshine:{id:'moonshine',title:'Moonshine Newton',rule:'τ − (j(τ) − C)/j′(τ)',album:'../julia-album/?family=moonshine',
     defaults:{c:C(744,0),chart:'half',seed:'upper',start:C(.25,1.1)},
