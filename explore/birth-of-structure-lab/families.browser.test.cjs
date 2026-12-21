@@ -15,6 +15,7 @@ const FAMILIES=[
   {id:'mcmullen',param:'mcmparam',dyn:'mcmullen',preset:'Cantor circles · λ = −0.01',custom:['Parameter λ','-0.02+0.01i'],probe:{re:0.125,im:0},probeState:2,planePreset:true},
   {id:'tangent',param:'tanparam',dyn:'tangent',preset:'Julia set = real line · λ = 2',custom:['Parameter λ','0.5'],probe:{re:0.5,im:0},probeState:2},
   {id:'newton',param:'newtonparam',dyn:'newton',preset:'z³ − 1 · λ = i√3/2',custom:['Parameter λ (roots 1, −½ ± λ)','0.3+0.4i'],probe:{re:0.3,im:0.4},probeState:3},
+  {id:'moonshine',param:'moonparam',dyn:'moonshine',preset:'Moonshine · C = 744',custom:['Target C','750'],probe:{re:744,im:0},probeState:3,planePreset:true},
   {id:'elliptic',param:'ellparam',dyn:'elliptic',preset:'Square · critical fixed point',custom:['Parameter c','0.2'],probe:{re:-0.7187964545050944,im:0},probeState:2,planePreset:true}
 ];
 

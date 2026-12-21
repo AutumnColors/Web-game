@@ -439,12 +439,12 @@ $('logisticBirth').onclick=()=>chooseLogistic(2);
 $('logisticBasilica').onclick=()=>chooseLogistic(1+Math.sqrt(5));
 $('logisticAccumulation').onclick=()=>chooseLogistic(RenormalizationError.logisticR(-1.4011551890920506));
 SEEDS.forEach(([name,re,im])=>{ const b=document.createElement('button'); b.type='button'; b.textContent=name; b.onclick=()=>{ chooseSeed(re,im); }; $('seeds').append(b); });
-function parseC(s){ // "−0.8 + 0.156i", "-0.8, 0.156", "i", "-0.5i", "0.25"
+function parseC(s,maxMagnitude=10){ // "−0.8 + 0.156i", "-0.8, 0.156", "i", "-0.5i", "0.25"
   s=String(s).trim().replace(/[−–—]/g,'-').replace(/^c\s*=\s*/i,'').replace(/\*/g,'').replace(/j/gi,'i');
   // Explicit algebraic preset; never silently snap a nearby decimal.
   if(/^-cbrt\(2\)(?:,0)?$/i.test(s.replace(/\s/g,'')))s=JuliaPrecision.crossSeed+',0';
   if(s.length>512)return null;
-  const n='(?:\\d+\\.?\\d*|\\.\\d+)(?:e[+-]?\\d+)?', ok=(a,b)=>{const re=Number(a),im=Number(b);return Number.isFinite(re)&&Number.isFinite(im)&&Math.hypot(re,im)<=10?{re,im,...(String(a)!==String(re)?{reText:String(a)}:{}),...(String(b)!==String(im)?{imText:String(b)}:{})}:null;};
+  const n='(?:\\d+\\.?\\d*|\\.\\d+)(?:e[+-]?\\d+)?', ok=(a,b)=>{const re=Number(a),im=Number(b);return Number.isFinite(re)&&Number.isFinite(im)&&Math.hypot(re,im)<=maxMagnitude?{re,im,...(String(a)!==String(re)?{reText:String(a)}:{}),...(String(b)!==String(im)?{imText:String(b)}:{})}:null;};
   let m=s.match(new RegExp('^([+-]?'+n+')\\s*[,;\\s]\\s*([+-]?'+n+')$','i')); if(m) return ok(m[1],m[2]);
   s=s.replace(/\s+/g,'');
   m=s.match(new RegExp('^([+-]?'+n+')?(?:([+-])('+n+')?i)?$','i'));
@@ -562,6 +562,8 @@ function currentLinkHash(){
     const z=cfg.henonZ||{re:0,im:0};q.khz=z.re+','+z.im;q.khv=cfg.henonView||'both';q.kht=cfg.henonTime||0;
   }
   if(cfg.fullOrbit)q.fo=1;
+  // Keep the switch alongside the pin even during the add-on hash debounce.
+  if(window.PinOrbit?.enabled)q.po=1;
   if(RidgeColors.validRange(cfg.ridgeMagnitudeRange))q.rmr=cfg.ridgeMagnitudeRange.join(',');
   return '#'+Object.entries(q).map(([k,v])=>k+'='+v).join('&');
 }
@@ -601,7 +603,7 @@ function readHash(hash=location.hash){
   if(['white','black','colored','green'].includes(q.cc))c.contourColor=q.cc;
   c.clean=q.clean==='1';
   const cam= isFinite(+q.x)&&isFinite(+q.y)&&+q.w>0 ? {cx:+q.x, cy:+q.y, w:+q.w, a:(+q.r||0)*Math.PI/180} : null;
-  return {c,cam,selected:(c.fractal==='mandelbrot'||FamilyKernels.SPACES[c.fractal]?.pinLink)&&q.pc?parseC(q.pc):null};
+  return {c,cam,selected:(c.fractal==='mandelbrot'||FamilyKernels.SPACES[c.fractal]?.pinLink)&&q.pc?parseC(q.pc,c.fractal==='moonparam'?1e18:10):null};
 }
 
 /* ---------- capture: the picture with labels, the picture alone, and the configuration inside both files ---------- */
