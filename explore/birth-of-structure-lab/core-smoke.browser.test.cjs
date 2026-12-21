@@ -953,3 +953,36 @@ test('PR smoke: Newton renormalization preset, returns and undo',()=>phone(async
  assert.ok(Math.abs((await read())[3]-.36)<1e-10);
  assert.match(await page.locator('#renorm-probe').innerText(),/1\.8669e-1/);
 },URL+'#f=newton&m=fspeed&x=0&y=0&w=4'));
+
+test('PR smoke: Newton magnetic cascade, saved pin and dynamical accumulation shortcut',()=>phone(async page=>{
+ const nav=page.getByRole('button',{name:'Navigation',exact:true});
+ const jump=page.locator('#open-accumulation');
+ const y=.3247463553697757;
+ await page.waitForFunction(()=>settled());
+ const tap=async(re,im)=>page.evaluate(([re,im])=>{
+   pin=null;const [x,y]=toScreen(re,im);placePin(x+5*DPR,y);
+   return [pin.re,pin.im];
+ },[re,im]);
+ assert.deepEqual(await tap(0,y),[0,y]);
+ await nav.click();await jump.click();
+ assert.deepEqual(await page.evaluate(()=>[view.cy,pin.im]),[y,y]);
+ assert.deepEqual(await tap(0,.33332128724197526),[0,.33332128724197526]);
+ const save=page.locator('#mandelbrot-pin-toggle');
+ await save.click();
+ await page.waitForFunction(()=>readHash(location.hash)?.selected?.im===.33332128724197526);
+ await page.reload();await page.waitForFunction(()=>settled());
+ assert.equal(await page.evaluate(()=>JuliaAlbumMarkers.isSaved(pin)),true);
+ await nav.click();await jump.click();
+ await page.evaluate(()=>FamilyUI.openDynamical(pin));
+ await page.waitForFunction(()=>cfg.fractal==='newton'&&settled());
+ assert.deepEqual(await page.evaluate(()=>[cfg.fk.newton.lambda.im,JuliaAlbumMarkers.isSaved({re:0,im:.33332128724197526})]),[y,false]);
+ assert.deepEqual(await tap(1,0),[1,0]);
+ await nav.click();await jump.click();
+ assert.deepEqual(await page.evaluate(()=>[view.cx,view.cy,pin.re,pin.im]),[0,0,0,0]);
+ assert.deepEqual(await tap(0,0),[0,0]);
+ assert.ok(Math.abs((await tap(.07461840939447938,0))[0]-.07461840939447938)<1e-12);
+ await page.getByRole('button',{name:'Layers',exact:true}).click();
+ assert.equal(await page.locator('#juliaAlbumMarkers').isChecked(),true);
+ await page.locator('#juliaAlbumMarkers').uncheck();
+ assert.notEqual((await tap(0,0))[0],0);
+},URL+'#f=newtonparam&x=0&y=0&w=4'));
