@@ -777,7 +777,7 @@ test('clean family launcher opens existing spaces without altering viewer layers
   for(const [id,mode] of [['mandelbrot','escape'],['multibrot','escape'],['julia','escape'],['expparam','xperiodic'],['exponential','xexplore'],['carpet','construction'],['zeta','ridges'],['feigenbaumfp','ufpoutcome'],['feigenbaum4fp','ufpoutcome'],['gskfp','ufpoutcome']]){
    await page.goto(url,{waitUntil:'load'});
    // The launcher must expose all nineteen families in the intended order (the universal fixed points last).
-   assert.deepEqual(await page.locator('#familyLanding [data-family]').evaluateAll(es=>es.map(e=>e.dataset.family)),['polynomial','universality','modular','exponential','rational','composition','sine','mcmullen','tangent','newton','elliptic','anti','cubic','zeta','henon','ikeda','feigenbaumfp','feigenbaum4fp','gskfp']);
+   assert.deepEqual(await page.locator('#familyLanding [data-family]').evaluateAll(es=>es.map(e=>e.dataset.family)),['polynomial','universality','modular','exponential','rational','composition','sine','mcmullen','tangent','newton','moonshine','elliptic','anti','cubic','zeta','henon','ikeda','feigenbaumfp','feigenbaum4fp','gskfp']);
    assert.equal(await page.locator('#cfg .landing-section[open]').count(),0);
    assert.equal(await page.locator('#coordPicker').isVisible(),false);
    assert.equal(await page.locator('#gMode').isVisible(),false);
