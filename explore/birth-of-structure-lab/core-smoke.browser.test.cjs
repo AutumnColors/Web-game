@@ -909,14 +909,14 @@ test('Moonshine chapters connect geometry, arithmetic and the correction',()=>ph
  }
 },URL+'?lab=moonshine'))
 
-test('PR smoke: Moonshine opens directly from Apps on mobile',()=>phone(async page=>{
- await page.locator('#landing-apps > summary').click();
- await page.locator('#moonshine-app').click();
+test('PR smoke: Moonshine opens directly from Games & Labs on mobile',()=>phone(async page=>{
+ const card=page.locator('a[href="explore/moonshine/"]');
+ await card.click();
  await page.waitForURL('**/explore/moonshine/');
  assert.equal(await page.locator('h1').textContent(),'The modular sky');
  assert.deepEqual(await page.locator('nav button').allTextContents(),['Tapestry','Rivers','Fractals','Breath','Faces']);
  await page.getByRole('button',{name:'Breath',exact:true}).click();
  assert.equal(await page.locator('h1').textContent(),'The Monster breathes');
  await page.goBack();
- await page.locator('#landing-apps').waitFor();
-}));
+ await card.waitFor();
+},new globalThis.URL('/',URL).href));
