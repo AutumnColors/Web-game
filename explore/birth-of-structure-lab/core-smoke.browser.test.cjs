@@ -986,3 +986,29 @@ test('PR smoke: Newton magnetic cascade, saved pin and dynamical accumulation sh
  await page.locator('#juliaAlbumMarkers').uncheck();
  assert.notEqual((await tap(0,0))[0],0);
 },URL+'#f=newtonparam&x=0&y=0&w=4'));
+
+test('PR smoke: Moonshine cascade magnets open translated returns on mobile',()=>phone(async page=>{
+ const nav=page.getByRole('button',{name:'Navigation',exact:true});
+ const circle=page.getByRole('button',{name:'Renormalization',exact:true});
+ await page.waitForFunction(()=>settled(),null,{timeout:20000});
+ await nav.click();await page.locator('#moon-accumulation-lower').click();
+ assert.deepEqual(await page.evaluate(()=>{
+  const x=pin.re;pin=null;placePin(...toScreen(x,0));return [pin.re,cfg.fk.moonshine.seed];
+ }),[3715.96987763026,'lower']);
+ await page.evaluate(()=>FamilyUI.openDynamical(pin));
+ await page.waitForFunction(()=>cfg.fractal==='moonshine'&&settled(),null,{timeout:20000});
+ await circle.click();
+ assert.match(await page.locator('#renorm-level').innerText(),/L = 4/);
+ await page.getByLabel('Renormalization scale source').selectOption('measured');
+ await page.locator('#renorm-step').click();
+ assert.match(await page.locator('#renorm-level').innerText(),/L = 8/);
+ const cam=await page.evaluate(()=>({...view}));
+ assert.ok(cam.w<.012&&Math.abs(cam.cy-.40404584854966634)<1e-13);
+ await page.locator('#renorm-undo').click();
+ assert.ok(Math.abs(await page.evaluate(()=>view.w)-.012)<1e-12);
+ await page.locator('#moon-feigenbaum-upper').click();
+ assert.deepEqual(await page.evaluate(()=>[cfg.fk.moonshine.c.re,view.cy,view.cx]),[3062.712955212,.597031126966957,.5]);
+ await page.locator('#renorm-step').click();
+ assert.match(await page.locator('#renorm-level').innerText(),/L = 4/);
+ assert.match(await page.locator('#renorm-probe').innerText(),/81 samples/);
+},URL+'#f=moonparam&x=3200&y=0&w=1800'));

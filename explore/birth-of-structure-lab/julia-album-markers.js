@@ -8,8 +8,9 @@ const JuliaAlbumMarkers=(()=>{
  let enabled=true,points=known,inFlight=null,attempted=false;
  const valid=p=>p&&Number.isFinite(p.re)&&Number.isFinite(p.im);
  const equals=(a,b)=>a.re===b.re&&a.im===b.im;
- const newton=c=>c.fractal==='newtonparam'||c.fractal==='newton';
- const storageKey=c=>c.fractal==='newtonparam'?'universal-lab-newton-parameters-v1':
+ const moon=c=>['moonparam','moonshine'].includes(c.fractal);
+ const newton=c=>moon(c)||c.fractal==='newtonparam'||c.fractal==='newton';
+ const storageKey=c=>moon(c)?'universal-lab-moon-v1:'+ (c.fractal==='moonparam'?'targets':JSON.stringify([c.fk.moonshine.c,c.fk.moonshine.chart])):c.fractal==='newtonparam'?'universal-lab-newton-parameters-v1':
    c.fractal==='newton'?'universal-lab-newton-z-v1:'+JSON.stringify([c.fk.newton.lambda.re,c.fk.newton.lambda.im]):key;
  const stores=new Map(),hidden=new Set();
  function pins(c){
@@ -27,11 +28,34 @@ const JuliaAlbumMarkers=(()=>{
    .32474640298508503,.3247463655675238,.32474635755382135,.3247463558375314,
    .3247463554699546,.32474635539123093,.32474635537437073,.3247463553707598];
  let cacheKey,cache;
+ function moonLandmarks(c){
+  const list=[],m=c.fk.moonshine;
+  if(c.fractal==='moonparam'){
+   // Both limits take precedence over unresolved groups of centers.
+   for(const q of NewtonReturns.cascades)list.push({...q.target,accumulation:true,label:q.title+' accumulation'});
+   for(const q of NewtonReturns.cascades)q.centers.forEach((re,i)=>list.push({re,im:0,period:q.base*2**i}));
+  }else{
+   const anchors=FamilyKernels.markers(c,'critical-points',{});
+   NewtonReturns.cascades.forEach((q,i)=>{
+    const a=anchors[i],at=m.c.im===0&&Math.abs(m.c.re-q.target.re)<1e-8;
+    list.push({re:a.x,im:a.y,accumulation:at,label:q.title+(at?' accumulation':' critical point')});
+    if(at&&m.chart==='half'){
+     for(let n=0;n<=7;n++){
+      const {D,N}=NewtonReturns.model(m.c,q.base,n,q);
+      if(valid(D))list.push({re:a.x+D.re,im:a.y+D.im,label:'Return '+N});
+     }
+    }
+   });
+  }
+  for(const m of FamilyKernels.markers(c,'exceptional',{}))list.push({re:m.x,im:m.y,label:m.label});
+  return list;
+ }
  function landmarks(c){
   if(!newton(c))return enabled?points:[];
   if(hidden.has(c.fractal))return [];
   const id=storageKey(c);
   if(cacheKey===id)return cache;
+  if(moon(c)){cache=moonLandmarks(c);cacheKey=id;return cache;}
   const parameter=c.fractal==='newtonparam',list=[];
   const limit=NewtonReturns.preset.im;
   if(parameter){
@@ -96,7 +120,7 @@ const JuliaAlbumMarkers=(()=>{
   const label=document.createElement('label'),input=document.createElement('input');
   label.style.cssText='display:flex;align-items:center;gap:9px;padding:8px 0';
   input.type='checkbox';input.id='juliaAlbumMarkers';input.checked=newton(cfg)?!hidden.has(cfg.fractal):enabled;
-  label.append(input,document.createTextNode(newton(cfg)?'◇ Newton landmarks':'◇ Known centers + accumulation point'));
+  label.append(input,document.createTextNode(moon(cfg)?'◇ Moonshine landmarks':newton(cfg)?'◇ Newton landmarks':'◇ Known centers + accumulation point'));
   root.append(label);
   if(newton(cfg)){
    input.onchange=()=>{if(input.checked)hidden.delete(cfg.fractal);else hidden.add(cfg.fractal);needDraw=true;};
@@ -142,7 +166,7 @@ const JuliaAlbumMarkers=(()=>{
    if(label&&(c.personal||c.accumulation||!occupied.some(q=>Math.hypot(x-q.x,y-q.y)<35))){
     g.font='bold 11px system-ui';g.strokeStyle='#101624';g.lineWidth=3;
     const w=g.measureText(label).width;
-    const left=Math.max(p.x0+3,Math.min(x+8,p.x0+p.w-w-3)),bottom=y-20<p.y0?y+18:y-8;
+    const left=Math.max(p.x0+3,Math.min(x+8,p.x0+p.w-w-3)),bottom=y-20<p.y0||(c.label==='Lower accumulation'&&y+18<p.y0+p.h)?y+18:y-8;
     if(!occupied.some(q=>Math.abs(bottom-q.bottom)<15&&left<q.right&&left+w>q.left)){
       g.strokeText(label,left,bottom);g.fillText(label,left,bottom);occupied.push({x,y,left,right:left+w,bottom});
     }
@@ -156,6 +180,26 @@ const JuliaAlbumMarkers=(()=>{
  document.addEventListener('DOMContentLoaded',sync);
  function navigation(root,close){
   if(!newton(cfg)&&cfg.fractal!=='mandelbrot')return;
+  if(moon(cfg)){
+   const box=document.createElement('div');
+   box.style.cssText='display:grid;gap:6px';
+   for(const q of NewtonReturns.cascades){
+    const b=document.createElement('button');
+    b.type='button';b.className='opt';b.id='moon-accumulation-'+q.seed;
+    b.textContent=q.title+' accumulation · P'+q.base+' · C ≈ '+q.target.re;
+    b.onclick=()=>{
+     close();
+     const c=clone(cfg),dyn=c.fractal==='moonshine',p=dyn?q.origin:q.target;
+     c.polar=c.logPolar=c.bottcher=false;
+     Object.assign(c.fk.moonshine,{seed:q.seed,chart:'half',c:{...q.target}});
+     applyConfig(c,{cx:p.re,cy:p.im,w:dyn?q.width:q.span,a:0});
+     setMandelbrotPin(p);
+    };
+    box.append(b);
+   }
+   root.prepend(box);
+   return;
+  }
   const button=document.createElement('button');
   button.type='button';button.className='opt';button.id='open-accumulation';
   button.textContent='Go to accumulation point';
