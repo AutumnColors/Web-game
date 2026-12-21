@@ -785,8 +785,8 @@ test('PR smoke: Modular Worlds opens and edits a lattice inside the Lab',()=>pho
  for(const mode of ['inverse','disk','q','half']){
   await coordinates.selectOption(mode)
   const result=await field.evaluate(async()=>{
-   const {snap,project,unproject,state:{x,y,chart,count}}=window.modularViewer.geometry
    await new Promise(requestAnimationFrame)
+   const {snap,project,unproject,state:{x,y,chart,count}}=window.modularViewer.geometry
    const [a,b]=unproject(...project(.21,1.22))
    const boundary=snap(...project(.5,1.65))
    return {a,b,x,y,chart,side:boundary[0],count}
@@ -909,14 +909,14 @@ test('Moonshine chapters connect geometry, arithmetic and the correction',()=>ph
  }
 },URL+'?lab=moonshine'))
 
-test('PR smoke: Moonshine opens directly from Apps on mobile',()=>phone(async page=>{
- await page.locator('#landing-apps > summary').click();
- await page.locator('#moonshine-app').click();
+test('PR smoke: Moonshine opens directly from Games & Labs on mobile',()=>phone(async page=>{
+ const card=page.locator('a[href="explore/moonshine/"]');
+ await card.click();
  await page.waitForURL('**/explore/moonshine/');
  assert.equal(await page.locator('h1').textContent(),'The modular sky');
  assert.deepEqual(await page.locator('nav button').allTextContents(),['Tapestry','Rivers','Fractals','Breath','Faces']);
  await page.getByRole('button',{name:'Breath',exact:true}).click();
  assert.equal(await page.locator('h1').textContent(),'The Monster breathes');
  await page.goBack();
- await page.locator('#landing-apps').waitFor();
-}));
+ await card.waitFor();
+},new globalThis.URL('/',URL).href));
