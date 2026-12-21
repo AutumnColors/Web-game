@@ -920,3 +920,15 @@ test('PR smoke: Moonshine opens directly from Games & Labs on mobile',()=>phone(
  await page.goBack();
  await card.waitFor();
 },new globalThis.URL('/',URL).href));
+
+test('PR smoke: Moonshine Newton links a mobile lattice view to its target',()=>phone(async page=>{
+ const row=page.locator('#familyLanding [data-family=moonshine]');
+ await row.locator('[data-space=moonshine]').click();
+ await page.getByRole('button',{name:'Open default →'}).click();
+ await page.waitForFunction(()=>cfg.fractal==='moonshine'&&settled(),null,{timeout:20000});
+ assert.deepEqual(await page.evaluate(()=>[cfg.mode,base.K.includes(3)]),['fmoon',true]);
+ await page.evaluate(()=>FamilyUI.openParameter());
+ assert.deepEqual(await page.evaluate(()=>[cfg.fractal,pin.re,pin.im,pin.r.state]),['moonparam',744,0,3]);
+ await page.evaluate(()=>FamilyUI.openDynamical(pin));
+ assert.equal(await page.evaluate(()=>cfg.fractal),'moonshine');
+}));
