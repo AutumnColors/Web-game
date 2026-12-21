@@ -123,6 +123,8 @@ function mountNavigation(root,close){
 }
 
 /* ---------- fractal controls: the family's own parameters, edited on a copy ---------- */
+// j targets (including Heegner values) exceed the usual Julia seed radius.
+const parseField=(fam,key,value)=>parseC(value,fam==='moonshine'&&key==='c'?1e18:10);
 function mountControls(root,next,msg){
   const s=space(); if(!s) return null;
   const fam=FK.FAMILIES[s.family], p=FK.normalized(s.family,next.fk?.[s.family]), rows=[];
@@ -139,7 +141,7 @@ function mountControls(root,next,msg){
   function read(lenient){
     const q={...p};
     for(const {def,input} of rows){
-      if(def.type==='complex'){ const z=parseC(input.value); if(z) q[def.key]=z; else if(!lenient) return {error:'Enter a valid complex '+def.label.toLowerCase()}; }
+      if(def.type==='complex'){ const z=parseField(s.family,def.key,input.value); if(z) q[def.key]=z; else if(!lenient) return {error:'Enter a valid complex '+def.label.toLowerCase()}; }
       else if(def.type==='select') q[def.key]=input.value;
       else { const v=Number(input.value); if(Number.isFinite(v)) q[def.key]=def.type==='int'?Math.round(v):v; else if(!lenient) return {error:'Enter a number for '+def.label.toLowerCase()}; }
     }
@@ -168,7 +170,7 @@ function descriptor(famId,kind){
   const fields=fam.params.filter(d=>kind==='dynamical'||d.family).map(d=>{
     const get=state=>FK.normalized(famId,state.fk?.[famId])[d.key];
     const set=(state,v)=>{ state.fk=FK.cloneParams(state.fk); state.fk[famId]={...FK.normalized(famId,state.fk[famId]),[d.key]:v}; };
-    if(d.type==='complex') return {key:'fk.'+famId+'.'+d.key,label:d.label,get,set,format:v=>cText(v).replace(/ /g,'').replace('−','-'),parse:parseC,show:d.show?state=>d.show(FK.normalized(famId,state.fk?.[famId])):undefined};
+    if(d.type==='complex') return {key:'fk.'+famId+'.'+d.key,label:d.label,get,set,format:v=>cText(v).replace(/ /g,'').replace('−','-'),parse:v=>parseField(famId,d.key,v),show:d.show?state=>d.show(FK.normalized(famId,state.fk?.[famId])):undefined};
     if(d.type==='select') return {key:'fk.'+famId+'.'+d.key,label:d.label,get,set,options:()=>d.options,parse:String};
     return {key:'fk.'+famId+'.'+d.key,label:d.label,get,set,format:v=>String(v),parse:v=>{const x=Number(v);return Number.isFinite(x)?(d.type==='int'?Math.round(x):x):null;}};
   });

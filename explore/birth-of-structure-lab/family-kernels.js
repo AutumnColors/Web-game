@@ -988,9 +988,9 @@ const FAMILIES={
       {key:'start',label:'Custom τ₀',type:'complex',family:true,show:p=>p.seed==='custom'}],
     distinguished:'one selected zero of j″ with j′ ≠ 0, or a custom probe',
     spaces:{
-      parameter:{id:'moonparam',title:'Parameter plane',catalogTitle:'Moonshine Newton parameter plane',description:'Pixel = target C. Follow the selected start under Newton iteration.',defaultLayer:'fmoon',
+      parameter:{id:'moonparam',pinLink:true,title:'Parameter plane',catalogTitle:'Moonshine Newton parameter plane',description:'Pixel = target C. Follow the selected start under Newton iteration.',defaultLayer:'fmoon',
         layers:['fmoon','fspeed','fperiod','fstate','waves','ridges','fradius','fregions','fcalibrated',SPH,'fftle'],view:{cx:744,cy:0,w:6200},maxWidth:1e18,markers:['exceptional']},
-      dynamical:{id:'moonshine',title:'Dynamical plane',catalogTitle:'Moonshine Newton',description:'Pixel = initial τ in the upper half-plane. Solve j(τ) = C.',defaultLayer:'fmoon',
+      dynamical:{id:'moonshine',pinLink:true,title:'Dynamical plane',catalogTitle:'Moonshine Newton',description:'Pixel = initial τ in the upper half-plane. Solve j(τ) = C.',defaultLayer:'fmoon',
         layers:['fmoon','fsky','ftiles','fspeed','fperiod','fstate','waves','ridges','fradius','fregions','fcalibrated',SPH,'fftle'],view:{cx:0,cy:.88,w:1.76},markers:['exceptional','critical-points','orbit']}}},
   elliptic:{id:'elliptic',title:'Elliptic',rule:'℘_Λ(z) + c',album:'../julia-album/?family=elliptic',defaults:{c:C(-0.7187964545050944,0),lattice:'square',tau:C(0,1),scale:2,angle:0},
     params:[{key:'lattice',label:'Lattice',type:'select',options:[['square','Square'],['triangular','Triangular'],['custom','Custom']],family:true},
