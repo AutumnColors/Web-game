@@ -14,7 +14,7 @@ class CatalogTests(unittest.TestCase):
         self.assertEqual(set(paths),{a['path'] for a in json.loads((root/'app-catalog.json').read_text())['apps']})
     def test_independent_lattice_labs(self):
         apps = json.loads((root/'public-apps.js').read_text().split('window.PUBLIC_APPS = ',1)[1].strip().removesuffix(';'))
-        for slug in ('lattice-pendulum', 'lattice-to-moonshine'):
+        for slug in ('moonshine', 'lattice-pendulum', 'lattice-to-moonshine'):
             path = f'explore/{slug}/'
             self.assertIn(path, (root/'explore.js').read_text())
             self.assertEqual(next(a for a in apps if a['path']==path)['status'], 'core')

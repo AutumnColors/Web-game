@@ -1,0 +1,118 @@
+<!doctype html><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Moonshine</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse,#102037,#050815 68%);color:#fff6df;font:14px system-ui;text-align:center;height:100dvh;display:flex;flex-direction:column;align-items:center;overflow:hidden}
+header,footer{width:min(96%,590px);padding:12px 4px}header{display:flex;align-items:center;justify-content:space-between}b{letter-spacing:5px;font-size:11px;color:#f6cd91}button{font:inherit;color:inherit;background:#ffffff09;border:1px solid #ffffff21;border-radius:24px;padding:10px 14px;cursor:pointer}button.on{background:#ffe1ac;color:#181325}main{flex:1;width:100%;min-height:0;display:grid;place-items:center}canvas{touch-action:none;cursor:grab}h1{font:normal 30px Georgia;margin:0}small,p{color:#b3bed3}p{margin:6px 0 12px}nav,#bar{display:flex;justify-content:center;gap:4px}nav button{font-size:clamp(11px,3vw,14px);padding:12px 2px;flex:1}#bar{margin-bottom:14px}dialog{background:#101929;color:inherit;border:1px solid #78664f;border-radius:22px;width:min(90%,380px);line-height:1.65}dialog::backdrop{background:#020515b0}input{accent-color:#ffcf88;width:45%}@media(max-height:520px){body{display:grid;grid-template-columns:55% 45%;grid-template-rows:auto 1fr}main{grid-area:1/1/3/2;height:100%}header,footer{grid-column:2}}
+</style>
+<header><button onclick="go(m)">↺</button><b>☾ MOONSHINE</b><button onclick="info.showModal()">About</button></header>
+<main><canvas id=c></canvas></main>
+<footer><small id=num></small><h1 id=title1></h1><p id=hint></p><div id=bar></div><nav id=nav1></nav></footer>
+<dialog id=info><h2 id=head></h2><p id=note></p><button onclick="info.close()">Explore</button></dialog>
+<script>
+const $=id=>document.getElementById(id),ctx=c.getContext('2d'),{sin,cos,exp,log,atan2,hypot,PI,round,abs,min,max}=Math,T=2*PI,
+names=['Tapestry','Rivers','Fractals','Breath','Faces'],titles=['The modular sky','Rivers of light','Newton’s islands','The Monster breathes','Faces of the Monster'],
+notes=['Each pixel represents a lattice. The disk maps to the upper half-plane by τ = i(1+w)/(1−w). Hue follows the angle of j, and fine rings follow log magnitude. Violet marks triangular lattices, gold marks square ones. Zoom into the rim to find the same shapes again.',
+'Follow a single spark. It travels downhill toward a zero of j, a triangular lattice. We follow the direction of steepest descent of log(1+|j|²), adjusting speed for visibility. Gold square lattices are saddles. Sparks restart when they reach a sink or the edge.',
+'Each point repeatedly takes the step τ → τ − (j−C)/j′. Color identifies the approximate landing point, brightness records speed. Dark blue means it left the upper half-plane, black means unresolved after 55 steps or a numerical limit. This experiment depends on the chosen coordinates. Select a target C below.',
+'The bright tip traces j−744 at a fixed height. Gold is 1/q, then the colored arms add 196884q, 21493760q² and higher terms through q¹⁰. Here q = exp(2πiτ). The first coefficient splits as 1 + 196883, dimensions of two Monster representations. Each faint curve shows a nearby height, scaled to fit. Move left for stronger harmonics.',
+'Each button selects a Monster conjugacy class. The same colors measure phase and log magnitude for each McKay–Thompson series. 1A is j−744. For p = 2 or 3 let u = (η(τ)/η(pτ))^(24/(p−1)). Class pB gives u + 24/(p−1), and pA adds p^(12/(p−1))/u. The disk samples a finite region above the real axis.'],
+A=[196884,21493760,864299970,20245856256,333202640600,4252023300096,44656994071935,401490886656000,3176440229784420,22567393309593600]
+let m,N,zoom,ox,oy,target,face,height1,running,theta=0,points=[],field,job=0,down
+function J(x,y){
+let a=1,b=0
+for(let k=0;k<32;k++){
+ x-=round(x);let s=x*x+y*y;if(s>=1-1e-14)break
+ let h=(x*x-y*y)/s/s,l=-2*x*y/s/s;[a,b]=[a*h-b*l,b*h+a*l];x=-x/s;y/=s
+}
+let r=exp(-T*min(y,40)),u=cos(T*x),v=sin(T*x),R=u/r+744,I=-v/r,D=-u/r,E=v/r,p=r*u,q=r*v
+for(let i=0;i<A.length;i++){
+ let f=A[i]*p,g=A[i]*q;R+=f;I+=g;D+=(i+1)*f;E+=(i+1)*g
+ if(abs(f)+abs(g)<1e-10)break
+ let t=p*r*u-q*r*v;q=q*r*u+p*r*v;p=t
+}
+return [R,I,-T*(E*a+D*b),T*(D*a-E*b)]}
+function F(x,y){
+if(!face){let [a,b]=J(x,y);return [a-744,b]}
+let p=face<3?2:3,k=24/(p-1),l=T*y,h=-T*x
+for(let n=1;n*y<4;n++)if(n%p){
+let r=exp(-T*n*y),a=1-r*cos(T*n*x),b=-r*sin(T*n*x);l+=k*.5*log(a*a+b*b);h+=k*atan2(b,a)}
+let u=exp(l),v=face%2?p**(k/2)/u:0;return [(u+v)*cos(h)+k,(u-v)*sin(h)]}
+const palette=['18386b','1886a0','76f6df','fff8bc','f69854','be4267','653797','18386b'].map(s=>s.match(/../g).map(v=>parseInt(v,16)))
+function color(d,i,h,s,g=0,v=0){
+let z=(h-Math.floor(h))*7,k=z|0,t=z-k
+for(let j=0;j<3;j++)d[i+j]=s*(palette[k][j]*(1-t)+palette[k+1][j]*t)+g*[255,190,75][j]+v*[145,64,250][j]
+d[i+3]=255}
+function draw(){
+let id=++job;if(m===3)return
+let im=ctx.createImageData(N,N),d=im.data,row=0;field=new Float32Array(N*N*2);points=[]
+function chunk(){
+if(job!==id)return
+let start=performance.now()
+do{
+for(let col=0;col<N;col++){
+let X=(2*col+1)/N-1,Y=1-(2*row+1)/N,i=4*(row*N+col)
+if(X*X+Y*Y>1)continue
+let u=X/zoom+ox,v=Y/zoom+oy;if(u*u+v*v>=1)continue
+if(m===4){u*=.91;v*=.91}
+let den=(1-u)**2+v*v,x=-2*v/den,y=(1-u*u-v*v)/den
+if(m===2){
+d[i+3]=255;d[i+2]=13
+for(let n=0;n<55;n++){
+if(y<=0){d[i]=8;d[i+1]=20;d[i+2]=47;break}
+if(y>40||!isFinite(x))break
+let [a,b,e,f]=J(x,y);a-=target
+if(hypot(a,b)<.00001){color(d,i,x*.317+log(y)*.38+.21,.35+.87*exp(-n*.075)+.12*cos(n*2));break}
+let s=e*e+f*f;if(!s)break;x-=(a*e+b*f)/s;y-=(b*e-a*f)/s
+}continue}
+let [a,b,e,f]=m===4?F(x,y):J(x,y),r=hypot(a,b),l=log(1+r),h=atan2(b,a)/T
+let g=m===4?0:exp(-hypot(a-1728,b)/530),w=exp(-r/(m===4?35:280))
+let s=.61+.19*cos(2.8*l)+.27*Math.pow(.5+.5*cos(11*l),9)+.15*cos(6*T*h)+.18*sin(l*.6)
+if(m===1){
+let angle=atan2(b,a)-atan2(f,e)+PI/2-2*atan2(v,1-u)
+field[i/2]=cos(angle);field[i/2+1]=-sin(angle);s*=.27;g*=.6;w*=.5}
+color(d,i,h+.32,s*(1-.8*max(g,w)),g,w)
+}
+row++
+}while(row<N&&performance.now()-start<15)
+ctx.putImageData(im,0,0,0,0,N,row)
+if(row<N)requestAnimationFrame(chunk);else if(m===1)points=Array.from({length:1700},()=>({age:0}))
+}chunk()}
+function rivers(){
+if(!points.length)return
+ctx.fillStyle='#060c1905';ctx.beginPath();ctx.arc(N/2,N/2,N/2,0,T);ctx.fill()
+for(let p of points){
+if(--p.age<=0){let t=Math.random()*T,r=Math.sqrt(Math.random())*.49;p.x=N*(.5+r*cos(t));p.y=N*(.5+r*sin(t));p.age=20+Math.random()*100;p.h=round(165+145*Math.random())}
+let i=2*((p.y|0)*N+(p.x|0)),a=field[i],b=field[i+1]
+if(!a&&!b){p.age=0;continue}
+ctx.strokeStyle='hsla('+p.h+',90%,76%,.63)';ctx.beginPath();ctx.moveTo(p.x,p.y);p.x+=a*N*.002;p.y+=b*N*.002;ctx.lineTo(p.x,p.y);ctx.stroke()
+if(hypot(p.x-N/2,p.y-N/2)>=N/2)p.age=0}}
+function breath(){
+ctx.clearRect(0,0,N,N);ctx.save();ctx.translate(N/2,N/2);ctx.globalCompositeOperation='lighter'
+for(let k=40;k>=0;k--){
+let r=exp(-T*(height1+k*.008)),B=[1/r,...A.map((a,i)=>a*r**(i+1))],scale=.47*N/B.reduce((a,b)=>a+b)
+ctx.beginPath()
+for(let j=0;j<=320;j++){
+let t=j*T/320,x=0,y=0
+for(let i=0;i<B.length;i++){let a=(i||-1)*t;x+=B[i]*cos(a);y+=B[i]*sin(a)}
+ctx.lineTo(x*scale,-y*scale)}
+ctx.strokeStyle=k?'hsla('+(170+k*4)+',90%,64%,.28)':'#ffdb91';ctx.lineWidth=k?1.2:3;ctx.stroke()
+if(!k){let x=0,y=0;B.forEach((l,i)=>{let a=(i||-1)*theta;ctx.beginPath();ctx.moveTo(x,y);x+=scale*l*cos(a);y-=scale*l*sin(a);ctx.lineTo(x,y);ctx.strokeStyle=i?'hsl('+(160+i*30)+',90%,66%)':'gold';ctx.lineWidth=3;ctx.stroke()});ctx.fillStyle='#fff';ctx.shadowColor='#ffab51';ctx.shadowBlur=20;ctx.beginPath();ctx.arc(x,y,7,0,T);ctx.fill()}}
+ctx.restore()}
+function tick(){if(running){if(m===1)rivers();if(m===3){theta+=.012;breath()}}requestAnimationFrame(tick)}
+function size(){let el=c.parentElement,w=min(el.clientWidth-8,el.clientHeight-6);c.style.width=c.style.height=w+'px';N=c.width=c.height=min(m===2?440:900,round(w*2));draw();if(m===3)breath()}
+function controls(){
+bar.innerHTML=''
+function btn(t,f,on){let b=document.createElement('button');b.textContent=t;b.onclick=f;b.classList.toggle('on',!!on);bar.append(b)}
+if(m===4)['1A','2A','2B','3A','3B'].forEach((s,i)=>btn(s,()=>{face=i;controls();draw()},i===face))
+else if(m===3){let r=document.createElement('input');r.type='range';r.min=55;r.max=130;r.value=height1*100;r.oninput=()=>{height1=r.value/100;breath()};bar.append(r)}
+else{btn('−',()=>magnify(.65));if(m===2)[0,744,1728].forEach(t=>btn(t,()=>{target=t;controls();draw()},target===t));btn('+',()=>magnify(1.6))}
+if(m===1||m===3)btn(running?'Pause':'Play',()=>{running=!running;controls()})}
+function magnify(f){zoom=max(1,min(500,zoom*f));limit();draw()}
+function limit(){let r=hypot(ox,oy);if(r>1-1/zoom){ox*= (1-1/zoom)/r;oy*=(1-1/zoom)/r}}
+function go(i){m=i;zoom=1;ox=oy=0;target=744;face=1;height1=.79;running=true;num.textContent='0'+(i+1)+'  /  05';title1.textContent=head.textContent=titles[i];note.textContent=notes[i];hint.textContent=['Tap to zoom in, then drag to explore','Watch the sparks gather around violet points','Change the target or tap to zoom','Slide to change the height of the lattice','Switch symmetries and watch the center'][i];[...nav1.children].forEach((b,j)=>b.classList.toggle('on',j===i));controls();size()}
+names.forEach((s,i)=>{let b=document.createElement('button');b.textContent=s;b.onclick=()=>go(i);nav1.append(b)})
+c.onpointerdown=e=>{if(m>2)return;c.setPointerCapture(e.pointerId);down=[e.clientX,e.clientY,ox,oy]}
+c.onpointermove=e=>{if(!down||zoom===1)return;let s=2/c.clientWidth/zoom;ox=down[2]-(e.clientX-down[0])*s;oy=down[3]+(e.clientY-down[1])*s;limit()}
+c.onpointerup=e=>{if(!down)return;if(hypot(e.clientX-down[0],e.clientY-down[1])<6){ox+=(2*e.offsetX/c.clientWidth-1)/zoom*.5;oy-=(2*e.offsetY/c.clientHeight-1)/zoom*.5;magnify(2)}else draw();down=null}
+c.onpointercancel=()=>down=null
+onresize=size;go(0);tick()
+</script>
