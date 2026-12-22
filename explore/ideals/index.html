@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ideals, Rank &amp; Class Numbers</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#faf7ee;color:#182f39;font:17px/1.65 system-ui}
+main,nav{max-width:710px;margin:auto;padding:0 5vw}
+@media(min-width:760px){main,nav{padding:0 24px}}
+header{position:sticky;top:0;background:#faf7eef7;border-bottom:1px solid #cecfc4;z-index:1}
+nav{display:flex;justify-content:space-between;align-items:center;height:60px}
+select,button{font:inherit;color:inherit;background:white;border:1px solid #9eafa8;border-radius:10px;padding:10px;max-width:70%}
+nav,a{color:#126359;font-weight:600;font-size:15px}
+section{scroll-margin-top:74px;margin:48px 0;border-top:1px solid #bcc7bd;padding-top:24px}
+h1,h2{font:normal clamp(39px,8vw,64px)/1.04 Georgia;letter-spacing:-.035em;margin:14px 0}
+h2{font-size:34px}
+small{color:#96602d;font:bold 12px system-ui;letter-spacing:.15em}
+aside{background:#e6efe7;padding:14px 18px;border-left:3px solid #157365;margin:16px 0}
+figure{margin:24px 0;padding:16px;background:#112e39;color:#eff8ec;border-radius:18px;font-size:15px}
+svg{display:block;width:100%}
+button{cursor:pointer;background:#224552;border-color:#51727c;margin:3px 0}
+button[aria-pressed=true]{background:#9ce5ce;color:#112e39}
+output{display:block;color:#a3ead6;margin-top:10px}
+summary{cursor:pointer;font-weight:600;padding:12px 0}
+details{border-bottom:1px solid #ccd2c7;padding-bottom:10px}
+strong,b{color:#095f55}
+</style>
+<header><nav><a href="../../">← Apps</a>
+<select aria-label="Jump to a definition" id="jump">
+<option value="start">Jump to a definition</option>
+<option value="ring">Ring · integral domain</option>
+<option value="ideal">Ideal · generator</option>
+<option value="rank">Lattice · basis · rank</option>
+<option value="principal">Principal ideal · PID</option>
+<option value="other">Nonprincipal ideal</option>
+<option value="class">Ideal class · class number</option>
+<option value="nine">Units · UFD · Heegner numbers</option>
+<option value="review">Quick reference</option>
+</select></nav></header>
+<main>
+<div id="start" style="padding-top:42px;scroll-margin-top:60px">
+<small>NUMBER THEORY &nbsp; / &nbsp; FIELD NOTES</small>
+<h1>Ideals, rank &amp;<br>class numbers</h1>
+<p>Imagine painting every even number green. Multiply a green number by any integer you like. Why does the answer always stay green?</p>
+<figure>
+<svg id="line" viewBox="-170 -26 340 52" role="img" aria-label="Multiples highlighted on the integer line"></svg>
+Choose the multiples to paint<br>
+<div id="multiples"><button>2</button> <button>3</button> <button>4</button> <button>5</button></div>
+<output id="formula"></output>
+</figure>
+That little observation about color will lead us to a question about shape. Can every pattern of multiples be made from a single number?
+</div>
+<section id="ring"><small>01 / THE UNIVERSE</small>
+<h2>What operations stay inside?</h2>
+<aside><b>Ring R.</b> We use commutative rings with identity. Addition and multiplication are associative and commutative, with identities 0 and 1. Every element has an additive inverse, and multiplication distributes over addition.</aside>
+The integers ℤ form a ring. You can add, subtract and multiply freely. Division may take you outside, as 3 ÷ 5 does.
+<p>An <b>integral domain</b> is such a ring with 1 ≠ 0 where two nonzero elements always have a nonzero product. All our rings below are domains.</p>
+</section>
+<section id="ideal"><small>02 / THE GREEN POINTS</small>
+<h2>What survives multiplication?</h2>
+<aside><b>Ideal I.</b> A nonempty subset of R with two rules.<br>For x, y in I, the difference x − y belongs to I.<br>For x in I and any r in R, the product rx belongs to I.</aside>
+The first rule gives us zero, negatives and sums too. The second is called <b>absorption</b>. It explains why the color survives. If x = 2k, then rx = 2(rk), another multiple of 2.
+<p>A <b>generator</b> is one of the starting elements. Take every possible sum of their ring multiples to get the ideal they generate.</p>
+<aside>(a, b) = {ra + sb ∣ r, s ∈ R}</aside>
+<details><summary>Do we need both 6 and 10 in ℤ?</summary>
+Every combination 6r + 10s is even. And 2 = 2 × 6 − 10, so every multiple of 2 is obtainable. Hence (6, 10) = (2). Counting the listed generators can mislead us.</details>
+</section>
+<section id="rank"><small>03 / A SECOND DIRECTION</small>
+<h2>From a line to a square grid</h2>
+Adjoin i, where i² = −1. The Gaussian integers ℤ[i] consist of all a + bi with integer a and b. Multiplication stays inside because every i² becomes −1.
+<aside><b>Lattice.</b> All integer combinations of a set of real-linearly independent vectors. Those vectors form a <b>basis</b>. Every point has a unique expression in that basis. The number of basis vectors is the <b>additive rank</b>.</aside>
+ℤ has basis 1 and rank one. ℤ[i] has basis 1, i and rank two. A lattice alone need not be closed under multiplication.
+</section>
+<section id="principal"><small>04 / ONE NUMBER, TWO DIRECTIONS</small>
+<h2>Turn the whole grid</h2>
+<aside><b>Principal ideal.</b> An ideal generated by a single element α. In symbols, (α) = αR = {αr ∣ r ∈ R}.</aside>
+Choose α below. Each green point is α times a Gaussian integer. The gold edges show the steps from zero to α and to αi.
+<figure>
+<div id="gauss"><button>1</button> <button>2</button> <button>1 + i</button> <button>2 + i</button></div>
+<svg id="square" role="img" aria-label="Gaussian integer grid and principal ideal" viewBox="-160 -115 320 230"></svg>
+<output id="basis"></output>
+</figure>
+Try 2 + i. Multiplying by i gives −1 + 2i, a quarter turn. Those two steps generate the green lattice by addition. Both come from one ideal generator because ring multiplication already includes that turn.
+<p>A <b>principal ideal domain (PID)</b> is a domain in which every ideal is principal. Both ℤ and ℤ[i] are PIDs.</p>
+</section><section id="other"><small>05 / THE FIRST EXCEPTION</small>
+<h2>Can one number make this shape?</h2>
+Write w = √−5 = i√5. In R = ℤ[w], each vertical step is √5 times as long as a horizontal step. Now take I = (2, 1 + w).
+<p>Look for the shift in alternating rows. In I, the two coordinates a and b of a + bw have the same parity. Both are even or both are odd.</p>
+<figure>
+<div id="compare"><button>R</button> <button>I</button> <button>2I</button></div>
+<svg id="rect" role="img" aria-label="Rectangular ring and its sublattices" viewBox="-160 -115 320 230"></svg>
+<output id="shape"></output>
+</figure>
+<aside><b>Nonprincipal ideal.</b> No single element of the ring generates it. This is true of I, even though its additive rank is still two.</aside>
+<details><summary>Why exactly those alternating rows?</summary>
+The same-parity points have the form 2m + n(1 + w) for integers m,n. They stay closed under subtraction. Multiplying by w sends (a,b) to (−5b,a), preserving equal parity. So they absorb every multiplier r + sw with integer r,s. They form precisely the ideal generated by 2 and 1 + w.</details>
+<details><summary>Prove that one generator is impossible</summary>
+I occupies half the points, so its cell has twice the area of the original. Multiplication by α = a + bw scales lengths by |α| and areas by |α|² = a² + 5b². A generator would require a² + 5b² = 2. If b ≠ 0 the sum is at least 5. If b = 0 we'd need an integer square equal to 2. Neither works.</details>
+</section>
+<section id="class"><small>06 / COUNTING SHAPES</small>
+<h2>How many patterns survive?</h2>
+Switch between I and 2I above. Doubling every step changes the size while preserving the shape.
+<aside><b>Ideal class.</b> Two nonzero ideals belong to the same class if I = λJ for some nonzero λ in the fraction field. That field consists of ratios of ring elements with nonzero denominator.</aside>
+In these imaginary quadratic rings, multiplying by λ rotates and scales the entire lattice. All principal ideals except (0) belong to the class of R.
+<aside><b>Class number h.</b> For the ring of integers of a number field, h counts the classes of nonzero ideals.</aside>
+For ℤ[√−5], h = 2. The two classes are represented by R and I. Our area proof shows there are at least two. The fact that these exhaust the possibilities is a further theorem.
+<p>Remember the j-invariant? It gives the same value to I and 2I, and a different value to R. Here we can see what it means to count shapes.</p>
+</section>
+<section id="nine"><small>07 / THE NINE UNIVERSES</small>
+<h2>When factorization is unique</h2>
+A <b>unit</b> has a multiplicative inverse in the ring. In ℤ[i] the units are 1, −1, i and −i. An <b>irreducible</b> is a nonzero nonunit that can only be split into two factors if one is a unit.
+<aside><b>Unique factorization domain (UFD).</b> Every nonzero nonunit factors into irreducibles uniquely up to order and multiplication of factors by units.</aside>
+In ℤ[√−5], 6 = 2 × 3 = (1 + w)(1 − w). These are genuinely different factorizations into irreducibles.
+<details><summary>How do we know the factors are irreducible?</summary>
+The norm a² + 5b² multiplies under products. The four factors have norms 4, 9, 6 and 6. Any split into nonunits would require a norm of 2 or 3, both impossible. The different lists of norms also rule out rearranging or multiplying by units.</details>
+<p>For rings of integers of number fields, h = 1, being a PID and being a UFD are equivalent.</p>
+<aside><b>Heegner numbers.</b> The positive square-free d for which the full ring of integers of ℚ(√−d) has class number one.<p>1 · 2 · 3 · 7 · 11 · 19 · 43 · 67 · 163</p></aside>
+For d leaving remainder 3 on division by 4, use the basis 1, (1 + √−d)/2. Otherwise use 1, √−d. This is why the lattice for 163 has a half-step sideways.
+</section>
+<section id="review"><small>08 / QUICK REFERENCE</small>
+<h2>Three counts to keep apart</h2>
+<p><b>Rank</b> counts independent additive steps.</p>
+<p><b>Minimum ideal generators</b> counts starting elements when all ring multipliers are allowed.</p>
+<p><b>Class number</b> counts ideal classes across the whole ring.</p>
+<details><summary>Test yourself · What are the three counts for (2 + i) in ℤ[i]?</summary>2, 1, 1. Two additive steps, one ideal generator, one class in the ring.</details>
+<details><summary>And for (2, 1 + √−5) in ℤ[√−5]?</summary>2, 2, 2. For comparison, (2) in this same ring gives 2, 1, 2. Changing the ideal leaves the ring's class number alone.</details>
+<p><a href="#start">↑ Back to the number line</a></p>
+</section></main>
+<script>
+const el=id=>document.getElementById(id)
+el('jump').onchange=e=>{
+ location.hash=e.target.value
+ e.target.selectedIndex=0
+}
+function choices(id,initial,render){
+ const buttons=[...el(id).querySelectorAll('button')]
+ buttons.forEach((b,i)=>b.onclick=()=>{
+  buttons.forEach(x=>x.setAttribute('aria-pressed',x===b))
+  render(i)
+ })
+ buttons[initial].click()
+}
+function dot(x,y,on){
+ return '<circle cx="'+x+'" cy="'+y+'" r="'+(on?3.6:1.6)+'" fill="'+(on?'#92efd0':'#718c99')+'"/>'
+}
+choices('multiples',0,i=>{
+ const n=i+2
+ let s='<path d="M-160 0H160" stroke="#718c99"/>'
+ for(let x=-10;x<=10;x++){
+  s+=dot(x*15,0,x%n===0)
+  if(x%n===0)s+='<text x="'+x*15+'" y="19" fill="white" text-anchor="middle" font-size="11">'+x+'</text>'
+ }
+ el('line').innerHTML=s
+ el('formula').textContent='('+n+') = '+n+'ℤ   ·   '+n+' × 7 = '+7*n+' stays green.'
+})
+function grid(id,scale,height,u,v,inside){
+ let s=''
+ for(let a=-16;a<=16;a++)for(let b=-10;b<=10;b++)
+  s+=dot(a*scale,-b*height,inside(a,b))
+ const point=([x,y])=>[x*scale,-y*height].join(',')
+ const sum=[u[0]+v[0],u[1]+v[1]]
+ el(id).innerHTML=s+'<polygon points="0,0 '+[u,sum,v].map(point).join(' ')+'" fill="#ffd18422" stroke="#ffd184" stroke-width="2"/><circle r="4" fill="#ffd184"/>'
+}
+choices('gauss',3,i=>{
+ const [a,b]=[[1,0],[2,0],[1,1],[2,1]][i], d=a*a+b*b
+ grid('square',23,23,[a,b],[-b,a],(x,y)=>(a*x+b*y)%d===0&&(a*y-b*x)%d===0)
+ el('basis').textContent='Steps ('+a+', '+b+') and ('+(-b)+', '+a+') · Cell area '+d+' · Rank 2'
+})
+choices('compare',1,i=>{
+ const k=i===2?2:1
+ grid('rect',20,20*Math.sqrt(5),[i?2*k:1,0],[i?k:0,k],
+ (x,y)=>!i||(x%k===0&&(x-y)%(2*k)===0))
+ el('shape').textContent=['R · All points · Rectangular cell','I · Half the points · Twice the original area','2I · Same shape as I · Twice the step lengths'][i]
+})
+</script></html>
