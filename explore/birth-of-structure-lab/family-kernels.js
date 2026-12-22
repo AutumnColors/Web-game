@@ -231,7 +231,7 @@ function moonLift(x,y){
   return [-2*y/d,(1-x*x-y*y)/d];
 }
 let moonHit,moonArg,moonLog,moonTile;
-function moonNewton(P,x,y){
+function moonNewton(P,x,y,info){
   moonHit=false; moonArg=moonLog=moonTile=NaN; PDIST=Infinity;
   if(!(y>0)||y<1e-11||Math.abs(x)>1e8)return 3;
   let u=x,v=y,a=1,b=0,h=0,k=0;
@@ -260,6 +260,11 @@ function moonNewton(P,x,y){
   moonLog=Math.log(Math.max(1e-300,Math.hypot(jr,ji)))+TAU*v;
   const fr=jr-P.lr*qr+P.li*qi,fi=ji-P.lr*qi-P.li*qr;
   const square=Math.hypot(u,v-1)<1e-13,tri=Math.hypot(Math.abs(u)-.5,v-Math.sqrt(.75))<1e-13;
+  if(info){
+    info.reduced=[u,v];
+    info.j=square?[1728,0]:tri?[0,0]:[(jr*co+ji*si)/rad,(ji*co-jr*si)/rad];
+    info.logAbs=moonLog;
+  }
   if(square||tri){
     if(P.li!==0||P.lr!==(square?1728:0))return 1;
     moonHit=true;FX=x;FY=y;DX=square?.5:2/3;DY=0;GX=GY=NaN;return 0;
@@ -830,6 +835,11 @@ function orbitPoints(P,x,y,count){
 function familyEval(P,x,y){ if(!P.ready) setParam(P,P.lr0,P.li0); if(P.fam===HENON){const z=henonStep([x,y,P.wr,P.wi],[P.lr,P.li],P.memory);return {status:0,f:z.slice(0,2),d:[2*x,2*y],g:[1,0],state:z,complexJacobian:[[[2*x,2*y],[-P.memory,0]],[[1,0],[0,0]]],pole:Infinity};} const st=evalF(P,x,y,true); return {status:st,f:[FX,FY],d:[DX,DY],anti:P.fam===ANTI,g:[GX,GY],pole:PDIST}; }
 function familyWeierstrass(P,x,y){ const st=weierstrass(P,x,y); return {status:st,p:[FX,FY],dp:[DX,DY],pole:PDIST}; }
 scope.ufpEvaluate=(P,x,y)=>{ const ok=ufpTop(P,x,y); return ok?{ok,reason:0,generation:UGEN,work:UW,value:[UV0,UV1],derivative:[UD0,UD1],error:UE}:{ok,reason:UFAIL,generation:UGEN,work:UW,value:[NaN,NaN],derivative:[NaN,NaN],error:NaN}; };
+scope.moonInfo=(x,y)=>{
+  const info={};
+  moonNewton({lr:0,li:0},x,y,info);
+  return info;
+};
 scope.moonLift=moonLift; scope.sampleFamily=sampleFamily; scope.familySetParam=setParam; scope.familyEval=familyEval; scope.familyWeierstrass=familyWeierstrass; scope.familyOrbit=orbitPoints;
 scope.familyRunOrbit=(P,x,y,dr,di,param,maxIt)=>{ if(P.fam===HENON)throw Error('Use full-state Hénon orbit and Green sampler'); runOrbit(P,x,y,dr,di,param,maxIt); return {state:oState,T:oT,n:oN,period:oPer,conv:oConv,dest:oDest,route:oRoute,mu:[oMr,oMi],z:[oX,oY],L:oL,arg:oArg,pole:oPole,F:oF,lnZ:oLnZ}; };
 }

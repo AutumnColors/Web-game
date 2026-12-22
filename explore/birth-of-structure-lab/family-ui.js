@@ -109,6 +109,13 @@ function mountNavigation(root,close){
   b.type='button';b.className='opt';b.disabled=s.kind==='parameter'&&!pin;
   b.onclick=()=>{ close(); s.kind==='parameter'?openDynamical(pin):openParameter(); };
   root.prepend(b);
+  if(s.id==='moonshine'||s.id==='moonparam'){
+    const orbit=el('button','Real dynamics · Lattice orbit');
+    orbit.type='button';orbit.className='opt';
+    orbit.disabled=s.id==='moonparam'&&!pin;
+    orbit.onclick=()=>window.MoonOrbit.open(cfg,pin);
+    b.after(orbit);
+  }
   if(cfg.fractal==='composition'){
     const cycle=pin?FK.selectedCycle(cfg,pin.re,pin.im):chosenCycle?.key===JSON.stringify(cfg.fk.composition.lambda)?chosenCycle.cycle:null;
     const label=el('label','Selected Cycle / Period');

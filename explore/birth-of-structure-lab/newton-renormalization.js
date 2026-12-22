@@ -161,6 +161,7 @@ function previews(m,canvas,small,active){
 function mount(ui){
   const {el,box,head,mRow,mInput,src,manualRow,manual,level,formula,status,fwd,back,reset,canvas,small,portraitNote,probe,mk,blocked}=ui;
   if(moon()){
+    box.insertBefore(mk('Real dynamics · Lattice orbit',()=>window.MoonOrbit.open(cfg,pin)),mRow);
     for(const q of T.cascades){
       const b=mk(q.title+' · P'+q.base+' · C ≈ '+q.target.re,()=>run(0,{...fresh(),base:q.base},q));
       b.id='moon-feigenbaum-'+q.seed;
