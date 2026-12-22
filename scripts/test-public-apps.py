@@ -20,6 +20,18 @@ class CatalogTests(unittest.TestCase):
             self.assertEqual(next(a for a in apps if a['path']==path)['status'], 'core')
             self.assertIn('viewport', (root/path/'index.html').read_text())
 
+    def test_ideal_reference(self):
+        html = (root/'explore/ideals/index.html').read_text()
+        headings = re.findall(r'<h3 id="(def-[a-z]+)">(.*?)</h3>', html)
+        self.assertEqual([key for key, _ in headings], [
+            'def-' + term for term in
+            'ring lattice basis rank ideal generator principal other pid class number ufd heegner'.split()
+        ])
+        for key, title in headings:
+            self.assertIn(f'<option value="{key}">{title}</option>', html)
+        for target in re.findall(r'(?:href="#|<option value=")([^"]+)"', html):
+            self.assertEqual(html.count(f'id="{target}"'), 1)
+
     def test_lattice_explorer(self):
         path = "explore/lattice-explorer/"
         self.assertIn(path, (root/"explore.js").read_text())
