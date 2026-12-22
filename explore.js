@@ -1,5 +1,6 @@
 // Explore registry: interactive math pages (no score). Group viewers are listed in groups.js. To add one: create explore/name/index.html, then add an entry here.
 window.EXPLORE = [
+  {"id":"ideals","path":"explore/ideals/","title":"Ideals, Rank & Class Numbers","badge":"ℤ","added":"2026-12-22"},
   {id:'moonshine',badge:'☾',title:'Moonshine',path:'explore/moonshine/',added:'2026-12-21'},
   {id:'lattice-pendulum',badge:'θ',title:'The Lattice Pendulum',path:'explore/lattice-pendulum/',added:'2026-12-21'},
   {id:'lattice-to-moonshine',badge:'√163',title:'From Lattices to Moonshine',path:'explore/lattice-to-moonshine/',added:'2026-12-21'},
