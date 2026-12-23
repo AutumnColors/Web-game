@@ -141,6 +141,7 @@ function draw(overlays=!cfg.clean){
   if(window.CompositionClocks?.draw(ctx,cfg,Wd,Hd,DPR))return;
   if(window.Regeneration?.draw(ctx,cfg,Wd,Hd,DPR))return;
   if(window.DirectionalEvolution?.draw(ctx,cfg,Wd,Hd,DPR))return;
+  window.RealSignature?.draw(ctx);
   window.TwoSidedCascade?.draw(ctx,cfg,Wd,Hd,DPR);
   if(!overlays) return;
   ctx.save(); ctx.scale(DPR,DPR);

@@ -106,7 +106,26 @@ const clockFrames=clockMath.frames();
 const clocks={schemaVersion:1,id:"composition-clocks",title:"Fibonacci and Doubling · Composition Clocks",family:"quadratic",compositionClocks:true,frames:clockFrames,frameMs:1600,initialState:{iterations:1,zoom:1},segments:clockFrames.slice(1).map(f=>({type:"hold",at:f.at,duration:1.6}))};
 const memoryFrames=[0,.001,.01,.1,.5,1].map((memory,generation)=>({at:[-1,0],memory,generation,fixed:[0,0],width:3.5,iterations:48,label:memory===0?'Basilica · memory disconnected; w slice uniform':'Coupled present and memory · a = '+memory}));
 const memory={schemaVersion:1,id:'henon-memory',title:'Basilica → Hénon · Memory and Geometry',family:'henon',frames:memoryFrames,frameMs:1800,initialState:{iterations:48,zoom:1},segments:memoryFrames.slice(1).map(f=>({type:'hold',at:f.at,duration:1.8}))};
-const scenarios=[make('inside','Through cardioid',.92),make('boundary','Cardioid boundary',1),make('direct','Straight line',null),{schemaVersion:1,id:'survival',title:'Survival of Dynamics',family:'composition',initialState:{iterations:1,zoom:1},segments:[{type:'orbit-time',from:0,to:16,duration:32}]},fibonacci,twoSided,directional,regeneration,clocks,memory];
+const limitR=3.569945671870945;
+const signatureFrames=[
+ [2,'Find the centre','The gold dot is ½. At r = 2 it maps to itself. The blue interval spans the filled disk. Teal marks late critical visits.'],
+ [2.9,'Lift a point','Pink follows x + iy. Each step multiplies y by r(1 − 2x). Move x across ½ and watch the first image change sides.',1],
+ [3,'Land on the line','Set x to ½. Every height lands on the real axis in one step. The first doubling occurs at r = 3.',1],
+ [1+Math.sqrt(5),'Meet the Basilica','Gold alternates between ½ and r/4. The vertical mint line maps onto the real axis.',0,1],
+ [1+Math.sqrt(5),'Go back one more step','The new curves land on the vertical line, then on the real axis. Change the depth to reveal earlier ancestors.',0,2],
+ [3.4985616993277016,'Four visits','Count the gold points before the critical orbit returns to ½.',0,3],
+ [3.554640862768825,'Eight visits','Each pair has split again. Compare the gaps on opposite sides of ½.',0,4],
+ [limitR,'At accumulation','Gold traces the first 32 critical iterates. Follow the next views to compare returns near ½.'],
+ ...[1,2,3,4,5].map(k=>[limitR,'Return after '+2**k+' steps','Magnify by |α| ≈ 2.503. Violet shows a short vertical segment after the return. Pink marks the image of ½. Watch it alternate sides.',0,0,k]),
+ [3.83,'A window of three','Follow the late teal points. The critical orbit settles near a cycle of three.'],
+ [4,'The interval remains','The Julia set is now exactly [0, 1]. The orbit goes ½ → 1 → 0. Lift a point and see how fast it leaves.',3]
+].map(([r,label,hint,steps=0,depth=0,zoom=0])=>({
+ r,label,hint,steps,depth,zoom,at:[r*(2-r)/4,0],fixed:[0,0],width:1.38*r/2.502907875**zoom,iterations:192
+}));
+const signature={schemaVersion:1,id:'real-signature',title:'Logistic · The Real Signature',family:'quadratic',
+ frames:signatureFrames,frameMs:6000,initialState:{iterations:192,zoom:1},
+ segments:signatureFrames.slice(1).map(f=>({type:'hold',at:f.at,duration:6}))};
+const scenarios=[make('inside','Through cardioid',.92),make('boundary','Cardioid boundary',1),make('direct','Straight line',null),{schemaVersion:1,id:'survival',title:'Survival of Dynamics',family:'composition',initialState:{iterations:1,zoom:1},segments:[{type:'orbit-time',from:0,to:16,duration:32}]},fibonacci,twoSided,directional,regeneration,clocks,memory,signature];
 function duration(s){return s.segments.reduce((sum,x)=>sum+x.duration,0)}
 function sampleSegment(s,t){switch(s.type){
 case 'orbit-time':return [Math.round(lerp(s.from,s.to,t)),0];
