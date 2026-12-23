@@ -1,0 +1,90 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Inward pressure</title>
+<style>
+body{margin:18px auto;padding:0 14px;max-width:540px;background:#07141c;color:#e6f3ef;font:15px/1.45 system-ui}h1{font:32px Georgia;margin:4px 0}small,b{color:#9be5cf}div{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:9px 0}select,button{min-width:0;flex:1;border:1px solid #325064;background:#132d3c;color:inherit;border-radius:10px;padding:11px 3px;font:inherit}button{cursor:pointer}#play{background:#9be5cf;color:#072022}canvas{width:100%;display:block;background:#020b13;border-radius:14px}input{accent-color:#99e4cc;min-width:0;flex:1}output{color:#ffda95;font-variant-numeric:tabular-nums}p,summary{color:#b6ced6}#stats{font-size:13px}label{min-width:64px}
+</style>
+<a href="../../" style="color:#9be5cf">← Games &amp; Labs</a><h1>Inward pressure</h1>
+<div><label for=force>Front</label><select id=force><option>Circular · inward</option><option>Boundary · exposed sites</option></select></div>
+<div><label for=grid>Lattice</label><select id=grid><option>Square · 90°</option><option>Triangular · 60°</option></select></div>
+<div><label for=edge>Outline</label><select id=edge><option>Square</option><option>Disturbed square</option><option>Circle · original</option></select></div>
+<div id=roughRow><label for=rough>Depth</label><input type=range id=rough min=0 max=14 value=6><output id=depth></output></div>
+<canvas id=plot width=900 height=900></canvas>
+<div id=stats></div>
+<div><button id=play>Run</button><button id=one>Step</button><button id=end>Finish</button><button id=reset>Reset</button></div>
+<div><select id=mode aria-label="Color by"><option>Collapse time</option><option>Survivors</option><option>Mass</option></select><button id=seed></button></div>
+<div><label for=p>Pressure</label><output id=val></output><button id=restore style="flex:0 0 80px">Restore</button></div>
+<div><label for=p>Full</label><input type=range id=p min=.9 max=20 step=any value=7.27></div>
+<div><label for=f>Fine</label><input type=range id=f min=-150 max=150 step=1 value=0><select id=unit style="flex:0 0 94px" aria-label="Fine step"><option>0.000001</option><option selected>0.0001</option><option>0.001</option><option>0.01</option></select></div>
+<div><button id=a>1.50</button><button id=b>7.270018245</button><button id=c>18.50</button></div>
+<p id=info></p>
+<details open><summary>Try the comparison</summary><p>Press Run. The coral ring starts beyond the corners and enters the frame as it contracts. Press Finish, then switch Front to compare. The view stays at the end. Reset shows the starting points again. To isolate the effect of the boundary, keep the lattice, seed and pressure fixed.</p>
+<p>Gold marks survivors. Blue through mint marks early through late collapse. Use Survivors to hide the history. Rotational overlap counts occupied positions after a quarter-turn or sixth-turn. A square can score 100% without becoming round.</p></details>
+<details><summary>What changes?</summary><p>The square spans −42 to 42 on both axes. The circle has radius 42. The disturbed square cuts seeded, uneven notches into its four sides. Depth sets the maximum cut in lattice units. Shared sites have identical starting mass across all outlines. Total mass varies with the number of sites.</p>
+<p>Circular tests each site once as the ring crosses it, one lattice unit per step. It can pass through a reinforced wall. Boundary keeps testing exposed sites until nothing moves. In either mode, each tested site below the pressure threshold gives its mass equally to adjacent survivors. Sites with no recipient stay. Each round is simultaneous. Initial mass is 1 ± 5%. The seed button changes the noise and notches. Restore returns to the starting experiment.</p></details>
+<script>
+(()=>{
+const $=s=>document.getElementById(s),ctx=$('plot').getContext('2d')
+let radial,R,startR;let P=7.270018245,center=P,seed=165,tri,sites,timer,done,turn,total
+function random(s){return ()=>((s=(Math.imul(s,1664525)+1013904223)>>>0)/4294967296)}
+function pause(){clearInterval(timer);timer=null;$('play').textContent='Run'}
+function init(finish=false){
+ pause();done=false;turn=0;radial=!$('force').selectedIndex;tri=$('grid').selectedIndex
+ let outline=$('edge').selectedIndex,noise=random(seed),extra=random(seed^99991),cut=random(seed^12345),map=new Map()
+ let sides=Array.from({length:4},()=>Array.from({length:18},cut))
+ function dent(k,x){let a=(x+42)/5,i=Math.floor(a);return +$('rough').value*(sides[k][i]*(1-a+i)+sides[k][i+1]*(a-i))}
+ sites=[]
+ for(let i=-70;i<=70;i++)for(let j=-49;j<=49;j++){
+ let x=i+tri*j/2,y=j*(tri?Math.sqrt(3)/2:1)
+ if(Math.max(Math.abs(x),Math.abs(y))>42)continue
+ let disk=x*x+y*y<=1764,m=.95+.1*(disk?noise():extra())
+ if(outline===2&&!disk)continue
+ if(outline===1&&(Math.abs(x)>42-dent(x<0?0:1,y)||Math.abs(y)>42-dent(y<0?2:3,x)))continue
+ let a={i,j,x,y,m,d:Math.sqrt(x*x+y*y)};sites.push(a);map.set(i*256+j,a)}
+ for(let a of sites){
+ a.n=(tri?[256,-256,1,-1,255,-255]:[256,-256,1,-1]).map(d=>map.get(a.i*256+a.j+d))
+ a.r=map.get(tri?-a.j*256+a.i+a.j:-a.j*256+a.i)}
+ R=startR=Math.floor(Math.max(...sites.map(a=>a.d)))+1
+ total=sites.reduce((s,a)=>s+a.m,0)
+ $('roughRow').style.display=outline===1?'flex':'none';$('depth').textContent=$('rough').value
+ if(finish)while(!done)step()
+ draw()}
+function step(){
+ if(radial)R--
+ for(let a of sites)a.drop=a.m>0&&a.m<P&&(radial?a.d>=R&&a.d<R+1:a.n.some(b=>!b?.m))
+ let changed=false
+ for(let a of sites)if(a.drop){
+ let dest=a.n.filter(b=>b?.m&&!b.drop)
+ if(!dest.length)continue
+ for(let b of dest)b.m+=a.m/dest.length
+ a.m=0;a.t=turn+1;changed=true}
+ if(radial){turn++;if(R===0){done=true;pause()}return}
+ if(changed)turn++;else{done=true;pause()}}
+function draw(){
+ let mode=$('mode').selectedIndex,count=0,hits=0,sum=0
+ ctx.clearRect(0,0,900,900)
+ for(let a of sites){
+ if(a.m){count++;sum+=a.m;if(a.r?.m)hits++}else if(mode)continue
+ let w=Math.min(1,Math.log2(1+a.m)/4)
+ ctx.fillStyle=!a.m?'hsl('+(226-63*a.t/turn)+' 64% '+(17+48*a.t/turn)+'%)':mode!==2?'#fff1c3':w<.55?'hsl(181 55% '+(15+w*71)+'%)':'#ffc875'
+ ctx.beginPath();ctx.arc(450+a.x*10,450+a.y*10,mode===2?2.6+2.3*w:4.35,0,7);ctx.fill()}
+ if(radial&&!done){
+ ctx.save();ctx.beginPath();ctx.arc(450,450,R*10,0,2*Math.PI)
+ ctx.strokeStyle='#071421';ctx.lineWidth=9;ctx.stroke();ctx.strokeStyle='#ff836c';ctx.lineWidth=5;ctx.stroke();ctx.restore()}
+ $('stats').innerHTML='<b>'+(tri?60:90)+'° · '+(100*hits/count).toFixed(1)+'%</b><span>Step '+turn+(radial?' / '+startR:'')+'</span><span>'+count+' / '+sites.length+' left</span>'
+ $('seed').textContent='Seed '+seed+' ↻';$('val').textContent=P.toFixed(9)
+ $('info').textContent=(radial?'Radius '+R+' · ':'')+(done?'Front stopped':timer?'Running':turn?'Paused':'Starting shape')+' · '+(sum/total*100).toFixed(2)+'% mass retained'}
+$('play').onclick=()=>{if(timer){pause();draw();return}if(done)init();$('play').textContent='Pause';timer=setInterval(()=>{step();draw()},165)}
+$('one').onclick=()=>{pause();if(!done)step();draw()}
+$('end').onclick=()=>{pause();while(!done)step();draw()}
+$('reset').onclick=()=>init()
+$('mode').onchange=draw
+for(let k of ['force','edge','grid','rough'])$(k).oninput=()=>init(done)
+$('seed').onclick=()=>{seed++;init(done)}
+function setP(v,recenter=true){P=Math.min(20,Math.max(.9,v));if(recenter){center=P;$('f').value=0}$('p').value=P;init(true)}
+$('p').oninput=()=>setP(Math.round(100*+$('p').value)/100)
+$('f').oninput=()=>setP(center+ +$('f').value* +$('unit').value,false)
+$('unit').onchange=()=>setP(P)
+for(let k of ['a','b','c'])$(k).onclick=()=>setP(+$(k).textContent)
+$('restore').onclick=()=>{seed=165;for(let k of ['force','edge','grid','mode'])$(k).selectedIndex=0;$('unit').selectedIndex=1;$('rough').value=6;$('p').value=center=P=7.270018245;$('f').value=0;init()}
+$('restore').onclick()
+})();
+</script></html>

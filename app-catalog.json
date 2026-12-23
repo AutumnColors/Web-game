@@ -1,6 +1,7 @@
 {
   "generatedAt": "2026-12-05T13:24:18.240Z",
   "apps": [
+  {"path":"explore/inward-pressure/","title":"Inward Pressure","category":"Explore","date":"2026-12-23T21:00:00+07:00","update":"Compare circular and boundary pressure on square and triangular lattices"},
     {"path":"explore/ideals/","title":"Ideals, Rank & Class Numbers","category":"Explore","date":"2026-12-22T16:40:00+07:00","update":"Compare ideal lattices and count their classes"},
     {"path":"explore/moonshine/","title":"Moonshine","category":"Explore","date":"2026-12-21T17:35:00+07:00","update":"Explore five views of the j-invariant and the Monster"},
     {"path":"explore/lattice-pendulum/","title":"The Lattice Pendulum","category":"Explore","date":"2026-12-21T17:10:00+07:00","update":"Swing a lattice through the Cayley map and search for π"},
