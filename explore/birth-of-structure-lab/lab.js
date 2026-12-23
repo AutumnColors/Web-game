@@ -107,6 +107,12 @@ function panBy(dx,dy){
 let rotAnim=null;
 function northUp(){ if(window.MandelbrotSpatial?.locked())return; if(back||Math.abs(view.a)<1e-9) return; rotAnim={from:view.a,t0:performance.now(),dur:Math.min(600,250+Math.abs(view.a)*200),done:0}; }
 function snapNorth(){ if(Math.abs(view.a)<3*Math.PI/180 && view.a!==0) northUp(); }
+// Snap only after a manual pan has settled, not during movement or exact coordinate navigation.
+function snapCameraCenter(){
+  if(back||document.body.classList.contains('clean-view')||window.birthExpeditionActive?.()||window.birthRecordingActive?.()||window.MandelbrotSpatial?.locked?.())return;
+  const p=JuliaAlbumMarkers.snapWorld(view.cx,view.cy,cfg,Wd/(DPR*view.w*(cmp()?2:1)),8);
+  if(p&&(p.re!==view.cx||p.im!==view.cy)){view.cx=p.re;view.cy=p.im;clampView();dirty=true;needDraw=true;}
+}
 
 // in the comparison every panel shows the whole view at half size: a finger in a panel acts on the shared camera
 let gOrigin=[0,0];
@@ -190,7 +196,8 @@ function up(e){
       if(now-tapT<320 && Math.hypot(x-tapX,y-tapY)<40*DPR*(cmp()?2:1)){ clearTimeout(pinTimer); glide={px:tapX,py:tapY,f:2.5,t0:now,dur:280,done:1}; tapT=0; }
       else { tapT=now; tapX=x; tapY=y; clearTimeout(pinTimer);
         pinTimer=setTimeout(()=>{ if(back||cfg.clean) return; if(secTool) sectionTap(tapX,tapY); else placePin(tapX,tapY); },300); }
-    } else if(!cfg.polar && now-lastMove<60 && Math.hypot(vel.x,vel.y)>0.15){ glide={fling:true}; }
+    } else if(!cfg.polar && now-lastMove<60 && Math.hypot(vel.x,vel.y)>0.15){ glide={fling:true,magnetic:e.type==='pointerup'}; }
+    else if(e.type==='pointerup')snapCameraCenter();
   } else if(was>=2){ vel.x=vel.y=0; }
 }
 cv.addEventListener('pointerup',up); cv.addEventListener('pointercancel',up);
@@ -718,7 +725,7 @@ function frame(now){
   if(back) stepBack(now,dt);
   else {
     if(glide){
-      if(glide.fling){ panBy(vel.x*dt,vel.y*dt); const k=Math.pow(0.994,dt); vel.x*=k; vel.y*=k; if(Math.hypot(vel.x,vel.y)<0.02) glide=null; }
+      if(glide.fling){ panBy(vel.x*dt,vel.y*dt); const k=Math.pow(0.994,dt); vel.x*=k; vel.y*=k; if(Math.hypot(vel.x,vel.y)<0.02){const magnetic=glide.magnetic;glide=null;if(magnetic)snapCameraCenter();} }
       else { const t=Math.min(1,(now-glide.t0)/glide.dur), e=1-Math.pow(1-t,3), target=Math.pow(glide.f,e); zoomAt(glide.px,glide.py,target/glide.done); glide.done=target; if(t>=1) glide=null; }
     }
     if(rotAnim && !back){
