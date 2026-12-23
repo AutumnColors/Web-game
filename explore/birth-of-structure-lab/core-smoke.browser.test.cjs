@@ -384,7 +384,11 @@ test('PR smoke: full Julia orbit reveals false convergence without moving camera
 test('PR smoke: deep-link checkpoint, default known centers and persistent magnetic pins',()=>phone(async page=>{
  const initial=await page.evaluate(()=>({...view}));
  const layers=page.getByRole('button',{name:'Layers',exact:true});
- await layers.click();assert.equal(await page.locator('#juliaAlbumMarkers').isChecked(),true);await layers.click();
+ await layers.click();assert.equal(await page.locator('#juliaAlbumMarkers').isChecked(),true);
+ assert.deepEqual(await page.evaluate(()=>[JuliaAlbumMarkers.axesEnabled(cfg),JuliaAlbumMarkers.snapWorld(-.7,.003,cfg,1000),JuliaAlbumMarkers.snapWorld(.003,.7,cfg,1000),JuliaAlbumMarkers.snapWorld(-1.002,.001,cfg,1000)]),[true,{re:-.7,im:0},{re:0,im:.7},{re:-1,im:0}]);
+ await page.locator('#juliaAlbumMarkers').uncheck();
+ assert.equal(await page.evaluate(()=>JuliaAlbumMarkers.snapWorld(-.7,.003,cfg,1000)),null);
+ await page.locator('#juliaAlbumMarkers').check();await layers.click();
  await page.evaluate(()=>setMandelbrotPin({re:-0.65,im:0.42}));
  const toggle=page.locator('#mandelbrot-pin-toggle');
  await toggle.click();assert.equal(await toggle.textContent(),'Unpin point');
@@ -408,12 +412,26 @@ test('PR smoke: minimap pins the exact center down to its renderer precision lim
  const landmarks=page.locator('#juliaAlbumMarkers');
  assert.equal(await landmarks.isChecked(),true);
  assert.deepEqual(await page.evaluate(()=>JuliaAlbumMarkers.juliaLandmarks(cfg).map(p=>[p.re,p.im])),[[-1,0],[0,0]]);
+ assert.deepEqual(await page.evaluate(()=>[JuliaAlbumMarkers.snapAxes(-.25,.001,cfg,1000),JuliaAlbumMarkers.snapWorld(-1.002,.002,cfg,1000),JuliaAlbumMarkers.snapWorld(.002,.001,cfg,1000),JuliaAlbumMarkers.snapWorld(-.25,.03,cfg,1000)]),[{re:-.25,im:0},{re:-1,im:0},{re:0,im:0},null]);
  await landmarks.uncheck();
  assert.equal(await page.evaluate(()=>JuliaAlbumMarkers.juliaLandmarks(cfg).length),0);
+ assert.equal(await page.evaluate(()=>JuliaAlbumMarkers.snapWorld(-.25,.001,cfg,1000)),null);
  await landmarks.check();
  assert.equal(await page.evaluate(()=>JuliaAlbumMarkers.juliaLandmarks(cfg).length),2);
  assert.equal(await page.evaluate(()=>JuliaAlbumMarkers.juliaLandmarks({...cfg,returnMap:{period:2,scale:{re:1,im:0}}}).length),0);
  await layers.click();
+ // Main-view probe snaps to the real axis, and a settled camera snaps in world coordinates.
+ const magnets=await page.evaluate(()=>{
+   const old={...view},oldPin=pin;
+   const [px,py]=toScreen(-.25,.001);
+   placePin(px,py);const probe={re:pin.re,im:pin.im};
+   view.cx=-.25;view.cy=.001;snapCameraCenter();
+   const camera={cx:view.cx,cy:view.cy};
+   Object.assign(view,old);pin=oldPin;dirty=true;needDraw=true;
+   return {probe,camera};
+ });
+ assert.ok(Math.abs(magnets.probe.re+.25)<1e-12);assert.equal(magnets.probe.im,0);
+ assert.deepEqual(magnets.camera,{cx:-.25,cy:0});
  // Test the production cycle helper on a non-superstable fixed point and on a very narrow real window.
  const cycles=await page.evaluate(()=>{
    const get=c=>JuliaAlbumMarkers.cycle({...cfg,seed:{re:c,im:0}});
@@ -422,6 +440,14 @@ test('PR smoke: minimap pins the exact center down to its renderer precision lim
  });
  assert.deepEqual(cycles.slice(0,4),[1,152,null,null]);
  assert.equal(cycles[4].length,1);assert.equal(cycles[4][0].accumulation,true);
+ // Tap slightly off the Basilica center in the parameter minimap; the seed must land on the exact landmark.
+ await page.evaluate(()=>{LabMinimap.show();LabMinimap.tab('parameter');});
+ const parameterMini=page.locator('#lab-minimap canvas');
+ const miniBox=await parameterMini.boundingBox();
+ assert.ok(miniBox);
+ await parameterMini.click({position:{x:miniBox.width*(.5+(-1.03+.75)/3.1),y:miniBox.height*(.5-.03/3.1)}});
+ assert.deepEqual(await page.evaluate(()=>[cfg.seed.re,cfg.seed.im]),[-1,0]);
+ await page.evaluate(()=>LabMinimap.hide());
  await page.getByRole('button',{name:'Navigation',exact:true}).click();
  await page.getByRole('button',{name:'Evolution minimap',exact:true}).click();
  assert.equal(await page.locator('#locE').count(),0);

@@ -368,9 +368,11 @@ function placePin(px,py){
   const project=(re,im)=>{const [x,y]=toScreen(re,im);return [{x:x/DPR,y:y/DPR,x0:0,y0:0,w:Wd/DPR,h:Hd/DPR}];};
   const snapped=JuliaAlbumMarkers.snap(px/DPR,py/DPR,cfg,project,16*(cmp()?2:1));
   const geometric=snapped?null:window.ParameterRays?.pickFirst(()=>window.ParameterRays.pick(px/DPR,py/DPR,cfg,project),()=>pickGreenContour(px,py));
-  const hit=snapped||geometric;
-  const [re,im]=hit?[hit.re,hit.im]:toWorld(px,py), pix=view.w/Wd*DPR*(cmp()?2:1);
-  pin={re,im,d:snapped?15:digitsFor(pix),r:classify(re,im,eng),overlayLabel:geometric?.label};if(geometric)toast(geometric.label,3200); window.JuliaLens?.picked(pin); needDraw=true; if(cfg.fractal==='mandelbrot'||FamilyKernels.SPACES[cfg.fractal]?.pinLink)writeHash();
+  const world=toWorld(px,py),pix=view.w/Wd*DPR*(cmp()?2:1);
+  const axis=snapped||geometric?null:JuliaAlbumMarkers.snapAxes(world[0],world[1],cfg,1/pix);
+  const hit=snapped||geometric||axis;
+  const [re,im]=hit?[hit.re,hit.im]:world;
+  pin={re,im,d:snapped||axis?15:digitsFor(pix),r:classify(re,im,eng),overlayLabel:geometric?.label};if(geometric)toast(geometric.label,3200); window.JuliaLens?.picked(pin); needDraw=true; if(cfg.fractal==='mandelbrot'||FamilyKernels.SPACES[cfg.fractal]?.pinLink)writeHash();
 }
 function orbitText(r){
   if(r.kind==='family')return r.text;
