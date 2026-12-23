@@ -285,6 +285,17 @@ function refineProbeCycle(zr,zi,cr,ci,pw,p){
 }
 // Cache only verified attracting cycles; this does not certify basin membership.
 let probeCycleCache=null;
+// The landmark layer and point inspector share the same primitive-period and multiplier test.
+function isJuliaAccumulation(pw,cr,ci){return pw===2&&ci===0&&Math.abs(cr-FeigenbaumDirections.center)<=2*Number.EPSILON;}
+function juliaAttractingCycle(pw,cr,ci){
+  if(!Number.isInteger(pw)||pw<2||pw>256||!Number.isFinite(cr)||!Number.isFinite(ci)||isJuliaAccumulation(pw,cr,ci))return null;
+  const key=[pw,cr,ci].join(',');
+  if(probeCycleCache?.key!==key){
+    const result=classifyPolynomialProbe(cr,ci,{kind:0,pw,R2:Math.max(4,(Math.hypot(cr,ci)+1)**2)},Math.min(PIN_LIMIT,Math.floor(1000000/pw)));
+    probeCycleCache={key,cycle:result.kind==='inside'?result.cycle:null};
+  }
+  return probeCycleCache.cycle;
+}
 function classify(pr,pq,e){
   if(e.fam) return FamilyKernels.classifyPoint(cfg,pr,pq,Math.max(4000,itFor(view.w)))||{kind:'open',n:0};
   if(e.expCoord){[pr,pq]=ExponentialMath.exponentialLift(pr,pq);if(!Number.isFinite(pr))return {kind:'exp-origin'};}
@@ -311,18 +322,22 @@ function classify(pr,pq,e){
     }
     return {kind:'not-converged',n:max};
   }
+  return classifyPolynomialProbe(pr,pq,e);
+}
+function classifyPolynomialProbe(pr,pq,e,limit=PIN_LIMIT){
   let zr,zi,cr,ci,n=0; const pw=e.pw;
   if(e.kind){ zr=pr; zi=pq; cr=e.kr; ci=e.ki; } else { cr=pr; ci=pq; zr=0; zi=0; }
-  const key=[pw,cr,ci].join(',');
-  if(e.kind&&pw===2&&probeCycleCache?.key!==key){
-    const global=classify(cr,ci,{...e,kind:0});
+  const key=[pw,cr,ci].join(','),atLimit=isJuliaAccumulation(pw,cr,ci);
+  if(!atLimit&&e.kind&&pw===2&&probeCycleCache?.key!==key){
+    const global=classifyPolynomialProbe(cr,ci,{...e,kind:0});
     probeCycleCache={key,cycle:global.kind==='inside'?global.cycle:null};
   }
   const step=()=>{ let wr=1, wi=0; for(let k=1;k<pw;k++){ const t=wr*zr-wi*zi; wi=wr*zi+wi*zr; wr=t; }   // w = z^(p−1)
     const t=wr*zr-wi*zi+cr; zi=wr*zi+wi*zr+ci; zr=t; n++; return zr*zr+zi*zi>e.R2; };
   if(zr*zr+zi*zi>e.R2) return {kind:'escape',n:0};
-  while(n<PIN_LIMIT){
+  while(n<limit){
     for(let k=0;k<1000;k++) if(step()) return {kind:'escape',n};
+    if(atLimit)continue; // A finite-precision return at the known limit is not an attracting cycle.
     const known=e.kind&&pw===2&&probeCycleCache?.key===key?probeCycleCache.cycle:null;
     if(known){
       const distances=known.points.map(([x,y])=>Math.hypot(zr-x,zi-y)), distance=Math.min(...distances);
