@@ -5,7 +5,7 @@ const JuliaAlbumMarkers=(()=>{
  const realCenters=[0,-1,-1.3107026413368328,-1.3815474844320615,-1.3969453597045606,-1.4002530812147828];
  const known=realCenters.map((re,i)=>({re,im:0,period:2**i}));
  known.push({re:FeigenbaumDirections.center,im:0,accumulation:true});
- let enabled=true,points=known,inFlight=null,attempted=false;
+ let enabled=true,juliaEnabled=true,points=known,inFlight=null,attempted=false;
  const valid=p=>p&&Number.isFinite(p.re)&&Number.isFinite(p.im);
  const equals=(a,b)=>a.re===b.re&&a.im===b.im;
  const moon=c=>['moonparam','moonshine'].includes(c.fractal);
@@ -50,7 +50,15 @@ const JuliaAlbumMarkers=(()=>{
   for(const m of FamilyKernels.markers(c,'exceptional',{}))list.push({re:m.x,im:m.y,label:m.label});
   return list;
  }
+ function cycle(c){return c.fractal==='julia'?juliaAttractingCycle(c.juliaPower,c.seed.re,c.seed.im):null;}
+ function juliaLandmarks(c){
+  if(c.fractal!=='julia'||!juliaEnabled)return [];
+  if(isJuliaAccumulation(c.juliaPower,c.seed.re,c.seed.im))return [{re:0,im:0,accumulation:true,label:'Accumulation point · z = 0'}];
+  const a=cycle(c);
+  return a?a.points.map(([re,im],i)=>({re,im,cycle:true,period:a.period,label:'Cycle '+(i+1)+'/'+a.period})):[];
+ }
  function landmarks(c){
+  if(c.fractal==='julia')return juliaLandmarks(c);
   if(!newton(c))return enabled?points:[];
   if(hidden.has(c.fractal))return [];
   const id=storageKey(c);
@@ -84,7 +92,7 @@ const JuliaAlbumMarkers=(()=>{
  // Use the same decluttered targets for drawing and picking. At overview
  // scale the limit takes priority over the unresolved cascade.
  function targets(c,project){
-  const saved=pins(c),items=[];
+  const saved=c.fractal==='julia'?[]:pins(c),items=[];
   const known=landmarks(c);
   for(const q of [...known,...saved.filter(p=>!known.some(k=>equals(k,p)))]){
    const item=saved.some(p=>equals(p,q))?{...q,personal:true}:q;
@@ -119,9 +127,14 @@ const JuliaAlbumMarkers=(()=>{
  function mount(root){
   const label=document.createElement('label'),input=document.createElement('input');
   label.style.cssText='display:flex;align-items:center;gap:9px;padding:8px 0';
-  input.type='checkbox';input.id='juliaAlbumMarkers';input.checked=newton(cfg)?!hidden.has(cfg.fractal):enabled;
-  label.append(input,document.createTextNode(moon(cfg)?'◇ Moonshine landmarks':newton(cfg)?'◇ Newton landmarks':'◇ Known centers + accumulation point'));
+  input.type='checkbox';input.id='juliaAlbumMarkers';input.checked=cfg.fractal==='julia'?juliaEnabled:newton(cfg)?!hidden.has(cfg.fractal):enabled;
+  label.append(input,document.createTextNode(cfg.fractal==='julia'?'◇ Important points · axes + attracting cycle':moon(cfg)?'◇ Moonshine landmarks':newton(cfg)?'◇ Newton landmarks':'◇ Known centers + accumulation point'));
   root.append(label);
+  if(cfg.fractal==='julia'){
+   input.onchange=()=>{juliaEnabled=input.checked;needDraw=true;};
+   const hint=document.createElement('small');hint.textContent='Real axis (cyan) · imaginary axis (violet) · attracting cycle (green)';root.append(hint);
+   return;
+  }
   if(newton(cfg)){
    input.onchange=()=>{if(input.checked)hidden.delete(cfg.fractal);else hidden.add(cfg.fractal);needDraw=true;};
    mountViewerPins(root,'personalNewtonPins',()=>pins(cfg),toggle,p=>{applyConfig({...clone(cfg),polar:false,logPolar:false},{...view,cx:p.re,cy:p.im});setMandelbrotPin(p);});
@@ -132,7 +145,7 @@ const JuliaAlbumMarkers=(()=>{
   if(enabled)load();
  }
  function snap(x,y,config,project,radius=16){
-  if((config.fractal!=='mandelbrot'&&!newton(config))||config.bottcher||config.clean)return null;
+  if((config.fractal!=='mandelbrot'&&config.fractal!=='julia'&&!newton(config))||config.bottcher||config.clean||config.fractal==='julia'&&(config.polar||config.logPolar))return null;
   let best=null,distance=radius;
   for(const {c,p} of targets(config,project)){
    if(x<p.x0||y<p.y0||x>p.x0+p.w||y>p.y0+p.h)continue;
@@ -148,9 +161,26 @@ const JuliaAlbumMarkers=(()=>{
   control.hidden=(cfg.fractal!=='mandelbrot'&&!newton(cfg))||!pin||cfg.clean||document.getElementById('cfg').classList.contains('on')||document.body.classList.contains('clean-view');
   if(!control.hidden){const t=isSaved(pin)?'Unpin point':'Pin point';if(control.textContent!==t)control.textContent=t;}
  }
+ function drawJuliaAxes(g,project){
+  // Project actual world axes through the same camera as all other markers; never draw a screen-space cross.
+  const span=view.w*2*Math.max(1,Hd/Wd);
+  for(const [a,b,color] of [
+    ...(Math.abs(view.cy)<=span?[[[view.cx-span,0],[view.cx+span,0],'#67e8f9']]:[]),
+    ...(Math.abs(view.cx)<=span?[[[0,view.cy-span],[0,view.cy+span],'#c4b5fd']]:[])
+  ]){
+   const ends=project(...b);
+   project(...a).forEach((p,i)=>{const q=ends[i];if(!q||![p.x,p.y,q.x,q.y].every(Number.isFinite))return;
+    g.save();g.beginPath();g.rect(p.x0,p.y0,p.w,p.h);g.clip();g.beginPath();g.moveTo(p.x,p.y);g.lineTo(q.x,q.y);
+    g.strokeStyle='#101624';g.lineWidth=2.2;g.stroke();g.strokeStyle=color;g.globalAlpha=.72;g.lineWidth=.85;g.stroke();g.restore();
+   });
+  }
+ }
  function draw(g,config,project){
-  if((config.fractal!=='mandelbrot'&&!newton(config))||config.bottcher)return;
-  if(!newton(config)&&enabled&&!attempted)load();
+  if((config.fractal!=='mandelbrot'&&config.fractal!=='julia'&&!newton(config))||config.bottcher)return;
+  if(config.fractal==='julia'){
+   if(!juliaEnabled||config.polar||config.logPolar)return;
+   drawJuliaAxes(g,project);
+  }else if(!newton(config)&&enabled&&!attempted)load();
   g.save();g.strokeStyle='#251b14';g.lineWidth=1.25;
   const occupied=[];
   const list=targets(config,project);
@@ -159,7 +189,7 @@ const JuliaAlbumMarkers=(()=>{
   for(const {c,p} of list){
    const {x,y}=p,r=c.personal?5:c.accumulation?6:4;
    g.save();g.beginPath();g.rect(p.x0,p.y0,p.w,p.h);g.clip();
-   g.fillStyle=c.personal?'#66e0ff':c.accumulation?'#ff9f43':'#ffe5a3';
+   g.fillStyle=c.personal?'#66e0ff':c.accumulation?'#ff9f43':c.cycle?'#4ade80':'#ffe5a3';
    g.beginPath();g.moveTo(x,y-r);g.lineTo(x+r,y);g.lineTo(x,y+r);g.lineTo(x-r,y);g.closePath();g.fill();g.stroke();
    const label=labelOf(c);
    // Avoid a cloud of overlapping labels at overview scale. Feigenbaum gets priority.
@@ -214,7 +244,7 @@ const JuliaAlbumMarkers=(()=>{
   };
   root.prepend(button);
  }
- return {mount,draw,snap,isSaved,toggle,load,navigation,labelOf};
+ return {mount,draw,snap,isSaved,toggle,load,navigation,labelOf,cycle,juliaLandmarks,juliaEnabled:()=>juliaEnabled};
 })();
 
 function mountViewerPins(root,id,get,toggle,jump){

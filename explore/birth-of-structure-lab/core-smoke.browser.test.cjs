@@ -403,11 +403,30 @@ test('PR smoke: deep-link checkpoint, default known centers and persistent magne
 
 test('PR smoke: minimap pins the exact center down to its renderer precision limit',()=>phone(async page=>{
  assert.equal(await page.locator('#juliaFieldControls').count(),0);
+ const layers=page.getByRole('button',{name:'Layers',exact:true});
+ await layers.click();
+ const landmarks=page.locator('#juliaAlbumMarkers');
+ assert.equal(await landmarks.isChecked(),true);
+ assert.deepEqual(await page.evaluate(()=>JuliaAlbumMarkers.juliaLandmarks(cfg).map(p=>[p.re,p.im])),[[-1,0],[0,0]]);
+ await landmarks.uncheck();
+ assert.equal(await page.evaluate(()=>JuliaAlbumMarkers.juliaLandmarks(cfg).length),0);
+ await landmarks.check();
+ assert.equal(await page.evaluate(()=>JuliaAlbumMarkers.juliaLandmarks(cfg).length),2);
+ await layers.click();
+ // Test the production cycle helper on a non-superstable fixed point and on a very narrow real window.
+ const cycles=await page.evaluate(()=>{
+   const get=c=>JuliaAlbumMarkers.cycle({...cfg,seed:{re:c,im:0}});
+   return [get(-.5)?.period,get(-1.40523074783125)?.period,get(-2),get(FeigenbaumDirections.center),
+     JuliaAlbumMarkers.juliaLandmarks({...cfg,seed:{re:FeigenbaumDirections.center,im:0}})];
+ });
+ assert.deepEqual(cycles.slice(0,4),[1,152,null,null]);
+ assert.equal(cycles[4].length,1);assert.equal(cycles[4][0].accumulation,true);
  await page.getByRole('button',{name:'Navigation',exact:true}).click();
  await page.getByRole('button',{name:'Evolution minimap',exact:true}).click();
  assert.equal(await page.locator('#locE').count(),0);
  const before=await page.locator('#birthPlayer .birthActions output').first().textContent();
  assert.match(before,/center -0\.123456789012345/);
+ assert.match(before,/attracting P2/);
  await page.locator('#birthZoomLimit').click();
  assert.match(await page.locator('#birthPrecision').textContent(),/1\.00× remaining/);
  await page.getByRole('button',{name:'Zoom into selection'}).click();
