@@ -1,0 +1,58 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict'),{chromium}=require('playwright');
+const {expeditionTest,openExpedition}=require('./browser-catalog-helper.cjs');
+const URL='http://127.0.0.1:8765/explore/birth-of-structure-lab/';
+async function phone(fn){
+ const browser=await chromium.launch({headless:true,...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{})});
+ try{const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true}),errors=[];
+ page.on('pageerror',e=>errors.push(e.message));await fn(page);assert.deepEqual(errors,[]);
+ }finally{await browser.close();}
+}
+async function ready(page,i){
+ await page.waitForFunction(i=>{
+  const s=birthExpeditionStatus();
+  return s.manualStep&&!s.stepPending&&s.step===i&&cfg.signature?.label===birthGetInitialCheckpoint().scenario.frames[i].label;
+ },i,{timeout:6000});
+}
+expeditionTest(["four-views-entry"],'Four views links the tree and Julia, then reverses the first doubling',()=>phone(async page=>{
+ await page.goto(URL);
+ await openExpedition(page,'#four-views-entry');
+ await page.waitForURL('**/?scenario=four-views**',{waitUntil:'load'});
+ assert.deepEqual(await page.evaluate(()=>[birthGetInitialCheckpoint().scenario.id,cfg.fractal,cfg.signature.r,cfg.seed.re]),['four-views','julia',2,0]);
+ await page.locator('#four-views [data-start]').click();
+ await ready(page,0);
+ const bar=page.locator('#birth-step-preview');
+ await bar.getByRole('button',{name:'Next step →'}).click();
+ await ready(page,1);
+ assert.deepEqual(await page.locator('#four-views output').allTextContents(),['r 3.0000000','c -0.7500000']);
+ await bar.getByRole('button',{name:'Previous step'}).click();
+ await ready(page,0);
+ assert.equal(await page.evaluate(()=>cfg.seed.re),0);
+}));
+test('Four views deep link, two-way parameter picks, lifted orbit and return scaling',()=>phone(async page=>{
+ await page.goto(URL+'?scenario=four-views');
+ assert.equal(await page.evaluate(()=>birthGetInitialCheckpoint().scenario.id),'four-views');
+ const pick=async(name,u)=>{
+  const canvas=page.getByLabel(name,{exact:true}),box=await canvas.boundingBox();
+  await page.touchscreen.tap(box.x+box.width*u,box.y+box.height/2);
+ };
+ await pick('Logistic parameter',.5);
+ assert.equal(await page.evaluate(()=>cfg.seed.re),-.75);
+ await pick('Mandelbrot parameter',1.45/3.5);
+ assert.equal(await page.evaluate(()=>cfg.signature.r),1+Math.sqrt(5));
+ await pick('Real dynamics',.3);
+ await page.locator('#four-views input').first().fill('0.01');
+ assert.ok(await page.evaluate(()=>cfg.signature.x<.4&&cfg.signature.y===.01));
+ await page.locator('#four-views [data-start]').click();
+ await ready(page,0);
+ for(let i=1;i<=13;i++){
+  await page.locator('#birth-step-preview .step-next').click();
+  await ready(page,i);
+  if(i===6)assert.equal(await page.evaluate(()=>cfg.signature.level),4);
+  if(i===11){
+   assert.equal(await page.getByLabel('Return time',{exact:true}).inputValue(),'5');
+   assert.ok(await page.evaluate(()=>view.w<.06));
+  }
+ }
+ assert.equal(await page.evaluate(()=>cfg.seed.re),-2);
+}));

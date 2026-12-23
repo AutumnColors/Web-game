@@ -122,10 +122,27 @@ const signatureFrames=[
 ].map(([r,label,hint,steps=0,depth=0,zoom=0])=>({
  r,label,hint,steps,depth,zoom,at:[r*(2-r)/4,0],fixed:[0,0],width:1.38*r/2.502907875**zoom,iterations:192
 }));
-const signature={schemaVersion:1,id:'real-signature',title:'Logistic · The Real Signature',family:'quadratic',
+const signature={schemaVersion:1,id:'real-signature',signatureView:true,title:'Logistic · The Real Signature',family:'quadratic',
  frames:signatureFrames,frameMs:6000,initialState:{iterations:192,zoom:1},
  segments:signatureFrames.slice(1).map(f=>({type:'hold',at:f.at,duration:6}))};
-const scenarios=[make('inside','Through cardioid',.92),make('boundary','Cardioid boundary',1),make('direct','Straight line',null),{schemaVersion:1,id:'survival',title:'Survival of Dynamics',family:'composition',initialState:{iterations:1,zoom:1},segments:[{type:'orbit-time',from:0,to:16,duration:32}]},fibonacci,twoSided,directional,regeneration,clocks,memory,signature];
+const atlasFrames=[
+ [2,'Start at the centre','Drag either map. The gold markers select one law in both worlds.'],
+ [3,'First doubling','Watch the real branch split as the marker enters the period-2 bulb.'],
+ [1+Math.sqrt(5),'Basilica','Follow the gold cobweb from ½ to r/4 and back. Tap the graph to move the start.'],
+ [3.4985616993277016,'Period 4','The two maps zoom toward the limit. Count four visits on the real line.',1],
+ [3.554640862768825,'Period 8','Compare the next fork on the tree with the next bulb.',2],
+ [3.5666673798562685,'Period 16','Each increase in depth magnifies the parameter windows by δ.',3],
+ [limitR,'Accumulation','Both cursors reach the limit. Now follow returns near ½.',4],
+ ...[1,2,3,4,5].map(k=>[limitR,'Return · '+2**k,'The real graph and Julia view zoom by |α|. Pink marks the return of ½.',4,k]),
+ [3.83,'Period 3','Back to the full maps. Find the three branches inside a chaotic region.'],
+ [4,'Left tip','The Julia set fills [0,1]. Raise ε to lift the pink orbit off the line.']
+].map(([r,label,hint,level=0,zoom=0])=>({
+ atlas:true,r,label,hint,level,zoom,x:.5,y:0,steps:16,depth:0,
+ at:[r*(2-r)/4,0],fixed:[0,0],width:1.38*r/2.502907875**zoom,iterations:192
+}));
+const fourViews={...signature,id:'four-views',title:'One Orbit · Four Views',frames:atlasFrames,
+ segments:atlasFrames.slice(1).map(f=>({type:'hold',at:f.at,duration:6}))};
+const scenarios=[make('inside','Through cardioid',.92),make('boundary','Cardioid boundary',1),make('direct','Straight line',null),{schemaVersion:1,id:'survival',title:'Survival of Dynamics',family:'composition',initialState:{iterations:1,zoom:1},segments:[{type:'orbit-time',from:0,to:16,duration:32}]},fibonacci,twoSided,directional,regeneration,clocks,memory,signature,fourViews];
 function duration(s){return s.segments.reduce((sum,x)=>sum+x.duration,0)}
 function sampleSegment(s,t){switch(s.type){
 case 'orbit-time':return [Math.round(lerp(s.from,s.to,t)),0];
