@@ -76,6 +76,8 @@ function draw(ctx){
  const f=cfg.signature;
  const active=f&&cfg.fractal==='julia'&&cfg.juliaPower===2&&!cfg.seed.im&&cfg.seed.re===f.r*(2-f.r)/4&&!cfg.polar&&!cfg.bottcher&&!cfg.returnMap&&!cmp();
  panel.hidden=!active||document.body.classList.contains('clean-view')||document.getElementById('cfg').classList.contains('on');
+ window.FourViews.sync(!panel.hidden&&f.atlas?f:null);
+ if(f?.atlas)panel.hidden=true;
  if(!active)return;
  const {r,depth:d,steps:n,zoom}=f;
  const probe=orbit(r,f.x??(r===3?.5:.38),f.y??.12,n);
@@ -121,7 +123,12 @@ function draw(ctx){
   line(image.map(pos),'#c58bff',4);
   dot(critical.at(-1),'#ff82be',5);
  }
- if(n){
+ if(f.atlas&&!zoom){
+  const real=orbit(r,f.x,0,probe.length-1);
+  for(const p of real)dot(p,'#ffc35e',3);
+  dot(real.at(-1),'#ffc35e',5);
+ }
+ if(n&&(!f.atlas||f.y!==0)){
   line(probe.map(pos),'#ff94cb',1.5);
   probe.forEach((p,i)=>dot(p,'#ff82be',i===probe.length-1?5:3));
  }
