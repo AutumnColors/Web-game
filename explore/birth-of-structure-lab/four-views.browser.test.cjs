@@ -28,6 +28,24 @@ expeditionTest(["four-views-entry"],'Four views links the tree and Julia, then r
  await bar.getByRole('button',{name:'Previous step'}).click();
  await ready(page,0);
  assert.equal(await page.evaluate(()=>cfg.seed.re),0);
+ // At c=0 the tiny critical neighborhood lies strictly inside the disk.
+ // Do not draw a false Julia boundary; allow the optional straight probe.
+ const four=page.locator('#four-views');
+ await four.getByRole('button',{name:'Returns',exact:true}).click();
+ await four.getByLabel('Return time',{exact:true}).selectOption('1');
+ const geometry=four.getByLabel('Return geometry',{exact:true});
+ assert.equal(await geometry.inputValue(),'boundary');
+ await four.locator('[data-geometry-status]').filter({hasText:'No boundary resolved'}).waitFor();
+ await geometry.selectOption('line');
+ await four.locator('[data-geometry-status]').filter({hasText:'straight probe'}).waitFor();
+ assert.equal(await page.evaluate(()=>cfg.signature.geometry),'line');
+ await geometry.selectOption('boundary');
+ await four.locator('[data-geometry-status]').filter({hasText:'No boundary resolved'}).waitFor();
+ // The accumulation landmark has a resolved, genuinely fractal contour.
+ const tree=four.getByLabel('Logistic parameter',{exact:true}),box=await tree.boundingBox();
+ await page.touchscreen.tap(box.x+box.width*(3.569945671870945-2)/2,box.y+box.height/2);
+ await four.locator('[data-geometry-status]').filter({hasText:'local escape contour'}).waitFor();
+ assert.ok(await page.evaluate(()=>Math.abs(cfg.signature.r-3.569945671870945)<1e-12));
 }));
 test('Four views deep link, two-way parameter picks, lifted orbit and return scaling',()=>phone(async page=>{
  await page.goto(URL+'?scenario=four-views');
@@ -66,7 +84,11 @@ test('Four views deep link, two-way parameter picks, lifted orbit and return sca
   if(i===11){
    assert.equal(await page.getByLabel('Return time',{exact:true}).inputValue(),'5');
    assert.ok(await page.evaluate(()=>view.w<.06));
+   const four=page.locator('#four-views');
+   assert.equal(await four.getByLabel('Return geometry',{exact:true}).inputValue(),'boundary');
+   await four.locator('[data-geometry-status]').filter({hasText:'local escape contour'}).waitFor();
   }
  }
  assert.equal(await page.evaluate(()=>cfg.seed.re),-2);
 }));
+
