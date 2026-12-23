@@ -6,8 +6,12 @@ const URL='http://127.0.0.1:8765/explore/birth-of-structure-lab/';
 // Share only Chromium's process. Each test owns its cookies, storage, pages and workers.
 let browser
 test.after(async()=>{await browser?.close()})
+// Overlap independent mobile pages inside the PR budget. Keep a single launch
+// promise so simultaneous starts cannot create competing browser processes.
+let launching;
+const concurrency=process.env.EXPEDITION_REGRESSION==='latest'?2:1;
 async function phone(fn,url=URL){
- if(!browser?.isConnected())browser=await chromium.launch({headless:true,...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{})});
+ if(!browser?.isConnected())browser=await (launching??=chromium.launch({headless:true,...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{})}).finally(()=>{launching=null}));
  const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
  try{
   const page=await context.newPage();
@@ -18,6 +22,7 @@ async function phone(fn,url=URL){
   assert.deepEqual(errors,[]);
  }finally{await context.close();}
 }
+test.describe('PR smoke: mobile viewer',{concurrency},()=>{
 test('PR smoke: catalog ordering and expansion',()=>phone(async page=>{
  const section=page.locator('#landing-expeditions');
  if(!await section.evaluate(e=>e.open))await section.locator(':scope > summary').click();
@@ -858,6 +863,7 @@ test('PR smoke: Modular Worlds opens and edits a lattice inside the Lab',()=>pho
  await f.locator('#field').waitFor()
 }))
 
+});
 test('Moonshine laboratory resumes independently on mobile',()=>phone(async page=>{
  const before=await page.evaluate(()=>JSON.stringify(FractalLab.cfg))
  await page.locator('#landing-tutorials > summary').click()
@@ -909,6 +915,7 @@ test('Moonshine chapters connect geometry, arithmetic and the correction',()=>ph
  }
 },URL+'?lab=moonshine'))
 
+test.describe('PR smoke: Newton and Moonshine',{concurrency},()=>{
 test('PR smoke: Moonshine opens directly from Games & Labs on mobile',()=>phone(async page=>{
  const card=page.locator('a[href="explore/moonshine/"]');
  await card.click();
@@ -1012,3 +1019,5 @@ test('PR smoke: Moonshine cascade magnets open translated returns on mobile',()=
  assert.match(await page.locator('#renorm-level').innerText(),/L = 4/);
  assert.match(await page.locator('#renorm-probe').innerText(),/81 samples/);
 },URL+'#f=moonparam&x=3200&y=0&w=1800'));
+
+});
