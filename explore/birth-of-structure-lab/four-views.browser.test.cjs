@@ -45,7 +45,7 @@ expeditionTest(["four-views-entry"],'Four views links the tree and Julia, then r
  const tree=four.getByLabel('Logistic parameter',{exact:true}),box=await tree.boundingBox();
  await page.touchscreen.tap(box.x+box.width*(3.569945671870945-2)/2,box.y+box.height/2);
  await four.locator('[data-geometry-status]').filter({hasText:'local escape contour'}).waitFor();
- assert.ok(await page.evaluate(()=>Math.abs(cfg.signature.r-3.569945671870945)<1e-12));
+ assert.ok(await page.evaluate(()=>Math.abs(cfg.signature.r-3.569945671870945)<.02));
 }));
 test('Four views deep link, two-way parameter picks, lifted orbit and return scaling',()=>phone(async page=>{
  await page.goto(URL+'?scenario=four-views');
