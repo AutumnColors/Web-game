@@ -116,7 +116,7 @@ const signatureFrames=[
  [3.4985616993277016,'Four visits','Count the gold points before the critical orbit returns to ½.',0,3],
  [3.554640862768825,'Eight visits','Each pair has split again. Compare the gaps on opposite sides of ½.',0,4],
  [limitR,'At accumulation','Gold traces the first 32 critical iterates. Follow the next views to compare returns near ½.'],
- ...[1,2,3,4,5].map(k=>[limitR,'Return after '+2**k+' steps','Magnify by |α| ≈ 2.503. Violet shows a short vertical segment after the return. Pink marks the image of ½. Watch it alternate sides.',0,0,k]),
+ ...[1,2,3,4,5].map(k=>[limitR,'Return after '+2**k+' steps','Magnify by |α| ≈ 2.503. White traces the local escape boundary; violet shows its image under the return. Pink marks the image of ½.',0,0,k]),
  [3.83,'A window of three','Follow the late teal points. The critical orbit settles near a cycle of three.'],
  [4,'The interval remains','The Julia set is now exactly [0, 1]. The orbit goes ½ → 1 → 0. Lift a point and see how fast it leaves.',3]
 ].map(([r,label,hint,steps=0,depth=0,zoom=0])=>({
@@ -146,7 +146,7 @@ const atlasFrames=[
  [3.554640862768825,'Period 8','Compare the next fork on the tree with the next bulb.',2],
  [3.5666673798562685,'Period 16','Each increase in depth magnifies the parameter windows by δ.',3],
  [limitR,'Accumulation','Both cursors reach the limit. Now follow returns near ½.',4],
- ...[1,2,3,4,5].map(k=>[limitR,'Return · '+2**k,'The real graph and Julia view zoom by |α|. Pink marks the return of ½.',4,k]),
+ ...[1,2,3,4,5].map(k=>[limitR,'Return · '+2**k,'The real graph and Julia view zoom by |α|. White traces the local escape boundary; violet is its return image. Pink marks the return of ½.',4,k]),
  ...bandWalk,
  [3.82,'Before the gap','The gold cursor moves left in Mandelbrot space. Look for the opening near c = −1.75.'],
  [1+Math.sqrt(8),'Period 3 begins','At c = −1.75 a neutral three-cycle appears. Nearby orbits can linger beside it.'],
@@ -171,3 +171,4 @@ default:throw Error('Unsupported transformation: '+s.type)}}
 function sample(s,t){if(s.frames)return s.frames[Math.round(Math.max(0,Math.min(1,t))*(s.frames.length-1))].at.slice();let left=Math.max(0,Math.min(1,t))*duration(s);for(const x of s.segments){if(left<=x.duration)return sampleSegment(x,left/x.duration);left-=x.duration}return sampleSegment(s.segments.at(-1),1)}
 const api={scenarios,sample,duration,card,sampleSegment};if(typeof module!=='undefined')module.exports=api;else root.ScenarioEngine=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
+

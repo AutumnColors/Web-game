@@ -17,7 +17,10 @@ panel.innerHTML=`<details open><summary style="cursor:pointer;color:#86ebdc;font
 <label>Steps <input type="range" min="0" max="32"></label>
 <label>Depth <input type="range" min="0" max="8"></label>
 <small>Blue [0,1] · gold critical orbit · teal late visits · pink probe · mint preimages. Lab pins use w = r(½ − z).</small>
-</details><button type="button" class="pill small">Start guided steps →</button></details>`;
+</details><label data-return-geometry hidden style="margin:6px 0">Return geometry
+<select aria-label="Return geometry"><option value="boundary">Julia boundary</option><option value="line">Straight probe</option></select>
+<small data-geometry-status style="display:block;font-size:11px"></small></label>
+<button type="button" class="pill small">Start guided steps →</button></details>`;
 document.body.append(panel);
 const [rate,x,y,steps,depth]=panel.querySelectorAll('input');
 for(const el of [rate,x,y,steps,depth]){
@@ -31,6 +34,16 @@ options.ontoggle=()=>{
  panel.style.maxHeight=options.open?'min(37dvh,310px)':'40dvh';
 };
 const start=panel.querySelector('button');
+const geometryControl=panel.querySelector('[data-return-geometry]'),geometrySelect=geometryControl.querySelector('select');
+geometrySelect.onchange=()=>{
+ cfg.signature={...cfg.signature,geometry:geometrySelect.value,custom:true};
+ needDraw=true;
+};
+function geometryStatus(text){
+ const el=geometryControl.querySelector('[data-geometry-status]');
+ if(el.textContent!==text)el.textContent=text;
+ window.FourViews.geometryStatus(text);
+}
 start.onclick=()=>window.birthPrepareStepPreview();
 function orbit(r,a,b,n){
  const points=[[a,b]];
@@ -71,7 +84,30 @@ function update(el){
  else{cfg.signature=signature;needDraw=true;}
 }
 for(const el of [rate,x,y,steps,depth])el.oninput=()=>update(el);
-let previous;
+let previous,traceCache;
+function returnTrace(r,zoom,c,depth,radius){
+ const key=[r,zoom,c,depth,radius].join(':');
+ if(traceCache?.key===key)return traceCache.value;
+ const value=SignatureGeometry.trace({c,half:.24*r/2.502907875**zoom,depth,returns:2**zoom,radius});
+ traceCache={key,value};
+ return value;
+}
+function drawTrace(ctx,segments,color,width){
+ ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=width*DPR;
+ ctx.beginPath();
+ const isolated=[];
+ for(const [p,q] of segments){
+  const a=toScreen(...p),b=toScreen(...q);
+  if(!a.every(Number.isFinite)||!b.every(Number.isFinite))continue;
+  // Do not bridge widely separated mapped samples with a fabricated chord.
+  if(Math.hypot(a[0]-b[0],a[1]-b[1])>14*DPR){isolated.push(a,b);continue;}
+  ctx.moveTo(...a);ctx.lineTo(...b);
+ }
+ ctx.stroke();
+ ctx.beginPath();
+ for(const [x,y] of isolated){ctx.moveTo(x+1.25*DPR,y);ctx.arc(x,y,1.25*DPR,0,2*Math.PI);}
+ ctx.fill();
+}
 function draw(ctx){
  const f=cfg.signature;
  const active=f&&cfg.fractal==='julia'&&cfg.juliaPower===2&&!cfg.seed.im&&cfg.seed.re===f.r*(2-f.r)/4&&!cfg.polar&&!cfg.bottcher&&!cfg.returnMap&&!cmp();
@@ -80,6 +116,8 @@ function draw(ctx){
  if(f?.atlas)panel.hidden=true;
  if(!active)return;
  const {r,depth:d,steps:n,zoom}=f;
+ geometryControl.hidden=!zoom;
+ geometrySelect.value=f.geometry==='line'?'line':'boundary';
  const probe=orbit(r,f.x??(r===3?.5:.38),f.y??.12,n);
  const busy=window.birthExpeditionActive?.();
  start.hidden=!!busy;
@@ -116,11 +154,21 @@ function draw(ctx){
  }
  for(const p of zoom?[critical[0]]:critical.slice(0,33))dot(p,'#ffc35e',4);
  if(zoom){
-  // Compare the same probe in successively smaller neighbourhoods of ½.
-  const source=Array.from({length:81},(_,i)=>[.5+.065/2.502907875**zoom,(i-40)*.005/2.502907875**zoom]);
-  const image=source.map(([a,b])=>orbit(r,a,b,2**zoom).at(-1));
-  line(source.map(pos),'#e5d9ff',2);
-  line(image.map(pos),'#c58bff',4);
+  if(f.geometry==='line'){
+   // Optional analytic probe, distinct from the Julia geometry.
+   const source=Array.from({length:81},(_,i)=>[.5+.065/2.502907875**zoom,(i-40)*.005/2.502907875**zoom]);
+   const image=source.map(([a,b])=>orbit(r,a,b,2**zoom).at(-1));
+   line(source.map(pos),'#e5d9ff',2);
+   line(image.map(pos),'#c58bff',4);
+   geometryStatus('White: straight probe · purple: return image');
+  }else{
+   // Match the escape-time view where possible, with a mobile-friendly cap.
+   const N=2**zoom,depth=Math.max(N+32,Math.min(256,itFor(view.w))),radius=Math.max(2,cfg.radius||2);
+   const trace=returnTrace(r,zoom,cfg.seed.re,depth,radius);
+   drawTrace(ctx,trace.source,'#e5d9ff',1.7);
+   drawTrace(ctx,trace.image,'#c58bff',2.3);
+   geometryStatus(trace.source.length?'White: local escape contour · purple: f^'+N+' image ('+depth+' iter)':'No boundary resolved near ½ ('+depth+' iter)');
+  }
   dot(critical.at(-1),'#ff82be',5);
  }
  if(f.atlas&&!zoom){
@@ -140,5 +188,6 @@ function draw(ctx){
  }
  ctx.restore();
 }
-window.RealSignature={draw,orbit,curves};
+window.RealSignature={draw,orbit,curves,returnTrace};
 })();
+

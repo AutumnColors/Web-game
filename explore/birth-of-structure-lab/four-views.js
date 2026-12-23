@@ -26,6 +26,10 @@ host.innerHTML=`<style>
 #four-views label{display:flex;align-items:center;min-width:0;flex:1;gap:4px}
 #four-views input{width:0;flex:1;min-width:30px;accent-color:#ff96c5}
 #four-views small{font:11px monospace;color:#b6cbe2}
+#four-views [data-geometry]{display:flex;gap:6px;align-items:center;margin-top:5px;font-size:11px}
+#four-views [data-geometry][hidden]{display:none}
+#four-views [data-geometry] select{background:#132641;color:#e1edff;border:1px solid #405475;border-radius:6px;min-height:28px;max-width:45%}
+#four-views [data-geometry-status]{color:#d5befa;font-size:10px;line-height:1.2}
 @media(max-height:700px){#four-views section{padding:4px}#four-views section:first-of-type{top:54px}#four-views aside{display:none}}
 @media(min-width:1000px){#four-views section:first-of-type{left:64px;width:32vw}#four-views section:last-of-type{width:32vw}}
 </style>
@@ -37,12 +41,18 @@ host.innerHTML=`<style>
 <canvas data-band width="720" height="32" aria-label="Late real orbit and sampled returns"></canvas><aside></aside></div></section>
 <section><nav><button>Parabola</button><button>Cobweb</button><button>Returns</button><select aria-label="Return time" style="background:#132641;color:#ffc966;border:0;height:28px"></select><button aria-label="Toggle real graph">−</button></nav>
 <article><canvas width="720" height="260" aria-label="Real dynamics"></canvas>
-<footer><label>ε<input type="range" min="0" max=".1" step=".001" value="0"></label><label>n<input type="range" min="1" max="32" value="16"></label><small></small></footer></article></section>`;
+<footer><label>ε<input type="range" min="0" max=".1" step=".001" value="0"></label><label>n<input type="range" min="1" max="32" value="16"></label><small></small></footer>
+<div data-geometry hidden><select aria-label="Return geometry"><option value="boundary">Julia boundary</option><option value="line">Straight probe</option></select><span data-geometry-status></span></div></article></section>`;
 document.body.append(host);
 const q=s=>host.querySelector(s),[tree,mandel,graph]=host.querySelectorAll('canvas:not([data-band])');
 const [rx,cx]=host.querySelectorAll('output'),[lift,count]=host.querySelectorAll('input');
 const [parabola,cobweb,returns,toggle]=host.querySelectorAll('nav button');
-const powers=q('select');
+const powers=q('select'),geometry=q('[data-geometry] select');
+geometry.onchange=()=>change({geometry:geometry.value});
+function geometryStatus(text){
+ const el=q('[data-geometry-status]');
+ if(el.textContent!==text)el.textContent=text;
+}
 for(let k=0;k<=5;k++)powers.add(new Option('f^'+2**k,k));
 powers.onchange=()=>change({zoom:+powers.value});
 const start=q('[data-start]'),home=q('[data-home]');
@@ -132,6 +142,8 @@ function compare(f){
 function plot(f){
  powers.hidden=tab!==2;
  powers.value=f.zoom;
+ q('[data-geometry]').hidden=!f.zoom;
+ geometry.value=f.geometry==='line'?'line':'boundary';
  const g=graph.getContext('2d'),k=tab===2?f.zoom:0,N=2**k;
  const scale=alpha**k, X=x=>360+660*(x-.5)*scale,Y=y=>130-222*(y-.5)*scale;
  const iterate=x=>{for(let j=0;j<N;j++)x=f.r*x*(1-x);return x};
@@ -243,5 +255,6 @@ for(const canvas of [tree,mandel,graph]){
  canvas.onpointercancel=()=>cancelAnimationFrame(frame);
  canvas.onpointerup=e=>{cancelAnimationFrame(frame);if(canvas.hasPointerCapture(e.pointerId))pick(canvas,e)};
 }
-window.FourViews={sync,bounds};
+window.FourViews={sync,bounds,geometryStatus};
 })();
+
