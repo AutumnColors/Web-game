@@ -137,3 +137,30 @@ test('Hénon expedition isolates memory with a fixed Basilica, camera and horizo
  assert.deepEqual(s.frames.map(f=>f.memory),[0,.001,.01,.1,.5,1]);
  for(const f of s.frames){assert.deepEqual(f.at,[-1,0]);assert.deepEqual(f.fixed,[0,0]);assert.equal(f.width,3.5);assert.equal(f.iterations,48);}
 });
+
+test('Four Views advances left through the main band mergers into period three',()=>{
+ const frames=E.scenarios.find(s=>s.id==='four-views').frames;
+ const walk=frames.slice(frames.findIndex(f=>f.bands));
+ assert.deepEqual(walk.filter(f=>f.bands).map(f=>f.bands),[32,16,8,4,2,1]);
+ assert.deepEqual(walk.filter(f=>f.merger).map(f=>f.merger),[16,8,4,2,1]);
+ for(const [i,f] of walk.entries()){
+  if(i)assert.ok(f.at[0]<walk[i-1].at[0]);
+  let x=.5;
+  const advance=n=>{for(let j=0;j<n;j++)x=f.r*x*(1-x);return x};
+  if(f.merger)assert.ok(Math.abs(advance(2*f.merger+1)-advance(f.merger))<1e-10);
+  if(f.bands){
+   const n=f.bands;
+   assert.equal(2**f.zoom,n);
+   const starts=Array.from({length:n},()=>advance(1));
+   const intervals=starts.map(a=>[a,advance(1)].sort((a,b)=>a-b)).sort((a,b)=>a[0]-b[0]);
+   for(let j=1;j<n;j++)assert.ok(intervals[j-1][1]<intervals[j][0]);
+   let sum=0;
+   for(let j=0;j<10000;j++)sum+=Math.log(Math.abs(f.r*(1-2*advance(1))));
+   assert.ok(sum>0);
+  }
+ }
+ assert.ok(Math.abs(walk.find(f=>f.label==='Period 3 begins').at[0]+1.75)<1e-12);
+ const r=walk.find(f=>f.label==='Period 3 centre').r;
+ const F=x=>r*x*(1-x);
+ assert.ok(Math.abs(F(F(F(.5)))-.5)<1e-12);
+});

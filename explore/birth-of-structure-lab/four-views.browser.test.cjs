@@ -24,7 +24,7 @@ expeditionTest(["four-views-entry"],'Four views links the tree and Julia, then r
  const bar=page.locator('#birth-step-preview');
  await bar.getByRole('button',{name:'Next step →'}).click();
  await ready(page,1);
- assert.deepEqual(await page.locator('#four-views output').allTextContents(),['r 3.0000000','c -0.7500000']);
+ assert.deepEqual(await page.locator('#four-views main output').allTextContents(),['r 3.0000000','c -0.7500000']);
  await bar.getByRole('button',{name:'Previous step'}).click();
  await ready(page,0);
  assert.equal(await page.evaluate(()=>cfg.seed.re),0);
@@ -45,10 +45,24 @@ test('Four views deep link, two-way parameter picks, lifted orbit and return sca
  assert.ok(await page.evaluate(()=>cfg.signature.x<.4&&cfg.signature.y===.01));
  await page.locator('#four-views [data-start]').click();
  await ready(page,0);
- for(let i=1;i<=13;i++){
+ const total=await page.evaluate(()=>birthGetInitialCheckpoint().scenario.frames.length);
+ for(let i=1;i<total;i++){
   await page.locator('#birth-step-preview .step-next').click();
   await ready(page,i);
   if(i===6)assert.equal(await page.evaluate(()=>cfg.signature.level),4);
+  if(i===12){
+   const state=()=>page.evaluate(()=>[cfg.signature.r,cfg.signature.zoom,cfg.signature.level,view.w/cfg.signature.r,cfg.seed.re]);
+   const after=await state();
+   const cross=page.getByRole('button',{name:'Cross accumulation'});
+   await cross.click();
+   const before=await state();
+   assert.ok(before[0]<3.569945671870945&&after[0]>3.569945671870945&&before[4]>after[4]);
+   assert.deepEqual(before.slice(1,3),[5,4]);
+   assert.ok(Math.abs(before[3]-after[3])<1e-12);
+   await cross.click();
+   assert.deepEqual(await state(),after);
+   assert.ok(await page.locator('#four-views article canvas').evaluate(c=>c.getContext('2d').getImageData(10,100,700,80).data.some((x,i)=>i%4===1&&x>200)));
+  }
   if(i===11){
    assert.equal(await page.getByLabel('Return time',{exact:true}).inputValue(),'5');
    assert.ok(await page.evaluate(()=>view.w<.06));
