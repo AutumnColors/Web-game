@@ -125,6 +125,19 @@ const signatureFrames=[
 const signature={schemaVersion:1,id:'real-signature',signatureView:true,title:'Logistic · The Real Signature',family:'quadratic',
  frames:signatureFrames,frameMs:6000,initialState:{iterations:192,zoom:1},
  segments:signatureFrames.slice(1).map(f=>({type:'hold',at:f.at,duration:6}))};
+// At a 2N → N merger the critical orbit satisfies x_(2N+1) = x_(3N+1).
+// The samples between mergers are distinct from the preperiodic boundaries.
+const mergers=[3.678573510428322,3.5925721841069786,3.5748049387592076,
+ 3.5709859403416147,3.570168472496375];
+const bandWalk=[5,4,3,2,1,0].flatMap(k=>{
+ const n=2**k,level=Math.min(4,k);
+ const sample=[limitR+.16/4.669201609**k,n===1?'One chaotic band':n+' chaotic bands',
+  n===1?'One broad band remains. Small periodic windows still interrupt the chaos.':
+  'Mint shows all bands. Gold samples every '+n+' steps inside one band.',level,k,n];
+ if(k===5)return [sample];
+ return [[mergers[k],2*n+' → '+n+' bands',
+  'Pairs of bands touch here. One step further takes us inside the merged bands.',level,k,0,n],sample];
+});
 const atlasFrames=[
  [2,'Start at the centre','Drag either map. The gold markers select one law in both worlds.'],
  [3,'First doubling','Watch the real branch split as the marker enters the period-2 bulb.'],
@@ -134,10 +147,14 @@ const atlasFrames=[
  [3.5666673798562685,'Period 16','Each increase in depth magnifies the parameter windows by δ.',3],
  [limitR,'Accumulation','Both cursors reach the limit. Now follow returns near ½.',4],
  ...[1,2,3,4,5].map(k=>[limitR,'Return · '+2**k,'The real graph and Julia view zoom by |α|. Pink marks the return of ½.',4,k]),
- [3.83,'Period 3','Back to the full maps. Find the three branches inside a chaotic region.'],
+ ...bandWalk,
+ [3.82,'Before the gap','The gold cursor moves left in Mandelbrot space. Look for the opening near c = −1.75.'],
+ [1+Math.sqrt(8),'Period 3 begins','At c = −1.75 a neutral three-cycle appears. Nearby orbits can linger beside it.'],
+ [3.83,'Period 3','Three narrow branches emerge inside the gap. Follow the cobweb for three steps.'],
+ [3.8318740552833157,'Period 3 centre','The critical point now returns to ½ after exactly three steps to numerical precision.'],
  [4,'Left tip','The Julia set fills [0,1]. Raise ε to lift the pink orbit off the line.']
-].map(([r,label,hint,level=0,zoom=0])=>({
- atlas:true,r,label,hint,level,zoom,x:.5,y:0,steps:16,depth:0,
+].map(([r,label,hint,level=0,zoom=0,bands=0,merger=0])=>({
+ atlas:true,r,label,hint,level,zoom,bands,merger,x:.5,y:0,steps:16,depth:0,
  at:[r*(2-r)/4,0],fixed:[0,0],width:1.38*r/2.502907875**zoom,iterations:192
 }));
 const fourViews={...signature,id:'four-views',title:'One Orbit · Four Views',frames:atlasFrames,

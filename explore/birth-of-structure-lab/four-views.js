@@ -15,6 +15,9 @@ host.innerHTML=`<style>
 #four-views b{color:#82ead6;font-size:13px}
 #four-views button{font:inherit;border:1px solid #405475;color:#e1edff;background:#18283e;border-radius:8px;min-height:30px;padding:3px 7px;cursor:pointer}
 #four-views button[aria-pressed=true]{background:#184f50;color:#a9ffed;border-color:#56cdb7}
+#four-views [data-cross]{display:flex;align-items:center;justify-content:space-between;gap:4px}
+#four-views [data-cross][hidden],#four-views canvas[hidden]{display:none}
+#four-views canvas[data-band]{height:14px;cursor:default;margin:4px 0;touch-action:auto}
 #four-views main{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:4px 0}
 #four-views canvas{width:100%;display:block;border-radius:6px;touch-action:none;cursor:crosshair;height:clamp(60px,10dvh,118px)}
 #four-views main div{min-width:0;color:#9eb5d6;font-size:11px}
@@ -30,12 +33,13 @@ host.innerHTML=`<style>
 <div data-maps><main>
 <div>Logistic tree<br><output></output><canvas width="480" height="260" aria-label="Logistic parameter"></canvas></div>
 <div>Mandelbrot<br><output></output><canvas width="480" height="260" aria-label="Mandelbrot parameter"></canvas></div>
-</main><aside></aside></div></section>
+</main><div data-cross><button>Cross accumulation</button><output></output></div>
+<canvas data-band width="720" height="32" aria-label="Late real orbit and sampled returns"></canvas><aside></aside></div></section>
 <section><nav><button>Parabola</button><button>Cobweb</button><button>Returns</button><select aria-label="Return time" style="background:#132641;color:#ffc966;border:0;height:28px"></select><button aria-label="Toggle real graph">−</button></nav>
 <article><canvas width="720" height="260" aria-label="Real dynamics"></canvas>
 <footer><label>ε<input type="range" min="0" max=".1" step=".001" value="0"></label><label>n<input type="range" min="1" max="32" value="16"></label><small></small></footer></article></section>`;
 document.body.append(host);
-const q=s=>host.querySelector(s),[tree,mandel,graph]=host.querySelectorAll('canvas');
+const q=s=>host.querySelector(s),[tree,mandel,graph]=host.querySelectorAll('canvas:not([data-band])');
 const [rx,cx]=host.querySelectorAll('output'),[lift,count]=host.querySelectorAll('input');
 const [parabola,cobweb,returns,toggle]=host.querySelectorAll('nav button');
 const powers=q('select');
@@ -97,6 +101,34 @@ function maps(f){
  dot(m,u,130,'#ffbc4544',22);dot(m,u,130,gold,11);dot(m,u,130,'#fff',4);
  rx.textContent='r '+f.r.toFixed(7);cx.textContent='c '+C(f.r).toFixed(7);
 }
+const cross=q('[data-cross]'),strip=q('[data-band]');
+function compare(f){
+ // At the limit choose a finite offset at the current scale. Reflect the
+ // same distance on subsequent presses, without moving the parameter windows.
+ const offset=f.r===limit ? .16/delta**Math.max(f.level,f.zoom):Math.abs(f.r-limit);
+ const target=limit+(f.r>limit?-offset:offset);
+ const [a,b,c,d]=bounds(f.level);
+ cross.hidden=target<a||target>b||C(target)<c||C(target)>d||Math.abs(f.r-limit)>.18;
+ strip.hidden=cross.hidden;
+ if(cross.hidden)return;
+ cross.querySelector('output').textContent='Δr '+(f.r===limit?'0':(f.r>limit?'+':'−')+offset.toPrecision(3));
+ cross.querySelector('button').onclick=()=>{
+  tab=2;
+  q('article').hidden=false;toggle.textContent='−';
+  change({r:target,crossed:true});
+ };
+ // A full-width real slice remains visible even while Julia is magnified.
+ const g=strip.getContext('2d');
+ g.fillStyle='#060d19';g.fillRect(0,0,720,32);
+ const N=2**f.zoom;
+ let x=.5;
+ for(let i=1;i<=4096;i++){
+  x=f.r*x*(1-x);
+  if(i<=2048)continue;
+  g.fillStyle=mint;g.fillRect(x*716,2,3,12);
+  if(i%N===0){g.fillStyle=gold;g.fillRect(x*716,17,3,13)}
+ }
+}
 function plot(f){
  powers.hidden=tab!==2;
  powers.value=f.zoom;
@@ -120,6 +152,14 @@ function plot(f){
   }
   stroke(g,gold,2.5,...web);
  }
+ if(tab===2){
+  let u=.5;
+  for(let j=0;j<256;j++){
+   const v=iterate(u);
+   if(j>=128)dot(g,X(u),Y(v),gold,3);
+   u=v;
+  }
+ }
  dot(g,X(.5),Y(iterate(.5)),tab===2?pink:gold,7);
  if(tab!==2||f.x!==.5)dot(g,X(f.x),Y(iterate(f.x)),gold,5);
  if(f.y&&tab!==2)for(let i=1;i<=last;i++)dot(g,X(probe[i-1][0]),Y(probe[i][0]),pink,5);
@@ -140,21 +180,22 @@ function sync(f){
  if(!f){current=null;return}
  start.hidden=!!window.birthExpeditionActive?.();
  if(f===current)return;
- if(!current||current.label!==f.label)tab=f.zoom?2:1;
+ if(!current||current.label!==f.label)tab=f.zoom||f.bands||f.merger?2:1;
  if(f.zoom&&current?.zoom!==f.zoom)tab=2;
  current=f;
- q('b').textContent=f.custom?'Free exploration':f.label;
- q('aside').textContent=f.custom?'Drag either map or tap the real graph. Next restores the guided path.':f.hint;
+ q('b').textContent=f.crossed?(f.r>limit?'After accumulation':'Before accumulation'):f.custom?'Free exploration':f.label;
+ q('aside').textContent=f.crossed?'Mint shows late visits. Gold samples every '+2**f.zoom+' steps. Cross again to compare at the same scale.':f.custom?'Drag either map or tap the real graph. Next restores the guided path.':f.hint;
  home.hidden=!f.level;
  q('[data-more]').hidden=f.level>=4||!fitsNextWindow(f);
 
  home.textContent='δ^'+f.level+' · Full';
- maps(f);plot(f);
+ maps(f);compare(f);plot(f);
 }
 function change(patch){
  if(!current)return;
  if(Object.keys(patch).every(k=>patch[k]===current[k]))return;
  const f={...current,...patch,custom:true};
+ if(patch.r!==undefined){f.bands=0;f.merger=0;}
  if(f.r!==current.r||f.zoom!==current.zoom){
   const seed={re:C(f.r),im:0};
   applyConfig({...cfg,signature:f,seed},{cx:0,cy:0,w:1.38*f.r/alpha**f.zoom,a:Math.PI});
@@ -191,7 +232,7 @@ function pick(canvas,event){
   if(r>=a&&r<=b&&C(r)>=c&&C(r)<=d)break;
   level--;
  }
- change({r,level,zoom:r===limit?f.zoom:0});
+ change({r,level,crossed:false});
 }
 for(const canvas of [tree,mandel,graph]){
  canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);pick(canvas,e)};
