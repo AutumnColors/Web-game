@@ -440,6 +440,14 @@ test('PR smoke: minimap pins the exact center down to its renderer precision lim
  });
  assert.deepEqual(cycles.slice(0,4),[1,152,null,null]);
  assert.equal(cycles[4].length,1);assert.equal(cycles[4][0].accumulation,true);
+ // Tap slightly off the Basilica center in the parameter minimap; the seed must land on the exact landmark.
+ await page.evaluate(()=>{LabMinimap.show();LabMinimap.tab('parameter');});
+ const parameterMini=page.locator('#lab-minimap canvas');
+ const miniBox=await parameterMini.boundingBox();
+ assert.ok(miniBox);
+ await parameterMini.click({position:{x:miniBox.width*(.5+(-1.03+.75)/3.1),y:miniBox.height*(.5-.03/3.1)}});
+ assert.deepEqual(await page.evaluate(()=>[cfg.seed.re,cfg.seed.im]),[-1,0]);
+ await page.evaluate(()=>LabMinimap.hide());
  await page.getByRole('button',{name:'Navigation',exact:true}).click();
  await page.getByRole('button',{name:'Evolution minimap',exact:true}).click();
  assert.equal(await page.locator('#locE').count(),0);
