@@ -412,6 +412,7 @@ test('PR smoke: minimap pins the exact center down to its renderer precision lim
  assert.equal(await page.evaluate(()=>JuliaAlbumMarkers.juliaLandmarks(cfg).length),0);
  await landmarks.check();
  assert.equal(await page.evaluate(()=>JuliaAlbumMarkers.juliaLandmarks(cfg).length),2);
+ assert.equal(await page.evaluate(()=>JuliaAlbumMarkers.juliaLandmarks({...cfg,returnMap:{period:2,scale:{re:1,im:0}}}).length),0);
  await layers.click();
  // Test the production cycle helper on a non-superstable fixed point and on a very narrow real window.
  const cycles=await page.evaluate(()=>{

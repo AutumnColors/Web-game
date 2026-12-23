@@ -50,9 +50,9 @@ const JuliaAlbumMarkers=(()=>{
   for(const m of FamilyKernels.markers(c,'exceptional',{}))list.push({re:m.x,im:m.y,label:m.label});
   return list;
  }
- function cycle(c){return c.fractal==='julia'?juliaAttractingCycle(c.juliaPower,c.seed.re,c.seed.im):null;}
+ function cycle(c){return c.fractal==='julia'&&!c.returnMap?juliaAttractingCycle(c.juliaPower,c.seed.re,c.seed.im):null;}
  function juliaLandmarks(c){
-  if(c.fractal!=='julia'||!juliaEnabled)return [];
+  if(c.fractal!=='julia'||c.returnMap||!juliaEnabled)return [];
   if(isJuliaAccumulation(c.juliaPower,c.seed.re,c.seed.im))return [{re:0,im:0,accumulation:true,label:'Accumulation point · z = 0'}];
   const a=cycle(c);
   return a?a.points.map(([re,im],i)=>({re,im,cycle:true,period:a.period,label:'Cycle '+(i+1)+'/'+a.period})):[];
