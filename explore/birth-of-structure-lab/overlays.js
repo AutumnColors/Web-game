@@ -284,18 +284,22 @@ function refineProbeCycle(zr,zi,cr,ci,pw,p){
   }
   return null;
 }
-// Cache only verified attracting cycles; this does not certify basin membership.
-let probeCycleCache=null;
-// The landmark layer and point inspector share the same primitive-period and multiplier test.
+// One bounded cache shared by markers and probes, including unresolved searches.
+// Exact numeric degree and parameter are the key; never share cycles between worlds.
+const probeCycleCache=new Map(), PROBE_CACHE_SIZE=16;
+const polynomialProbeDegree=pw=>Number.isInteger(pw)&&pw>=2&&pw<=256;
 function isJuliaAccumulation(pw,cr,ci){return pw===2&&ci===0&&Math.abs(cr-FeigenbaumDirections.center)<=2*Number.EPSILON;}
+function cacheProbeCycle(key,cycle){
+  probeCycleCache.delete(key);probeCycleCache.set(key,cycle);
+  if(probeCycleCache.size>PROBE_CACHE_SIZE)probeCycleCache.delete(probeCycleCache.keys().next().value);
+  return cycle;
+}
 function juliaAttractingCycle(pw,cr,ci){
-  if(!Number.isInteger(pw)||pw<2||pw>256||!Number.isFinite(cr)||!Number.isFinite(ci)||isJuliaAccumulation(pw,cr,ci))return null;
+  if(!polynomialProbeDegree(pw)||!Number.isFinite(cr)||!Number.isFinite(ci)||isJuliaAccumulation(pw,cr,ci))return null;
   const key=[pw,cr,ci].join(',');
-  if(probeCycleCache?.key!==key){
-    const result=classifyPolynomialProbe(cr,ci,{kind:0,pw,R2:Math.max(4,(Math.hypot(cr,ci)+1)**2)},Math.min(PIN_LIMIT,Math.floor(1000000/pw)));
-    probeCycleCache={key,cycle:result.kind==='inside'?result.cycle:null};
-  }
-  return probeCycleCache.cycle;
+  if(probeCycleCache.has(key))return cacheProbeCycle(key,probeCycleCache.get(key));
+  const result=classifyPolynomialProbe(cr,ci,{kind:0,pw,R2:Math.max(4,(Math.hypot(cr,ci)+1)**2)},Math.min(PIN_LIMIT,Math.floor(1000000/pw)));
+  return cacheProbeCycle(key,result.kind==='inside'?result.cycle:null);
 }
 function classify(pr,pq,e){
   if(e.even||e.angle){const q=orbit(pr,pq,itFor(view.w),e);return {kind:q.esc?'escape':'open',n:q.n};}
@@ -324,35 +328,63 @@ function classify(pr,pq,e){
     }
     return {kind:'not-converged',n:max};
   }
+  if(!polynomialProbeDegree(e.pw)){const q=orbit(pr,pq,itFor(view.w),e);return {kind:q.esc?'escape':'open',n:q.n};}
   return classifyPolynomialProbe(pr,pq,e);
 }
 function classifyPolynomialProbe(pr,pq,e,limit=PIN_LIMIT){
-  let zr,zi,cr,ci,n=0; const pw=e.pw;
-  if(e.kind){ zr=pr; zi=pq; cr=e.kr; ci=e.ki; } else { cr=pr; ci=pq; zr=0; zi=0; }
-  const key=[pw,cr,ci].join(','),atLimit=isJuliaAccumulation(pw,cr,ci);
-  if(!atLimit&&e.kind&&pw===2&&probeCycleCache?.key!==key){
-    const global=classifyPolynomialProbe(cr,ci,{...e,kind:0});
-    probeCycleCache={key,cycle:global.kind==='inside'?global.cycle:null};
-  }
-  const step=()=>{ let wr=1, wi=0; for(let k=1;k<pw;k++){ const t=wr*zr-wi*zi; wi=wr*zi+wi*zr; wr=t; }   // w = z^(p−1)
-    const t=wr*zr-wi*zi+cr; zi=wr*zi+wi*zr+ci; zr=t; n++; return zr*zr+zi*zi>e.R2; };
-  if(zr*zr+zi*zi>e.R2) return {kind:'escape',n:0};
-  while(n<limit){
-    for(let k=0;k<1000;k++) if(step()) return {kind:'escape',n};
-    if(atLimit)continue; // A finite-precision return at the known limit is not an attracting cycle.
-    const known=e.kind&&pw===2&&probeCycleCache?.key===key?probeCycleCache.cycle:null;
-    if(known){
-      const distances=known.points.map(([x,y])=>Math.hypot(zr-x,zi-y)), distance=Math.min(...distances);
-      if(distance<1e-9)return {kind:'inside',...known,n,distance,phase:(distances.indexOf(distance)-n%known.period+known.period)%known.period,cycle:known};
+  let zr,zi,cr,ci,n=0;const pw=e.pw;
+  if(e.kind){zr=pr;zi=pq;cr=e.kr;ci=e.ki;}else{cr=pr;ci=pq;zr=0;zi=0;}
+  const atLimit=isJuliaAccumulation(pw,cr,ci),key=[pw,cr,ci].join(',');
+  const R2=certifiedEscapeR2(e.R2,e.kind,pw,cr,ci);
+  const step=()=>{let wr=1,wi=0;for(let k=1;k<pw;k++){const t=wr*zr-wi*zi;wi=wr*zi+wi*zr;wr=t;}
+    const t=wr*zr-wi*zi+cr;zi=wr*zi+wi*zr+ci;zr=t;n++;return zr*zr+zi*zi>R2;};
+  if(zr*zr+zi*zi>R2)return {kind:'escape',n:0};
+  if(!polynomialProbeDegree(pw))return {kind:'open',n:0};
+  // Discover from the critical orbit first; the marker layer calls the same helper.
+  const known=e.kind&&!atLimit?juliaAttractingCycle(pw,cr,ci):null;
+  if(known){
+    // Find the nearby cycle phase, then check the same phase on two successive
+    // full returns. Proximity once is not evidence of convergence. This is
+    // numerical evidence, not a certified trapping-neighborhood test.
+    let candidate=null;
+    const stride=Math.max(1,Math.ceil(known.period/16));
+    for(;;){
+      if(candidate&&n===candidate.next){
+        const [x,y]=known.points[candidate.index],distance=Math.hypot(zr-x,zi-y);
+        if(distance<=1e-9&&distance<=Math.max(1e-12,candidate.distance*1.1)){
+          if(++candidate.returns===2)return {kind:'inside',...known,n,distance,phase:candidate.phase,cycle:known};
+          candidate.distance=distance;candidate.next+=known.period;
+        }else candidate=null;
+      }
+      if(!candidate&&n%stride===0){
+        let distance=Infinity,index=0;
+        for(let i=0;i<known.points.length;i++){
+          const [x,y]=known.points[i],d=Math.hypot(zr-x,zi-y);
+          if(d<distance){distance=d;index=i;}
+        }
+        if(distance<=1e-9)candidate={index,distance,next:n+known.period,returns:0,phase:(index-n%known.period+known.period)%known.period};
+      }
+      if(n>=limit)return {kind:'open',n,knownPeriod:known.period};
+      if(step())return {kind:'escape',n};
+      if(!Number.isFinite(zr)||!Number.isFinite(zi))return {kind:'open',n,knownPeriod:known.period};
     }
-    const ar=zr, ai=zi;
-    for(let p=1;p<=PIN_PMAX;p++){
-      if(step()) return {kind:'escape',n};
+  }
+  // No globally resolved cycle: retain the independent primitive-period test.
+  // Never interpret a finite-precision return at the known accumulation as a cycle.
+  while(n<limit){
+    for(let k=0;k<1000&&n<limit;k++)if(step())return {kind:'escape',n};
+    if(atLimit)continue;
+    const ar=zr,ai=zi;
+    for(let p=1;p<=PIN_PMAX&&n<limit;p++){
+      if(step())return {kind:'escape',n};
       if(Math.abs(zr-ar)+Math.abs(zi-ai)<1e-10){
         const cycle=refineProbeCycle(zr,zi,cr,ci,pw,p);
         if(cycle){
           const distance=Math.min(...cycle.points.map(([x,y])=>Math.hypot(zr-x,zi-y)));
-          if(distance<1e-9)return {kind:'inside',...cycle,n,distance,cycle};
+          if(distance<1e-9){
+            if(e.kind)cacheProbeCycle(key,cycle);
+            return {kind:'inside',...cycle,n,distance,cycle};
+          }
         }
         break;
       }
@@ -391,7 +423,7 @@ function orbitText(r){
   if(r.returns&&r.kind==='inside') return 'cycle of the return map · period '+r.period+' · |multiplier| '+(r.lam<0.995?r.lam.toFixed(2):r.lam.toFixed(4));
   if(r.kind==='escape') return 'escapes after '+num(r.n)+' steps';
   if(r.kind==='inside') return 'inside · period-'+r.period+' · |λ| '+(r.lam<0.995?r.lam.toFixed(3):r.lam.toFixed(5));
-  return 'undecided after '+num(r.n)+' steps';
+  return 'undecided after '+num(r.n)+' steps'+(r.knownPeriod?' · P'+r.knownPeriod+' not reached':'');
 }
 function cross(x,y){
   ctx.lineWidth=3; ctx.strokeStyle='rgba(0,0,0,.6)';
