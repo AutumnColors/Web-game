@@ -56,3 +56,10 @@ test('Even lens preserves real orbits and winds twice at degree four',()=>{
   state.juliaPower=4;
   assert.deepEqual(step(0,1),[-2,0]);
 });
+
+test('Independent angular exponent changes direction while keeping the radial power',()=>{
+  const state={fractal:'julia',angle:2.415,juliaPower:2,seed:{re:0,im:0},R2:4};
+  const [, ,x,y]=PO.trace(state,0,.5,1,deps).points;
+  close(x,.25*Math.cos(2.415*Math.PI/2));
+  close(y,.25*Math.sin(2.415*Math.PI/2));
+});

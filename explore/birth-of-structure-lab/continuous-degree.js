@@ -46,8 +46,9 @@ else (()=>{
         <option value="free">Free c</option>
       </select>
       <select aria-label="Power lens">
-        <option value="complex">Complex power</option>
-        <option value="even">Preserve evenness</option>
+        <option value="complex">Both · complex power</option>
+        <option value="even">Magnitude only · even</option>
+        <option value="angle">Angle only · radius squared</option>
       </select>
     </div>
     <div data-free hidden style="margin-top:5px">
@@ -64,7 +65,7 @@ else (()=>{
     clearTimeout(pending);pending=null;dock.hidden=true;TutorialShell.deactivate(id);
   }
   function sync(){
-    if(!cfg.degreeMode||cfg.fractal!=='julia'){if(!dock.hidden)stop();return;}
+    if(cfg.degreeMode==='grid'||!cfg.degreeMode||cfg.fractal!=='julia'){if(!dock.hidden)stop();return;}
     if(dock.hidden){TutorialShell.activate(id);dock.hidden=false;}
     slider.value=cfg.juliaPower;
     mode.value=cfg.degreeMode;
@@ -73,7 +74,7 @@ else (()=>{
     dock.querySelector('[data-free]').hidden=mode.value!=='free';
     re.value=cfg.seed.re;im.value=cfg.seed.im;
     dock.querySelector('output').textContent='d = '+cfg.juliaPower.toFixed(3);
-    const note=lens.value==='even'?'rᵈ exp(2iθ) + c · winding 2':
+    const note=lens.value==='angle'?'Radius squared · angle × d':lens.value==='even'?'rᵈ exp(2iθ) + c · winding 2':
       Number.isInteger(cfg.juliaPower)?'zᵈ + c · polynomial':'zᵈ + c · cut on negative real axis';
     dock.querySelector('p').textContent=note+(mode.value==='free'?'':
       (lens.disabled?' · c∞ ≈ ':' · c = ')+cfg.seed.re.toFixed(8));
@@ -91,7 +92,7 @@ else (()=>{
       seed={re:+re.value,im:+im.value};
     }
     applyConfig({...cfg,degreeMode:mode.value,degreeLens:follow?'even':lens.value,
-      juliaPower:d,seed,radius:Math.max(2.5,1+Math.hypot(seed.re,seed.im))},{...view});
+      degreeAngle:undefined,juliaPower:d,seed,radius:Math.max(2.5,1+Math.hypot(seed.re,seed.im))},{...view});
   }
   slider.oninput=()=>{
     dock.querySelector('output').textContent='d = '+(+slider.value).toFixed(3);

@@ -24,12 +24,13 @@ function cpow(x,y,p){
   const a=p*Math.atan2(y,x), r=Math.pow(m,p); return [r*Math.cos(a),r*Math.sin(a)];
 }
 // iterate z → z^p + c from z0; stops after the first point beyond the escape radius (it is drawn, so the exit is visible)
-function polynomial(z0,c,p,R2,count,even){
+function polynomial(z0,c,p,R2,count,even,angle){
   const pts=[z0[0],z0[1]]; let [x,y]=z0, stop='count';
   for(let k=0;k<count;k++){
     if(p>1&&x*x+y*y>R2){ stop='escape'; break; }
     const scale=even?(x*x+y*y)**((p-2)/2):1;
-    const q=even?[(x*x-y*y)*scale,2*x*y*scale]:cpow(x,y,p); x=q[0]+c[0]; y=q[1]+c[1];
+    const t=angle*Math.atan2(y,x),radius=angle?(x*x+y*y)**(p/2):0;
+    const q=angle&&!even&&angle!==p?[radius*Math.cos(t),radius*Math.sin(t)]:even?[(x*x-y*y)*scale,2*x*y*scale]:cpow(x,y,p); x=q[0]+c[0]; y=q[1]+c[1];
     if(!Number.isFinite(x)||!Number.isFinite(y)){ stop='nonfinite'; break; }
     pts.push(x,y);
     if(Math.abs(x)>BIG||Math.abs(y)>BIG){ stop='large'; break; }
@@ -47,8 +48,8 @@ function trace(state,re,im,count=200,deps={}){
   const R2=Math.max(4,state.R2||4);
   if(f==='julia'){
     if(state.returnMap) return none('The finite return map has its own normalized orbit; not drawn here');
-    const p=state.juliaPower, c=[state.seed.re,state.seed.im], r=polynomial([re,im],c,p,Math.max(R2,(Math.hypot(...c)+2)**2),count,state.even);
-    return {supported:true,role:'point',label:state.even?'orbit of z₀ under |z|^(d−2) z² + c':'orbit of z₀ under z^'+(+p.toPrecision(6))+' + c',points:r.pts,stop:r.stop};
+    const p=state.juliaPower, c=[state.seed.re,state.seed.im], r=polynomial([re,im],c,p,Math.max(R2,(Math.hypot(...c)+2)**2),count,state.even,state.angle);
+    return {supported:true,role:'point',label:state.angle?'orbit under radial '+p+' and angular '+state.angle:state.even?'orbit of z₀ under |z|^(d−2) z² + c':'orbit of z₀ under z^'+(+p.toPrecision(6))+' + c',points:r.pts,stop:r.stop};
   }
   if(f==='mandelbrot'||f==='multibrot'){
     const p=f==='mandelbrot'?2:state.power, r=polynomial([0,0],[re,im],p,Math.max(R2,(Math.hypot(re,im)+2)**2),count);
@@ -90,7 +91,7 @@ function stateNow(){
   const c=lab(); if(!c) return null;
   const e=typeof eng!=='undefined'?eng:{};
   const expField=typeof expoField==='function'?!!expoField(c.mode):false;
-  return {even:c.degreeLens==='even',fractal:c.fractal,juliaPower:c.juliaPower,seed:c.seed,power:c.power,R2:e.R2,returnMap:c.returnMap||e.returnMap,expCoord:!!c.expCoord,polar:!!c.polar,logPolar:!!c.logPolar,bottcher:!!c.bottcher,
+  return {angle:e.angle,even:e.even,fractal:c.fractal,juliaPower:e.angle?e.pw:c.juliaPower,seed:c.seed,power:c.power,R2:e.R2,returnMap:c.returnMap||e.returnMap,expCoord:!!c.expCoord,polar:!!c.polar,logPolar:!!c.logPolar,bottcher:!!c.bottcher,
     expSystem:typeof expoSystem==='function'?expoSystem(c):null,expField,expParamCoord:c.expParamCoord,fk:c.fk,relativeBranch:c.relativeBranch,geometry:!!e.geometry};
 }
 let cache={key:'',value:null};
