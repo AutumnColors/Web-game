@@ -1088,6 +1088,11 @@ test('PR smoke: library cascade path and Julia preview',()=>phone(async page=>{
  assert.equal(await panel.locator('[data-next]').isDisabled(),true);
  await panel.locator('[data-alpha]').check();
  await panel.locator('[data-follow]').check();
+ await panel.locator("[data-play]").click();
+ await page.waitForFunction(()=>cfg.fractal==="julia"&&cfg.seed.im!==0);
+ await panel.locator("[data-play]").click();
+ await panel.locator("[data-plane]").click();
+ assert.equal(await page.evaluate(()=>cfg.fractal),"mandelbrot");
  await panel.getByRole('button',{name:'Close panel'}).click();
  assert.ok(await page.locator('#julia-lens').isHidden());
 },URL+'#f=mandelbrot&x=-0.65&y=0&w=3.8&m=escape'));

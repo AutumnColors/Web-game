@@ -6,14 +6,19 @@
 'use strict';
 const {C,add,sub,scale,abs,div,mul,powInt,isFinite:finite}=F.complex;
 const mix=(a,b,t)=>add(a,scale(sub(b,a),t));
-function choices(saved,d){
+function choices(saved,d,extra=[]){
+ const estimates=extra.filter(p=>p.d===d).map(p=>({
+  id:'estimated-'+d+'-'+p.m,criticalDegree:d,repetition:p.m,
+  levels:{max:5},specimens:[{c:{value:p.limit}}],alpha:{value:p.alpha},delta:{value:p.delta},
+  centers:p.centers.slice(0,6)
+ }));
  return F.buildRegistry(saved).classes.filter(k=>k.criticalDegree===d&&k.basePeriod===1&&
-  [k.alpha.value,k.delta.value].every(x=>finite(x)&&abs(x)>1)&&finite(k.specimens[0].c.value));
+  [k.alpha.value,k.delta.value].every(x=>finite(x)&&abs(x)>1)&&finite(k.specimens[0].c.value)).concat(estimates);
 }
 // Solve f^N(z)=z and (f^N)'(z)=exp(±2πi/m) jointly. Propagate both
 // derivatives of the multiplier so no finite-difference scale is needed.
 function attachment(a,b,d,m,side){
- const target=m===2?C(-1):C(-.5,side*Math.sqrt(3)/2);
+ const target=m===2?C(-1):C(Math.cos(2*Math.PI/m),side*Math.sin(2*Math.PI/m));
  const gap=abs(sub(b.c,a.c));
  for(const fraction of [.55,.35,.7]){
   let c=mix(a.c,b.c,fraction),z=C(0);
@@ -37,9 +42,9 @@ function attachment(a,b,d,m,side){
 }
 function build(cls,start=0){
  const limit=cls.specimens[0].c.value,d=cls.criticalDegree,m=cls.repetition;
- const {rows,failure}=F.cascadeCenters(cls,limit,{levels:cls.levels.max});
+ const {rows,failure}=cls.centers?{rows:cls.centers.map((c,n)=>({c,n,N:m**n}))}:F.cascadeCenters(cls,limit,{levels:cls.levels.max});
  if(failure)throw Error(failure);
- const points=[],side=Math.sign(limit.im);
+ const points=[],side=cls.centers?1:Math.sign(limit.im);
  function push(c,kind,label,n){
   const last=points.at(-1);
   points.push({c,kind,label,n,length:last?last.length+abs(sub(c,last.c)):0});
@@ -71,5 +76,5 @@ function position(path,key,x){
  const a=pts[i-1][key];
  return i-1+(x-a)/(pts[i][key]-a);
 }
-return {choices,build,sample,position};
+return {attachment,choices,build,sample,position};
 });
