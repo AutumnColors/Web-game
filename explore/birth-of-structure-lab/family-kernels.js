@@ -572,7 +572,7 @@ function runOrbit(P,x,y,dr,di,param,maxIt,fixed=false){
     if(fam===UFP&&Math.max(ax,ay)+orbitError>P.reCut&&Math.max(ax,ay)-orbitError<=P.reCut){ state=S_UNRESOLVED; oT=n; oConv=n; break; }
     if(fam===MOON&&y<=0){state=S_EXCURSION;oT=oConv=n;break;}
     if(fam===ZETA&&(x < -8 || ay>128)){state=S_EXCURSION; oT=n; oConv=n; break;}
-    if(fam===UNIVERSAL&&Math.hypot(x,y)>P.guard&&(!P.imported||n<maxIt||P.direct)){ state=S_EXCURSION; break; }
+    if(fam===UNIVERSAL&&Math.hypot(x,y)>P.guard&&(!P.imported||n<maxIt||P.direct||P.walk)){ if(P.walk)oT=n; state=S_EXCURSION; break; }
     if((fam===ANTI||fam===CUBIC||fam===RATIONAL&&!P.br&&!P.bi)&&x*x+y*y>P.R2){ state=S_ESCAPE; oT=n; oConv=n; break; }
     if(fam===MCM){
       const r2=x*x+y*y;
@@ -1241,7 +1241,10 @@ function normalized(fam,p){
     const u=q.imported, pair=a=>Array.isArray(a)&&a.length===2&&a.every(Number.isFinite);
     if(u&&([2,4,6,8].includes(u.d)||(u.d===12&&u.kind==='series'))){
       if(u.kind==='return'&&pair(u.c)&&pair(u.a)&&Math.hypot(...u.a)>1e-14&&Number.isInteger(u.p)&&u.p>=1&&u.p<=1024)return {model:d.model,imported:{kind:'return',d:u.d,c:u.c,a:u.a,p:u.p}};
-      if(u.kind==='series'&&Array.isArray(u.b)&&u.b.length>=2&&u.b.length<=49&&u.b.every(pair)&&Number.isFinite(u.radius)&&u.radius>0&&u.radius<=4)return {model:d.model,imported:{kind:'series',d:u.d,b:u.b,radius:u.radius}};
+      if(u.kind==='series'&&Array.isArray(u.b)&&u.b.length>=2&&u.b.length<=49&&u.b.every(pair)&&Number.isFinite(u.radius)&&u.radius>0&&u.radius<=4)return {model:d.model,imported:{kind:'series',d:u.d,b:u.b,radius:u.radius,
+        ...(Array.isArray(u.walk)&&u.walk.length===5&&u.walk.every(Number.isFinite)&&
+          u.walk.slice(0,3).every(x=>Math.abs(x)<=.1)&&Number.isInteger(u.walk[3])&&
+          u.walk[3]>=0&&u.walk[3]<=8&&[0,1].includes(u.walk[4])?{walk:u.walk}:{})}};
     }
     return {model:UNIVERSAL_MODELS.some(m=>m.id===q.model)?q.model:d.model};
   }
@@ -1266,7 +1269,17 @@ function validate(fam,p){
 function workerParams(spaceId,fkAll,opt={}){
   const s=SPACES[spaceId], fam=s.family, p=normalized(fam,fkAll?.[fam]), k=paramKey(fam);
   const P={fam:CODES[fam],space:s.kind==='parameter'?0:1,maxIt:opt.maxIt||300,nch:fam==='ikeda'||fam==='anti'||fam==='elliptic'&&s.kind==='parameter'?12:6,imCut:64,reCut:1e8,dcut:['mcmullen','anti','cubic'].includes(fam)?0:DCUT,lr0:p[k]?.re||0,li0:p[k]?.im||0,ready:false,relativeBranch:spaceId==='composition'&&[1,-1].includes(opt.relativeBranch)?opt.relativeBranch:0,compare:!!opt.compare,dominance:spaceId==='composition'&&!!opt.dominance};
-  if(fam==='universality'){const m=UNIVERSAL_MODELS.find(m=>m.id===p.model);P.coefficients=m.a;P.criticalDegree=m.d;P.guard=m.guard;P.dcut=0;if(p.imported){const u=p.imported;P.imported=true;P.criticalDegree=u.d;if(u.kind==='return'){P.direct=u;P.guard=1e6;}else{P.coefficients=u.b.flat();P.guard=u.radius;}}}
+  if(fam==='universality'){const m=UNIVERSAL_MODELS.find(m=>m.id===p.model);P.coefficients=m.a;P.criticalDegree=m.d;P.guard=m.guard;P.dcut=0;if(p.imported){const u=p.imported;P.imported=true;P.criticalDegree=u.d;if(u.kind==='return'){P.direct=u;P.guard=1e6;}else{P.coefficients=u.b.flat();P.guard=u.radius;
+    if(u.walk){
+      P.walk=true;
+      if(u.walk[4]){
+        // Beyond this radius the leading term dominates all lower terms and 2|z|.
+        const a=u.b.map(([x,y])=>Math.hypot(x,y)),m=a.length-1;
+        let r=2;
+        while(a[m]>0 && a[m]<=2*r**(1-m*u.d)+a.slice(0,m).reduce((s,v,i)=>s+v*r**((i-m)*u.d),0))r*=2;
+        P.guard=r;
+      }
+    }}}}
   if(isUfp(fam)||fam==='feignewton'){
     const m=ufpModel(fam==='feignewton'?'feigenbaumfp':fam), a=m.series.coefficients, b=m.budgets, re=Array.isArray(a[0]);
     P.ua=new Float64Array(2*a.length); P.uaa=new Float64Array(a.length);
@@ -1340,6 +1353,7 @@ function engine(c,spaceId){
     ...(s.maxWidth?{maxW:s.maxWidth}:{})};
 }
 function iterations(spaceId,w,homeW,fk){
+  if(spaceId==="universality"&&fk?.universality?.imported?.walk)return 96;
   if(spaceId==="universality")return UNIVERSAL_MODELS.find(m=>m.id===normalized("universality",fk?.universality).model).n;
   const s=SPACES[spaceId], base={feigenbaumfp:96,feigenbaum4fp:96,feigenbaum6fp:96,feigenbaum12fp:96,gskfp:96,henon:48,zeta:24,ikeda:40,rational:300,universality:27,composition:300,anti:300,cubic:300,sine:300,mcmullen:s.kind==='parameter'?500:300,tangent:300,feignewton:64,moonshine:64,newton:120,elliptic:s.kind==='parameter'?160:200}[s.family];
   return Math.round(Math.min(4000,base*(1+0.6*Math.max(0,Math.log10(homeW/w)))));
@@ -1810,6 +1824,9 @@ function colorize(L,mode,pal={}){
     rng=rangeOf(N,get,.01,.99); const k=1023/(rng[1]-rng[0]);
     for(let i=0;i<N;i++){ const v=get(i); if(v!==v){ o[i]=St[i]===9?rgb(60,60,60):BLACK; continue; } const t=(v-rng[0])*k; o[i]=Q[t<0?0:t>1023?1023:t|0]; }
     rng=[Math.pow(10,rng[0]),Math.pow(10,rng[1])];
+  } else if(mode==='ugeometry'&&pal.walk){
+    for(let i=0;i<N;i++)o[i]=St[i]===5?Q[Math.round(1023*(1-Math.exp(-T[i]/5)))]:rgb(5,10,22);
+    rng=[0,15];
   } else if(mode==='ugeometry'){
     const get=i=>Number.isFinite(S[i])?(S[i]>30?S[i]/Math.LN10:Math.log10(Math.max(1e-300,Math.expm1(S[i])))):NaN;
     rng=rangeOf(N,get,.02,.98);const span=Math.max(1,rng[1]-rng[0]);for(let i=0;i<N;i++){const v=get(i);o[i]=Number.isFinite(v)?Q[Math.round(1023*Math.max(0,Math.min(1,(v-rng[0])/span)))]:rgb(26,31,43);}
