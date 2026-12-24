@@ -339,3 +339,16 @@ for(const [d,alpha] of [[6,-1.46774245032],[12,-1.24652775172]]){
     assert.equal(K.ufpEvaluate(p,1e200,0).ok,false);
   });
 }
+
+test('Gallery series round-trip the full coefficient range and evaluate the same local polynomial',()=>{
+  for(const m of FK.UFP_MODELS){
+    const b=m.series.coefficients.map(c=>Array.isArray(c)?c:[c,0]);
+    const imported={kind:'series',d:m.criticalDegree,b,radius:1.2};
+    const hash=FK.hashFor('universality',{imported});
+    const c=FK.fromHash(Object.fromEntries(new URLSearchParams(hash)),{fractal:'universality',fk:FK.defaults(),mode:'ugeometry'});
+    assert.deepEqual(c.fk.universality.imported,imported);
+    const point=[0.61,0.22];
+    const orbit=K.familyOrbit(FK.workerParams('universality',c.fk,{maxIt:4}),...point,1);
+    assert.ok(rel([orbit[2],orbit[3]],direct(m,point).value)<1e-12);
+  }
+});
