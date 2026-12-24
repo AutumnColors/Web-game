@@ -250,8 +250,7 @@ function syncAxis(f,reset=false){
   (4.14/view.w)**(Math.log(delta)/Math.log(alpha))));
  if(!reset&&lastAxis===f&&(sliding||Math.abs(width-span)<span*1e-12))return;
  if(!sliding){
-  span=width;
-  windowStart=Math.max(-2,Math.min(-span,c-span/2));
+  ({span,start:windowStart}=fineWindow(c,width,-2,0));
   fine.value=10000*(c-windowStart)/span;
  }
  lastAxis=f;

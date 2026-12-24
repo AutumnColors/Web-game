@@ -148,7 +148,7 @@ function draw(overlays=!cfg.clean){
   ctx.save(); ctx.scale(DPR,DPR);
   if(cfg.bottcher){drawBottcherAxes();if(!window.birthHideScale)drawCoordinateScale('G '+sci(cfg.bottcherGMin,3)+' – '+sci(cfg.bottcherGMax,3));ctx.restore();return;}
   if(cfg.logPolar&&cfg.fractal==='julia'){if(circularLog()){if(!four)drawCircularLogAxes();}else drawLogAxes();window.LabMeasure?.draw();if(!window.birthHideScale)drawCoordinateScale('r '+sci(Math.exp(cfg.logOuter-cfg.logSpan),3)+' – '+sci(Math.exp(cfg.logOuter),3));ctx.restore();return;}
-  window.ParameterRays?.draw(ctx,cfg,spots); window.FermatLandings?.draw(ctx,cfg,spots); JuliaAlbumMarkers.draw(ctx,cfg,spots); window.FeigenbaumDirections?.draw(ctx,cfg,spots); window.GoldenBridge?.draw(ctx,cfg,spots); window.FamilyUI?.draw(ctx,spots); window.PinOrbit?.draw(ctx,spots); drawSections(); drawPin(); window.LabMeasure?.draw(); if(four) drawTags(); if(!window.birthHideCompass) drawCompass(); if(!window.birthHideScale) drawScale();
+  window.ParameterRays?.draw(ctx,cfg,spots); window.FermatLandings?.draw(ctx,cfg,spots); JuliaAlbumMarkers.draw(ctx,cfg,spots); window.FeigenbaumDirections?.draw(ctx,cfg,spots); window.GoldenBridge?.draw(ctx,cfg,spots); window.FamilyUI?.draw(ctx,spots); window.PinOrbit?.draw(ctx,spots); drawSections(); drawPin(); window.PathViewer?.draw(ctx,spots); window.LabMeasure?.draw(); if(four) drawTags(); if(!window.birthHideCompass) drawCompass(); if(!window.birthHideScale) drawScale();
   ctx.restore();
 }
 // where a point of the plane appears, in CSS pixels: once, or once per panel in the comparison
