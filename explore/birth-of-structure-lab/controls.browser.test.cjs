@@ -774,10 +774,10 @@ test('clean family launcher opens existing spaces without altering viewer layers
   const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   const url='http://127.0.0.1:8765/explore/birth-of-structure-lab/';
-  for(const [id,mode] of [['mandelbrot','escape'],['multibrot','escape'],['julia','escape'],['expparam','xperiodic'],['exponential','xexplore'],['carpet','construction'],['zeta','ridges'],['feigenbaumfp','ufpoutcome'],['feigenbaum4fp','ufpoutcome'],['gskfp','ufpoutcome']]){
+  for(const [id,mode] of [['mandelbrot','escape'],['multibrot','escape'],['julia','escape'],['expparam','xperiodic'],['exponential','xexplore'],['carpet','construction'],['zeta','ridges'],['feigenbaumfp','ufpoutcome'],['feigenbaum4fp','ufpoutcome'],['feigenbaum6fp','ufpoutcome'],['feigenbaum12fp','ufpoutcome'],['gskfp','ufpoutcome']]){
    await page.goto(url,{waitUntil:'load'});
-   // The launcher must expose all nineteen families in the intended order (the universal fixed points last).
-   assert.deepEqual(await page.locator('#familyLanding [data-family]').evaluateAll(es=>es.map(e=>e.dataset.family)),['polynomial','universality','modular','exponential','rational','composition','sine','mcmullen','tangent','newton','moonshine','elliptic','anti','cubic','zeta','henon','ikeda','feigenbaumfp','feigenbaum4fp','gskfp']);
+   // The launcher must expose all twenty-one families in the intended order (the universal fixed points last).
+   assert.deepEqual(await page.locator('#familyLanding [data-family]').evaluateAll(es=>es.map(e=>e.dataset.family)),['polynomial','universality','modular','exponential','rational','composition','sine','mcmullen','tangent','newton','moonshine','elliptic','anti','cubic','zeta','henon','ikeda','feigenbaumfp','feigenbaum4fp','feigenbaum6fp','feigenbaum12fp','gskfp']);
    assert.equal(await page.locator('#cfg .landing-section[open]').count(),0);
    assert.equal(await page.locator('#coordPicker').isVisible(),false);
    assert.equal(await page.locator('#gMode').isVisible(),false);
@@ -786,7 +786,7 @@ test('clean family launcher opens existing spaces without altering viewer layers
    assert.equal(await page.locator('#familyLanding').getByRole('link',{name:'Julia Album →',exact:true}).getAttribute('href'),'../julia-album/');
    assert.equal(await page.locator('#familyLanding').getByRole('link',{name:'Universal polynomials →',exact:true}).getAttribute('href'),'../julia-album/?view=universality');
    await page.locator('#familyLanding [data-space="'+id+'"]').click();
-   if(['julia','multibrot','exponential','feigenbaumfp','feigenbaum4fp','gskfp'].includes(id))await page.getByRole('button',{name:'Open default →'}).click();
+   if(['julia','multibrot','exponential','feigenbaumfp','feigenbaum4fp','feigenbaum6fp','feigenbaum12fp','gskfp'].includes(id))await page.getByRole('button',{name:'Open default →'}).click();
    assert.deepEqual(await page.evaluate(()=>[cfg.fractal,cfg.mode,document.querySelector('#cfg').classList.contains('on')]),[id,mode,false]);
   }
   assert.deepEqual(errors,[]);

@@ -322,6 +322,160 @@
      "url": "https://mathnet.ru/eng/rm2832"
     }
    ]
+  },
+  {
+   "id": "feigenbaum-doubling-6",
+   "family": "feigenbaum6fp",
+   "title": "Feigenbaum \u2014 Period Doubling \u2014 Critical Degree 6",
+   "universality": "Period doubling",
+   "criticalDegree": 6,
+   "repetition": 2,
+   "evaluation": "unrestricted",
+   "label": "Finite polynomial approximation \u00b7 unrestricted evaluation",
+   "normalization": "g(0) = 1, g(z) = G(z\u2076), g(z) = \u03b1 g(g(z/\u03b1))",
+   "alpha": -1.467742450319901,
+   "lambdaText": "0.6813184423344",
+   "alphaText": "-1.4677424503199",
+   "sigma": {
+    "re": -0.6813184423343792,
+    "im": 0
+   },
+   "series": {
+    "variable": "u = z\u2076",
+    "coefficients": [
+     1,
+     -1.9077369626341731,
+     -0.3328834745034284,
+     0.7127013698436617,
+     0.03518312285829712,
+     -0.2725071040043113,
+     0.025924899594892938,
+     0.09353456526911696,
+     -0.015200629737959829,
+     -0.03619969434490312,
+     0.008422186000510656,
+     0.015236960440540449,
+     -0.005681361955077951,
+     -0.005669142437473278,
+     0.0032014816346082023,
+     0.0018195212910923756,
+     -0.0014890828068026257,
+     -0.0005714184010850671,
+     0.000705855879561205,
+     2.564560351341894e-05,
+     1.122394002256713e-05,
+     -0.0005865439253748679,
+     0.0009968072876095746,
+     -0.0011933640180224266,
+     0.0013411114009110963,
+     -0.0013596688148233812,
+     0.0011287349208791307,
+     -0.0007333818458716694,
+     0.0003670999231026314,
+     -0.00013976631114235612,
+     3.9564542895455516e-05,
+     -7.97875546139838e-06,
+     1.057672186302229e-06,
+     -7.793319403982942e-08,
+     1.9913236598915805e-09
+    ],
+    "truncation": "34 powers through z^204",
+    "method": "Newton collocation at 34 Chebyshev nodes with 80 decimal digits, continued from degree 4 (shared/universality/tools/higher-doubling.py)"
+   },
+   "modes": [
+    [
+     "native",
+     "Native \u00b7 z\u2099\u208a\u2081 = g(z\u2099)"
+    ],
+    [
+     "scaled",
+     "Scaled \u00b7 z\u2099\u208a\u2081 = g(z/\u03b1)"
+    ]
+   ],
+   "budgets": {
+    "rounding": 8e-16
+   },
+   "precision": "Binary64 evaluation of a degree-204 polynomial fitted on 0 \u2264 u \u2264 1. Tiny departures from 1 may round away. Complex extrapolation can grow rapidly and has no certified error bound.",
+   "references": [],
+   "lambda": 0.6813184423343792,
+   "name": "Feigenbaum \u2014 Period Doubling \u2014 Critical Degree 6"
+  },
+  {
+   "id": "feigenbaum-doubling-12",
+   "family": "feigenbaum12fp",
+   "title": "Feigenbaum \u2014 Period Doubling \u2014 Critical Degree 12",
+   "universality": "Period doubling",
+   "criticalDegree": 12,
+   "repetition": 2,
+   "evaluation": "unrestricted",
+   "label": "Finite polynomial approximation \u00b7 unrestricted evaluation",
+   "normalization": "g(0) = 1, g(z) = G(z\u00b9\u00b2), g(z) = \u03b1 g(g(z/\u03b1))",
+   "alpha": -1.2465277517207494,
+   "lambdaText": "0.8022284290258",
+   "alphaText": "-1.2465277517207",
+   "sigma": {
+    "re": -0.8022284290258006,
+    "im": 0
+   },
+   "series": {
+    "variable": "u = z\u00b9\u00b2",
+    "coefficients": [
+     1,
+     -1.791161623112222,
+     -1.4631685372638317,
+     0.985655952074586,
+     1.7638475114402474,
+     -0.352844893774686,
+     -1.9176233924596215,
+     -0.5402346869941891,
+     2.0135145172248263,
+     1.5217001485325616,
+     -1.867582829019265,
+     -2.425080457634305,
+     1.1046403041199246,
+     4.004897605597203,
+     -4.38131143875379,
+     18.26777251350839,
+     -96.51245183295414,
+     350.59184259076375,
+     -1082.0557265580742,
+     2913.8178103913656,
+     -6724.454904245882,
+     13247.862050790265,
+     -22286.239953780998,
+     31890.274993013503,
+     -38539.306495668054,
+     39018.63363108082,
+     -32822.893556384304,
+     22730.551568676117,
+     -12807.787402141501,
+     5776.738497783641,
+     -2036.3100784777314,
+     540.7080989714325,
+     -101.76526566040866,
+     12.106977552120725,
+     -0.6848852226311044
+    ],
+    "truncation": "34 powers through z^408",
+    "method": "Newton collocation at 34 Chebyshev nodes with 80 decimal digits, continued from degree 4 (shared/universality/tools/higher-doubling.py)"
+   },
+   "modes": [
+    [
+     "native",
+     "Native \u00b7 z\u2099\u208a\u2081 = g(z\u2099)"
+    ],
+    [
+     "scaled",
+     "Scaled \u00b7 z\u2099\u208a\u2081 = g(z/\u03b1)"
+    ]
+   ],
+   "budgets": {
+    "rounding": 8e-16
+   },
+   "precision": "Binary64 evaluation of a degree-408 polynomial fitted on 0 \u2264 u \u2264 1. Tiny departures from 1 may round away. Complex extrapolation can grow rapidly and has no certified error bound.",
+   "references": [],
+   "lambda": 0.8022284290258006,
+   "name": "Feigenbaum \u2014 Period Doubling \u2014 Critical Degree 12"
   }
  ]
 }

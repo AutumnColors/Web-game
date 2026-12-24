@@ -74,7 +74,7 @@ test('Universal Visualizer ↔ fixed-point dynamics links keep the coordinate',(
 
 test('Stage 1: quartic Feigenbaum and GSK tripling open from the category, label the approximation and keep camera, pin and layer across modes',()=>phone(async page=>{
   // both follow the quadratic model under the same heading
-  assert.deepEqual(await page.evaluate(()=>{const out=[];let n=document.querySelector('#universal-fixed-points-heading').nextElementSibling;while(n&&n.dataset.family){out.push(n.dataset.family);n=n.nextElementSibling;}return out;}),['feigenbaumfp','feigenbaum4fp','gskfp']);
+  assert.deepEqual(await page.evaluate(()=>{const out=[];let n=document.querySelector('#universal-fixed-points-heading').nextElementSibling;while(n&&n.dataset.family){out.push(n.dataset.family);n=n.nextElementSibling;}return out;}),['feigenbaumfp','feigenbaum4fp','feigenbaum6fp','feigenbaum12fp','gskfp']);
   const card=page.locator('#familyLanding [data-space="gskfp"]');await card.scrollIntoViewIfNeeded();await card.click();
   assert.match(await page.locator('#systemPicker').innerText(),/Finite polynomial approximation · unrestricted evaluation/);
   await page.getByRole('button',{name:'Native · zₙ₊₁ = g(zₙ) →',exact:true}).click();
