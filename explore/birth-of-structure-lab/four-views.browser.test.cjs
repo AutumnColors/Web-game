@@ -59,7 +59,7 @@ test('Four views deep link, two-way parameter picks, lifted orbit and return sca
  await pick('Mandelbrot parameter',1.45/3.5);
  assert.equal(await page.evaluate(()=>cfg.signature.r),1+Math.sqrt(5));
  await pick('Real dynamics',.3);
- await page.locator('#four-views input').first().fill('0.01');
+ await page.locator('#four-views footer input').first().fill('0.01');
  assert.ok(await page.evaluate(()=>cfg.signature.x<.4&&cfg.signature.y===.01));
  await page.locator('#four-views [data-start]').click();
  await ready(page,0);
@@ -92,3 +92,24 @@ test('Four views deep link, two-way parameter picks, lifted orbit and return sca
  assert.equal(await page.evaluate(()=>cfg.seed.re),-2);
 }));
 
+
+expeditionTest(["four-views-entry"],'Real axis preserves the Julia camera and narrows the fine range',()=>phone(async page=>{
+ await page.goto(URL+'?scenario=four-views');
+ const panel=page.locator('#four-views');
+ await panel.locator('summary').click();
+ const camera=()=>page.evaluate(()=>[view.cx,view.cy,view.w,view.a]);
+ const before=await camera();
+ await panel.getByLabel('Full real axis').fill('-1.4');
+ const fine=panel.getByLabel('Fine real axis');
+ const c=()=>page.evaluate(()=>cfg.seed.re);
+ assert.ok(Math.abs(await c()+1.4)<1e-12);
+ await fine.fill('6000');
+ const step=await c()+1.4;
+ assert.ok(step>0);
+ await panel.getByLabel('Narrow fine range').click();
+ const center=await c();
+ await fine.fill('6000');
+ assert.ok(Math.abs(await c()-center-step/10)<1e-12);
+ assert.deepEqual(await camera(),before);
+ assert.equal(await page.evaluate(()=>cfg.seed.im),0);
+}));

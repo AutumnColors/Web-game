@@ -32,9 +32,24 @@ host.innerHTML=`<style>
 #four-views [data-geometry-status]{color:#d5befa;font-size:10px;line-height:1.2}
 @media(max-height:700px){#four-views section{padding:4px}#four-views section:first-of-type{top:54px}#four-views aside{display:none}}
 @media(min-width:1000px){#four-views section:first-of-type{left:64px;width:32vw}#four-views section:last-of-type{width:32vw}}
+#four-views summary{color:#82ead6;cursor:pointer;padding:7px 0}
+#four-views details[open]~main,#four-views details[open]~aside{display:none}
+#four-views details label{height:33px;touch-action:pan-y}
+#four-views details input{height:30px;accent-color:#6ae6cc}
+#four-views [data-scale]{display:flex;align-items:center;gap:5px}
+#four-views [data-span]{flex:1}
 </style>
 <section><header><b></b><button data-start>Start →</button><button data-more aria-label="Zoom parameter maps">δ +</button><button data-home>Full maps</button><button data-fold aria-label="Toggle maps">−</button></header>
-<div data-maps><main>
+<div data-maps>
+<details data-axis>
+<summary>Real axis · <span data-coordinate></span></summary>
+<label>−2 <input aria-label="Full real axis" type="range" min="-2" max="0" step=".00001"> 0</label>
+<label>Fine <input aria-label="Fine real axis" type="range" min="0" max="10000" step="1"></label>
+<div data-scale><small data-span></small>
+<button data-out aria-label="Widen fine range">−</button>
+<button data-center>Center</button>
+<button data-in aria-label="Narrow fine range">+</button></div>
+</details><main>
 <div>Logistic tree<br><output></output><canvas width="480" height="260" aria-label="Logistic parameter"></canvas></div>
 <div>Mandelbrot<br><output></output><canvas width="480" height="260" aria-label="Mandelbrot parameter"></canvas></div>
 </main><div data-cross><button>Cross accumulation</button><output></output></div>
@@ -45,7 +60,7 @@ host.innerHTML=`<style>
 <div data-geometry hidden><select aria-label="Return geometry"><option value="boundary">Julia boundary</option><option value="line">Straight probe</option></select><span data-geometry-status></span></div></article></section>`;
 document.body.append(host);
 const q=s=>host.querySelector(s),[tree,mandel,graph]=host.querySelectorAll('canvas:not([data-band])');
-const [rx,cx]=host.querySelectorAll('output'),[lift,count]=host.querySelectorAll('input');
+const [rx,cx]=host.querySelectorAll('output'),[lift,count]=host.querySelectorAll('footer input');
 const [parabola,cobweb,returns,toggle]=host.querySelectorAll('nav button');
 const powers=q('select'),geometry=q('[data-geometry] select');
 geometry.onchange=()=>change({geometry:geometry.value});
@@ -189,8 +204,9 @@ function fitsNextWindow(f){
 }
 function sync(f){
  host.hidden=!f;
- if(!f){current=null;return}
+ if(!f){current=lastAxis=null;magnification=1;return}
  start.hidden=!!window.birthExpeditionActive?.();
+ syncAxis(f);
  if(f===current)return;
  if(!current||current.label!==f.label)tab=f.zoom||f.bands||f.merger?2:1;
  if(f.zoom&&current?.zoom!==f.zoom)tab=2;
@@ -203,14 +219,14 @@ function sync(f){
  home.textContent='δ^'+f.level+' · Full';
  maps(f);compare(f);plot(f);
 }
-function change(patch){
+function change(patch,keepCamera=false){
  if(!current)return;
  if(Object.keys(patch).every(k=>patch[k]===current[k]))return;
  const f={...current,...patch,custom:true};
  if(patch.r!==undefined){f.bands=0;f.merger=0;}
  if(f.r!==current.r||f.zoom!==current.zoom){
   const seed={re:C(f.r),im:0};
-  applyConfig({...cfg,signature:f,seed},{cx:0,cy:0,w:1.38*f.r/alpha**f.zoom,a:Math.PI});
+  applyConfig({...cfg,signature:f,seed},keepCamera?{...view}:{cx:0,cy:0,w:1.38*f.r/alpha**f.zoom,a:Math.PI});
  }else{cfg.signature=f;needDraw=true}
  sync(f);
 }
@@ -224,6 +240,42 @@ fold(q('[data-fold]'),q('[data-maps]'));fold(toggle,q('article'));
 [parabola,cobweb,returns].forEach((b,i)=>b.onclick=()=>{q('article').hidden=false;toggle.textContent='−';tab=i;plot(current)});
 lift.oninput=()=>change({y:+lift.value});
 count.oninput=()=>change({steps:+count.value});
+// The parameter maps magnify by δ. Convert additional Julia magnification
+// relative to the full portrait into the same parameter scale.
+const [full,fine]=host.querySelectorAll('[data-axis] input');
+let magnification=1,windowStart,span,lastAxis,sliding=false;
+function syncAxis(f,reset=false){
+ const c=C(f.r);
+ const width=Math.max(1e-11,.2/magnification/Math.max(delta**f.level,
+  (4.14/view.w)**(Math.log(delta)/Math.log(alpha))));
+ if(!reset&&lastAxis===f&&(sliding||Math.abs(width-span)<span*1e-12))return;
+ if(!sliding){
+  span=width;
+  windowStart=Math.max(-2,Math.min(-span,c-span/2));
+  fine.value=10000*(c-windowStart)/span;
+ }
+ lastAxis=f;
+ full.value=c;
+ q('[data-coordinate]').textContent='c = '+c.toPrecision(16);
+ fine.setAttribute('aria-valuetext',String(c));
+ q('[data-span]').textContent='Δc '+span.toPrecision(3);
+ q('[data-out]').disabled=magnification===1;
+ q('[data-in]').disabled=span<=1e-11;
+}
+function resizeAxis(factor){
+ magnification=Math.max(1,magnification*factor);
+ syncAxis(current,true);
+}
+q('[data-out]').onclick=()=>resizeAxis(.1);
+q('[data-in]').onclick=()=>resizeAxis(10);
+q('[data-center]').onclick=()=>resizeAxis(1);
+full.oninput=()=>moveAlongAxis(R(+full.value),true);
+fine.oninput=()=>{
+ // Freeze both endpoints until the user recenters or changes zoom.
+ sliding=true;
+ try{moveAlongAxis(R(Math.min(0,windowStart+span*fine.value/10000)),true)}
+ finally{sliding=false}
+};
 function pick(canvas,event){
  const box=canvas.getBoundingClientRect(),p=Math.max(0,Math.min(1,(event.clientX-box.left)/box.width));
  const f=current;
@@ -238,13 +290,16 @@ function pick(canvas,event){
   const gap=Math.abs(project(mark.r)-p);
   if(gap<best){best=gap;r=mark.r}
  }
- let level=f.level;
+ moveAlongAxis(r,false);
+}
+function moveAlongAxis(r,keepCamera){
+ let level=current.level;
  while(level>0){
   const [a,b,c,d]=bounds(level);
   if(r>=a&&r<=b&&C(r)>=c&&C(r)<=d)break;
   level--;
  }
- change({r,level,crossed:false});
+ change({r,level,crossed:false},keepCamera);
 }
 for(const canvas of [tree,mandel,graph]){
  canvas.onpointerdown=e=>{canvas.setPointerCapture(e.pointerId);pick(canvas,e)};
