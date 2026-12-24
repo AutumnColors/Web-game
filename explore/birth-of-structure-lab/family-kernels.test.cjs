@@ -6,8 +6,8 @@ const test=require('node:test'), assert=require('node:assert/strict'), fs=requir
 const FK=require('./family-kernels.js'), K=FK.kernel, C=FK.C;
 const close=(a,b,tol,msg)=>assert.ok(Math.hypot(a[0]-b[0],a[1]-b[1])<=tol*Math.max(1,Math.hypot(b[0],b[1])),msg+': '+JSON.stringify(a)+' vs '+JSON.stringify(b));
 const cm=(a,b)=>[a[0]*b[0]-a[1]*b[1],a[0]*b[1]+a[1]*b[0]];
-const FAMS=['sine','mcmullen','tangent','newton','elliptic'];
-const PARAM={sine:C(0.9,0.4),mcmullen:C(0.05,0.03),tangent:C(0.6,0.5),newton:C(0.35,0.45),elliptic:C(-0.3,0.2)};
+const FAMS=['sine','mcmullen','tangent','newton','feignewton','elliptic'];
+const PARAM={feignewton:C(.8,.1),sine:C(0.9,0.4),mcmullen:C(0.05,0.03),tangent:C(0.6,0.5),newton:C(0.35,0.45),elliptic:C(-0.3,0.2)};
 function fkWith(fam,value,extra={}){ const fk=FK.defaults(); fk[fam]={...fk[fam],...extra,[FK.paramKey(fam)]:value}; return fk; }
 const dynP=(fam,value,extra,opt)=>FK.workerParams(FK.FAMILIES[fam].spaces.dynamical.id,fkWith(fam,value,extra),opt);
 const parP=(fam,value,extra,opt)=>{ const P=FK.workerParams(FK.FAMILIES[fam].spaces.parameter.id,fkWith(fam,value,extra),opt); K.familySetParam(P,value.re,value.im); return P; };
@@ -560,4 +560,21 @@ test('Moonshine disk changes the display only, including links, pins and markers
   const square=FK.markers(c,'exceptional',{})[0];
   close([square.x,square.y],[0,0],1e-15,'square lattice at disk centre');
   assert.equal(FK.classifyPoint(c,.1,.2).state,FK.classifyPoint({fractal:'moonshine'},x,y).state);
+});
+
+test('Feigenbaum Newton solves the continued quadratic fixed point and respects its symmetries',()=>{
+  const P=dynP('feignewton',C(1)), step=(x,y)=>K.familyEval(P,x,y);
+  assert.equal(step(0,0).status,1);
+  assert.equal(step(1e5,0).status,3);
+  const [u,v]=step(.6,.3).f;
+  close(step(-.6,-.3).f,[-u,-v],1e-13,'odd');
+  close(step(.6,-.3).f,[u,-v],1e-13,'conjugation');
+  for(const [x,root] of [[1,.8323672372],[-1,-.8323672372],[3,2.922938075]]){
+    const q=K.familyRunOrbit(P,x,0,1,0,false,64);
+    assert.equal(q.state,3);
+    close(q.z,[root,0],1e-9,'zero');
+    close(FK.ufpEvaluate('feigenbaumfp',...q.z).value,[0,0],1e-9,'residual');
+  }
+  assert.equal(FK.classifyPoint({fractal:'feignewtonparam'},0,0).state,9);
+  assert.notEqual(FK.classifyPoint({fractal:'feignewtonparam'},1e-12,0).state,3);
 });
