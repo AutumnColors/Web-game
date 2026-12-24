@@ -1239,9 +1239,9 @@ function normalized(fam,p){
   if(fam==='elliptic'){ if(!LATTICES[q.lattice]) q.lattice='square'; if(!(+q.scale>0)) q.scale=1; q.angle=+q.angle||0; q.tau=q.lattice==='custom'?C(+q.tau.re,+q.tau.im):LATTICES[q.lattice].tau; }
   if(fam==='universality'){
     const u=q.imported, pair=a=>Array.isArray(a)&&a.length===2&&a.every(Number.isFinite);
-    if(u&&[2,4,6,8].includes(u.d)){
+    if(u&&([2,4,6,8].includes(u.d)||(u.d===12&&u.kind==='series'))){
       if(u.kind==='return'&&pair(u.c)&&pair(u.a)&&Math.hypot(...u.a)>1e-14&&Number.isInteger(u.p)&&u.p>=1&&u.p<=1024)return {model:d.model,imported:{kind:'return',d:u.d,c:u.c,a:u.a,p:u.p}};
-      if(u.kind==='series'&&Array.isArray(u.b)&&u.b.length>=2&&u.b.length<=21&&u.b.every(pair)&&Number.isFinite(u.radius)&&u.radius>0&&u.radius<=4)return {model:d.model,imported:{kind:'series',d:u.d,b:u.b,radius:u.radius}};
+      if(u.kind==='series'&&Array.isArray(u.b)&&u.b.length>=2&&u.b.length<=49&&u.b.every(pair)&&Number.isFinite(u.radius)&&u.radius>0&&u.radius<=4)return {model:d.model,imported:{kind:'series',d:u.d,b:u.b,radius:u.radius}};
     }
     return {model:UNIVERSAL_MODELS.some(m=>m.id===q.model)?q.model:d.model};
   }

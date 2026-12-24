@@ -96,8 +96,81 @@ function openParameter(){
   window.FractalLab.apply(next,{...d.view,a:0});
   pin={re:d.probe.re,im:d.probe.im,d:12,r:classify(d.probe.re,d.probe.im,eng)}; needDraw=true;
 }
+// All models share the same z plane. Keep the camera and any compatible layer.
+function mountUniversality(root,close,s){
+  const box=el('details'), pick=el('select'), mode=el('select');
+  box.id='compare-universality';
+  box.append(el('summary','Compare universality'));
+  const current=cfg.fk[s.family], imported=current.imported;
+  function field(input,name){
+    const label=el('label',name);
+    input.setAttribute('aria-label',name);
+    input.style.cssText='display:block;width:100%;min-width:0;margin:5px 0 10px;padding:9px;background:#18232d;color:white;border-radius:8px';
+    label.append(input);box.append(label);
+  }
+  const coefficients=m=>m.series.coefficients.map(c=>Array.isArray(c)?c:[c,0]);
+  const truncation=imported?.kind==='series'&&imported.radius===1.2&&FK.UFP_MODELS.find(m=>
+    m.criticalDegree===imported.d&&JSON.stringify(coefficients(m).slice(0,imported.b.length))===JSON.stringify(imported.b));
+  const short=FK.UNIVERSAL_MODELS.find(m=>m.id===current.model);
+  const matches=(m,t)=>m.criticalDegree===t.d&&(m.repetition===3)===t.id.includes('tripling');
+  if(imported&&!truncation)pick.add(new Option('Current imported map','import'));
+  for(const m of FK.UFP_MODELS)pick.add(new Option(m.repetition===3?'Tripling · GSK':'Doubling · degree '+m.criticalDegree,m.family));
+  pick.value=truncation?truncation.family:imported?'import':short?FK.UFP_MODELS.find(m=>matches(m,short)).family:s.family;
+  field(pick,'Universal model');
+  const method=el('select');
+  field(method,'Evaluation');
+  mode.add(new Option('Native','native'));mode.add(new Option('Scaled','scaled'));
+  mode.value=current.mode||'native';
+  field(mode,'Dynamics');
+  const terms=el('input');terms.type='range';terms.min=1;
+  field(terms,'Polynomial order');
+  const description=el('small');terms.parentElement.append(description);
+  const series=()=>method.value==='series'?FK.ufpModel(pick.value):null;
+  terms.oninput=()=>{description.textContent='Through z^'+(terms.value*series().criticalDegree)+' · native polynomial · stop beyond |z| = 1.2';};
+  const keep=el('input');keep.type='checkbox';keep.checked=true;
+  const label=el('label',' Keep current zoom and center');label.prepend(keep);
+  const apply=el('button','View geometry →');apply.type='button';apply.className='opt';
+  box.append(label,apply);
+  function sync(){
+    mode.parentElement.hidden=method.value!=='fixed';
+    const m=series();terms.parentElement.hidden=!m;
+    if(m){terms.max=m.series.coefficients.length-1;terms.value=m===truncation?imported.b.length-1:terms.max;terms.oninput();}
+  }
+  function methods(){
+    const m=FK.ufpModel(pick.value);
+    method.replaceChildren();method.parentElement.hidden=!m;
+    if(m){
+      method.add(new Option(m.evaluation==='continuation'?'Analytic continuation':'Extended polynomial','fixed'));
+      for(const t of FK.UNIVERSAL_MODELS.filter(t=>matches(m,t))){
+        method.add(new Option(m.repetition===3?'Short · '+(t.id.endsWith('upper')?'upper':'lower'):'Short polynomial',t.id));
+      }
+      method.add(new Option('Choose polynomial order','series'));
+      if(m===truncation)method.value='series';
+      else if(!imported&&short&&matches(m,short))method.value=short.id;
+    }
+    sync();
+  }
+  pick.onchange=methods;method.onchange=sync;methods();
+  apply.onclick=()=>{
+    const fixed=method.value==='fixed', id=fixed?pick.value:'universality';
+    const next=clone(cfg), target=FK.SPACES[id];
+    next.fractal=id;
+    next.fk=FK.cloneParams(cfg.fk);
+    next.fk[id]=fixed?{mode:mode.value}:pick.value==='import'?current:{model:method.value};
+    const m=series();
+    if(m){
+      const b=coefficients(m).slice(0,Number(terms.value)+1);
+      next.fk[id]=FK.normalized(id,{imported:{kind:'series',d:m.criticalDegree,b,radius:1.2}});
+    }
+    if(!target.layers.includes(next.mode))next.mode=target.defaultLayer;
+    const camera=keep.checked?{...view}:{...FK.homeView(id,next.fk),a:0};
+    close();window.FractalLab.apply(next,camera);
+  };
+  root.prepend(box);
+}
 function mountNavigation(root,close){
   const s=space();
+  if(s&&(FK.isUfp(s.family)||s.family==='universality'))mountUniversality(root,close,s);
   if(s&&FK.isUfp(s.family)){   // the class in the Universal Visualizer: fixed-point model, raw frame (same coordinates as g)
     const m=FK.ufpModel(s.family);
     if(m.visualizerClass){ const a=el('a','Universal Visualizer · '+m.universality+' fixed-point model →'); a.className='opt'; a.id='ufp-visualizer-link';

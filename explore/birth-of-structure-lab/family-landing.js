@@ -11,6 +11,10 @@
  #familyLanding[hidden],#systemPicker [hidden]{display:none!important}
  #systemPicker,.picker-body {display:grid;gap:10px;margin:12px 0}
  #systemPicker .opt {width:100%;min-height:48px}
+ #systemPicker .universal-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ #systemPicker .universal-grid button{display:grid;text-align:left;gap:4px;padding:8px}
+ #systemPicker .universal-grid img{display:block;width:100%;height:92px;object-fit:contain;background:#080912;border-radius:6px}
+ #systemPicker .universal-grid small{font-size:12px;opacity:.8}
  #systemPicker label {display:grid;gap:6px;margin:6px 0}
  #systemPicker input,#systemPicker select {width:100%;min-width:0;padding:10px;color:inherit;background:#181818;border:1px solid #555;border-radius:8px;font:inherit}
  #systemPicker .picker-preview {width:100%;max-height:140px;object-fit:contain;background:#000;border-radius:8px}
@@ -50,14 +54,14 @@
  }
  window.FamilyLanding={preview(id,img){if(SPACE_REGISTRY[id]?.thumbnail)return;const c=root.querySelector('[data-space="'+id+'"] canvas');if(c){c.getContext('2d').drawImage(img,0,0);c.dataset.ready='true';}}};
  // Categories after the ordinary families: each heading appears once, before its first family.
- const CATEGORY_HEADINGS={experiment:['experiments-heading','Experiments'],'universal-fixed-point':['universal-fixed-points-heading','Universal Fixed Points']};
+ const CATEGORY_HEADINGS={experiment:['experiments-heading','Experiments']};
  function heading(label){const h=document.createElement('h2');h.textContent=label;return h;}
  const explore=button('Explore →',()=>launch(DEFAULTS.fractal));explore.id='landingExplore';root.append(explore);
  const physics=document.createElement('a');physics.id='physics-dynamics-entry';physics.className='opt';physics.href='physics-dynamics.html';physics.textContent='Physics Dynamics →';root.append(physics,heading('Families'));
  // Keep display order independent of the orbit kernel registry.
  const featured=['polynomial','universality'];
  const ordered=[...featured.map(id=>DYNAMICAL_FAMILIES.find(f=>f.id===id)),
-   ...DYNAMICAL_FAMILIES.filter(f=>!featured.includes(f.id))];
+   ...DYNAMICAL_FAMILIES.filter(f=>!featured.includes(f.id)&&!FamilyKernels.isUfp(f.id))];
  function modularRow(){
    const row=document.createElement('section');
    row.className='family-row';row.dataset.family='modular';
@@ -79,7 +83,7 @@
    if(category&&!root.querySelector('#'+category[0])){const h=heading(category[1]);h.id=category[0];root.append(h);}
    const row=document.createElement('section');row.className='family-row';row.dataset.family=family.id;
    const title=document.createElement('div');title.className='family-heading';
-   const name=document.createElement('b');name.textContent=family.title;const rule=document.createElement('small');rule.textContent=family.rule;title.append(name,rule);
+   const name=document.createElement('b');name.textContent=family.title;const rule=document.createElement('small');rule.textContent=family.id==='universality'?'Doubling · Tripling':family.rule;title.append(name,rule);
    const pair=document.createElement('div');pair.className='family-pair';
    for(const kind of ['parameter','dynamical'].filter(k=>family.spaces.some(s=>s.space===k))){
      const column=document.createElement('div');

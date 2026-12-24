@@ -19,11 +19,41 @@
  const btn=(label,fn)=>{const x=el('button',label);x.type='button';x.className='opt';x.onclick=fn;return x;};
  let catalogPromise;
  const load=()=>catalogPromise||=(AlbumSystems.loadCatalog());
+ function universalGallery(section,launch){
+   const F=FamilyKernels;
+   const mode=el('select');
+   mode.setAttribute('aria-label','Dynamics');
+   mode.add(new Option('Native · g(z)','native'));
+   mode.add(new Option('Scaled · g(z/α)','scaled'));
+   const grid=el('div');grid.className='universal-grid';
+   section.append(mode,grid);
+   for(const m of F.UFP_MODELS){
+     const card=btn('',()=>launch(m.family,null,F.hashFor(m.family,{mode:mode.value})));
+     card.dataset.fixed=m.family;
+     const img=el('img');img.src='family-thumbs/'+m.family+'.png';img.alt='';
+     card.append(img,el('b',m.repetition===2?'Degree '+m.criticalDegree:'Tripling · GSK'),
+       el('small',m.evaluation==='continuation'?'Analytic continuation':m.repetition===3?'Degree 2 · complex':'Extended polynomial'));
+     grid.append(card);
+   }
+   const short=el('details');
+   short.append(el('summary','Short polynomials · native'));
+   for(const m of F.UNIVERSAL_MODELS){
+     short.append(btn(m.name+' →',()=>launch('universality',null,F.hashFor('universality',{model:m.id},{iterations:m.n}))));
+   }
+   section.append(short,el('small','Previews show native dynamics. Use Navigation to compare models at the same zoom.'));
+ }
  function show(id,root,launch){
    const space=SPACE_REGISTRY[id], descriptor=descriptors[space?.picker];if(!descriptor){launch(id);return;}
    const section=el('section');section.id='systemPicker';section.className='family-row';
    const title=el('b','Choose '+(space.kernel?space.catalogTitle:space.title));section.append(title);
    const back=btn('← Back',()=>{section.remove();root.hidden=false;});section.append(back);
+   if(id==='universality'){
+     title.textContent='Universality · Period doubling & tripling';
+     universalGallery(section,launch);
+     root.before(section);root.hidden=true;
+     section.scrollIntoView({block:'start'});
+     return;
+   }
    section.append(btn('Open default →',()=>launch(id)));
    if(id==='julia')window.QuadraticPair.mount(section,launch);   // collapsed: optional, not the main way to choose a Julia set
    root.before(section);root.hidden=true;
@@ -31,7 +61,6 @@
    if(FamilyKernels.isUfp(space.family)){   // universal fixed point: the dynamical mode is the only choice (no catalog, no parameters)
      const m=FamilyKernels.ufpModel(space.family);for(const [mode,label] of m.modes)body.append(btn(label+' →',()=>launch(id,null,FamilyKernels.hashFor(id,{mode}))));
      const note=el('small',(m.label?m.label+' · ':'')+m.normalization+' · '+m.precision);body.append(note);return;}
-   if(id==='universality'){for(const m of FamilyKernels.UNIVERSAL_MODELS)body.append(btn(m.name+' →',()=>launch(id,null,FamilyKernels.hashFor(id,{model:m.id},{iterations:m.n}))));return;}
    const custom=el('details');custom.append(el('summary','Custom parameters'));section.append(custom);
    const form=el('form'), state=clone(DEFAULTS);form.className='picker-body';custom.append(form);
    const fields=[];

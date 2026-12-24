@@ -16,16 +16,13 @@ async function phone(fn){
   }finally{await browser.close();}
 }
 
-test('PR smoke: Universal Fixed Points category opens the Feigenbaum fixed point in native and scaled modes',()=>phone(async page=>{
-  const heading=page.locator('#universal-fixed-points-heading');
-  assert.equal(await heading.textContent(),'Universal Fixed Points');
-  // the category follows the ordinary families and experiments; its family follows its heading
-  assert.equal(await page.evaluate(()=>{const h=document.querySelector('#universal-fixed-points-heading');return h.nextElementSibling?.dataset.family;}),'feigenbaumfp');
-  const card=page.locator('#familyLanding [data-space="feigenbaumfp"]');
-  await card.scrollIntoViewIfNeeded(); await card.click();
-  await page.getByRole('button',{name:'Native · zₙ₊₁ = g(zₙ) →',exact:true}).waitFor();
-  assert.ok(await page.getByRole('button',{name:'Scaled · zₙ₊₁ = g(λzₙ) →',exact:true}).isVisible());
-  await page.getByRole('button',{name:'Scaled · zₙ₊₁ = g(λzₙ) →',exact:true}).click();
+test('PR smoke: Universality gallery opens the Feigenbaum fixed point in native and scaled modes',()=>phone(async page=>{
+  assert.equal(await page.locator('#familyLanding [data-family=universality]').count(),1);
+  assert.equal(await page.locator('#universal-fixed-points-heading').count(),0);
+  await page.locator('#familyLanding [data-space=universality]').click();
+  assert.equal(await page.getByLabel('Dynamics',{exact:true}).inputValue(),'native');
+  await page.getByLabel('Dynamics',{exact:true}).selectOption('scaled');
+  await page.locator('[data-fixed=feigenbaumfp]').click();
   await page.waitForFunction(()=>typeof cfg!=='undefined'&&cfg.fractal==='feigenbaumfp'&&!document.querySelector('#cfg').classList.contains('on'));
   assert.deepEqual(await page.evaluate(()=>[cfg.mode,cfg.fk.feigenbaumfp.mode,eng.rule.includes('g(λzₙ)')]),['ufpoutcome','scaled',true]);
   await settle(page);
@@ -72,12 +69,11 @@ test('Universal Visualizer ↔ fixed-point dynamics links keep the coordinate',(
 }));
 
 
-test('Stage 1: quartic Feigenbaum and GSK tripling open from the category, label the approximation and keep camera, pin and layer across modes',()=>phone(async page=>{
-  // both follow the quadratic model under the same heading
-  assert.deepEqual(await page.evaluate(()=>{const out=[];let n=document.querySelector('#universal-fixed-points-heading').nextElementSibling;while(n&&n.dataset.family){out.push(n.dataset.family);n=n.nextElementSibling;}return out;}),['feigenbaumfp','feigenbaum4fp','feigenbaum6fp','feigenbaum12fp','gskfp']);
-  const card=page.locator('#familyLanding [data-space="gskfp"]');await card.scrollIntoViewIfNeeded();await card.click();
-  assert.match(await page.locator('#systemPicker').innerText(),/Finite polynomial approximation · unrestricted evaluation/);
-  await page.getByRole('button',{name:'Native · zₙ₊₁ = g(zₙ) →',exact:true}).click();
+test('Stage 1: quartic Feigenbaum and GSK tripling open from the gallery, label the approximation and keep camera, pin and layer across modes',()=>phone(async page=>{
+  await page.locator('#familyLanding [data-space=universality]').click();
+  assert.deepEqual(await page.locator('#systemPicker [data-fixed]').evaluateAll(es=>es.map(e=>e.dataset.fixed)),['feigenbaumfp','feigenbaum4fp','feigenbaum6fp','feigenbaum12fp','gskfp']);
+  assert.ok(await page.locator('#systemPicker').evaluate(e=>e.scrollWidth<=e.clientWidth+1));
+  await page.locator('[data-fixed=gskfp]').click();
   await page.waitForFunction(()=>typeof cfg!=='undefined'&&cfg.fractal==='gskfp'&&!document.querySelector('#cfg').classList.contains('on'));
   await settle(page);
   const label=page.locator('#ufp-approx-label');await label.waitFor({state:'visible'});
@@ -102,4 +98,31 @@ test('Stage 1: quartic Feigenbaum and GSK tripling open from the category, label
   await label.waitFor({state:'visible'});
   await page.evaluate(()=>{const F=window.FractalLab;F.apply({...F.clone(cfg),fractal:'feigenbaumfp',mode:'ufpoutcome'},{cx:0,cy:0,w:8,a:0});});
   await page.waitForFunction(()=>document.querySelector('#ufp-approx-label').hidden);
+}));
+
+test('Universality switches from a short model to degree 12 at the same camera and exports a truncation',()=>phone(async page=>{
+  await page.locator('#familyLanding [data-space=universality]').click();
+  await page.locator('#systemPicker details summary').click();
+  await page.getByRole('button',{name:'Quartic period doubling →'}).click();
+  assert.equal(await page.evaluate(()=>cfg.fk.universality.model),'quartic-doubling');
+  const camera=()=>page.evaluate(()=>[view.cx,view.cy,view.w]);
+  const original=await camera();
+  const box=page.locator('#compare-universality');
+  async function compare(value){
+    await page.getByRole('button',{name:'Navigation',exact:true}).click();
+    await box.locator('summary').click();
+    await box.getByLabel('Universal model').selectOption(value);
+  }
+  await compare('feigenbaum12fp');
+  await box.getByRole('button',{name:'View geometry →'}).click();
+  assert.equal(await page.evaluate(()=>cfg.fractal),'feigenbaum12fp');
+  assert.deepEqual(await camera(),original);
+  await compare('feigenbaum12fp');
+  await box.getByLabel('Evaluation',{exact:true}).selectOption('series');
+  await box.getByLabel('Polynomial order').fill('8');
+  await box.getByRole('button',{name:'View geometry →'}).click();
+  assert.deepEqual(await page.evaluate(()=>{
+    const p=cfg.fk.universality.imported;
+    return [cfg.fractal,p.d,p.b.length,readHash(currentLinkHash()).c.fk.universality.imported.b.length];
+  }),['universality',12,9,9]);
 }));
