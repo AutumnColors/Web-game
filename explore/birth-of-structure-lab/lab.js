@@ -176,6 +176,7 @@ function up(e){
         if(e.type==='pointerup'&&!cfg.clean&&window.HenonPlanes.hit(rx,ry)?.plane===gOrigin?.plane)window.HenonPlanes.select(gOrigin.plane,toWorld(x,y));
         tapT=0;return;
       }
+      if(e.type==='pointerup'&&window.DegreeGrid?.placeTap(x,y))return;
       if(e.type==='pointerup'&&window.DegreeGrid?.active()){
         window.DegreeGrid.expand((rx>=Wd/2?1:0)+(ry>=Hd/2?2:0));return;
       }
@@ -493,7 +494,7 @@ function thumbs(){ // each library card shows its own universe, computed by the 
     }));}finally{cfg=keep;}
   });
 }
-function openCfg(){ draft=clone(cfg);delete draft.degreeGrid;delete draft.degreeAngle;delete draft.degreeMode;delete draft.degreeLens;if(isGeometry(draft.fractal))window.chooseGeometryExplore?.(); draft.depth=0; if(!CONTROL_LAYER_IDS.includes(draft.mode))draft.mode='escape'; $('cin').value=juliaSeedParts(draft.seed).join(','); $('cin').classList.remove('bad'); closePop(); closeSec(); setSecTool(false);
+function openCfg(){ draft=clone(cfg);delete draft.gridFollow;delete draft.gridPicker;delete draft.degreeGrid;delete draft.degreeAngle;delete draft.degreeMode;delete draft.degreeLens;if(isGeometry(draft.fractal))window.chooseGeometryExplore?.(); draft.depth=0; if(!CONTROL_LAYER_IDS.includes(draft.mode))draft.mode='escape'; $('cin').value=juliaSeedParts(draft.seed).join(','); $('cin').classList.remove('bad'); closePop(); closeSec(); setSecTool(false);
   $('cfg').classList.add('on'); $('cfg').firstElementChild.scrollTop=0; syncCfg(); window.FractalCycle?.resetSetup?.(); thumbs(); }
 $('bSetup').onclick=openCfg;
 $('useCfg').onclick=()=>{ $('cfg').classList.remove('on'); draft.depth=0; applyConfig(draft); if(cfg.clean) toast('Clean view. Press and hold the map to bring the tools back.',3200); };
@@ -569,7 +570,7 @@ let hashT=0;
 function currentLinkHash(){
   const q={f:cfg.fractal, m:cfg.mode, sf:cfg.scalarSource, pal:cfg.palette, it:cfg.iter, R:cfg.radius, sm:cfg.stopMode, d:cfg.depth, x:view.cx, y:view.cy, w:view.w, r:+(view.a*180/Math.PI).toFixed(4), polar:+cfg.polar, bt:+cfg.bottcher, bg0:cfg.bottcherGMin, bg1:cfg.bottcherGMax, lp:+cfg.logPolar, lo:+cfg.logOuter.toFixed(9), ls:+cfg.logSpan.toFixed(9),la:+(cfg.logAngleSpan||TAU).toFixed(9),ld:cfg.logDomain, co:+cfg.contours, go:+cfg.contourOverlay, er:+cfg.rayOverlay, en:cfg.rayCount, cn:cfg.contourLevels, ca:cfg.contourOpacity, cc:cfg.contourColor};
     if(cfg.mode==='coordBalance'||cfg.panels.includes('coordBalance')||cfg.balanceAngle)q.cba=normalizeBalanceAngle(cfg.balanceAngle);
-    if(eng.geometry){q.gd=cfg.geometryDepth||0;Object.assign(q,geometryParameters(cfg));} if(cfg.fractal==='multibrot') q.n=cfg.power; if(cfg.fractal==='julia'){q.c=juliaSeedParts(cfg.seed).join(',');q.jp=cfg.juliaPower;if(cfg.degreeMode){q.degree=cfg.degreeMode;q.lens=cfg.degreeLens;if(cfg.degreeMode==='grid')q.axes=cfg.degreeGrid.join(',');}if(cfg.returnMap){q.rk=cfg.returnMap.period;q.rs=cfg.returnMap.scale.re+','+cfg.returnMap.scale.im;}}
+    if(eng.geometry){q.gd=cfg.geometryDepth||0;Object.assign(q,geometryParameters(cfg));} if(cfg.fractal==='multibrot') q.n=cfg.power; if(cfg.fractal==='julia'){q.c=juliaSeedParts(cfg.seed).join(',');q.jp=cfg.juliaPower;if(cfg.degreeMode){q.degree=cfg.degreeMode;q.lens=cfg.degreeLens;if(cfg.degreeMode==='grid'){q.axes=cfg.degreeGrid.join(',');if(cfg.gridFollow)q.gridFollow=1;}}if(cfg.returnMap){q.rk=cfg.returnMap.period;q.rs=cfg.returnMap.scale.re+','+cfg.returnMap.scale.im;}}
     if(cfg.fractal==='exponential')Object.assign(q,expoHashParts(cfg),cfg.expCoord?{xc:1}:{});
     if(cfg.fractal==='expparam'){q.ec=cfg.expParamCoord==='additive'?'add':'mul';q.eb=+cfg.expBoundary;}
     if(SPACE_REGISTRY[cfg.fractal]?.kernel)Object.assign(q,FamilyKernels.hashParts(cfg));
@@ -605,7 +606,7 @@ function readHash(hash=location.hash){
   if(c.fractal==='julia'&&q.degree==='grid'&&q.axes){
     const [a,b,linked,panel]=q.axes.split(',').map(Number);
     if(a>=2&&a<=4&&b>=2&&b<=4&&Number.isInteger(panel)&&panel>=-1&&panel<=3){
-      c.degreeMode='grid';c.degreeGrid=[a,b,+(linked===1&&a===b),panel];
+      c.degreeMode='grid';c.gridFollow=q.gridFollow==='1';c.degreeGrid=[a,b,+(linked===1&&a===b),panel];
       c.degreeLens='split';c.juliaPower=panel>=2?a:2;c.degreeAngle=panel>0&&panel%2?b:2;
     }
   }
