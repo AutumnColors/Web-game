@@ -851,7 +851,7 @@ const K={}; familyKernel(K);
 const TAU=2*Math.PI;
 const C=(re,im=0)=>({re,im});
 const cAbs=z=>Math.hypot(z.re,z.im);
-const CODES={sine:1,mcmullen:2,tangent:3,moonshine:15,newton:4,elliptic:5,anti:6,cubic:7,composition:8,universality:9,rational:10,zeta:11,ikeda:12,henon:13,feigenbaumfp:14,feigenbaum4fp:14,gskfp:14};
+const CODES={sine:1,mcmullen:2,tangent:3,moonshine:15,newton:4,elliptic:5,anti:6,cubic:7,composition:8,universality:9,rational:10,zeta:11,ikeda:12,henon:13,feigenbaumfp:14,feigenbaum4fp:14,feigenbaum6fp:14,feigenbaum12fp:14,gskfp:14};
 const STATES=['','certified escape','attracting cycle (numerical)','converged to a root','pole reached (orbit ends at ∞)','large finite excursion (numerical cutoff, not proven escape)','overflow or invalid evaluation','iteration budget exhausted, bounded (unresolved)','iteration budget exhausted, large (unresolved)','degenerate parameter','strong expansion: |D| > e⁴⁰ before a decision (numerical cutoff, unresolved)','evaluation unresolved (continuation budget, range, precision or accumulated orbit uncertainty; not a singularity)','established outside the analytic domain'];
 const STATE_RGB=[[0,0,0],[90,130,235],[70,140,255],[255,214,120],[255,70,170],[210,120,60],[150,30,95],[120,120,128],[150,90,170],[60,60,60],[95,80,70],[112,48,150],[245,245,245]];
 const ROUTES=['','critical value beyond the certified radius R','critical value in the certified trap disk','critical orbit enters the trap disk later','critical orbit crosses R later, trap disk not seen'];
@@ -935,6 +935,86 @@ const UFP_MODELS=[{id:'feigenbaum-doubling-2',family:'feigenbaumfp',title:'Feige
   budgets:{rounding:8e-16},
   precision:'binary64 evaluation of the degree-128 polynomial by Horner in u = z⁴; functional-equation residual ≈ 3·10⁻¹³ for |z| ≤ 0.25, 2·10⁻⁹ at |z| = 0.75, 3·10⁻² at |z| = 1 (the coefficients decay like 0.8ⁿ, so the series radius is about 1.25); beyond that the picture belongs to the polynomial, not to g',
   references:[{title:'R. J. Mathar, Chebyshev series representation of Feigenbaum’s period-doubling function (2010), Sec. 3.3',url:'https://arxiv.org/abs/1008.4608'},{title:'K. Briggs, A precise calculation of the Feigenbaum constants, Math. Comp. 57 (1991) 435–439',url:'https://doi.org/10.1090/S0025-5718-1991-1079009-6'}]},
+{
+  "id": "feigenbaum-doubling-6",
+  "family": "feigenbaum6fp",
+  "title": "Feigenbaum — Period Doubling — Critical Degree 6",
+  "universality": "Period doubling",
+  "criticalDegree": 6,
+  "repetition": 2,
+  "evaluation": "unrestricted",
+  "label": "Finite polynomial approximation · unrestricted evaluation",
+  "normalization": "g(0) = 1, g(z) = G(z⁶), g(z) = α g(g(z/α))",
+  "alpha": -1.467742450319901,
+  "lambdaText": "0.6813184423344",
+  "alphaText": "-1.4677424503199",
+  "sigma": {
+    "re": -0.6813184423343792,
+    "im": 0
+  },
+  "series": {
+    "variable": "u = z⁶",
+    "coefficients": [1, -1.9077369626341731, -0.3328834745034284, 0.7127013698436617, 0.03518312285829712, -0.2725071040043113, 0.025924899594892938, 0.09353456526911696, -0.015200629737959829, -0.03619969434490312, 0.008422186000510656, 0.015236960440540449, -0.005681361955077951, -0.005669142437473278, 0.0032014816346082023, 0.0018195212910923756, -0.0014890828068026257, -0.0005714184010850671, 0.000705855879561205, 2.564560351341894e-05, 1.122394002256713e-05, -0.0005865439253748679, 0.0009968072876095746, -0.0011933640180224266, 0.0013411114009110963, -0.0013596688148233812, 0.0011287349208791307, -0.0007333818458716694, 0.0003670999231026314, -0.00013976631114235612, 3.9564542895455516e-05, -7.97875546139838e-06, 1.057672186302229e-06, -7.793319403982942e-08, 1.9913236598915805e-09],
+    "truncation": "34 powers through z^204",
+    "method": "Newton collocation at 34 Chebyshev nodes with 80 decimal digits, continued from degree 4 (shared/universality/tools/higher-doubling.py)"
+  },
+  "modes": [
+    [
+      "native",
+      "Native · zₙ₊₁ = g(zₙ)"
+    ],
+    [
+      "scaled",
+      "Scaled · zₙ₊₁ = g(z/α)"
+    ]
+  ],
+  "budgets": {
+    "rounding": 8e-16
+  },
+  "precision": "Binary64 evaluation of a degree-204 polynomial fitted on 0 ≤ u ≤ 1. Tiny departures from 1 may round away. Complex extrapolation can grow rapidly and has no certified error bound.",
+  "references": [],
+  "lambda": 0.6813184423343792
+},
+{
+  "id": "feigenbaum-doubling-12",
+  "family": "feigenbaum12fp",
+  "title": "Feigenbaum — Period Doubling — Critical Degree 12",
+  "universality": "Period doubling",
+  "criticalDegree": 12,
+  "repetition": 2,
+  "evaluation": "unrestricted",
+  "label": "Finite polynomial approximation · unrestricted evaluation",
+  "normalization": "g(0) = 1, g(z) = G(z¹²), g(z) = α g(g(z/α))",
+  "alpha": -1.2465277517207494,
+  "lambdaText": "0.8022284290258",
+  "alphaText": "-1.2465277517207",
+  "sigma": {
+    "re": -0.8022284290258006,
+    "im": 0
+  },
+  "series": {
+    "variable": "u = z¹²",
+    "coefficients": [1, -1.791161623112222, -1.4631685372638317, 0.985655952074586, 1.7638475114402474, -0.352844893774686, -1.9176233924596215, -0.5402346869941891, 2.0135145172248263, 1.5217001485325616, -1.867582829019265, -2.425080457634305, 1.1046403041199246, 4.004897605597203, -4.38131143875379, 18.26777251350839, -96.51245183295414, 350.59184259076375, -1082.0557265580742, 2913.8178103913656, -6724.454904245882, 13247.862050790265, -22286.239953780998, 31890.274993013503, -38539.306495668054, 39018.63363108082, -32822.893556384304, 22730.551568676117, -12807.787402141501, 5776.738497783641, -2036.3100784777314, 540.7080989714325, -101.76526566040866, 12.106977552120725, -0.6848852226311044],
+    "truncation": "34 powers through z^408",
+    "method": "Newton collocation at 34 Chebyshev nodes with 80 decimal digits, continued from degree 4 (shared/universality/tools/higher-doubling.py)"
+  },
+  "modes": [
+    [
+      "native",
+      "Native · zₙ₊₁ = g(zₙ)"
+    ],
+    [
+      "scaled",
+      "Scaled · zₙ₊₁ = g(z/α)"
+    ]
+  ],
+  "budgets": {
+    "rounding": 8e-16
+  },
+  "precision": "Binary64 evaluation of a degree-408 polynomial fitted on 0 ≤ u ≤ 1. Tiny departures from 1 may round away. Complex extrapolation can grow rapidly and has no certified error bound.",
+  "references": [],
+  "lambda": 0.8022284290258006
+},
 {id:'gsk-tripling-2',family:'gskfp',title:'GSK — Complex Period Tripling — Critical Degree 2',
   universality:'Complex period tripling (Golberg–Sinai–Khanin)',criticalDegree:2,repetition:3,evaluation:'unrestricted',label:'Finite polynomial approximation · unrestricted evaluation',
   normalization:'g(0) = 1, g(z) = G(z²), g(z) = α g(g(g(z/α))), α = 1/g(g(1)); complex coefficients (the conjugate pair describes the conjugate accumulation point)',
@@ -1032,6 +1112,8 @@ const FAMILIES={
   ,ikeda:{id:'ikeda',category:'experiment',title:'Optical cavity · Ikeda',rule:'c + ρ z exp(i(θ − κ|z|²))',album:'../julia-album/?family=ikeda',defaults:{c:C(1),retention:.9,theta:.4,kappa:1},params:[{key:'retention',label:'Field retention ρ (0 < ρ < 1)',type:'number',family:true},{key:'theta',label:'Detuning θ (radians)',type:'number',family:true},{key:'kappa',label:'Nonlinearity κ',type:'number',family:true},{key:'c',label:'Input field c',type:'complex'}],distinguished:'fixed zero-field probe; not a critical orbit',spaces:{parameter:{id:'ikedaparam',title:'Parameter plane',catalogTitle:'Optical cavity parameter plane',description:'pixel = input field c; fixed zero-field seed',defaultLayer:'waves',layers:[...COMMON_SENS,SPH,'freal','fimag','fminor','faxis','faniso','fstate'],view:{cx:1,cy:0,w:4},markers:[]},dynamical:{id:'ikeda',title:'Dynamical plane',catalogTitle:'Optical cavity',description:'pixel = initial electric field; time = cavity round trips',defaultLayer:'waves',layers:[...COMMON_SENS,SPH,'freal','fimag','fminor','faxis','faniso','fstate'],view:{cx:0,cy:0,w:6},markers:['orbit']}}}
   ,feigenbaumfp:{id:'feigenbaumfp',category:'universal-fixed-point',title:'Feigenbaum — Period Doubling — Critical Degree 2',rule:'g(z) = α g(g(z/α)) · g(0) = 1',model:'feigenbaum-doubling-2',album:null,defaults:{mode:'native'},params:[{key:'mode',label:'Dynamical mode',type:'select',family:true,options:[['native','Native · zₙ₊₁ = g(zₙ)'],['scaled','Scaled · zₙ₊₁ = g(λzₙ)']]}],distinguished:'The universal function itself generates the dynamics (no parameter plane). Values come from the analytic continuation of the Feigenbaum fixed point through its functional equation (Buff 1999), never from the Taylor polynomial outside its local disk. Unresolved evaluations are not singularities.',spaces:{dynamical:{id:'feigenbaumfp',title:'Dynamical plane',catalogTitle:'Feigenbaum fixed point',description:'pixel = z₀; native g or scaled g(λz); domain Ŵ by continuation',defaultLayer:'ufpoutcome',layers:UFP_LAYERS,view:{cx:0,cy:0,w:8},maxWidth:2e4,markers:['critical-points','fixed-points','local-disk','orbit'],pinLink:true}}}
   ,feigenbaum4fp:{id:'feigenbaum4fp',category:'universal-fixed-point',title:'Feigenbaum — Period Doubling — Critical Degree 4',rule:'g(z) = α g(g(z/α)) · g(0) = 1 · z⁴ critical',model:'feigenbaum-doubling-4',album:null,defaults:{mode:'native'},params:[{key:'mode',label:'Dynamical mode',type:'select',family:true,options:[['native','Native · zₙ₊₁ = g(zₙ)'],['scaled','Scaled · zₙ₊₁ = g(z/α)']]}],distinguished:'The universal function itself generates the dynamics (no parameter plane). Finite polynomial approximation · unrestricted evaluation: every pixel evaluates the published coefficient expansion directly, so far from the origin the picture belongs to the polynomial, not to the exact universal function. Magnitude growth is not proven escape.',spaces:{dynamical:{id:'feigenbaum4fp',title:'Dynamical plane',catalogTitle:'Feigenbaum fixed point (degree 4)',description:'pixel = z₀; native g or scaled g(z/α); finite polynomial approximation · unrestricted evaluation',defaultLayer:'ufpoutcome',layers:UFP_UNRESTRICTED_LAYERS,view:{cx:0,cy:0,w:3},markers:['critical-points','fixed-points','orbit'],pinLink:true,unrestricted:true}}}
+  ,feigenbaum6fp:{id:'feigenbaum6fp',category:'universal-fixed-point',title:'Feigenbaum — Period Doubling — Critical Degree 6',rule:'g(z) = α g(g(z/α)) · g(0) = 1 · z⁶ critical',model:'feigenbaum-doubling-6',album:null,defaults:{mode:'native'},params:[{key:'mode',label:'Dynamical mode',type:'select',family:true,options:[['native','Native · zₙ₊₁ = g(zₙ)'],['scaled','Scaled · zₙ₊₁ = g(z/α)']]}],distinguished:'The universal function itself generates the dynamics (no parameter plane). Finite polynomial approximation · unrestricted evaluation: every pixel evaluates the numerically fitted polynomial directly, so far from the origin the picture belongs to the polynomial, not to the exact universal function. Magnitude growth is not proven escape.',spaces:{dynamical:{id:'feigenbaum6fp',title:'Dynamical plane',catalogTitle:'Feigenbaum fixed point (degree 6)',description:'pixel = z₀; native g or scaled g(z/α); finite polynomial approximation · unrestricted evaluation',defaultLayer:'ufpoutcome',layers:UFP_UNRESTRICTED_LAYERS,view:{cx:0,cy:0,w:3},markers:['critical-points','fixed-points','orbit'],pinLink:true,unrestricted:true}}}
+  ,feigenbaum12fp:{id:'feigenbaum12fp',category:'universal-fixed-point',title:'Feigenbaum — Period Doubling — Critical Degree 12',rule:'g(z) = α g(g(z/α)) · g(0) = 1 · z¹² critical',model:'feigenbaum-doubling-12',album:null,defaults:{mode:'native'},params:[{key:'mode',label:'Dynamical mode',type:'select',family:true,options:[['native','Native · zₙ₊₁ = g(zₙ)'],['scaled','Scaled · zₙ₊₁ = g(z/α)']]}],distinguished:'The universal function itself generates the dynamics (no parameter plane). Finite polynomial approximation · unrestricted evaluation: every pixel evaluates the numerically fitted polynomial directly, so far from the origin the picture belongs to the polynomial, not to the exact universal function. Magnitude growth is not proven escape.',spaces:{dynamical:{id:'feigenbaum12fp',title:'Dynamical plane',catalogTitle:'Feigenbaum fixed point (degree 12)',description:'pixel = z₀; native g or scaled g(z/α); finite polynomial approximation · unrestricted evaluation',defaultLayer:'ufpoutcome',layers:UFP_UNRESTRICTED_LAYERS,view:{cx:0,cy:0,w:3},markers:['critical-points','fixed-points','orbit'],pinLink:true,unrestricted:true}}}
   ,gskfp:{id:'gskfp',category:'universal-fixed-point',title:'GSK — Complex Period Tripling — Critical Degree 2',rule:'g(z) = α g(g(g(z/α))) · g(0) = 1 · complex',model:'gsk-tripling-2',album:null,defaults:{mode:'native'},params:[{key:'mode',label:'Dynamical mode',type:'select',family:true,options:[['native','Native · zₙ₊₁ = g(zₙ)'],['scaled','Scaled · zₙ₊₁ = g(z/α)']]}],distinguished:'The universal function itself generates the dynamics (no parameter plane). Finite polynomial approximation · unrestricted evaluation: every pixel evaluates the published coefficient expansion directly, so far from the origin the picture belongs to the polynomial, not to the exact universal function. Magnitude growth is not proven escape.',spaces:{dynamical:{id:'gskfp',title:'Dynamical plane',catalogTitle:'GSK fixed point (degree 2)',description:'pixel = z₀; native g or scaled g(z/α); finite polynomial approximation · unrestricted evaluation',defaultLayer:'ufpoutcome',layers:UFP_UNRESTRICTED_LAYERS,view:{cx:0,cy:0,w:4},markers:['critical-points','fixed-points','orbit'],pinLink:true,unrestricted:true}}}
 };
 const SPACES={};
@@ -1212,7 +1294,7 @@ function engine(c,spaceId){
 }
 function iterations(spaceId,w,homeW,fk){
   if(spaceId==="universality")return UNIVERSAL_MODELS.find(m=>m.id===normalized("universality",fk?.universality).model).n;
-  const s=SPACES[spaceId], base={feigenbaumfp:96,feigenbaum4fp:96,gskfp:96,henon:48,zeta:24,ikeda:40,rational:300,universality:27,composition:300,anti:300,cubic:300,sine:300,mcmullen:s.kind==='parameter'?500:300,tangent:300,moonshine:64,newton:120,elliptic:s.kind==='parameter'?160:200}[s.family];
+  const s=SPACES[spaceId], base={feigenbaumfp:96,feigenbaum4fp:96,feigenbaum6fp:96,feigenbaum12fp:96,gskfp:96,henon:48,zeta:24,ikeda:40,rational:300,universality:27,composition:300,anti:300,cubic:300,sine:300,mcmullen:s.kind==='parameter'?500:300,tangent:300,moonshine:64,newton:120,elliptic:s.kind==='parameter'?160:200}[s.family];
   return Math.round(Math.min(4000,base*(1+0.6*Math.max(0,Math.log10(homeW/w)))));
 }
 

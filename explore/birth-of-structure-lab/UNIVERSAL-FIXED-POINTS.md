@@ -14,6 +14,7 @@ Available:
 |---|---|---|
 | **Feigenbaum — Period Doubling — Critical Degree 2** (`feigenbaumfp`) | `feigenbaum-doubling-2` | `continuation` — local series + Buff's analytic continuation, domain states (below) |
 | **Feigenbaum — Period Doubling — Critical Degree 4** (`feigenbaum4fp`) | `feigenbaum-doubling-4` | `unrestricted` — finite polynomial everywhere (Stage 1, see the last section) |
+| **Degree 6** (`feigenbaum6fp`) and **degree 12** (`feigenbaum12fp`) | `feigenbaum-doubling-6` and `feigenbaum-doubling-12` | Native and scaled finite polynomials fitted on the real interval by `shared/universality/tools/higher-doubling.py`. Complex extrapolation is experimental. |
 | **GSK — Complex Period Tripling — Critical Degree 2** (`gskfp`) | `gsk-tripling-2` | `unrestricted` — finite polynomial everywhere (Stage 1, see the last section) |
 
 The universal function (normalization, d, m, α, coefficients, references) is separated from its evaluation strategy
