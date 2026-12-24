@@ -16,6 +16,8 @@ expeditionTest(["continuous-degree-entry"],'Continuous degree preserves camera a
   await page.evaluate(()=>applyConfig(cfg,{...view,w:1.5}));
   await slider.fill('3.189');
   assert.deepEqual(await state(),[3.189,false,accumulation(2),0,1.5]);
+  await lens.selectOption("angle");
+  assert.deepEqual(await page.evaluate(()=>[eng.pw,eng.angle,view.w]),[2,3.189,1.5]);
   await mode.selectOption('follow');
   assert.ok(await lens.isDisabled());
   await slider.fill('4');

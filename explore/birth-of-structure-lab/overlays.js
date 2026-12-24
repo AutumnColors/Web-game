@@ -98,6 +98,7 @@ function projectCircularLog(four){
 }
 function draw(overlays=!cfg.clean){
   needDraw=false;
+  if(window.DegreeGrid?.draw(ctx,overlays))return;
   if(window.HenonPlanes?.draw(ctx,overlays))return;
   ctx.setTransform(1,0,0,1,0,0); ctx.fillStyle='#000'; ctx.fillRect(0,0,Wd,Hd);
   ctx.imageSmoothingEnabled=true; ctx.imageSmoothingQuality='high';
@@ -297,7 +298,7 @@ function juliaAttractingCycle(pw,cr,ci){
   return probeCycleCache.cycle;
 }
 function classify(pr,pq,e){
-  if(e.even){const q=orbit(pr,pq,itFor(view.w),e);return {kind:q.esc?'escape':'open',n:q.n};}
+  if(e.even||e.angle){const q=orbit(pr,pq,itFor(view.w),e);return {kind:q.esc?'escape':'open',n:q.n};}
   if(e.fam) return FamilyKernels.classifyPoint(cfg,pr,pq,Math.max(4000,itFor(view.w)))||{kind:'open',n:0};
   if(e.expCoord){[pr,pq]=ExponentialMath.exponentialLift(pr,pq);if(!Number.isFinite(pr))return {kind:'exp-origin'};}
   if(e.expparam){ const P={...ExponentialMath.parameterParams({coord:e.expparam.coord}),maxIt:16384}, q=ExponentialMath.sampleExponentialParameter(pr,pq,P);
