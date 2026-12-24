@@ -1,3 +1,4 @@
+const {expectedAccumulation}=require('./degree-assertions.cjs');
 const {expeditionTest,openExpedition}=require('./browser-catalog-helper.cjs');
 const assert=require('node:assert/strict'),{chromium}=require('playwright');
 const accumulation=require('./continuous-degree.js');
@@ -22,7 +23,7 @@ expeditionTest(["continuous-degree-entry"],'Continuous degree preserves camera a
   assert.ok(await lens.isDisabled());
   await slider.fill('4');
   assert.ok(Math.abs(accumulation(4)+1.1683633962)<1e-8);
-  assert.deepEqual(await state(),[4,true,accumulation(4),0,1.5]);
+  assert.deepEqual(await state(),[4,true,await expectedAccumulation(page,4),0,1.5]);
   await mode.selectOption('free');
   await dock.getByLabel('Imaginary c').fill('0.2');
   await dock.getByLabel('Imaginary c').blur();
