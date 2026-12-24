@@ -63,3 +63,50 @@ test('Independent angular exponent changes direction while keeping the radial po
   close(x,.25*Math.cos(2.415*Math.PI/2));
   close(y,.25*Math.sin(2.415*Math.PI/2));
 });
+
+/* Exercise the actual viewer's shared cycle/probe code, independent of canvas setup. */
+const fs=require('node:fs'),vm=require('node:vm');
+const probeSource=fs.readFileSync(require.resolve('./overlays.js'),'utf8');
+const probe=vm.runInNewContext(probeSource.slice(probeSource.indexOf('const PIN_LIMIT='),probeSource.indexOf('function setMandelbrotPin('))+
+  '\n({classifyPolynomialProbe,juliaAttractingCycle,probeCycleCache})',{
+  FeigenbaumDirections:{center:-1.4011551890920506},
+  certifiedEscapeR2:(r,k,d,x,y)=>Math.max(r,(k===1?Math.max(2,Math.hypot(x,y)):2)**2)
+});
+test('Julia probes share the world cycle at every integer degree and retain phases',()=>{
+  for(const pw of [2,3,4,5,6]){
+    const e={kind:1,pw,kr:pw%2?0:-1,ki:0,R2:4};
+    const cycle=probe.juliaAttractingCycle(pw,e.kr,e.ki);
+    assert.equal(cycle.period,pw%2?1:2);
+    const result=probe.classifyPolynomialProbe(.001,0,e,100);
+    assert.equal(result.kind,'inside');assert.equal(result.cycle,cycle);
+    assert.ok(result.n>=2*cycle.period&&result.n<=100);
+    assert.equal(probe.classifyPolynomialProbe(3,0,e,100).kind,'escape');
+    assert.equal(probe.classifyPolynomialProbe(.001,0,e,1).kind,'open');
+  }
+  const first=probe.juliaAttractingCycle(4,-1,0);
+  probe.juliaAttractingCycle(4,0,0);
+  assert.equal(probe.juliaAttractingCycle(4,-1,0),first,'reuse on returning to the parameter');
+  assert.notEqual(first,probe.juliaAttractingCycle(2,-1,0),'degree is part of the key');
+  const a=probe.classifyPolynomialProbe(-1,0,{kind:1,pw:4,kr:-1,ki:0,R2:4},26);
+  const b=probe.classifyPolynomialProbe(0,0,{kind:1,pw:4,kr:-1,ki:0,R2:4},26);
+  assert.notEqual(a.phase,b.phase);
+});
+test('quartic screenshot parameter resolves period two, but no-cycle or nonconvergent probes remain undecided',()=>{
+  const e={kind:1,pw:4,kr:-1.001818382281,ki:.001623,R2:4};
+  const cycle=probe.juliaAttractingCycle(e.pw,e.kr,e.ki);
+  assert.equal(cycle.period,2);close(cycle.lam,6.3583079e-6,1e-11);
+  const r=probe.classifyPolynomialProbe(0,0,e,26);
+  assert.equal(r.kind,'inside');assert.equal(r.cycle,cycle);assert.ok(r.n<=26);
+  const open=probe.classifyPolynomialProbe(2,0,{kind:1,pw:2,kr:-2,ki:0,R2:4},26);
+  assert.equal(open.kind,'open');assert.equal(open.n,26);
+  const limit=probe.classifyPolynomialProbe(0,0,{kind:1,pw:2,kr:-1.4011551890920506,ki:0,R2:4},26);
+  assert.equal(limit.kind,'open');assert.equal(limit.n,26);
+});
+
+test('slow quadratic period-16 probe retains multiplier and phase; high-period marker still resolves',()=>{
+  const e={kind:1,pw:2,kr:-1.309395208302,ki:.06175421505,R2:4};
+  const a=probe.classifyPolynomialProbe(-.0675321,-.02055,e),b=probe.classifyPolynomialProbe(-.0669965,-.0212578,e);
+  assert.equal(a.period,16);assert.equal(b.period,16);close(a.lam,.8988172263,1e-7);
+  assert.notEqual(a.phase,b.phase);assert.equal(a.cycle,b.cycle);
+  assert.equal(probe.juliaAttractingCycle(2,-1.40523074783125,0).period,152);
+});

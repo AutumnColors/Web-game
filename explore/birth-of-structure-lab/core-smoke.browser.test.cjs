@@ -368,6 +368,14 @@ journey('Farey arithmetic launch, generators and silver replay',()=>phone(async 
  });
  for(const r of result.slice(0,2)){assert.equal(r.kind,'inside');assert.equal(r.period,16);assert.ok(Math.abs(r.lam-.8988172263)<1e-7);assert.ok(Math.abs(r.theta-74.9443)<.001);assert.ok(Math.abs(r.gamma+Math.log(r.lam)/16)<1e-12);}
  assert.notEqual(result[0].phase,result[1].phase);assert.equal(result[2].kind,'escape');
+ const quartic=await page.evaluate(()=>{
+   const c={re:-1.001818382281,im:.001623},config={...cfg,juliaPower:4,seed:c};
+   const known=JuliaAlbumMarkers.cycle(config),markers=JuliaAlbumMarkers.juliaLandmarks(config);
+   const e={kind:1,pw:4,kr:c.re,ki:c.im,R2:4};
+   const yes=classifyPolynomialProbe(0,0,e,26),unknown=classifyPolynomialProbe(0,0,e,1);
+   return {period:known.period,markers:markers.length,shared:yes.cycle===known,yes:yes.kind,unknown:unknown.kind};
+ });
+ assert.deepEqual(quartic,{period:2,markers:2,shared:true,yes:'inside',unknown:'open'});
 },URL+'#f=julia&jp=2&c=-1.309395208302,0.06175421505&x=-.067&y=-.021&w=.00175&m=escape&it=1400'));
 
 journey('full Julia orbit reveals false convergence without moving camera',()=>phone(async page=>{
