@@ -8,6 +8,7 @@ const {chromium}=require('playwright');
 const BASE='http://127.0.0.1:8765/explore/';
 const settle=page=>page.waitForFunction(()=>typeof settled==='function'&&settled(),null,{timeout:120000});
 const FAMILIES=[
+  {id:'feignewton',param:'feignewtonparam',dyn:'feignewton',preset:'Ordinary Newton',custom:['Relaxation λ','0.8'],probe:{re:1,im:0},probeState:3},
   {id:'rational',param:'rationalparam',dyn:'rational',preset:'Basilica · b = 0',custom:['Family parameter b','0.1+0.02i'],probe:{re:0,im:0},probeState:2,planePreset:true},
   {id:'anti',param:'antiparam',dyn:'anti',preset:'Tricorn · Basilica orbit',custom:['Parameter c','-0.4'],probe:{re:-1,im:0},probeState:2,planePreset:true},
   {id:'cubic',param:'cubicparam',dyn:'cubic',preset:'Symmetric critical period two',custom:['Parameter a','0.5'],probe:{re:-1.5,im:0},probeState:2},
@@ -15,6 +16,7 @@ const FAMILIES=[
   {id:'mcmullen',param:'mcmparam',dyn:'mcmullen',preset:'Cantor circles · λ = −0.01',custom:['Parameter λ','-0.02+0.01i'],probe:{re:0.125,im:0},probeState:2,planePreset:true},
   {id:'tangent',param:'tanparam',dyn:'tangent',preset:'Julia set = real line · λ = 2',custom:['Parameter λ','0.5'],probe:{re:0.5,im:0},probeState:2},
   {id:'newton',param:'newtonparam',dyn:'newton',preset:'z³ − 1 · λ = i√3/2',custom:['Parameter λ (roots 1, −½ ± λ)','0.3+0.4i'],probe:{re:0.3,im:0.4},probeState:3},
+  {id:'moonshine',param:'moonparam',dyn:'moonshine',preset:'Moonshine · C = 744',custom:['Target C','750'],probe:{re:744,im:0},probeState:3,planePreset:true},
   {id:'elliptic',param:'ellparam',dyn:'elliptic',preset:'Square · critical fixed point',custom:['Parameter c','0.2'],probe:{re:-0.7187964545050944,im:0},probeState:2,planePreset:true}
 ];
 

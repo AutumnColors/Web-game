@@ -1,5 +1,11 @@
 // Explore registry: interactive math pages (no score). Group viewers are listed in groups.js. To add one: create explore/name/index.html, then add an entry here.
 window.EXPLORE = [
+  {"id":"lattice-gardens","path":"explore/lattice-gardens/","title":"Lattice Gardens","badge":"✺","added":"2026-12-24"},
+  {"id":"inward-pressure","path":"explore/inward-pressure/","title":"Inward Pressure","badge":"◎","added":"2026-12-23"},
+  {"id":"ideals","path":"explore/ideals/","title":"Ideals, Rank & Class Numbers","badge":"ℤ","added":"2026-12-22"},
+  {id:'moonshine',badge:'☾',title:'Moonshine',path:'explore/moonshine/',added:'2026-12-21'},
+  {id:'lattice-pendulum',badge:'θ',title:'The Lattice Pendulum',path:'explore/lattice-pendulum/',added:'2026-12-21'},
+  {id:'lattice-to-moonshine',badge:'√163',title:'From Lattices to Moonshine',path:'explore/lattice-to-moonshine/',added:'2026-12-21'},
   {id:'lattice-explorer',badge:'⁙',title:'Lattice Explorer',path:'explore/lattice-explorer/',added:'2026-12-19'},
   {id:'modular-function',badge:'j(τ)',title:'Modular function',path:'explore/modular-function/',added:'2026-12-16'},
   {id:'universality-polynomial-lab',badge:'g(z)',title:'Universality Polynomial Lab',path:'explore/universality-polynomial-lab/',added:'2026-12-11'},

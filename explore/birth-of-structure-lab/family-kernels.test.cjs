@@ -6,8 +6,8 @@ const test=require('node:test'), assert=require('node:assert/strict'), fs=requir
 const FK=require('./family-kernels.js'), K=FK.kernel, C=FK.C;
 const close=(a,b,tol,msg)=>assert.ok(Math.hypot(a[0]-b[0],a[1]-b[1])<=tol*Math.max(1,Math.hypot(b[0],b[1])),msg+': '+JSON.stringify(a)+' vs '+JSON.stringify(b));
 const cm=(a,b)=>[a[0]*b[0]-a[1]*b[1],a[0]*b[1]+a[1]*b[0]];
-const FAMS=['sine','mcmullen','tangent','newton','elliptic'];
-const PARAM={sine:C(0.9,0.4),mcmullen:C(0.05,0.03),tangent:C(0.6,0.5),newton:C(0.35,0.45),elliptic:C(-0.3,0.2)};
+const FAMS=['sine','mcmullen','tangent','newton','feignewton','elliptic'];
+const PARAM={feignewton:C(.8,.1),sine:C(0.9,0.4),mcmullen:C(0.05,0.03),tangent:C(0.6,0.5),newton:C(0.35,0.45),elliptic:C(-0.3,0.2)};
 function fkWith(fam,value,extra={}){ const fk=FK.defaults(); fk[fam]={...fk[fam],...extra,[FK.paramKey(fam)]:value}; return fk; }
 const dynP=(fam,value,extra,opt)=>FK.workerParams(FK.FAMILIES[fam].spaces.dynamical.id,fkWith(fam,value,extra),opt);
 const parP=(fam,value,extra,opt)=>{ const P=FK.workerParams(FK.FAMILIES[fam].spaces.parameter.id,fkWith(fam,value,extra),opt); K.familySetParam(P,value.re,value.im); return P; };
@@ -517,4 +517,64 @@ test('Hénon memory worker returns all five native measurement channels',()=>{
  const expected=new Float64Array(20);K.sampleFamily(s[0],s[1],FK.workerParams('henon',f,{maxIt:48}),expected);
  for(const [i,ch] of [[0,8],[1,9],[2,10],[5,13]])assert.equal(result.Y[i],Math.fround(expected[ch]));
  for(const mode of FK.SPACES.henon.layers)assert.equal(FK.colorize({...result,W:1,H:1,nch:P.nch},mode).o.length,1);
+});
+
+test('Moonshine Newton: reduced q series, both derivatives, critical probes and elliptic points',()=>{
+  const P=dynP('moonshine',C(744)), at=(x,y)=>K.familyEval(P,x,y);
+  // Independent 35-digit values from 1728 * mpmath.kleinj at τ = .31 + .42i.
+  const q=at(.31,.42), h=1e-6;
+  close(q.f,[.3514527235766572,.43271409132055493],1e-13,'Newton step');
+  close(q.g,[-.000002278419506063425,.000001448523266267451],1e-16,'parameter derivative');
+  const a=at(.31+h,.42),b=at(.31-h,.42);
+  close(q.d,a.f.map((x,i)=>(x-b.f[i])/(2*h)),1e-8,'chain through modular reduction');
+  close(at(1.31,.42).f,[1+q.f[0],q.f[1]],1e-12,'translation');
+  for(const seed of ['upper','lower']){
+    const p=dynP('moonshine',C(744),{seed});
+    const start=K.familyEval(p,p.sx,p.sy);
+    close(start.d,[0,0],1e-12,'free critical point');
+    assert.ok(Math.hypot(...start.g)>1e-6);
+    const r=K.familyRunOrbit(p,p.sx,p.sy,0,0,true,1);
+    assert.ok(Math.abs(r.L-Math.log(Math.hypot(...start.g)))<1e-11);
+  }
+  for(const [x,y,c,m] of [[0,1,1728,.5],[.5,Math.sqrt(.75),0,2/3]]){
+    assert.equal(at(x,y).status,1);
+    const p=dynP('moonshine',C(c));
+    close(K.familyEval(p,x,y).d,[m,0],1e-14,'multiple root');
+    assert.equal(K.sampleFamily(x,y,p,new Float64Array(20))[4],3);
+  }
+  assert.equal(FK.classifyPoint({fractal:'moonparam'},8000,0).state,5);
+  assert.ok(FK.validate('moonshine',{seed:'custom',start:C(1,0)}));
+});
+
+test('Moonshine disk changes the display only, including links, pins and markers',()=>{
+  const fk=fkWith('moonshine',C(744),{chart:'disk',seed:'custom',start:C(.31,.42)});
+  const c={fractal:'moonshine',fk,mode:'fmoon'};
+  const q=FK.hashParts(c),back=FK.fromHash(q,{fractal:c.fractal,mode:c.mode});
+  assert.equal(FK.systemKey(back),FK.systemKey(c));
+  assert.equal(FK.parameterConfig(c).fractal,'moonparam');
+  assert.equal(FK.classifyPoint(c,1,0).state,12);
+  const disk=FK.orbit(c,.1,.2,3),[x,y]=K.moonLift(.1,.2);
+  const plane=FK.orbit({fractal:'moonshine'},x,y,3);
+  for(let i=0;i<disk.length;i+=2)close(K.moonLift(disk[i],disk[i+1]),plane.slice(i,i+2),1e-11,'same orbit');
+  assert.ok(disk.length>=4);
+  const square=FK.markers(c,'exceptional',{})[0];
+  close([square.x,square.y],[0,0],1e-15,'square lattice at disk centre');
+  assert.equal(FK.classifyPoint(c,.1,.2).state,FK.classifyPoint({fractal:'moonshine'},x,y).state);
+});
+
+test('Feigenbaum Newton solves the continued quadratic fixed point and respects its symmetries',()=>{
+  const P=dynP('feignewton',C(1)), step=(x,y)=>K.familyEval(P,x,y);
+  assert.equal(step(0,0).status,1);
+  assert.equal(step(1e5,0).status,3);
+  const [u,v]=step(.6,.3).f;
+  close(step(-.6,-.3).f,[-u,-v],1e-13,'odd');
+  close(step(.6,-.3).f,[u,-v],1e-13,'conjugation');
+  for(const [x,root] of [[1,.8323672372],[-1,-.8323672372],[3,2.922938075]]){
+    const q=K.familyRunOrbit(P,x,0,1,0,false,64);
+    assert.equal(q.state,3);
+    close(q.z,[root,0],1e-9,'zero');
+    close(FK.ufpEvaluate('feigenbaumfp',...q.z).value,[0,0],1e-9,'residual');
+  }
+  assert.equal(FK.classifyPoint({fractal:'feignewtonparam'},0,0).state,9);
+  assert.notEqual(FK.classifyPoint({fractal:'feignewtonparam'},1e-12,0).state,3);
 });

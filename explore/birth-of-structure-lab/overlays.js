@@ -98,6 +98,7 @@ function projectCircularLog(four){
 }
 function draw(overlays=!cfg.clean){
   needDraw=false;
+  if(window.DegreeGrid?.draw(ctx,overlays))return;
   if(window.HenonPlanes?.draw(ctx,overlays))return;
   ctx.setTransform(1,0,0,1,0,0); ctx.fillStyle='#000'; ctx.fillRect(0,0,Wd,Hd);
   ctx.imageSmoothingEnabled=true; ctx.imageSmoothingQuality='high';
@@ -124,6 +125,7 @@ function draw(overlays=!cfg.clean){
   }
   if(circularLog())projectCircularLog(four);
   drawAlphaGrid(four);
+  if(overlays&&!four&&["newton","moonshine"].includes(cfg.fractal))window.NewtonRenormPanel?.draw();
   if(four){ ctx.fillStyle='rgba(255,255,255,.55)'; ctx.fillRect(Wd/2-DPR/2,0,DPR,Hd); ctx.fillRect(0,Hd/2-DPR/2,Wd,DPR); }
   if(!four && typeof vectorOverlay!=='undefined' && vectorOverlay.enabled) vectorOverlay.draw();
   if(overlays&&!four)window.ReturnContourOverlay?.draw();
@@ -140,12 +142,13 @@ function draw(overlays=!cfg.clean){
   if(window.CompositionClocks?.draw(ctx,cfg,Wd,Hd,DPR))return;
   if(window.Regeneration?.draw(ctx,cfg,Wd,Hd,DPR))return;
   if(window.DirectionalEvolution?.draw(ctx,cfg,Wd,Hd,DPR))return;
+  window.RealSignature?.draw(ctx);
   window.TwoSidedCascade?.draw(ctx,cfg,Wd,Hd,DPR);
   if(!overlays) return;
   ctx.save(); ctx.scale(DPR,DPR);
   if(cfg.bottcher){drawBottcherAxes();if(!window.birthHideScale)drawCoordinateScale('G '+sci(cfg.bottcherGMin,3)+' – '+sci(cfg.bottcherGMax,3));ctx.restore();return;}
   if(cfg.logPolar&&cfg.fractal==='julia'){if(circularLog()){if(!four)drawCircularLogAxes();}else drawLogAxes();window.LabMeasure?.draw();if(!window.birthHideScale)drawCoordinateScale('r '+sci(Math.exp(cfg.logOuter-cfg.logSpan),3)+' – '+sci(Math.exp(cfg.logOuter),3));ctx.restore();return;}
-  window.ParameterRays?.draw(ctx,cfg,spots); window.FermatLandings?.draw(ctx,cfg,spots); JuliaAlbumMarkers.draw(ctx,cfg,spots); window.FeigenbaumDirections?.draw(ctx,cfg,spots); window.GoldenBridge?.draw(ctx,cfg,spots); window.FamilyUI?.draw(ctx,spots); window.PinOrbit?.draw(ctx,spots); drawSections(); drawPin(); window.LabMeasure?.draw(); if(four) drawTags(); if(!window.birthHideCompass) drawCompass(); if(!window.birthHideScale) drawScale();
+  window.ParameterRays?.draw(ctx,cfg,spots); window.FermatLandings?.draw(ctx,cfg,spots); JuliaAlbumMarkers.draw(ctx,cfg,spots); window.FeigenbaumDirections?.draw(ctx,cfg,spots); window.GoldenBridge?.draw(ctx,cfg,spots); window.FamilyUI?.draw(ctx,spots); window.PinOrbit?.draw(ctx,spots); drawSections(); drawPin(); window.PathViewer?.draw(ctx,spots); window.LabMeasure?.draw(); if(four) drawTags(); if(!window.birthHideCompass) drawCompass(); if(!window.birthHideScale) drawScale();
   ctx.restore();
 }
 // where a point of the plane appears, in CSS pixels: once, or once per panel in the comparison
@@ -281,9 +284,25 @@ function refineProbeCycle(zr,zi,cr,ci,pw,p){
   }
   return null;
 }
-// Cache only verified attracting cycles; this does not certify basin membership.
-let probeCycleCache=null;
+// One bounded cache shared by markers and probes, including unresolved searches.
+// Exact numeric degree and parameter are the key; never share cycles between worlds.
+const probeCycleCache=new Map(), PROBE_CACHE_SIZE=16;
+const polynomialProbeDegree=pw=>Number.isInteger(pw)&&pw>=2&&pw<=256;
+function isJuliaAccumulation(pw,cr,ci){return pw===2&&ci===0&&Math.abs(cr-FeigenbaumDirections.center)<=2*Number.EPSILON;}
+function cacheProbeCycle(key,cycle){
+  probeCycleCache.delete(key);probeCycleCache.set(key,cycle);
+  if(probeCycleCache.size>PROBE_CACHE_SIZE)probeCycleCache.delete(probeCycleCache.keys().next().value);
+  return cycle;
+}
+function juliaAttractingCycle(pw,cr,ci){
+  if(!polynomialProbeDegree(pw)||!Number.isFinite(cr)||!Number.isFinite(ci)||isJuliaAccumulation(pw,cr,ci))return null;
+  const key=[pw,cr,ci].join(',');
+  if(probeCycleCache.has(key))return cacheProbeCycle(key,probeCycleCache.get(key));
+  const result=classifyPolynomialProbe(cr,ci,{kind:0,pw,R2:Math.max(4,(Math.hypot(cr,ci)+1)**2)},Math.min(PIN_LIMIT,Math.floor(1000000/pw)));
+  return cacheProbeCycle(key,result.kind==='inside'?result.cycle:null);
+}
 function classify(pr,pq,e){
+  if(e.even||e.angle){const q=orbit(pr,pq,itFor(view.w),e);return {kind:q.esc?'escape':'open',n:q.n};}
   if(e.fam) return FamilyKernels.classifyPoint(cfg,pr,pq,Math.max(4000,itFor(view.w)))||{kind:'open',n:0};
   if(e.expCoord){[pr,pq]=ExponentialMath.exponentialLift(pr,pq);if(!Number.isFinite(pr))return {kind:'exp-origin'};}
   if(e.expparam){ const P={...ExponentialMath.parameterParams({coord:e.expparam.coord}),maxIt:16384}, q=ExponentialMath.sampleExponentialParameter(pr,pq,P);
@@ -309,31 +328,63 @@ function classify(pr,pq,e){
     }
     return {kind:'not-converged',n:max};
   }
-  let zr,zi,cr,ci,n=0; const pw=e.pw;
-  if(e.kind){ zr=pr; zi=pq; cr=e.kr; ci=e.ki; } else { cr=pr; ci=pq; zr=0; zi=0; }
-  const key=[pw,cr,ci].join(',');
-  if(e.kind&&pw===2&&probeCycleCache?.key!==key){
-    const global=classify(cr,ci,{...e,kind:0});
-    probeCycleCache={key,cycle:global.kind==='inside'?global.cycle:null};
-  }
-  const step=()=>{ let wr=1, wi=0; for(let k=1;k<pw;k++){ const t=wr*zr-wi*zi; wi=wr*zi+wi*zr; wr=t; }   // w = z^(p−1)
-    const t=wr*zr-wi*zi+cr; zi=wr*zi+wi*zr+ci; zr=t; n++; return zr*zr+zi*zi>e.R2; };
-  if(zr*zr+zi*zi>e.R2) return {kind:'escape',n:0};
-  while(n<PIN_LIMIT){
-    for(let k=0;k<1000;k++) if(step()) return {kind:'escape',n};
-    const known=e.kind&&pw===2&&probeCycleCache?.key===key?probeCycleCache.cycle:null;
-    if(known){
-      const distances=known.points.map(([x,y])=>Math.hypot(zr-x,zi-y)), distance=Math.min(...distances);
-      if(distance<1e-9)return {kind:'inside',...known,n,distance,phase:(distances.indexOf(distance)-n%known.period+known.period)%known.period,cycle:known};
+  if(!polynomialProbeDegree(e.pw)){const q=orbit(pr,pq,itFor(view.w),e);return {kind:q.esc?'escape':'open',n:q.n};}
+  return classifyPolynomialProbe(pr,pq,e);
+}
+function classifyPolynomialProbe(pr,pq,e,limit=PIN_LIMIT){
+  let zr,zi,cr,ci,n=0;const pw=e.pw;
+  if(e.kind){zr=pr;zi=pq;cr=e.kr;ci=e.ki;}else{cr=pr;ci=pq;zr=0;zi=0;}
+  const atLimit=isJuliaAccumulation(pw,cr,ci),key=[pw,cr,ci].join(',');
+  const R2=certifiedEscapeR2(e.R2,e.kind,pw,cr,ci);
+  const step=()=>{let wr=1,wi=0;for(let k=1;k<pw;k++){const t=wr*zr-wi*zi;wi=wr*zi+wi*zr;wr=t;}
+    const t=wr*zr-wi*zi+cr;zi=wr*zi+wi*zr+ci;zr=t;n++;return zr*zr+zi*zi>R2;};
+  if(zr*zr+zi*zi>R2)return {kind:'escape',n:0};
+  if(!polynomialProbeDegree(pw))return {kind:'open',n:0};
+  // Discover from the critical orbit first; the marker layer calls the same helper.
+  const known=e.kind&&!atLimit?juliaAttractingCycle(pw,cr,ci):null;
+  if(known){
+    // Find the nearby cycle phase, then check the same phase on two successive
+    // full returns. Proximity once is not evidence of convergence. This is
+    // numerical evidence, not a certified trapping-neighborhood test.
+    let candidate=null;
+    const stride=Math.max(1,Math.ceil(known.period/16));
+    for(;;){
+      if(candidate&&n===candidate.next){
+        const [x,y]=known.points[candidate.index],distance=Math.hypot(zr-x,zi-y);
+        if(distance<=1e-9&&distance<=Math.max(1e-12,candidate.distance*1.1)){
+          if(++candidate.returns===2)return {kind:'inside',...known,n,distance,phase:candidate.phase,cycle:known};
+          candidate.distance=distance;candidate.next+=known.period;
+        }else candidate=null;
+      }
+      if(!candidate&&n%stride===0){
+        let distance=Infinity,index=0;
+        for(let i=0;i<known.points.length;i++){
+          const [x,y]=known.points[i],d=Math.hypot(zr-x,zi-y);
+          if(d<distance){distance=d;index=i;}
+        }
+        if(distance<=1e-9)candidate={index,distance,next:n+known.period,returns:0,phase:(index-n%known.period+known.period)%known.period};
+      }
+      if(n>=limit)return {kind:'open',n,knownPeriod:known.period};
+      if(step())return {kind:'escape',n};
+      if(!Number.isFinite(zr)||!Number.isFinite(zi))return {kind:'open',n,knownPeriod:known.period};
     }
-    const ar=zr, ai=zi;
-    for(let p=1;p<=PIN_PMAX;p++){
-      if(step()) return {kind:'escape',n};
+  }
+  // No globally resolved cycle: retain the independent primitive-period test.
+  // Never interpret a finite-precision return at the known accumulation as a cycle.
+  while(n<limit){
+    for(let k=0;k<1000&&n<limit;k++)if(step())return {kind:'escape',n};
+    if(atLimit)continue;
+    const ar=zr,ai=zi;
+    for(let p=1;p<=PIN_PMAX&&n<limit;p++){
+      if(step())return {kind:'escape',n};
       if(Math.abs(zr-ar)+Math.abs(zi-ai)<1e-10){
         const cycle=refineProbeCycle(zr,zi,cr,ci,pw,p);
         if(cycle){
           const distance=Math.min(...cycle.points.map(([x,y])=>Math.hypot(zr-x,zi-y)));
-          if(distance<1e-9)return {kind:'inside',...cycle,n,distance,cycle};
+          if(distance<1e-9){
+            if(e.kind)cacheProbeCycle(key,cycle);
+            return {kind:'inside',...cycle,n,distance,cycle};
+          }
         }
         break;
       }
@@ -351,9 +402,11 @@ function placePin(px,py){
   const project=(re,im)=>{const [x,y]=toScreen(re,im);return [{x:x/DPR,y:y/DPR,x0:0,y0:0,w:Wd/DPR,h:Hd/DPR}];};
   const snapped=JuliaAlbumMarkers.snap(px/DPR,py/DPR,cfg,project,16*(cmp()?2:1));
   const geometric=snapped?null:window.ParameterRays?.pickFirst(()=>window.ParameterRays.pick(px/DPR,py/DPR,cfg,project),()=>pickGreenContour(px,py));
-  const hit=snapped||geometric;
-  const [re,im]=hit?[hit.re,hit.im]:toWorld(px,py), pix=view.w/Wd*DPR*(cmp()?2:1);
-  pin={re,im,d:snapped?15:digitsFor(pix),r:classify(re,im,eng),overlayLabel:geometric?.label};if(geometric)toast(geometric.label,3200); window.JuliaLens?.picked(pin); needDraw=true; if(cfg.fractal==='mandelbrot'||FamilyKernels.SPACES[cfg.fractal]?.pinLink)writeHash();
+  const world=toWorld(px,py),pix=view.w/Wd*DPR*(cmp()?2:1);
+  const axis=snapped||geometric?null:JuliaAlbumMarkers.snapAxes(world[0],world[1],cfg,1/pix);
+  const hit=snapped||geometric||axis;
+  const [re,im]=hit?[hit.re,hit.im]:world;
+  pin={re,im,d:snapped||axis?15:digitsFor(pix),r:classify(re,im,eng),overlayLabel:geometric?.label};if(geometric)toast(geometric.label,3200); window.JuliaLens?.picked(pin); needDraw=true; if(cfg.fractal==='mandelbrot'||FamilyKernels.SPACES[cfg.fractal]?.pinLink)writeHash();
 }
 function orbitText(r){
   if(r.kind==='family')return r.text;
@@ -370,7 +423,7 @@ function orbitText(r){
   if(r.returns&&r.kind==='inside') return 'cycle of the return map · period '+r.period+' · |multiplier| '+(r.lam<0.995?r.lam.toFixed(2):r.lam.toFixed(4));
   if(r.kind==='escape') return 'escapes after '+num(r.n)+' steps';
   if(r.kind==='inside') return 'inside · period-'+r.period+' · |λ| '+(r.lam<0.995?r.lam.toFixed(3):r.lam.toFixed(5));
-  return 'undecided after '+num(r.n)+' steps';
+  return 'undecided after '+num(r.n)+' steps'+(r.knownPeriod?' · P'+r.knownPeriod+' not reached':'');
 }
 function cross(x,y){
   ctx.lineWidth=3; ctx.strokeStyle='rgba(0,0,0,.6)';

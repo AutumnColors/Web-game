@@ -315,3 +315,40 @@ test('Stage 1 models: the Lab-wide pin orbit follows the active map (0 → 1 →
     assert.deepEqual(u.points.slice(0,4),[0,0,1,0]); assert.ok(rel([u.points[4],u.points[5]],g1)<1e-13,fam);
     if(fam==='feigenbaum4fp') assert.ok(Math.abs(u.points[4]+m.lambda)<1e-12,'quartic g(1) = −λ'); }
 });
+
+for(const [d,alpha] of [[6,-1.46774245032],[12,-1.24652775172]]){
+  test('Degree '+d+' doubling preserves rotation, normalization and scaled dynamics',()=>{
+    const fam='feigenbaum'+d+'fp', m=FK.ufpModel(fam), p=UP(fam);
+    assert.equal(m.criticalDegree,d);
+    assert.ok(Math.abs(m.alpha-alpha)<1e-10);
+    assert.deepEqual(m.series.coefficients,FIXED.models.find(x=>x.id===m.id).series.coefficients);
+    const g=z=>K.ufpEvaluate(p,...z).value;
+    assert.deepEqual(g([0,0]),[1,0]);
+    const rotation=[Math.cos(2*Math.PI/d),Math.sin(2*Math.PI/d)];
+    let worst=0;
+    for(let k=0;k<=100;k++){
+      const z=[k/100,0], w=[z[0]/m.alpha,0];
+      worst=Math.max(worst,abs(sub(g(z),cmul([m.alpha,0],g(g(w))))));
+      assert.ok(abs(sub(g(z),g(cmul(rotation,z))))<1e-9);
+    }
+    assert.ok(worst<1e-9,'maximum real residual '+worst);
+    const z=[0.68,0.41], a=K.ufpEvaluate(p,...z);
+    assert.ok(rel(a.derivative,direct(m,z).derivative)<1e-12);
+    const orbit=K.familyOrbit(UP(fam,'scaled'),...z,2);
+    assert.ok(abs(sub([orbit[2],orbit[3]],g(cdiv(z,[m.alpha,0]))))<1e-12);
+    assert.equal(K.ufpEvaluate(p,1e200,0).ok,false);
+  });
+}
+
+test('Gallery series round-trip the full coefficient range and evaluate the same local polynomial',()=>{
+  for(const m of FK.UFP_MODELS){
+    const b=m.series.coefficients.map(c=>Array.isArray(c)?c:[c,0]);
+    const imported={kind:'series',d:m.criticalDegree,b,radius:1.2};
+    const hash=FK.hashFor('universality',{imported});
+    const c=FK.fromHash(Object.fromEntries(new URLSearchParams(hash)),{fractal:'universality',fk:FK.defaults(),mode:'ugeometry'});
+    assert.deepEqual(c.fk.universality.imported,imported);
+    const point=[0.61,0.22];
+    const orbit=K.familyOrbit(FK.workerParams('universality',c.fk,{maxIt:4}),...point,1);
+    assert.ok(rel([orbit[2],orbit[3]],direct(m,point).value)<1e-12);
+  }
+});

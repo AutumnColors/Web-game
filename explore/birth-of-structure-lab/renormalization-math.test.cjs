@@ -59,3 +59,32 @@ test('the engine return map renders exactly Rⁿf (u = w, s = 1/Aₙ) and counts
     }
   }
 });
+
+test('Newton returns use the base period and independently normalized g* comparison',()=>{
+  const T=require('./newton-renormalization.js');
+  const first=T.model(T.preset,2,0),next=T.model(T.preset,2,1),deep=T.model(T.preset,2,8);
+  assert.ok(Math.abs(first.D.re-.07461840939447938)<1e-12);
+  assert.equal(T.model(T.preset,3,2).N,12);
+  assert.ok(Math.abs(next.scale('measured').re+2.38642513312475)<1e-10);
+  assert.ok(Math.abs(deep.normalized(R.C(0)).re-1)<1e-12);
+  assert.ok(T.comparison(deep).error<.0002);
+  assert.ok(T.comparison(first).error>.18);
+  assert.throws(()=>T.model(T.preset,0,0));
+  assert.throws(()=>T.model(T.preset,2,14));
+  assert.equal(T.comparison(T.model(R.C(0,Math.sqrt(3)/2),2,0)),null);
+});
+
+test('Moonshine upper and lower cascades translate the return to the correct critical point',()=>{
+ const T=require('./newton-renormalization.js');
+ for(const q of T.cascades){
+  for(const [i,re] of q.centers.entries()){
+   const m=T.model(R.C(re),q.base,i,q);
+   assert.ok(R.abs(m.D)<1e-7,'critical return at '+re);
+   assert.ok(R.abs(T.model(R.C(re),q.base/2,i,q).D)>1e-7,'minimal power of two');
+  }
+  const m=T.model(q.target,q.base,7,q);
+  assert.ok(Math.abs(m.measured.re+2.502908)<.001);
+  assert.ok(R.abs(R.sub(m.normalized(R.C(0)),R.C(1)))<1e-8);
+  assert.ok(T.comparison(m).error<.001);
+ }
+});

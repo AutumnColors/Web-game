@@ -80,6 +80,14 @@ function lensDraw(g,N,p,readout){
 function openDynamical(p){
   const s=space(); if(!s||s.kind!=='parameter') return;
   const d=FK.dynamicalConfig(cfg,p), next={...clone(cfg),fractal:d.fractal,fk:d.fk,mode:d.mode};
+  if(s.id==='moonparam'&&p.im===0){
+    const q=NewtonReturns.cascades.find(q=>q.target.re===p.re||q.centers.includes(p.re));
+    if(q){
+      Object.assign(next.fk.moonshine,{seed:q.seed,chart:'half'});
+      next.polar=next.logPolar=false;
+      d.view={cx:q.origin.re,cy:q.origin.im,w:q.width};
+    }
+  }
   window.JuliaLens?.clear(); window.FractalLab.apply(next,{...d.view,a:0});
 }
 function openParameter(){
@@ -88,8 +96,81 @@ function openParameter(){
   window.FractalLab.apply(next,{...d.view,a:0});
   pin={re:d.probe.re,im:d.probe.im,d:12,r:classify(d.probe.re,d.probe.im,eng)}; needDraw=true;
 }
+// All models share the same z plane. Keep the camera and any compatible layer.
+function mountUniversality(root,close,s){
+  const box=el('details'), pick=el('select'), mode=el('select');
+  box.id='compare-universality';
+  box.append(el('summary','Compare universality'));
+  const current=cfg.fk[s.family], imported=current.imported;
+  function field(input,name){
+    const label=el('label',name);
+    input.setAttribute('aria-label',name);
+    input.style.cssText='display:block;width:100%;min-width:0;margin:5px 0 10px;padding:9px;background:#18232d;color:white;border-radius:8px';
+    label.append(input);box.append(label);
+  }
+  const coefficients=m=>m.series.coefficients.map(c=>Array.isArray(c)?c:[c,0]);
+  const truncation=imported?.kind==='series'&&imported.radius===1.2&&FK.UFP_MODELS.find(m=>
+    m.criticalDegree===imported.d&&JSON.stringify(coefficients(m).slice(0,imported.b.length))===JSON.stringify(imported.b));
+  const short=FK.UNIVERSAL_MODELS.find(m=>m.id===current.model);
+  const matches=(m,t)=>m.criticalDegree===t.d&&(m.repetition===3)===t.id.includes('tripling');
+  if(imported&&!truncation)pick.add(new Option('Current imported map','import'));
+  for(const m of FK.UFP_MODELS)pick.add(new Option(m.repetition===3?'Tripling · GSK':'Doubling · degree '+m.criticalDegree,m.family));
+  pick.value=truncation?truncation.family:imported?'import':short?FK.UFP_MODELS.find(m=>matches(m,short)).family:s.family;
+  field(pick,'Universal model');
+  const method=el('select');
+  field(method,'Evaluation');
+  mode.add(new Option('Native','native'));mode.add(new Option('Scaled','scaled'));
+  mode.value=current.mode||'native';
+  field(mode,'Dynamics');
+  const terms=el('input');terms.type='range';terms.min=1;
+  field(terms,'Polynomial order');
+  const description=el('small');terms.parentElement.append(description);
+  const series=()=>method.value==='series'?FK.ufpModel(pick.value):null;
+  terms.oninput=()=>{description.textContent='Through z^'+(terms.value*series().criticalDegree)+' · native polynomial · stop beyond |z| = 1.2';};
+  const keep=el('input');keep.type='checkbox';keep.checked=true;
+  const label=el('label',' Keep current zoom and center');label.prepend(keep);
+  const apply=el('button','View geometry →');apply.type='button';apply.className='opt';
+  box.append(label,apply);
+  function sync(){
+    mode.parentElement.hidden=method.value!=='fixed';
+    const m=series();terms.parentElement.hidden=!m;
+    if(m){terms.max=m.series.coefficients.length-1;terms.value=m===truncation?imported.b.length-1:terms.max;terms.oninput();}
+  }
+  function methods(){
+    const m=FK.ufpModel(pick.value);
+    method.replaceChildren();method.parentElement.hidden=!m;
+    if(m){
+      method.add(new Option(m.evaluation==='continuation'?'Analytic continuation':'Extended polynomial','fixed'));
+      for(const t of FK.UNIVERSAL_MODELS.filter(t=>matches(m,t))){
+        method.add(new Option(m.repetition===3?'Short · '+(t.id.endsWith('upper')?'upper':'lower'):'Short polynomial',t.id));
+      }
+      method.add(new Option('Choose polynomial order','series'));
+      if(m===truncation)method.value='series';
+      else if(!imported&&short&&matches(m,short))method.value=short.id;
+    }
+    sync();
+  }
+  pick.onchange=methods;method.onchange=sync;methods();
+  apply.onclick=()=>{
+    const fixed=method.value==='fixed', id=fixed?pick.value:'universality';
+    const next=clone(cfg), target=FK.SPACES[id];
+    next.fractal=id;
+    next.fk=FK.cloneParams(cfg.fk);
+    next.fk[id]=fixed?{mode:mode.value}:pick.value==='import'?current:{model:method.value};
+    const m=series();
+    if(m){
+      const b=coefficients(m).slice(0,Number(terms.value)+1);
+      next.fk[id]=FK.normalized(id,{imported:{kind:'series',d:m.criticalDegree,b,radius:1.2}});
+    }
+    if(!target.layers.includes(next.mode))next.mode=target.defaultLayer;
+    const camera=keep.checked?{...view}:{...FK.homeView(id,next.fk),a:0};
+    close();window.FractalLab.apply(next,camera);
+  };
+  root.prepend(box);
+}
 function mountNavigation(root,close){
   const s=space();
+  if(s&&(FK.isUfp(s.family)||s.family==='universality'))mountUniversality(root,close,s);
   if(s&&FK.isUfp(s.family)){   // the class in the Universal Visualizer: fixed-point model, raw frame (same coordinates as g)
     const m=FK.ufpModel(s.family);
     if(m.visualizerClass){ const a=el('a','Universal Visualizer · '+m.universality+' fixed-point model →'); a.className='opt'; a.id='ufp-visualizer-link';
@@ -101,6 +182,13 @@ function mountNavigation(root,close){
   b.type='button';b.className='opt';b.disabled=s.kind==='parameter'&&!pin;
   b.onclick=()=>{ close(); s.kind==='parameter'?openDynamical(pin):openParameter(); };
   root.prepend(b);
+  if(s.id==='moonshine'||s.id==='moonparam'){
+    const orbit=el('button','Real dynamics · Lattice orbit');
+    orbit.type='button';orbit.className='opt';
+    orbit.disabled=s.id==='moonparam'&&!pin;
+    orbit.onclick=()=>window.MoonOrbit.open(cfg,pin);
+    b.after(orbit);
+  }
   if(cfg.fractal==='composition'){
     const cycle=pin?FK.selectedCycle(cfg,pin.re,pin.im):chosenCycle?.key===JSON.stringify(cfg.fk.composition.lambda)?chosenCycle.cycle:null;
     const label=el('label','Selected Cycle / Period');
@@ -123,6 +211,8 @@ function mountNavigation(root,close){
 }
 
 /* ---------- fractal controls: the family's own parameters, edited on a copy ---------- */
+// j targets (including Heegner values) exceed the usual Julia seed radius.
+const parseField=(fam,key,value)=>parseC(value,fam==='moonshine'&&key==='c'?1e18:10);
 function mountControls(root,next,msg){
   const s=space(); if(!s) return null;
   const fam=FK.FAMILIES[s.family], p=FK.normalized(s.family,next.fk?.[s.family]), rows=[];
@@ -139,7 +229,7 @@ function mountControls(root,next,msg){
   function read(lenient){
     const q={...p};
     for(const {def,input} of rows){
-      if(def.type==='complex'){ const z=parseC(input.value); if(z) q[def.key]=z; else if(!lenient) return {error:'Enter a valid complex '+def.label.toLowerCase()}; }
+      if(def.type==='complex'){ const z=parseField(s.family,def.key,input.value); if(z) q[def.key]=z; else if(!lenient) return {error:'Enter a valid complex '+def.label.toLowerCase()}; }
       else if(def.type==='select') q[def.key]=input.value;
       else { const v=Number(input.value); if(Number.isFinite(v)) q[def.key]=def.type==='int'?Math.round(v):v; else if(!lenient) return {error:'Enter a number for '+def.label.toLowerCase()}; }
     }
@@ -168,7 +258,7 @@ function descriptor(famId,kind){
   const fields=fam.params.filter(d=>kind==='dynamical'||d.family).map(d=>{
     const get=state=>FK.normalized(famId,state.fk?.[famId])[d.key];
     const set=(state,v)=>{ state.fk=FK.cloneParams(state.fk); state.fk[famId]={...FK.normalized(famId,state.fk[famId]),[d.key]:v}; };
-    if(d.type==='complex') return {key:'fk.'+famId+'.'+d.key,label:d.label,get,set,format:v=>cText(v).replace(/ /g,'').replace('−','-'),parse:parseC,show:d.show?state=>d.show(FK.normalized(famId,state.fk?.[famId])):undefined};
+    if(d.type==='complex') return {key:'fk.'+famId+'.'+d.key,label:d.label,get,set,format:v=>cText(v).replace(/ /g,'').replace('−','-'),parse:v=>parseField(famId,d.key,v),show:d.show?state=>d.show(FK.normalized(famId,state.fk?.[famId])):undefined};
     if(d.type==='select') return {key:'fk.'+famId+'.'+d.key,label:d.label,get,set,options:()=>d.options,parse:String};
     return {key:'fk.'+famId+'.'+d.key,label:d.label,get,set,format:v=>String(v),parse:v=>{const x=Number(v);return Number.isFinite(x)?(d.type==='int'?Math.round(x):x):null;}};
   });

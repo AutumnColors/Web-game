@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Ideals, Rank &amp; Class Numbers</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#faf7ee;color:#182f39;font:17px/1.65 system-ui}
+main,nav{max-width:710px;margin:auto;padding:0 5vw}
+@media(min-width:760px){main,nav{padding:0 24px}}
+header{position:sticky;top:0;background:#faf7eef7;border-bottom:1px solid #cecfc4;z-index:1}
+nav{display:flex;justify-content:space-between;align-items:center;height:60px}
+select,button{font:inherit;color:inherit;background:white;border:1px solid #9eafa8;border-radius:10px;padding:10px;max-width:70%}
+nav,a{color:#126359;font-weight:600;font-size:15px}
+section{scroll-margin-top:74px;margin:48px 0;border-top:1px solid #bcc7bd;padding-top:24px}
+h1,h2{font:normal clamp(39px,8vw,64px)/1.04 Georgia;letter-spacing:-.035em;margin:14px 0}
+h2{font-size:34px}
+small{color:#96602d;font:bold 12px system-ui;letter-spacing:.15em}
+aside{background:#e6efe7;padding:14px 18px;border-left:3px solid #157365;margin:16px 0}
+figure{margin:24px 0;padding:16px;background:#112e39;color:#eff8ec;border-radius:18px;font-size:15px}
+svg{display:block;width:100%}
+button{cursor:pointer;background:#224552;border-color:#51727c;margin:3px 0}
+button[aria-pressed=true]{background:#9ce5ce;color:#112e39}
+output{display:block;color:#a3ead6;margin-top:10px}
+summary{cursor:pointer;font-weight:600;padding:12px 0}
+details{border-bottom:1px solid #ccd2c7;padding-bottom:10px}
+strong,b{color:#095f55}
+h3{font:normal 26px/1.2 Georgia;margin:32px 0 8px}
+aside b:first-child{display:block;margin-bottom:5px}
+figure button{min-width:44px}
+main{overflow-wrap:anywhere}
+#definitions h3{scroll-margin-top:78px;border-top:1px solid #ccd2c7;padding-top:20px}
+</style>
+<header><nav><a href="../../">← Apps</a>
+<select aria-label="Jump to a definition" id="jump">
+<option value="start">Jump to a definition</option>
+<optgroup label="Definitions">
+<option value="def-ring">1. Ring · R</option>
+<option value="def-lattice">2. Lattice · Λ</option>
+<option value="def-basis">3. Basis</option>
+<option value="def-rank">4. Rank</option>
+<option value="def-ideal">5. Ideal · I</option>
+<option value="def-generator">6. Generator</option>
+<option value="def-principal">7. Principal ideal</option>
+<option value="def-other">8. Nonprincipal ideal</option>
+<option value="def-pid">9. Principal ideal domain · PID</option>
+<option value="def-class">10. Ideal class · [I]</option>
+<option value="def-number">11. Class number · h</option>
+<option value="def-ufd">12. Unique factorization domain · UFD</option>
+<option value="def-heegner">13. Heegner numbers</option>
+</optgroup>
+<optgroup label="Worked examples">
+<option value="line-demo">Number line</option>
+<option value="ring">Ring · domain · field</option>
+<option value="ideal">Ideal · generator</option>
+<option value="rank">Lattice · basis · rank</option>
+<option value="principal">Principal ideal · PID</option>
+<option value="other">Nonprincipal ideal</option>
+<option value="class">Ideal class · class number</option>
+<option value="nine">Units · UFD · Heegner numbers</option>
+<option value="review">Three counts · quiz</option>
+</optgroup>
+</select></nav></header>
+<main>
+<div id="start" style="padding-top:42px;scroll-margin-top:60px">
+<small>NUMBER THEORY &nbsp; / &nbsp; FIELD NOTES</small>
+<h1>Ideals, rank &amp;<br>class numbers</h1>
+<p>Follow one question from the integers to complex lattices. When can one number generate a whole pattern?</p>
+<a href="#line-demo">Start with the interactive number line ↓</a>
+</div>
+<section id="definitions">
+<small>QUICK REFERENCE</small>
+<h2>13 essential definitions</h2>
+<p>Here ℤ means the integers, i² = −1, and ∈ means “belongs to”. We use commutative rings with identity throughout.</p>
+
+<h3 id="def-ring">1. Ring · R</h3>
+A universe where addition, subtraction and multiplication stay inside.
+<aside>R contains 0 and 1. Addition and multiplication are associative and commutative, with identities 0 and 1 respectively. Every element has an additive inverse, and multiplication distributes over addition.</aside>
+In the Gaussian integers ℤ[i] = {a + bi | a, b ∈ ℤ}, (1 + i)² = 2i stays inside. But 1/2 lies outside. A <b>field</b> also allows division by every nonzero element and has 1 ≠ 0.
+
+<h3 id="def-lattice">2. Lattice · Λ</h3>
+Choose independent steps and walk whole numbers of steps in either direction.
+<aside>A lattice consists of all integer combinations of a finite set of real-linearly independent vectors. In the plane, Λ = {av₁ + bv₂ | a, b ∈ ℤ} for two independent vectors.</aside>
+The steps 1 and i give a square grid. The steps 1 and i/2 also give a lattice, but (i/2)² = −1/4 falls off that grid. Multiplication is an extra condition.
+
+<h3 id="def-basis">3. Basis</h3>
+A set of steps that gives each point exactly one address.
+<aside>A lattice basis expresses every lattice point uniquely as an integer combination of its vectors.</aside>
+In ℤ[i], 3 + 2i is three steps of 1 and two of i. Switch to the basis 1, 1 + i and the same point is 1 + 2(1 + i).
+
+<h3 id="def-rank">4. Rank</h3>
+How many independent additive steps do you need?
+<aside>The additive rank of a lattice is the number of vectors in any lattice basis.</aside>
+ℤ has rank 1. Both ℤ[i] and 2ℤ[i] have rank 2. Doubling the spacing preserves the rank. D₄ has rank 4 and the Leech lattice has rank 24.
+<p><a href="#rank">Explore the two directions ↓</a></p>
+
+<h3 id="def-ideal">5. Ideal · I</h3>
+A collection that absorbs multiplication by anything in its ring.
+<aside>A nonempty subset I of R is an ideal when both rules hold for all x, y ∈ I and r ∈ R.<br>
+<b>Subtraction</b>　x − y ∈ I<br>
+<b>Absorption</b>　rx ∈ I</aside>
+The even integers form an ideal in ℤ. Subtracting 2b from 2a gives 2(a − b), and multiplying 2a by any integer r gives 2(ra). Both answers are even.
+
+<h3 id="def-generator">6. Generator</h3>
+A starting element you can multiply by anything in R. Add the results to build the ideal.
+<aside>The ideal generated by α and β is<br>(α, β) = {rα + sβ | r, s ∈ R}.</aside>
+In ℤ, (4, 6) = (2). Every combination is even, and 6 − 4 gives 2, so every multiple of 2 is reachable. Two listed generators can sometimes be reduced to one.
+<p><a href="#ideal">Test the two ideal rules ↓</a></p>
+
+<h3 id="def-principal">7. Principal ideal</h3>
+One element generates the entire ideal.
+<aside>I = (α) = αR = {αr | r ∈ R} for some α ∈ R.</aside>
+In ℤ[i], multiplying 2 + i by 1 and i gives 2 + i and −1 + 2i. These are the two additive basis vectors of (2 + i). <b>One ideal generator, two additive directions.</b>
+<p><a href="#principal">Rotate and scale the grid ↓</a></p>
+
+<h3 id="def-other">8. Nonprincipal ideal</h3>
+No single element can produce the whole pattern.
+<aside>I ≠ αR for every α ∈ R.</aside>
+In R = ℤ[√−5], take I = (2, 1 + √−5). Its cell has twice the area of the original cell. A generator a + b√−5 would need a² + 5b² = 2. If b ≠ 0 the left side is at least 5. If b = 0 we need an integer square equal to 2. Neither works.
+<p><a href="#other">Compare the two cells ↓</a></p>
+
+<h3 id="def-pid">9. Principal ideal domain · PID</h3>
+Can one generator suffice for each ideal in the ring?
+<aside>An <b>integral domain</b> is a ring as above with 1 ≠ 0 where a product of nonzero elements is always nonzero. It is a PID if every ideal is principal.</aside>
+ℤ and ℤ[i] are PIDs. The example in definition 8 already rules out ℤ[√−5].
+
+<h3 id="def-class">10. Ideal class · [I]</h3>
+For these imaginary quadratic rings, group shapes that agree after rotation and uniform scaling.
+<aside>Nonzero ideals I and J are equivalent if I = αJ for some nonzero α in the fraction field of R. This field consists of quotients x/y with x, y ∈ R and y ≠ 0. The class [I] contains all ideals equivalent to I.</aside>
+I and 2I are in the same class. Multiplying 2I by 1/2 gets us back to I. Every nonzero principal ideal belongs to [R].
+
+<h3 id="def-number">11. Class number · h</h3>
+How many classes does the entire ring have?
+<aside>For the ring of integers of a number field, h is the number of distinct nonzero ideal classes.</aside>
+ℤ[i] has h = 1. In ℤ[√−5], h = 2. The classes are represented by R and the ideal I from definition 8. There are infinitely many ideals even when there are only two classes.
+<p><a href="#other">Compare R, I and 2I ↓</a></p>
+
+<h3 id="def-ufd">12. Unique factorization domain · UFD</h3>
+Breaking an element into irreducible pieces always gives the same pieces, allowing for order and units.
+<aside>In a UFD, every nonzero nonunit in the integral domain factors into irreducibles, uniquely up to order and unit factors. A <b>unit</b> has a multiplicative inverse in the ring. An <b>irreducible</b> is a nonzero nonunit that can only split into two factors if one is a unit.</aside>
+The units in ℤ[i] are 1, −1, i and −i. In ℤ[√−5], uniqueness fails. The two irreducible factorizations 6 = 2 · 3 = (1 + √−5)(1 − √−5) cannot be matched by reordering or changing signs.
+
+<h3 id="def-heegner">13. Heegner numbers</h3>
+Which imaginary quadratic universes have just one ideal class?
+<aside>A Heegner number is a positive square-free integer d for which the full ring of integers of ℚ(√−d) has h = 1. Square-free means no prime square divides d.</aside>
+<b>1 · 2 · 3 · 7 · 11 · 19 · 43 · 67 · 163</b>
+<p>For d = 163 the full ring is ℤ[(1 + √−163)/2]. The half-step matters. Using only 1 and √−163 misses half the points.</p>
+<h3>How everything connects</h3>
+For these full imaginary quadratic rings, each statement implies all the others.
+<aside style="text-align:center">Class number 1<br>⇕<br>Every ideal is principal<br>⇕<br>Every nonzero ideal has the original lattice shape<br>⇕<br>Unique factorization of elements</aside>
+<p><a href="#review">Check the three counts ↓</a></p>
+</section>
+<div id="line-demo" style="scroll-margin-top:74px">
+<small>WORKED EXAMPLES</small>
+<h2>Start with the even numbers</h2>
+<p>Imagine painting every even number green. Multiply a green number by any integer you like. Why does the answer always stay green?</p>
+<figure>
+<svg id="line" viewBox="-170 -26 340 52" role="img" aria-label="Multiples highlighted on the integer line"></svg>
+Choose a number. Green dots mark all its integer multiples in view.<br>
+<div id="multiples"><button>2</button> <button>3</button> <button>4</button> <button>5</button></div>
+<output id="formula"></output>
+</figure>
+<p>Choose 2 above. There are three things here. <b>2</b> is one number. <b>(2)</b> is the entire set of even numbers. <b>ℤ</b> is the set of all integers, including the gray dots.</p>
+Can every ideal be described by one number like this? In the integers, yes. On a two-dimensional grid, the answer depends on how multiplication works.
+</div>
+<section id="ring"><small>01 / THE NUMBER SYSTEM</small>
+<h2>Which calculations stay inside?</h2>
+<p>Start with the integers ℤ = {…, −2, −1, 0, 1, 2, …}. Take 3 and 5. Their sum is 8, their difference is −2 and their product is 15. Each answer is still an integer. This is what <b>closed</b> means when it holds for every pair.</p>
+<aside><b>Ring</b>Here a ring R is a set with addition and multiplication that stay in R and obey the following rules for all a, b, c in R.
+<ul><li>Order does not matter. a + b = b + a and ab = ba.</li>
+<li>Grouping does not matter. (a + b) + c = a + (b + c) and (ab)c = a(bc).</li>
+<li>There are identities 0 and 1. We have a + 0 = a and a · 1 = a.</li>
+<li>Each a has an opposite −a with a + (−a) = 0.</li>
+<li>Multiplication distributes over addition. a(b + c) = ab + ac.</li></ul>
+This is called a commutative ring with identity.</aside>
+<p>Subtraction follows from adding the opposite. For example, 3 − 5 = 3 + (−5). Try that in {0, 1, 2, …}. The missing negatives prevent this set from being a ring with ordinary arithmetic.</p>
+<h3>Can a product vanish?</h3>
+<aside><b>Integral domain</b>A ring as above with 1 ≠ 0 in which ab = 0 forces a = 0 or b = 0.</aside>
+<p>ℤ is a domain. For a counterexample, keep only the remainder after dividing by 6. In this ring, 2 and 3 are both nonzero, yet their product leaves remainder 0.</p>
+<h3>Can we divide?</h3>
+<p>In ℤ, the equation 5x = 3 has no solution. Allow fractions and the answer is x = 3/5.</p>
+<aside><b>Field</b>A ring as above with 1 ≠ 0 in which every nonzero a has an inverse in the ring, an element b satisfying ab = 1.</aside>
+<p>The rational numbers ℚ form a field. Every nonzero fraction m/n has the inverse n/m. Dividing by 5 means multiplying by 1/5. That inverse is missing from ℤ.</p>
+<details><summary>Is every field a domain?</summary>Yes. If ab = 0 and a ≠ 0, multiply both sides by the inverse of a to get b = 0. The integers show why the converse fails.</details>
+</section>
+<section id="ideal"><small>02 / THE GREEN POINTS</small>
+<h2>What makes a subset an ideal?</h2>
+<p>Go back to the even numbers. Subtract two green numbers, say 4 − 10, and you land on green −6. Now multiply green 4 by gray 3. You land on green 12. Notice who gets to participate in each operation.</p>
+<aside><b>Ideal</b>An ideal I of a ring R is a nonempty subset of R satisfying both rules.
+<p>1. <strong>Subtract two members.</strong> If x, y ∈ I, then x − y ∈ I.</p>
+2. <strong>Multiply by anyone in the ring.</strong> If x ∈ I and r ∈ R, then rx ∈ I. This is called absorption.</aside>
+<p>Read ∈ as “belongs to.” The first rule gives 0 = x − x, then −y = 0 − y, then x + y = x − (−y). So addition works too.</p>
+<h3>Why every even number passes</h3>
+<p>Write any two even numbers as 2m and 2n, where m and n are integers. Their difference is 2(m − n). Multiplying 2m by any integer r gives 2(rm). Both answers still have a factor of 2.</p>
+<details><summary>Do the odd numbers pass?</summary>No. Already 7 − 3 = 4 is even. Absorption fails too, since 2 × 7 = 14.</details>
+<details><summary>Are the even integers an ideal in ℚ?</summary>No. The field allows the multiplier 1/2, so 2 × (1/2) = 1 escapes. In fact, any ideal of a field containing a nonzero a also contains 1 = a × a⁻¹, hence every element. Only {0} and the whole field are ideals.</details>
+<h3>How do you build an ideal?</h3>
+<p>Start with 2. Absorption forces you to include every integer multiple of 2. Those multiples already pass both rules, so you can stop. We call 2 a <b>generator</b>.</p>
+<aside><b>Generated ideal</b>The smallest ideal containing the chosen elements. With one generator a, this is the <strong>principal ideal</strong> (a) = {ra ∣ r ∈ R}. With two generators a and b, it is<br>(a, b) = {ra + sb ∣ r, s ∈ R}.</aside>
+<p>The bar means “such that.” To make an element of (6, 10), choose any two integers, multiply the first by 6 and the second by 10, then add. Choosing 2 and −1 gives 12 − 10 = 2.</p>
+<details><summary>Do we need both 6 and 10 in ℤ?</summary>
+Every combination 6r + 10s is even. And 2 = 2 × 6 − 10, so every multiple of 2 is obtainable. Hence (6, 10) = (2). Counting the listed generators can mislead us.</details>
+</section>
+<section id="rank"><small>03 / A SECOND DIRECTION</small>
+<h2>From a line to a square grid</h2>
+Adjoin i, where i² = −1. The Gaussian integers ℤ[i] consist of all a + bi with integer a and b. Multiplication stays inside because every i² becomes −1. For example, (2 + i)(1 + i) = 2 + 3i + i² = 1 + 3i.<p>To reach 3 − 2i, walk three steps right and two down. The available steps are 1 and i. Negative counts mean walking backwards.</p>
+<aside><b>Lattice.</b> All integer combinations of a set of real-linearly independent vectors. Independence means that a real combination gives zero only when all coefficients are zero. Those vectors form a <b>basis</b>. Every point has a unique expression in that basis. The number of basis vectors is the <b>additive rank</b>.</aside>
+ℤ has basis 1 and rank one. ℤ[i] has basis 1, i and rank two. A lattice alone need not be closed under multiplication. On the grid with steps 1 and i/2, squaring i/2 gives −1/4, which misses the grid.
+</section>
+<section id="principal"><small>04 / ONE NUMBER, TWO DIRECTIONS</small>
+<h2>Turn the whole grid</h2>
+<aside><b>Principal ideal.</b> An ideal generated by a single element α. In symbols, (α) = αR = {αr ∣ r ∈ R}.</aside>
+For α = 2, the points are 2(a + bi) = 2a + 2bi. The point 4 + 6i belongs because it equals 2(2 + 3i). The point 4 + 5i misses because 5 is odd.<p>Choose α below. Each green point is α times a Gaussian integer. The gold edges show the steps from zero to α and to αi.</p>
+<figure>
+<div id="gauss"><button>1</button> <button>2</button> <button>1 + i</button> <button>2 + i</button></div>
+<svg id="square" role="img" aria-label="Gaussian integer grid and principal ideal" viewBox="-160 -115 320 230"></svg>
+<output id="basis"></output>
+</figure>
+Try 2 + i. Multiplying by i gives −1 + 2i, a quarter turn. Those two steps generate the green lattice by addition. Both come from one ideal generator because ring multiplication already includes that turn.
+<p>A <b>principal ideal domain (PID)</b> is a domain in which every ideal is principal. Both ℤ and ℤ[i] are PIDs.</p>
+</section><section id="other"><small>05 / THE FIRST EXCEPTION</small>
+<h2>Can one number make this shape?</h2>
+Write w = √−5 = i√5. In R = ℤ[w], each vertical step is √5 times as long as a horizontal step. Now take I = (2, 1 + w).
+<p>Look for the shift in alternating rows. In I, the two coordinates a and b of a + bw have the same parity. Both are even or both are odd. For example, 3 + w = 2 + (1 + w) belongs, while 2 + w does not. Choose 2I to double every point of I.</p>
+<figure>
+<div id="compare"><button>R</button> <button>I</button> <button>2I</button></div>
+<svg id="rect" role="img" aria-label="Rectangular ring and its sublattices" viewBox="-160 -115 320 230"></svg>
+<output id="shape"></output>
+</figure>
+<aside><b>Nonprincipal ideal.</b> No single element of the ring generates it. This is true of I, even though its additive rank is still two.</aside>
+<details><summary>Why exactly those alternating rows?</summary>
+The same-parity points have the form 2m + n(1 + w) for integers m,n. They stay closed under subtraction. Multiplying by w sends (a,b) to (−5b,a), preserving equal parity. So they absorb every multiplier r + sw with integer r,s. They form precisely the ideal generated by 2 and 1 + w.</details>
+<details><summary>Prove that one generator is impossible</summary>
+I occupies half the points, so its cell has twice the area of the original. Multiplication by α = a + bw scales lengths by |α| and areas by |α|² = a² + 5b². A generator would require a² + 5b² = 2. If b ≠ 0 the sum is at least 5. If b = 0 we'd need an integer square equal to 2. Neither works.</details>
+</section>
+<section id="class"><small>06 / COUNTING SHAPES</small>
+<h2>How many patterns survive?</h2>
+Switch between I and 2I above. Doubling every step changes the size while preserving the shape.
+<aside><b>Ideal class.</b> Two nonzero ideals belong to the same class if I = λJ for some nonzero λ in the fraction field. That field consists of ratios of ring elements with nonzero denominator.</aside>
+In these imaginary quadratic rings, multiplying by λ rotates and scales the entire lattice. All principal ideals except (0) belong to the class of R, since (α) = αR. Conversely, any ideal in that class has the form λR, and λ belongs to the ideal because 1 belongs to R.<p>For example, (2) and (3) in ℤ are different sets. Multiplying every even integer by 3/2 gives exactly the multiples of 3. That is why we allow fractions when comparing ideals.</p>
+<aside><b>Class number h.</b> For the ring of integers of a number field, h counts the classes of nonzero ideals.</aside>
+A number field is a field containing ℚ in which every element can be written as a rational combination of a fixed finite list of elements. Here ℚ(√−5) consists of a + b√−5 with rational a and b. Its ring of integers consists of the elements satisfying a polynomial with integer coefficients and leading coefficient 1, such as w satisfying w² + 5 = 0.<p>For ℤ[√−5], h = 2. The two classes are represented by R and I. Our area proof shows there are at least two. The fact that these exhaust the possibilities is a further theorem.</p>
+<p>Remember the j-invariant? It gives the same value to I and 2I, and a different value to R. Here we can see what it means to count shapes.</p>
+</section>
+<section id="nine"><small>07 / THE NINE UNIVERSES</small>
+<h2>When factorization is unique</h2>
+A <b>unit</b> has a multiplicative inverse in the ring. In ℤ[i] the units are 1, −1, i and −i. An <b>irreducible</b> is a nonzero nonunit that can only be split into two factors if one is a unit.
+<aside><b>Unique factorization domain (UFD).</b> Every nonzero nonunit factors into irreducibles uniquely up to order and multiplication of factors by units.</aside>
+For example, in ℤ, 6 = 2 × 3 = (−3) × (−2) counts as one factorization. Only the order and signs changed. The units of ℤ are 1 and −1.<p>In ℤ[√−5], 6 = 2 × 3 = (1 + w)(1 − w). These are genuinely different factorizations into irreducibles.</p>
+<details><summary>How do we know the factors are irreducible?</summary>
+For a + bw, the norm a² + 5b² multiplies under products. The four factors have norms 4, 9, 6 and 6. Any split into nonunits would require a norm of 2 or 3, both impossible. The different lists of norms also rule out rearranging or multiplying by units.</details>
+<p>For rings of integers of number fields, h = 1, being a PID and being a UFD are equivalent.</p>
+<aside><b>Heegner numbers.</b> The positive square-free d for which the full ring of integers of ℚ(√−d) has class number one.<p>1 · 2 · 3 · 7 · 11 · 19 · 43 · 67 · 163</p></aside>
+For d leaving remainder 3 on division by 4, use the basis 1, (1 + √−d)/2. Otherwise use 1, √−d. This is why the lattice for 163 has a half-step sideways.
+</section>
+<section id="review"><small>08 / REVIEW</small>
+<h2>Three counts to keep apart</h2>
+<p><b>Rank</b> counts independent additive steps.</p>
+<p><b>Minimum ideal generators</b> counts starting elements when all ring multipliers are allowed.</p>
+<p><b>Class number</b> counts ideal classes across the whole ring.</p>
+<details><summary>Test yourself · What are the three counts for (2 + i) in ℤ[i]?</summary>2, 1, 1. Two additive steps, one ideal generator, one class in the ring.</details>
+<details><summary>And for (2, 1 + √−5) in ℤ[√−5]?</summary>2, 2, 2. For comparison, (2) in this same ring gives 2, 1, 2. Changing the ideal leaves the ring's class number alone.</details>
+<p><a href="#line-demo">↑ Back to the number line</a></p>
+</section></main>
+<script>
+const el=id=>document.getElementById(id)
+el('jump').onchange=e=>{
+ location.hash=e.target.value
+ e.target.selectedIndex=0
+}
+function choices(id,initial,render){
+ const buttons=[...el(id).querySelectorAll('button')]
+ buttons.forEach((b,i)=>b.onclick=()=>{
+  buttons.forEach(x=>x.setAttribute('aria-pressed',x===b))
+  render(i)
+ })
+ buttons[initial].click()
+}
+function dot(x,y,on){
+ return '<circle cx="'+x+'" cy="'+y+'" r="'+(on?3.6:1.6)+'" fill="'+(on?'#92efd0':'#718c99')+'"/>'
+}
+choices('multiples',0,i=>{
+ const n=i+2
+ let s='<path d="M-160 0H160" stroke="#718c99"/>'
+ for(let x=-10;x<=10;x++){
+  s+=dot(x*15,0,x%n===0)
+  if(x%n===0)s+='<text x="'+x*15+'" y="19" fill="white" text-anchor="middle" font-size="11">'+x+'</text>'
+ }
+ el('line').innerHTML=s
+ el('formula').textContent='('+n+') = '+n+'ℤ means all multiples of '+n+'. Take '+2*n+' and multiply by −1. You land on −'+2*n+', another green dot.'
+})
+function grid(id,scale,height,u,v,inside){
+ let s=''
+ for(let a=-16;a<=16;a++)for(let b=-10;b<=10;b++)
+  s+=dot(a*scale,-b*height,inside(a,b))
+ const point=([x,y])=>[x*scale,-y*height].join(',')
+ const sum=[u[0]+v[0],u[1]+v[1]]
+ el(id).innerHTML=s+'<polygon points="0,0 '+[u,sum,v].map(point).join(' ')+'" fill="#ffd18422" stroke="#ffd184" stroke-width="2"/><circle r="4" fill="#ffd184"/>'
+}
+choices('gauss',3,i=>{
+ const [a,b]=[[1,0],[2,0],[1,1],[2,1]][i], d=a*a+b*b
+ grid('square',23,23,[a,b],[-b,a],(x,y)=>(a*x+b*y)%d===0&&(a*y-b*x)%d===0)
+ el('basis').textContent='Steps ('+a+', '+b+') and ('+(-b)+', '+a+') · Cell area '+d+' · Rank 2'
+})
+choices('compare',1,i=>{
+ const k=i===2?2:1
+ grid('rect',20,20*Math.sqrt(5),[i?2*k:1,0],[i?k:0,k],
+ (x,y)=>!i||(x%k===0&&(x-y)%(2*k)===0))
+ el('shape').textContent=['R · All points · Rectangular cell','I · Half the points · Twice the original area','2I · Same shape as I · Twice the step lengths'][i]
+})
+</script></html>

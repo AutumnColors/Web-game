@@ -39,9 +39,9 @@ let logPlaying=false,logLastStep=0;
    DLD, distance and scalar calculus assume z ↦ z^p + c itself and are excluded. */
 const RETURN_MAP_LAYERS=['escape','binary','sens','waves','ridges','ridgephase','ridgemagnitude','phase'];
 const isReturnMap=c=>c.fractal==='julia'&&!!c.returnMap;
-function allowedFor(c,m){return (!coordinateMode(m)||coordinateSpaceSupported(c))&&layerAllowed(c.fractal,m)&&(!isReturnMap(c)||RETURN_MAP_LAYERS.includes(m));}
+function allowedFor(c,m){return (!['even','angle','split'].includes(c.degreeLens)||m==='escape')&&(!coordinateMode(m)||coordinateSpaceSupported(c))&&layerAllowed(c.fractal,m)&&(!isReturnMap(c)||RETURN_MAP_LAYERS.includes(m));}
 function bottcherLayerAllowed(c=cfg,m=c.mode){return !diffMode(m)&&!['mandelLayers','externalRays','distance','vdiv','vcurl','jointmag','jointphase','gradt','gradmu','compare'].includes(m)&&!(m==='scalar'&&scalarSourceFor(c.fractal,c.scalarSource)==='distance');}
-function supportsBottcher(c=cfg){return !isReturnMap(c)&&(c.fractal==='mandelbrot'||c.fractal==='julia'&&Number.isInteger(c.juliaPower)&&c.juliaPower>=2);}
+function supportsBottcher(c=cfg){return !['even','angle','split'].includes(c.degreeLens)&&!isReturnMap(c)&&(c.fractal==='mandelbrot'||c.fractal==='julia'&&Number.isInteger(c.juliaPower)&&c.juliaPower>=2);}
 let bottcherCriticalKey='',bottcherCriticalValue=0;
 function bottcherCriticalPotential(){if(cfg.fractal!=='julia')return 0;const key=[cfg.juliaPower,cfg.seed.re,cfg.seed.im].join(',');if(key!==bottcherCriticalKey){bottcherCriticalKey=key;bottcherCriticalValue=bottcherPotential(0,0,cfg.seed.re,cfg.seed.im,cfg.juliaPower);}return Number.isFinite(bottcherCriticalValue)?bottcherCriticalValue:Infinity;}
 function bottcherBounds(){const critical=bottcherCriticalPotential(),lo=Math.max(1e-5,critical*(1+1e-5)+1e-10);return {critical,lo,hi:Math.max(8,lo*2)};}
@@ -107,11 +107,17 @@ function panBy(dx,dy){
 let rotAnim=null;
 function northUp(){ if(window.MandelbrotSpatial?.locked())return; if(back||Math.abs(view.a)<1e-9) return; rotAnim={from:view.a,t0:performance.now(),dur:Math.min(600,250+Math.abs(view.a)*200),done:0}; }
 function snapNorth(){ if(Math.abs(view.a)<3*Math.PI/180 && view.a!==0) northUp(); }
+// Snap only after a manual pan has settled, not during movement or exact coordinate navigation.
+function snapCameraCenter(){
+  if(back||document.body.classList.contains('clean-view')||window.birthExpeditionActive?.()||window.birthRecordingActive?.()||window.MandelbrotSpatial?.locked?.())return;
+  const p=JuliaAlbumMarkers.snapWorld(view.cx,view.cy,cfg,Wd/(DPR*view.w*(cmp()?2:1)),8);
+  if(p&&(p.re!==view.cx||p.im!==view.cy)){view.cx=p.re;view.cy=p.im;clampView();dirty=true;needDraw=true;}
+}
 
 // in the comparison every panel shows the whole view at half size: a finger in a panel acts on the shared camera
 let gOrigin=[0,0];
-const panelOf=(x,y)=>window.HenonPlanes?.active()?window.HenonPlanes.hit(x,y):cmp()?[x>=Wd/2?Wd/2:0, y>=Hd/2?Hd/2:0]:[0,0];
-const mapPt=(x,y,o)=>window.HenonPlanes?.active()?window.HenonPlanes.map(x,y,o):cmp()?[(x-o[0])*2,(y-o[1])*2]:[x,y];
+const panelOf=(x,y)=>window.HenonPlanes?.active()?window.HenonPlanes.hit(x,y):(cmp()||window.DegreeGrid?.active())?[x>=Wd/2?Wd/2:0, y>=Hd/2?Hd/2:0]:[0,0];
+const mapPt=(x,y,o)=>window.HenonPlanes?.active()?window.HenonPlanes.map(x,y,o):(cmp()||window.DegreeGrid?.active())?[(x-o[0])*2,(y-o[1])*2]:[x,y];
 const ptrs=new Map(); let blocked=false;
 const vel={x:0,y:0}; let lastMove=0, tapT=0, tapX=0, tapY=0, moved=0, glide=null, twist=0, twisting=false, pinTimer=0, holdT=0;
 const P=e=>mapPt((e.clientX-cv.getBoundingClientRect().left)*DPR,(e.clientY-cv.getBoundingClientRect().top)*DPR,gOrigin);
@@ -170,6 +176,10 @@ function up(e){
         if(e.type==='pointerup'&&!cfg.clean&&window.HenonPlanes.hit(rx,ry)?.plane===gOrigin?.plane)window.HenonPlanes.select(gOrigin.plane,toWorld(x,y));
         tapT=0;return;
       }
+      if(e.type==='pointerup'&&window.DegreeGrid?.placeTap(x,y))return;
+      if(e.type==='pointerup'&&window.DegreeGrid?.active()){
+        window.DegreeGrid.expand((rx>=Wd/2?1:0)+(ry>=Hd/2?2:0));return;
+      }
       if(e.type==='pointerup'&&window.MandelbrotSpatial?.placeTap(x,y)){clearTimeout(pinTimer);tapT=0;return;}
       if(e.type==='pointerup'&&window.CornPhysicalAnchors?.placeTap(x,y)){clearTimeout(pinTimer);tapT=0;return;}
       if(!cfg.clean){
@@ -190,7 +200,8 @@ function up(e){
       if(now-tapT<320 && Math.hypot(x-tapX,y-tapY)<40*DPR*(cmp()?2:1)){ clearTimeout(pinTimer); glide={px:tapX,py:tapY,f:2.5,t0:now,dur:280,done:1}; tapT=0; }
       else { tapT=now; tapX=x; tapY=y; clearTimeout(pinTimer);
         pinTimer=setTimeout(()=>{ if(back||cfg.clean) return; if(secTool) sectionTap(tapX,tapY); else placePin(tapX,tapY); },300); }
-    } else if(!cfg.polar && now-lastMove<60 && Math.hypot(vel.x,vel.y)>0.15){ glide={fling:true}; }
+    } else if(!cfg.polar && now-lastMove<60 && Math.hypot(vel.x,vel.y)>0.15){ glide={fling:true,magnetic:e.type==='pointerup'}; }
+    else if(e.type==='pointerup')snapCameraCenter();
   } else if(was>=2){ vel.x=vel.y=0; }
 }
 cv.addEventListener('pointerup',up); cv.addEventListener('pointercancel',up);
@@ -241,6 +252,7 @@ $('balanceHorizontal').onclick=()=>setBalanceAngle(0);
 $('balanceVertical').onclick=()=>setBalanceAngle(90);
 const logDerivativeAllowed=(c,m=c.mode)=>diffMode(m)&&c.fractal==='julia'&&c.polar&&c.logPolar&&!c.bottcher&&['sensitivity','escape'].includes(scalarSourceFor(c.fractal,c.scalarSource));
 function setMode(m){
+  if(['even','angle','split'].includes(cfg.degreeLens)&&m!=='escape'){toast('This lens supports escape time only');return;}
   if(m!=='potential'&&cfg.mode==='potential'&&coordinateSpaceSupported(cfg)&&cfg.contours&&allowedFor(cfg,m))cfg.contourOverlay=true;
   if(cfg.expCoord&&expoField(m)){applyConfig({...cfg,expCoord:false,mode:m});return;}
   if(cfg.fractal==='exponential'&&m!==cfg.mode&&allowedFor(cfg,m)&&(expoField(m)||expoField(cfg.mode)||m==='xexplore'||cfg.mode==='xexplore')){applyConfig({...cfg,mode:m},{...view});return;}
@@ -356,6 +368,11 @@ $('chip').onclick=()=>openInfo(); $('bInfo').onclick=()=>{ closePop(); openInfo(
 
 /* ---------- applying a configuration ---------- */
 function applyConfig(next,cam){
+  if(next.degreeMode){
+    if(next.fractal!=='julia'||next.returnMap||!(next.juliaPower>=2&&next.juliaPower<=4))
+      next={...next,degreeMode:null,degreeLens:null};
+    else if(['even','angle','split'].includes(next.degreeLens))next={...next,fullOrbit:false,bottcher:false,mode:'escape',stopMode:'outward'};
+  }
   if(next.returnMap){ const r=next.returnMap;
     if(next.fractal!=='julia'||next.juliaPower!==2||r.c.re!==next.seed.re||r.c.im!==next.seed.im) next={...next,returnMap:null};   // another system: the return map belonged to the old one
     else next={...next,stopMode:'outward',polar:false,logPolar:false,bottcher:false}; }
@@ -372,7 +389,7 @@ function applyConfig(next,cam){
   // a universal fixed point's dynamical mode (native g / scaled g(λz)) is a new system on the same plane: camera, selected coordinate and layer stay
   const keepPin=started&&next.fractal===cfg.fractal&&!!FamilyKernels.FAMILIES[SPACE_REGISTRY[next.fractal]?.family]&&FamilyKernels.isUfp(SPACE_REGISTRY[next.fractal].family)?pin:null;
   const oldDistance=distanceActive(),coordinateChange=needCoordinate(next)!==needCoordinate(); const mandelChange=(cfg.mode==='mandelLayers')!==(next.mode==='mandelLayers')||next.mode==='mandelLayers'&&JSON.stringify(mandelSelections(cfg))!==JSON.stringify(mandelSelections(next));
-  const world=!started || !!next.expCoord!==!!cfg.expCoord || next.fractal!==cfg.fractal || (!!SPACE_REGISTRY[next.fractal]?.kernel&&FamilyKernels.systemKey(next)!==FamilyKernels.systemKey(cfg)) || (isGeometry(next.fractal)&&(next.geometryDepth!==cfg.geometryDepth||JSON.stringify(geometryParameters(next))!==JSON.stringify(geometryParameters(cfg)))) || (next.fractal==='multibrot' && next.power!==cfg.power) || JSON.stringify(next.returnMap||null)!==JSON.stringify(cfg.returnMap||null) || (next.fractal==='expparam'&&next.expParamCoord!==cfg.expParamCoord) || (next.fractal==='exponential' && (JSON.stringify(expoSystem(next))!==JSON.stringify(expoSystem(cfg)) || (next.mode==='xexplore')!==(cfg.mode==='xexplore') || (expoField(next.mode)||expoField(cfg.mode))&&next.mode!==cfg.mode || expoField(next.mode)!==expoField(cfg.mode) || (expoField(next.mode)&&(next.expAnchor.re!==cfg.expAnchor.re||next.expAnchor.im!==cfg.expAnchor.im||next.expQ!==cfg.expQ||next.expR!==cfg.expR||next.expNorm!==cfg.expNorm||next.expMethod!==cfg.expMethod||next.expExp!==cfg.expExp||next.expPeriod!==cfg.expPeriod)))) || (next.fractal==='julia' && (next.seed.re!==cfg.seed.re || next.seed.im!==cfg.seed.im || juliaSeedParts(next.seed).join(',')!==juliaSeedParts(cfg.seed).join(',') || next.juliaPower!==cfg.juliaPower));
+  const world=!started || !!next.expCoord!==!!cfg.expCoord || next.fractal!==cfg.fractal || (!!SPACE_REGISTRY[next.fractal]?.kernel&&FamilyKernels.systemKey(next)!==FamilyKernels.systemKey(cfg)) || (isGeometry(next.fractal)&&(next.geometryDepth!==cfg.geometryDepth||JSON.stringify(geometryParameters(next))!==JSON.stringify(geometryParameters(cfg)))) || (next.fractal==='multibrot' && next.power!==cfg.power) || JSON.stringify(next.returnMap||null)!==JSON.stringify(cfg.returnMap||null) || (next.fractal==='expparam'&&next.expParamCoord!==cfg.expParamCoord) || (next.fractal==='exponential' && (JSON.stringify(expoSystem(next))!==JSON.stringify(expoSystem(cfg)) || (next.mode==='xexplore')!==(cfg.mode==='xexplore') || (expoField(next.mode)||expoField(cfg.mode))&&next.mode!==cfg.mode || expoField(next.mode)!==expoField(cfg.mode) || (expoField(next.mode)&&(next.expAnchor.re!==cfg.expAnchor.re||next.expAnchor.im!==cfg.expAnchor.im||next.expQ!==cfg.expQ||next.expR!==cfg.expR||next.expNorm!==cfg.expNorm||next.expMethod!==cfg.expMethod||next.expExp!==cfg.expExp||next.expPeriod!==cfg.expPeriod)))) || (next.fractal==='julia' && (next.seed.re!==cfg.seed.re || next.seed.im!==cfg.seed.im || juliaSeedParts(next.seed).join(',')!==juliaSeedParts(cfg.seed).join(',') || next.degreeAngle!==cfg.degreeAngle||next.degreeLens!==cfg.degreeLens || next.juliaPower!==cfg.juliaPower));
   const oldCoord=coordOf(cfg),oldDomain=logDomainSpan();const numeric=next.scalarSource!==cfg.scalarSource||next.radius!==cfg.radius || next.iter!==cfg.iter || next.stopMode!==cfg.stopMode || !!next.fullOrbit!==!!cfg.fullOrbit || next.bottcher!==cfg.bottcher || next.bottcherGMin!==cfg.bottcherGMin || next.bottcherGMax!==cfg.bottcherGMax || next.polar!==cfg.polar || next.logPolar!==cfg.logPolar;
   if(!!next.fullOrbit!==!!cfg.fullOrbit){base=null;under=null;cur=null;queue=queue.filter(q=>q.tag!=='main');}
   cfg=clone(next); cfg.balanceAngle=normalizeBalanceAngle(cfg.balanceAngle); if(cfg.bottcher) window.LabMeasure?.setTool(false); window.JuliaLens?.sync(); if(cfg.bottcher)vectorOverlay.enabled=false; if(scalarMode(cfg.mode)&&cfg.mode!=='distance'&&activeScalarSource()!=='sensitivity')vectorOverlay.enabled=false;eng=engineOf(cfg); started=true; syncContourSettings(cfg); syncCoordPickers();
@@ -384,7 +401,7 @@ function applyConfig(next,cam){
   if(world){ if(!window.birthRecordingActive?.()&&!['running','paused'].includes(window.birthExpeditionStatus?.()?.stage))lastRidgeRange=ridgePlaybackRange=null; externalZoomLimit='';pin=keepPin?{...keepPin,r:classify(keepPin.re,keepPin.im,eng)}:null; if(!keepPin)window.LabMeasure?.clear(); sections=[]; secSel=-1; closeSec(); base=null; under=null; cur=null; queue=queue.filter(q=>q.tag!=='main'); cancel(homeId); home=null; back=null; rotAnim=null; glide=null; lastMin=0; boost=1; stats=null; Object.assign(view,HOME); }
   if(cam){if(cam.w>view.w*(1+1e-8))externalZoomLimit=''; view.cx=cam.cx; view.cy=cam.cy; view.w=cam.w; view.a=wrap(cam.a||0); lastMin=0; boost=1; }
   if(oldDistance!==distanceActive()){base=null;under=null;}if(mandelChange||coordinateChange){base=null;under=null;cur=null;}if(world||numeric||mandelChange||coordinateChange||oldDistance!==distanceActive()){ renderHome(); if(pin) pin.r=classify(pin.re,pin.im,eng); }
-  logPlaying=false;if(oldCoord!==coordOf(cfg)){base=null;under=null;cur=null;if(zeroLog()&&!cam)resetLogAngular();if(cfg.bottcher&&!cam)view.a=Math.PI;}if(zeroLog()&&oldCoord==='logpolar'&&oldDomain!==logDomainSpan()){resetLogAngular();base=null;under=null;cur=null;}clampView(); dirty=true; repaint(); updateChip(); syncQuick(); writeHash();
+  logPlaying=false;if(oldCoord!==coordOf(cfg)){base=null;under=null;cur=null;if(zeroLog()&&!cam)resetLogAngular();if(cfg.bottcher&&!cam)view.a=Math.PI;}if(zeroLog()&&oldCoord==='logpolar'&&oldDomain!==logDomainSpan()){resetLogAngular();base=null;under=null;cur=null;}clampView(); dirty=true; repaint(); updateChip(); syncQuick(); writeHash();window.ContinuousDegree?.sync();window.DegreeGrid?.sync();window.FunctionSpace?.sync();
 }
 
 /* ---------- configuration screen: edits a draft, nothing changes until "Use this configuration" ---------- */
@@ -439,12 +456,12 @@ $('logisticBirth').onclick=()=>chooseLogistic(2);
 $('logisticBasilica').onclick=()=>chooseLogistic(1+Math.sqrt(5));
 $('logisticAccumulation').onclick=()=>chooseLogistic(RenormalizationError.logisticR(-1.4011551890920506));
 SEEDS.forEach(([name,re,im])=>{ const b=document.createElement('button'); b.type='button'; b.textContent=name; b.onclick=()=>{ chooseSeed(re,im); }; $('seeds').append(b); });
-function parseC(s){ // "−0.8 + 0.156i", "-0.8, 0.156", "i", "-0.5i", "0.25"
+function parseC(s,maxMagnitude=10){ // "−0.8 + 0.156i", "-0.8, 0.156", "i", "-0.5i", "0.25"
   s=String(s).trim().replace(/[−–—]/g,'-').replace(/^c\s*=\s*/i,'').replace(/\*/g,'').replace(/j/gi,'i');
   // Explicit algebraic preset; never silently snap a nearby decimal.
   if(/^-cbrt\(2\)(?:,0)?$/i.test(s.replace(/\s/g,'')))s=JuliaPrecision.crossSeed+',0';
   if(s.length>512)return null;
-  const n='(?:\\d+\\.?\\d*|\\.\\d+)(?:e[+-]?\\d+)?', ok=(a,b)=>{const re=Number(a),im=Number(b);return Number.isFinite(re)&&Number.isFinite(im)&&Math.hypot(re,im)<=10?{re,im,...(String(a)!==String(re)?{reText:String(a)}:{}),...(String(b)!==String(im)?{imText:String(b)}:{})}:null;};
+  const n='(?:\\d+\\.?\\d*|\\.\\d+)(?:e[+-]?\\d+)?', ok=(a,b)=>{const re=Number(a),im=Number(b);return Number.isFinite(re)&&Number.isFinite(im)&&Math.hypot(re,im)<=maxMagnitude?{re,im,...(String(a)!==String(re)?{reText:String(a)}:{}),...(String(b)!==String(im)?{imText:String(b)}:{})}:null;};
   let m=s.match(new RegExp('^([+-]?'+n+')\\s*[,;\\s]\\s*([+-]?'+n+')$','i')); if(m) return ok(m[1],m[2]);
   s=s.replace(/\s+/g,'');
   m=s.match(new RegExp('^([+-]?'+n+')?(?:([+-])('+n+')?i)?$','i'));
@@ -477,7 +494,7 @@ function thumbs(){ // each library card shows its own universe, computed by the 
     }));}finally{cfg=keep;}
   });
 }
-function openCfg(){ draft=clone(cfg);if(isGeometry(draft.fractal))window.chooseGeometryExplore?.(); draft.depth=0; if(!CONTROL_LAYER_IDS.includes(draft.mode))draft.mode='escape'; $('cin').value=juliaSeedParts(draft.seed).join(','); $('cin').classList.remove('bad'); closePop(); closeSec(); setSecTool(false);
+function openCfg(){ draft=clone(cfg);delete draft.gridFollow;delete draft.gridPicker;delete draft.degreeGrid;delete draft.degreeAngle;delete draft.degreeMode;delete draft.degreeLens;if(isGeometry(draft.fractal))window.chooseGeometryExplore?.(); draft.depth=0; if(!CONTROL_LAYER_IDS.includes(draft.mode))draft.mode='escape'; $('cin').value=juliaSeedParts(draft.seed).join(','); $('cin').classList.remove('bad'); closePop(); closeSec(); setSecTool(false);
   $('cfg').classList.add('on'); $('cfg').firstElementChild.scrollTop=0; syncCfg(); window.FractalCycle?.resetSetup?.(); thumbs(); }
 $('bSetup').onclick=openCfg;
 $('useCfg').onclick=()=>{ $('cfg').classList.remove('on'); draft.depth=0; applyConfig(draft); if(cfg.clean) toast('Clean view. Press and hold the map to bring the tools back.',3200); };
@@ -553,7 +570,7 @@ let hashT=0;
 function currentLinkHash(){
   const q={f:cfg.fractal, m:cfg.mode, sf:cfg.scalarSource, pal:cfg.palette, it:cfg.iter, R:cfg.radius, sm:cfg.stopMode, d:cfg.depth, x:view.cx, y:view.cy, w:view.w, r:+(view.a*180/Math.PI).toFixed(4), polar:+cfg.polar, bt:+cfg.bottcher, bg0:cfg.bottcherGMin, bg1:cfg.bottcherGMax, lp:+cfg.logPolar, lo:+cfg.logOuter.toFixed(9), ls:+cfg.logSpan.toFixed(9),la:+(cfg.logAngleSpan||TAU).toFixed(9),ld:cfg.logDomain, co:+cfg.contours, go:+cfg.contourOverlay, er:+cfg.rayOverlay, en:cfg.rayCount, cn:cfg.contourLevels, ca:cfg.contourOpacity, cc:cfg.contourColor};
     if(cfg.mode==='coordBalance'||cfg.panels.includes('coordBalance')||cfg.balanceAngle)q.cba=normalizeBalanceAngle(cfg.balanceAngle);
-    if(eng.geometry){q.gd=cfg.geometryDepth||0;Object.assign(q,geometryParameters(cfg));} if(cfg.fractal==='multibrot') q.n=cfg.power; if(cfg.fractal==='julia'){q.c=juliaSeedParts(cfg.seed).join(',');q.jp=cfg.juliaPower;if(cfg.returnMap){q.rk=cfg.returnMap.period;q.rs=cfg.returnMap.scale.re+','+cfg.returnMap.scale.im;}}
+    if(eng.geometry){q.gd=cfg.geometryDepth||0;Object.assign(q,geometryParameters(cfg));} if(cfg.fractal==='multibrot') q.n=cfg.power; if(cfg.fractal==='julia'){q.c=juliaSeedParts(cfg.seed).join(',');q.jp=cfg.juliaPower;if(cfg.degreeMode){q.degree=cfg.degreeMode;q.lens=cfg.degreeLens;if(cfg.degreeMode==='grid'){q.axes=cfg.degreeGrid.join(',');if(cfg.gridFollow)q.gridFollow=1;}}if(cfg.returnMap){q.rk=cfg.returnMap.period;q.rs=cfg.returnMap.scale.re+','+cfg.returnMap.scale.im;}}
     if(cfg.fractal==='exponential')Object.assign(q,expoHashParts(cfg),cfg.expCoord?{xc:1}:{});
     if(cfg.fractal==='expparam'){q.ec=cfg.expParamCoord==='additive'?'add':'mul';q.eb=+cfg.expBoundary;}
     if(SPACE_REGISTRY[cfg.fractal]?.kernel)Object.assign(q,FamilyKernels.hashParts(cfg));
@@ -562,6 +579,8 @@ function currentLinkHash(){
     const z=cfg.henonZ||{re:0,im:0};q.khz=z.re+','+z.im;q.khv=cfg.henonView||'both';q.kht=cfg.henonTime||0;
   }
   if(cfg.fullOrbit)q.fo=1;
+  // Keep the switch alongside the pin even during the add-on hash debounce.
+  if(window.PinOrbit?.enabled)q.po=1;
   if(RidgeColors.validRange(cfg.ridgeMagnitudeRange))q.rmr=cfg.ridgeMagnitudeRange.join(',');
   return '#'+Object.entries(q).map(([k,v])=>k+'='+v).join('&');
 }
@@ -581,6 +600,16 @@ function readHash(hash=location.hash){
   if(Number.isInteger(+q.it)&&+q.it>=0&&+q.it<=40000) c.iter=+q.it; if(Number.isFinite(+q.R)&&+q.R>=0.01&&+q.R<=1000000)c.radius=+q.R; if(['outward','inward','fixed'].includes(q.sm))c.stopMode=q.sm; if([0,3,10,25].includes(+q.d)) c.depth=+q.d;
   if(+q.n>=3 && +q.n<=8) c.power=Math.round(+q.n);
   if(q.c){ const s=parseC(q.c); if(s) c.seed=s; }
+  if(c.fractal==='julia'&&['fixed','free','follow'].includes(q.degree)&&+q.jp>=2&&+q.jp<=4){
+    c.degreeMode=q.degree;c.degreeLens=q.degree==='follow'||q.lens==='even'?'even':q.lens==='angle'?'angle':'complex';c.juliaPower=+q.jp;
+  }
+  if(c.fractal==='julia'&&q.degree==='grid'&&q.axes){
+    const [a,b,linked,panel]=q.axes.split(',').map(Number);
+    if(a>=2&&a<=4&&b>=2&&b<=4&&Number.isInteger(panel)&&panel>=-1&&panel<=3){
+      c.degreeMode='grid';c.gridFollow=q.gridFollow==='1';c.degreeGrid=[a,b,+(linked===1&&a===b),panel];
+      c.degreeLens='split';c.juliaPower=panel>=2?a:2;c.degreeAngle=panel>0&&panel%2?b:2;
+    }
+  }
   if(q.jp!==undefined && JULIA_EXPONENTS.includes(+q.jp))c.juliaPower=+q.jp;
   if(c.fractal==='julia'&&c.juliaPower===2&&Number.isInteger(+q.rk)&&+q.rk>=1&&+q.rk<=4096&&q.rs){const scale=parseC(q.rs);if(scale&&Math.hypot(scale.re,scale.im)>0&&Number.isFinite(1/Math.hypot(scale.re,scale.im))){c.returnMap={c:{...c.seed},period:+q.rk,scale};if(!RETURN_MAP_LAYERS.includes(c.mode))c.mode='escape';c.stopMode='outward';c.bottcher=false;c.polar=false;c.logPolar=false;}}
   if(c.fractal==='exponential'){Object.assign(c,expoFromHash(q));if(!q.m)c.mode='xexplore';c.expCoord=q.xc==='1'&&supportsExpCoord(c);}
@@ -601,7 +630,7 @@ function readHash(hash=location.hash){
   if(['white','black','colored','green'].includes(q.cc))c.contourColor=q.cc;
   c.clean=q.clean==='1';
   const cam= isFinite(+q.x)&&isFinite(+q.y)&&+q.w>0 ? {cx:+q.x, cy:+q.y, w:+q.w, a:(+q.r||0)*Math.PI/180} : null;
-  return {c,cam,selected:(c.fractal==='mandelbrot'||FamilyKernels.SPACES[c.fractal]?.pinLink)&&q.pc?parseC(q.pc):null};
+  return {c,cam,selected:(c.fractal==='mandelbrot'||FamilyKernels.SPACES[c.fractal]?.pinLink)&&q.pc?parseC(q.pc,c.fractal==='moonparam'?1e18:10):null};
 }
 
 /* ---------- capture: the picture with labels, the picture alone, and the configuration inside both files ---------- */
@@ -716,7 +745,7 @@ function frame(now){
   if(back) stepBack(now,dt);
   else {
     if(glide){
-      if(glide.fling){ panBy(vel.x*dt,vel.y*dt); const k=Math.pow(0.994,dt); vel.x*=k; vel.y*=k; if(Math.hypot(vel.x,vel.y)<0.02) glide=null; }
+      if(glide.fling){ panBy(vel.x*dt,vel.y*dt); const k=Math.pow(0.994,dt); vel.x*=k; vel.y*=k; if(Math.hypot(vel.x,vel.y)<0.02){const magnetic=glide.magnetic;glide=null;if(magnetic)snapCameraCenter();} }
       else { const t=Math.min(1,(now-glide.t0)/glide.dur), e=1-Math.pow(1-t,3), target=Math.pow(glide.f,e); zoomAt(glide.px,glide.py,target/glide.done); glide.done=target; if(t>=1) glide=null; }
     }
     if(rotAnim && !back){

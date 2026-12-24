@@ -57,11 +57,23 @@ function fromMap(win,mx,my){return {re:win.cx+(mx-S)/(2*S)*win.w,im:win.cy-(my-S
 function drawMarker(x,y,color){const inside=x>=0&&y>=0&&x<=2*S&&y<=2*S,cx=Math.max(6,Math.min(2*S-6,x)),cy=Math.max(6,Math.min(2*S-6,y));
   g.lineWidth=3;g.strokeStyle='#000';g.beginPath();g.arc(cx,cy,inside?7:9,0,2*Math.PI);g.stroke();g.lineWidth=2;g.strokeStyle=color;g.beginPath();g.arc(cx,cy,inside?7:9,0,2*Math.PI);g.stroke();
   if(inside){g.beginPath();g.moveTo(cx-12,cy);g.lineTo(cx-4,cy);g.moveTo(cx+4,cy);g.lineTo(cx+12,cy);g.moveTo(cx,cy-12);g.lineTo(cx,cy-4);g.moveTo(cx,cy+4);g.lineTo(cx,cy+12);g.stroke();}}
+function miniConfig(pp){return pp?.key==='poly:2'?{...cfg,fractal:'mandelbrot',polar:false,logPolar:false,bottcher:false,expCoord:false}:null;}
+function drawLandmarks(win,c){
+  if(!c||!JuliaAlbumMarkers.axesEnabled(c))return;
+  const [x,y]=toMap(win,0,0),limit=2*S;g.save();g.lineWidth=1.25;
+  if(y>=0&&y<=limit){g.strokeStyle='#67e8f9';g.beginPath();g.moveTo(0,y);g.lineTo(limit,y);g.stroke();}
+  if(x>=0&&x<=limit){g.strokeStyle='#c4b5fd';g.beginPath();g.moveTo(x,0);g.lineTo(x,limit);g.stroke();}
+  for(const p of JuliaAlbumMarkers.overviewItems(c)){const [mx,my]=toMap(win,p.re,p.im);if(mx<0||mx>limit||my<0||my>limit)continue;
+    g.fillStyle=p.cycle?'#4ade80':p.accumulation?'#ff9f43':p.personal?'#66e0ff':'#ffe5a3';g.beginPath();g.arc(mx,my,2.8,0,2*Math.PI);g.fill();}
+  g.restore();
+}
+function magneticMapPoint(win,mx,my,c){const p=fromMap(win,mx,my);return c?JuliaAlbumMarkers.snapWorld(p.re,p.im,c,canvas.getBoundingClientRect().width/win.w,6)||p:p;}
 function drawPlane(){
   if(!planeAvailable()){g.fillStyle='#101624';g.fillRect(0,0,2*S,2*S);note.textContent=home?'Plane map uses Cartesian coordinates.':'Overview is still rendering…';return;}
   const win=planeWindow(),src=home.imgs?.[0];
   g.fillStyle='#000';g.fillRect(0,0,2*S,2*S);
   if(src){const sx=(win.cx-win.w/2-(home.cx-home.w/2))/home.sx,sy=((home.cy+home.w/2*home.H/home.W)-(win.cy+win.w/2))/home.sx,sw=win.w/home.sx;g.imageSmoothingEnabled=true;g.drawImage(src,sx,sy,sw,sw,0,0,2*S,2*S);}
+  drawLandmarks(win,cfg);
   const corners=[[0,0],[Wd,0],[Wd,Hd],[0,Hd]].map(([x,y])=>toWorld(x,y)).filter(p=>Number.isFinite(p[0])&&Number.isFinite(p[1])).map(p=>toMap(win,p[0],p[1]));
   if(corners.length===4){
     const size=Math.max(...corners.map(p=>Math.hypot(p[0]-corners[0][0],p[1]-corners[0][1])));
@@ -75,6 +87,7 @@ function drawParameter(){
   const pp=parameterPlane();if(!pp){g.fillStyle='#101624';g.fillRect(0,0,2*S,2*S);note.textContent='No parameter plane for this system.';return;}
   if(paramCache.key!==pp.key){paramCache={key:pp.key,img:null,view:pp.view};try{paramCache.img=pp.render(pp.view);}catch(e){paramCache.error=e.message;}}
   g.fillStyle='#000';g.fillRect(0,0,2*S,2*S);if(paramCache.img){g.imageSmoothingEnabled=false;g.drawImage(paramCache.img,0,0,2*S,2*S);}
+  drawLandmarks(pp.view,miniConfig(pp));
   const [x,y]=toMap(pp.view,pp.point.re,pp.point.im);drawMarker(x,y,'#7fe3ff');
   note.textContent=paramCache.error||pp.title+' · '+pp.name+' = '+(+pp.point.re.toPrecision(8))+(pp.point.im<0?' − ':' + ')+Math.abs(+pp.point.im.toPrecision(8))+'i · tap to change '+pp.name;
 }
@@ -90,7 +103,7 @@ function draw(){
   for(const t of tabs)t.setAttribute('aria-pressed',String(t.dataset.tab===tab));
   tab==='parameter'?drawParameter():drawPlane();
 }
-function key(){if(window.modularViewer)return window.modularViewer.mapKey();return JSON.stringify([tab,cfg.fractal,cfg.seed,cfg.fk,cfg.juliaPower,cfg.power,cfg.polar,cfg.bottcher,cfg.expCoord,view.cx,view.cy,view.w,view.a,Wd,Hd,pin&&[pin.re,pin.im],home?.imgs?.length,home&&home.w]);}
+function key(){if(window.modularViewer)return window.modularViewer.mapKey();return JSON.stringify([tab,cfg.fractal,cfg.seed,cfg.fk,cfg.juliaPower,cfg.power,cfg.polar,cfg.bottcher,cfg.expCoord,view.cx,view.cy,view.w,view.a,Wd,Hd,pin&&[pin.re,pin.im],home?.imgs?.length,home&&home.w,JuliaAlbumMarkers.revision()]);}
 function tick(){if(!open)return;const k=key();if(k!==lastKey){lastKey=k;draw();}birthSchedulePassiveUI(tick);}   // stays open across systems; draw() explains when a tab is unavailable
 function show(){if(!available())return false;open=true;box.hidden=false;lastKey='';tick();return true;}
 function hide(){open=false;box.hidden=true;}
@@ -99,8 +112,8 @@ canvas.addEventListener('click',e=>{
   const r=canvas.getBoundingClientRect(),mx=(e.clientX-r.left)/r.width*2*S,my=(e.clientY-r.top)/r.height*2*S;
   if(window.modularViewer){window.modularViewer.recenter(mx/(2*S),my/(2*S));return}
   if(busy())return;
-  if(tab==='parameter'){const pp=parameterPlane();if(!pp)return;pp.apply(fromMap(pp.view,mx,my));}
-  else if(planeAvailable()){const p=fromMap(planeWindow(),mx,my);cancelSpatialCameraMotion();window.FractalLab.apply(clone(cfg),{...view,cx:p.re,cy:p.im});}
+  if(tab==='parameter'){const pp=parameterPlane();if(!pp)return;pp.apply(magneticMapPoint(pp.view,mx,my,miniConfig(pp)));}
+  else if(planeAvailable()){const p=magneticMapPoint(planeWindow(),mx,my,cfg);cancelSpatialCameraMotion();window.FractalLab.apply(clone(cfg),{...view,cx:p.re,cy:p.im});}
   lastKey='';
 });
 for(const t of tabs)t.onclick=()=>{tab=t.dataset.tab;lastKey='';draw();};

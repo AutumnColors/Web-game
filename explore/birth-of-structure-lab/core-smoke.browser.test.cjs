@@ -6,8 +6,12 @@ const URL='http://127.0.0.1:8765/explore/birth-of-structure-lab/';
 // Share only Chromium's process. Each test owns its cookies, storage, pages and workers.
 let browser
 test.after(async()=>{await browser?.close()})
+// Overlap independent mobile pages inside the PR budget. Keep a single launch
+// promise so simultaneous starts cannot create competing browser processes.
+let launching;
+const concurrency=process.env.EXPEDITION_REGRESSION==='latest'?2:1;
 async function phone(fn,url=URL){
- if(!browser?.isConnected())browser=await chromium.launch({headless:true,...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{})});
+ if(!browser?.isConnected())browser=await (launching??=chromium.launch({headless:true,...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{})}).finally(()=>{launching=null}));
  const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
  try{
   const page=await context.newPage();
@@ -18,6 +22,12 @@ async function phone(fn,url=URL){
   assert.deepEqual(errors,[]);
  }finally{await context.close();}
 }
+// Keep the PR gate bounded. Node selects every child of a matching suite.
+// Longer journeys run on nightly and manual full runs, or directly by name.
+function journey(name,fn){
+ if(process.env.EXPEDITION_REGRESSION!=='latest') test(name,fn);
+}
+test.describe('PR smoke: mobile viewer',{concurrency},()=>{
 test('PR smoke: catalog ordering and expansion',()=>phone(async page=>{
  const section=page.locator('#landing-expeditions');
  if(!await section.evaluate(e=>e.open))await section.locator(':scope > summary').click();
@@ -37,7 +47,7 @@ test('PR smoke: Explore opens viewer and mobile toolbar',()=>phone(async page=>{
  assert.equal(await advanced.isVisible(),false);
  assert.equal(await page.locator('#gMode').isVisible(),false);
  const toolbar=page.locator('#tools.unified-tools > button');
- assert.deepEqual(await toolbar.evaluateAll(bs=>bs.map(b=>b.getAttribute('aria-label'))),['Picture','Expedition','Layers','Navigation','Renormalization','Tools']);
+ assert.deepEqual(await toolbar.evaluateAll(bs=>bs.map(b=>b.getAttribute('aria-label'))),['Picture','Expedition','Layers','Navigation','Path Finder','Renormalization','Tools']);
  await openExpedition(page,'[data-expedition=birth]');
  assert.equal(await advanced.isVisible(),true);
  assert.equal(await advanced.evaluate(e=>e.open),false);
@@ -53,7 +63,7 @@ test('PR smoke: Explore opens viewer and mobile toolbar',()=>phone(async page=>{
  assert.equal(await page.locator('#unified-panel').isVisible(),false);
 }));
 
-test('PR smoke: colored sensitivity ridges share geometry and lock range',()=>phone(async page=>{
+journey('colored sensitivity ridges share geometry and lock range',()=>phone(async page=>{
  await page.waitForFunction(()=>settled(),null,{timeout:15000});
  await page.getByRole('button',{name:'Layers',exact:true}).click();
  const panel=page.locator('#unified-panel');
@@ -77,14 +87,14 @@ test('PR smoke: colored sensitivity ridges share geometry and lock range',()=>ph
  assert.deepEqual(await page.evaluate(()=>[cfg.mode,cfg.ridgeMagnitudeRange,base.rng.ridgemagnitude]),['ridgemagnitude',range,range]);
 },URL+'#f=mandelbrot&m=ridges&it=40&x=-0.5&y=0&w=3.4'));
 
-test('PR smoke: optical cavity experiment uses native viewer',()=>phone(async page=>{
+journey('optical cavity experiment uses native viewer',()=>phone(async page=>{
  assert.equal(await page.locator('#experiments-heading').textContent(),'Experiments');
  await page.locator('#familyLanding [data-space=ikeda]').click();
  await page.getByRole('button',{name:'Open default →'}).click();
  assert.equal(await page.evaluate(()=>cfg.fractal),'ikeda');
 }));
 
- test('PR smoke: standalone field viewer evolves on mobile',()=>phone(async page=>{
+ journey('standalone field viewer evolves on mobile',()=>phone(async page=>{
   await page.locator('#chooseEM').click();
   await page.locator('#startingField').selectOption('twoNegative');
   await page.locator('#openExplore').click();
@@ -183,7 +193,7 @@ test('PR smoke: optical cavity experiment uses native viewer',()=>phone(async pa
   assert.ok(await page.locator('#chooseEM').isVisible());
  },'http://127.0.0.1:8765/explore/field-viewer/'));
 
-test('PR smoke: gravitational field mode on mobile',()=>phone(async page=>{
+journey('gravitational field mode on mobile',()=>phone(async page=>{
   await page.locator('#chooseGravity').click();
   await page.waitForURL(/gravity\.html$/);
   assert.equal(await page.locator('#viewerTitle').textContent(),'Gravitational field');
@@ -212,7 +222,7 @@ test('PR smoke: gravitational field mode on mobile',()=>phone(async page=>{
   assert.ok(await page.locator('#chooseEM').isVisible());
  },'http://127.0.0.1:8765/explore/field-viewer/'));
 
-test('PR smoke: external rays in native Mandelbrot navigation',()=>phone(async page=>{
+journey('external rays in native Mandelbrot navigation',()=>phone(async page=>{
  assert.equal(await page.locator('#parameter-rays-entry').count(),0);
  await page.getByRole('button',{name:'Navigation',exact:true}).click();
  const rays=page.locator('#native-external-rays');
@@ -250,7 +260,7 @@ test('PR smoke: coordinate jump centers and pins exact Mandelbrot destination',(
  assert.deepEqual(await page.evaluate(()=>[view.cx,view.cy,view.w]),[0,1,.12]);
 },URL+'#f=mandelbrot&x=-0.65&y=0&w=3.8&m=escape'));
 
-test('PR smoke: rotation resonance and reciprocal quadratic navigation',()=>phone(async page=>{
+journey('rotation resonance and reciprocal quadratic navigation',()=>phone(async page=>{
  const launcher=page.locator('#familyLanding [data-family=polynomial]');
  await launcher.locator('[data-space=julia]').click();
  const picker=page.locator('#systemPicker .resonance-picker');
@@ -279,7 +289,7 @@ test('PR smoke: rotation resonance and reciprocal quadratic navigation',()=>phon
  assert.deepEqual(await page.evaluate(()=>[cfg.fractal,cfg.seed]),['julia',initial.seed]);
 }));
 
-test('PR smoke: exact rational root opens paired native planes',()=>phone(async page=>{
+journey('exact rational root opens paired native planes',()=>phone(async page=>{
  const picker=page.locator('#familyLanding [data-family=polynomial] .resonance-picker');
  await picker.locator('summary').click();
  await picker.getByRole('button',{name:'1/5',exact:true}).click();
@@ -294,7 +304,7 @@ test('PR smoke: exact rational root opens paired native planes',()=>phone(async 
  assert.deepEqual(await page.evaluate(()=>[cfg.fractal,cfg.seed,cfg.mode,cfg.iter,view.cx,view.cy]),['julia',s.p.c,'ridges',40000,s.p.fixed.re,s.p.fixed.im]);
 }));
 
-test('PR smoke: Farey arithmetic launch, generators and silver replay',()=>phone(async page=>{
+journey('Farey arithmetic launch, generators and silver replay',()=>phone(async page=>{
  assert.equal(await page.locator('#landing-tutorials > summary').textContent(),'Laboratories');
  await page.locator('#landing-tutorials > summary').click();
  await page.locator('#farey-arithmetic-entry').click();
@@ -337,7 +347,7 @@ test('PR smoke: Farey arithmetic launch, generators and silver replay',()=>phone
  assert.equal(await page.locator('#isolated-tutorial').isVisible(),false);
 }));
 
- test('PR smoke: research notes reader and return on mobile',()=>phone(async page=>{
+ journey('research notes reader and return on mobile',()=>phone(async page=>{
  const section=page.locator('#landing-research-notes');
  assert.equal(await section.evaluate(e=>e.open),false);
  await section.locator('summary').click();
@@ -358,9 +368,17 @@ test('PR smoke: Farey arithmetic launch, generators and silver replay',()=>phone
  });
  for(const r of result.slice(0,2)){assert.equal(r.kind,'inside');assert.equal(r.period,16);assert.ok(Math.abs(r.lam-.8988172263)<1e-7);assert.ok(Math.abs(r.theta-74.9443)<.001);assert.ok(Math.abs(r.gamma+Math.log(r.lam)/16)<1e-12);}
  assert.notEqual(result[0].phase,result[1].phase);assert.equal(result[2].kind,'escape');
+ const quartic=await page.evaluate(()=>{
+   const c={re:-1.001818382281,im:.001623},config={...cfg,juliaPower:4,seed:c};
+   const known=JuliaAlbumMarkers.cycle(config),markers=JuliaAlbumMarkers.juliaLandmarks(config);
+   const e={kind:1,pw:4,kr:c.re,ki:c.im,R2:4};
+   const yes=classifyPolynomialProbe(0,0,e,26),unknown=classifyPolynomialProbe(0,0,e,1);
+   return {period:known.period,markers:markers.length,shared:yes.cycle===known,yes:yes.kind,unknown:unknown.kind};
+ });
+ assert.deepEqual(quartic,{period:2,markers:2,shared:true,yes:'inside',unknown:'open'});
 },URL+'#f=julia&jp=2&c=-1.309395208302,0.06175421505&x=-.067&y=-.021&w=.00175&m=escape&it=1400'));
 
-test('PR smoke: full Julia orbit reveals false convergence without moving camera',()=>phone(async page=>{
+journey('full Julia orbit reveals false convergence without moving camera',()=>phone(async page=>{
  await page.waitForFunction(()=>settled(),null,{timeout:15000});
  const snapshot=()=>page.evaluate(()=>({camera:[view.cx,view.cy,view.w,view.a],seed:[cfg.seed.re,cfg.seed.im],iter:cfg.iter,mode:cfg.mode,full:!!cfg.fullOrbit,centre:base.T[Math.floor(base.H/2)*base.W+Math.floor(base.W/2)]}));
  const before=await snapshot();assert.equal(before.centre,65535);assert.equal(before.full,false);
@@ -379,7 +397,11 @@ test('PR smoke: full Julia orbit reveals false convergence without moving camera
 test('PR smoke: deep-link checkpoint, default known centers and persistent magnetic pins',()=>phone(async page=>{
  const initial=await page.evaluate(()=>({...view}));
  const layers=page.getByRole('button',{name:'Layers',exact:true});
- await layers.click();assert.equal(await page.locator('#juliaAlbumMarkers').isChecked(),true);await layers.click();
+ await layers.click();assert.equal(await page.locator('#juliaAlbumMarkers').isChecked(),true);
+ assert.deepEqual(await page.evaluate(()=>[JuliaAlbumMarkers.axesEnabled(cfg),JuliaAlbumMarkers.snapWorld(-.7,.003,cfg,1000),JuliaAlbumMarkers.snapWorld(.003,.7,cfg,1000),JuliaAlbumMarkers.snapWorld(-1.002,.001,cfg,1000)]),[true,{re:-.7,im:0},{re:0,im:.7},{re:-1,im:0}]);
+ await page.locator('#juliaAlbumMarkers').uncheck();
+ assert.equal(await page.evaluate(()=>JuliaAlbumMarkers.snapWorld(-.7,.003,cfg,1000)),null);
+ await page.locator('#juliaAlbumMarkers').check();await layers.click();
  await page.evaluate(()=>setMandelbrotPin({re:-0.65,im:0.42}));
  const toggle=page.locator('#mandelbrot-pin-toggle');
  await toggle.click();assert.equal(await toggle.textContent(),'Unpin point');
@@ -396,13 +418,55 @@ test('PR smoke: deep-link checkpoint, default known centers and persistent magne
  assert.equal(await page.locator('#cfg').evaluate(e=>e.classList.contains('on')),true);
 },URL+'#f=mandelbrot&x=-0.75&y=0&w=3.2'));
 
-test('PR smoke: minimap pins the exact center down to its renderer precision limit',()=>phone(async page=>{
+journey('minimap pins the exact center down to its renderer precision limit',()=>phone(async page=>{
  assert.equal(await page.locator('#juliaFieldControls').count(),0);
+ const layers=page.getByRole('button',{name:'Layers',exact:true});
+ await layers.click();
+ const landmarks=page.locator('#juliaAlbumMarkers');
+ assert.equal(await landmarks.isChecked(),true);
+ assert.deepEqual(await page.evaluate(()=>JuliaAlbumMarkers.juliaLandmarks(cfg).map(p=>[p.re,p.im])),[[-1,0],[0,0]]);
+ assert.deepEqual(await page.evaluate(()=>[JuliaAlbumMarkers.snapAxes(-.25,.001,cfg,1000),JuliaAlbumMarkers.snapWorld(-1.002,.002,cfg,1000),JuliaAlbumMarkers.snapWorld(.002,.001,cfg,1000),JuliaAlbumMarkers.snapWorld(-.25,.03,cfg,1000)]),[{re:-.25,im:0},{re:-1,im:0},{re:0,im:0},null]);
+ await landmarks.uncheck();
+ assert.equal(await page.evaluate(()=>JuliaAlbumMarkers.juliaLandmarks(cfg).length),0);
+ assert.equal(await page.evaluate(()=>JuliaAlbumMarkers.snapWorld(-.25,.001,cfg,1000)),null);
+ await landmarks.check();
+ assert.equal(await page.evaluate(()=>JuliaAlbumMarkers.juliaLandmarks(cfg).length),2);
+ assert.equal(await page.evaluate(()=>JuliaAlbumMarkers.juliaLandmarks({...cfg,returnMap:{period:2,scale:{re:1,im:0}}}).length),0);
+ await layers.click();
+ // Main-view probe snaps to the real axis, and a settled camera snaps in world coordinates.
+ const magnets=await page.evaluate(()=>{
+   const old={...view},oldPin=pin;
+   const [px,py]=toScreen(-.25,.001);
+   placePin(px,py);const probe={re:pin.re,im:pin.im};
+   view.cx=-.25;view.cy=.001;snapCameraCenter();
+   const camera={cx:view.cx,cy:view.cy};
+   Object.assign(view,old);pin=oldPin;dirty=true;needDraw=true;
+   return {probe,camera};
+ });
+ assert.ok(Math.abs(magnets.probe.re+.25)<1e-12);assert.equal(magnets.probe.im,0);
+ assert.deepEqual(magnets.camera,{cx:-.25,cy:0});
+ // Test the production cycle helper on a non-superstable fixed point and on a very narrow real window.
+ const cycles=await page.evaluate(()=>{
+   const get=c=>JuliaAlbumMarkers.cycle({...cfg,seed:{re:c,im:0}});
+   return [get(-.5)?.period,get(-1.40523074783125)?.period,get(-2),get(FeigenbaumDirections.center),
+     JuliaAlbumMarkers.juliaLandmarks({...cfg,seed:{re:FeigenbaumDirections.center,im:0}})];
+ });
+ assert.deepEqual(cycles.slice(0,4),[1,152,null,null]);
+ assert.equal(cycles[4].length,1);assert.equal(cycles[4][0].accumulation,true);
+ // Tap slightly off the Basilica center in the parameter minimap; the seed must land on the exact landmark.
+ await page.evaluate(()=>{LabMinimap.show();LabMinimap.tab('parameter');});
+ const parameterMini=page.locator('#lab-minimap canvas');
+ const miniBox=await parameterMini.boundingBox();
+ assert.ok(miniBox);
+ await parameterMini.click({position:{x:miniBox.width*(.5+(-1.03+.75)/3.1),y:miniBox.height*(.5-.03/3.1)}});
+ assert.deepEqual(await page.evaluate(()=>[cfg.seed.re,cfg.seed.im]),[-1,0]);
+ await page.evaluate(()=>LabMinimap.hide());
  await page.getByRole('button',{name:'Navigation',exact:true}).click();
  await page.getByRole('button',{name:'Evolution minimap',exact:true}).click();
  assert.equal(await page.locator('#locE').count(),0);
  const before=await page.locator('#birthPlayer .birthActions output').first().textContent();
  assert.match(before,/center -0\.123456789012345/);
+ assert.match(before,/attracting P2/);
  await page.locator('#birthZoomLimit').click();
  assert.match(await page.locator('#birthPrecision').textContent(),/1\.00× remaining/);
  await page.getByRole('button',{name:'Zoom into selection'}).click();
@@ -475,7 +539,7 @@ test('PR smoke: Measure tool reads distances in plane coordinates at the current
  assert.deepEqual(applied,[true,false,null,null]);
 },URL+'#f=mandelbrot&m=escape&it=64&x=-0.5&y=0&w=3.4'));
 
-test('PR smoke: circular ruler resolution remains conservative at both annulus edges',()=>phone(async page=>{
+journey('circular ruler resolution remains conservative at both annulus edges',()=>phone(async page=>{
  await page.waitForFunction(()=>settled(),null,{timeout:15000});
  const edges=await page.evaluate(()=>{
   const {inner,outer}=circularLogBounds(Wd,Hd),k=DPR;
@@ -499,7 +563,7 @@ test('PR smoke: circular ruler resolution remains conservative at both annulus e
  }
 },URL+'#f=julia&jp=2&c=-1,0&m=escape&it=64&x=0&y=0&w=4&polar=1&lp=1&ld=circular&lo=0.693147181&ls=4.605170186'));
 
-test('PR smoke: independent ray and equipotential overlays persist with a primary measurement',()=>phone(async page=>{
+journey('independent ray and equipotential overlays persist with a primary measurement',()=>phone(async page=>{
  await page.waitForFunction(()=>settled(),null,{timeout:15000});
  await page.getByRole('button',{name:'Layers',exact:true}).click();
  const panel=page.locator('#unified-panel');
@@ -550,12 +614,12 @@ test('PR smoke: independent ray and equipotential overlays persist with a primar
  assert.match(result.ray,/External ray/);assert.match(result.chosen,/External ray/);assert.equal(result.disabled,null);assert.equal(result.marker,true);assert.match(result.contour,/Equipotential/);assert.equal(result.ordinary,true);
 },URL+'#f=mandelbrot&x=-0.65&y=0&w=3.8&m=binary&it=160'));
 
-test('PR smoke: legacy external-ray measurement links migrate to binary plus ray overlay',()=>phone(async page=>{
+journey('legacy external-ray measurement links migrate to binary plus ray overlay',()=>phone(async page=>{
  await page.waitForFunction(()=>settled()&&cfg.mode==='binary'&&cfg.rayOverlay,null,{timeout:15000});
  assert.equal(await page.evaluate(()=>cfg.rayCount),64);
 },URL+'#f=mandelbrot&x=-0.65&y=0&w=3.8&m=externalRays&it=160'));
 
-test('PR smoke: exterior coordinate measurements share data and retain geometric overlays',()=>phone(async page=>{
+journey('exterior coordinate measurements share data and retain geometric overlays',()=>phone(async page=>{
  await page.waitForFunction(()=>settled()&&base.CQ&&base.CA&&base.contourSegments.length>0,null,{timeout:15000});
  const samples=await page.evaluate(()=>{
   window.coordinateSmokeBase=base;
@@ -592,7 +656,7 @@ test('PR smoke: exterior coordinate measurements share data and retain geometric
  await page.waitForFunction(()=>settled()&&cfg.mode==='coordBalance'&&cfg.balanceAngle===90&&base.CQ&&cfg.rayOverlay&&cfg.contourOverlay&&cfg.rayCount===73,null,{timeout:15000});
 },URL+'#f=mandelbrot&m=coordStretch&x=-0.65&y=0&w=3.8&it=160&er=1&en=73&go=1&co=1&cn=6&cc=green'));
 
-test('PR smoke: Julia coordinate field uses fixed parameter and shares data across modes',()=>phone(async page=>{
+journey('Julia coordinate field uses fixed parameter and shares data across modes',()=>phone(async page=>{
  await page.waitForFunction(()=>settled()&&base.CQ&&base.CA&&cfg.mode==='coordStretch',null,{timeout:15000});
  const result=await page.evaluate(()=>{
   window.juliaCoordinateBase=base;
@@ -636,7 +700,7 @@ test('PR smoke: Julia coordinate field uses fixed parameter and shares data acro
  }
 },URL+'#f=julia&jp=4&c=0,0&m=coordStretch&it=100&x=0&y=0&w=4'));
 
-test('PR smoke: Julia geometric overlays render, snap and persist in dynamic space',()=>phone(async page=>{
+journey('Julia geometric overlays render, snap and persist in dynamic space',()=>phone(async page=>{
  await page.waitForFunction(()=>settled(),null,{timeout:15000});
  await page.getByRole('button',{name:'Layers',exact:true}).click();
  const panel=page.locator('#unified-panel');
@@ -669,7 +733,7 @@ test('PR smoke: Julia geometric overlays render, snap and persist in dynamic spa
  await page.reload({waitUntil:'load'});
  await page.waitForFunction(()=>settled()&&cfg.rayOverlay&&cfg.rayCount===12&&base.juliaRays,null,{timeout:15000});
 },URL+'#f=julia&jp=2&c=-1,0&x=0&y=0&w=4&m=binary&it=160'));
-test('PR smoke: Yoccoz puzzle layer at c = i shows the exact critical nest',()=>phone(async page=>{
+journey('Yoccoz puzzle layer at c = i shows the exact critical nest',()=>phone(async page=>{
  await page.waitForFunction(()=>settled()&&window.YoccozPuzzle?.supported(),null,{timeout:15000});
  await page.getByRole('button',{name:'Layers',exact:true}).click();
  const panel=page.locator('#unified-panel');
@@ -694,7 +758,7 @@ test('PR smoke: Yoccoz puzzle layer at c = i shows the exact critical nest',()=>
  assert.deepEqual(await page.evaluate(()=>{const s=YoccozPuzzle.state();return [s.armed,s.rayQueue,s.enabled];}),[false,0,false]);
 },URL+'#f=julia&jp=2&c=0,1&x=0&y=0&w=3.6'));
 
-test('PR smoke: renormalization circle steps z² + c through the album α on the engine return map',()=>phone(async page=>{
+journey('renormalization circle steps z² + c through the album α on the engine return map',()=>phone(async page=>{
  await page.waitForFunction(()=>settled(),null,{timeout:15000});
  const circle=page.getByRole('button',{name:'Renormalization',exact:true});
  await circle.click();
@@ -718,7 +782,7 @@ test('PR smoke: renormalization circle steps z² + c through the album α on the
  await page.waitForFunction(()=>document.querySelector('#tools.unified-tools > button[aria-label="Renormalization"]').hidden);
 },URL+'#f=julia&jp=2&c=-1.4011551890920506,0&x=0&y=0&w=3.6&m=escape&it=200'));
 
-test('PR smoke: Modular Worlds opens and edits a lattice inside the Lab',()=>phone(async page=>{
+journey('Modular Worlds opens and edits a lattice inside the Lab',()=>phone(async page=>{
  const rows=page.locator('#familyLanding [data-family]')
  assert.deepEqual(await rows.evaluateAll(es=>es.slice(0,3).map(e=>e.dataset.family)),['polynomial','universality','modular'])
  const modular=page.locator('#familyLanding [data-family=modular]')
@@ -883,3 +947,186 @@ test('PR smoke: Modular Worlds opens and edits a lattice inside the Lab',()=>pho
  await page.locator('#birth-end-expedition').click()
  await f.locator('#field').waitFor()
 }))
+
+});
+test('Moonshine laboratory resumes independently on mobile',()=>phone(async page=>{
+ const before=await page.evaluate(()=>JSON.stringify(FractalLab.cfg))
+ await page.locator('#landing-tutorials > summary').click()
+ const open=()=>page.locator('#lattice-moonshine-entry').click()
+ await open()
+ const lab=page.frameLocator('#isolated-tutorial iframe')
+ await lab.locator('#forward').click()
+ await lab.getByRole('button',{name:'√2',exact:true}).click()
+ assert.match(await lab.locator('#lesson').innerText(),/Exact hit/)
+ await lab.locator('#chapter').selectOption('5')
+ await lab.locator('#reveal').click()
+ assert.equal(await lab.locator('#number strong').innerText(),'2')
+ await page.locator('#isolated-tutorial button').click()
+ await open()
+ await lab.locator('#number strong').waitFor()
+ assert.equal(await lab.locator('#precision').inputValue(),'13')
+ await page.locator('#isolated-tutorial button').click()
+ assert.equal(await page.evaluate(()=>JSON.stringify(FractalLab.cfg)),before)
+}))
+test('Moonshine direct launch supports forward and reverse',()=>phone(async page=>{
+ const lab=page.frameLocator('#isolated-tutorial iframe')
+ assert.equal(await lab.locator('#chapter').inputValue(),'0')
+ await lab.locator('#forward').click()
+ await lab.locator('#back').click()
+ assert.equal(await lab.locator('#chapter').inputValue(),'0')
+},URL+'?lab=moonshine'))
+test('Moonshine chapters connect geometry, arithmetic and the correction',()=>phone(async page=>{
+ const lab=page.frameLocator('#isolated-tutorial iframe')
+ const chapter=lab.locator('#chapter')
+ for(let i=0;i<8;i++){
+  await chapter.selectOption(String(i))
+  assert.ok(await lab.locator('body').evaluate(b=>b.scrollWidth<=innerWidth))
+  if(i===2){
+   assert.equal(await lab.locator('td strong').count(),2)
+   await lab.locator('[data-value="19"]').click()
+   assert.equal(await lab.locator('td strong').count(),0)
+  }
+  if(i===3){
+   await lab.locator('[data-value="23"]').click()
+   assert.equal(await lab.locator('[data-field="point"]').count(),3)
+  }
+  if(i===4){
+   await lab.locator('#pick button').filter({hasText:/^31$/}).click()
+   assert.match(await lab.locator('#why').innerText(),/irrational/)
+   await lab.locator('#pick button').filter({hasText:/^163$/}).click()
+  }
+  if(i===6)assert.ok(+await lab.locator('#residual').innerText()<1e-26)
+  if(i===7)assert.match(await lab.locator('#lesson').innerText(),/196884/)
+ }
+},URL+'?lab=moonshine'))
+
+test.describe('Newton and Moonshine',{concurrency},()=>{
+journey('Moonshine opens directly from Games & Labs on mobile',()=>phone(async page=>{
+ const card=page.locator('a[href="explore/moonshine/"]');
+ await card.click();
+ await page.waitForURL('**/explore/moonshine/');
+ assert.equal(await page.locator('h1').textContent(),'The modular sky');
+ assert.deepEqual(await page.locator('nav button').allTextContents(),['Tapestry','Rivers','Fractals','Breath','Faces']);
+ await page.getByRole('button',{name:'Breath',exact:true}).click();
+ assert.equal(await page.locator('h1').textContent(),'The Monster breathes');
+ await page.goBack();
+ await card.waitFor();
+},new globalThis.URL('/',URL).href));
+
+journey('Moonshine Newton links a mobile lattice view to its target',()=>phone(async page=>{
+ const row=page.locator('#familyLanding [data-family=moonshine]');
+ await row.locator('[data-space=moonshine]').click();
+ await page.getByRole('button',{name:'Open default →'}).click();
+ await page.waitForFunction(()=>cfg.fractal==='moonshine'&&settled(),null,{timeout:20000});
+ assert.deepEqual(await page.evaluate(()=>[cfg.mode,base.K.includes(3)]),['fmoon',true]);
+ await page.evaluate(()=>FamilyUI.openParameter());
+ assert.deepEqual(await page.evaluate(()=>[cfg.fractal,pin.re,pin.im,pin.r.state]),['moonparam',744,0,3]);
+ await page.evaluate(()=>PinOrbit.setEnabled(true));
+ await page.waitForFunction(()=>location.hash.includes('pc=744,0')&&location.hash.includes('po=1'));
+ await page.reload({waitUntil:'load'});
+ assert.deepEqual(await page.evaluate(()=>[cfg.fractal,pin?.re,PinOrbit.enabled]),['moonparam',744,true]);
+ await page.evaluate(()=>FamilyUI.openDynamical(pin));
+ assert.equal(await page.evaluate(()=>cfg.fractal),'moonshine');
+ assert.equal(await page.evaluate(()=>FamilyUI.descriptor('moonshine','dynamical').fields.find(f=>f.label==='Target C').parse('1728').re),1728);
+}));
+
+journey('Newton renormalization preset, returns and undo',()=>phone(async page=>{
+ await page.waitForFunction(()=>settled());
+ await page.getByRole('button',{name:'Renormalization',exact:true}).click();
+ await page.locator('#newton-feigenbaum').click();
+ const read=()=>page.evaluate(()=>[cfg.fractal,cfg.mode,cfg.fk.newton.lambda.im,view.w,RenormalizationPanel.state().n]);
+ assert.deepEqual(await read(),['newton','fspeed',.3247463553697757,.36,0]);
+ await page.getByLabel('Renormalization scale source').selectOption('measured');
+ await page.locator('#renorm-step').click();
+ assert.match(await page.locator('#renorm-formula').innerText(),/-2\.386425/);
+ assert.ok(Math.abs((await read())[3]-.36/2.386425133)<1e-8);
+ await page.getByLabel(/Alpha Grid · critical/).check();
+ await page.locator('#renorm-undo').click();
+ assert.ok(Math.abs((await read())[3]-.36)<1e-10);
+ assert.match(await page.locator('#renorm-probe').innerText(),/1\.8669e-1/);
+},URL+'#f=newton&m=fspeed&x=0&y=0&w=4'));
+
+journey('Newton magnetic cascade, saved pin and dynamical accumulation shortcut',()=>phone(async page=>{
+ const nav=page.getByRole('button',{name:'Navigation',exact:true});
+ const jump=page.locator('#open-accumulation');
+ const y=.3247463553697757;
+ await page.waitForFunction(()=>settled());
+ const tap=async(re,im)=>page.evaluate(([re,im])=>{
+   pin=null;const [x,y]=toScreen(re,im);placePin(x+5*DPR,y);
+   return [pin.re,pin.im];
+ },[re,im]);
+ assert.deepEqual(await tap(0,y),[0,y]);
+ await nav.click();await jump.click();
+ assert.deepEqual(await page.evaluate(()=>[view.cy,pin.im]),[y,y]);
+ assert.deepEqual(await tap(0,.33332128724197526),[0,.33332128724197526]);
+ const save=page.locator('#mandelbrot-pin-toggle');
+ await save.click();
+ await page.waitForFunction(()=>readHash(location.hash)?.selected?.im===.33332128724197526);
+ await page.reload();await page.waitForFunction(()=>settled());
+ assert.equal(await page.evaluate(()=>JuliaAlbumMarkers.isSaved(pin)),true);
+ await nav.click();await jump.click();
+ await page.evaluate(()=>FamilyUI.openDynamical(pin));
+ await page.waitForFunction(()=>cfg.fractal==='newton'&&settled());
+ assert.deepEqual(await page.evaluate(()=>[cfg.fk.newton.lambda.im,JuliaAlbumMarkers.isSaved({re:0,im:.33332128724197526})]),[y,false]);
+ assert.deepEqual(await tap(1,0),[1,0]);
+ await nav.click();await jump.click();
+ assert.deepEqual(await page.evaluate(()=>[view.cx,view.cy,pin.re,pin.im]),[0,0,0,0]);
+ assert.deepEqual(await tap(0,0),[0,0]);
+ assert.ok(Math.abs((await tap(.07461840939447938,0))[0]-.07461840939447938)<1e-12);
+ await page.getByRole('button',{name:'Layers',exact:true}).click();
+ assert.equal(await page.locator('#juliaAlbumMarkers').isChecked(),true);
+ await page.locator('#juliaAlbumMarkers').uncheck();
+ assert.notEqual((await tap(0,0))[0],0);
+},URL+'#f=newtonparam&x=0&y=0&w=4'));
+
+journey('Moonshine cascade magnets open translated returns on mobile',()=>phone(async page=>{
+ const nav=page.getByRole('button',{name:'Navigation',exact:true});
+ const circle=page.getByRole('button',{name:'Renormalization',exact:true});
+ await page.waitForFunction(()=>settled(),null,{timeout:20000});
+ await nav.click();await page.locator('#moon-accumulation-lower').click();
+ assert.deepEqual(await page.evaluate(()=>{
+  const x=pin.re;pin=null;placePin(...toScreen(x,0));return [pin.re,cfg.fk.moonshine.seed];
+ }),[3715.96987763026,'lower']);
+ await page.evaluate(()=>FamilyUI.openDynamical(pin));
+ await page.waitForFunction(()=>cfg.fractal==='moonshine'&&settled(),null,{timeout:20000});
+ await circle.click();
+ assert.match(await page.locator('#renorm-level').innerText(),/L = 4/);
+ await page.getByLabel('Renormalization scale source').selectOption('measured');
+ await page.locator('#renorm-step').click();
+ assert.match(await page.locator('#renorm-level').innerText(),/L = 8/);
+ const cam=await page.evaluate(()=>({...view}));
+ assert.ok(cam.w<.012&&Math.abs(cam.cy-.40404584854966634)<1e-13);
+ await page.locator('#renorm-undo').click();
+ assert.ok(Math.abs(await page.evaluate(()=>view.w)-.012)<1e-12);
+ await page.locator('#moon-feigenbaum-upper').click();
+ assert.deepEqual(await page.evaluate(()=>[cfg.fk.moonshine.c.re,view.cy,view.cx]),[3062.712955212,.597031126966957,.5]);
+ await page.locator('#renorm-step').click();
+ assert.match(await page.locator('#renorm-level').innerText(),/L = 4/);
+ assert.match(await page.locator('#renorm-probe').innerText(),/81 samples/);
+},URL+'#f=moonparam&x=3200&y=0&w=1800'));
+
+});
+
+test('PR smoke: library cascade path and Julia preview',()=>phone(async page=>{
+ await page.getByRole('button',{name:'Path Finder'}).click();
+ const panel=page.locator('#unified-panel');
+ await panel.locator('[data-route]').selectOption('quadratic-tripling-upper');
+ await panel.locator('[data-build]').click();
+ await panel.locator('[data-next]').click();
+ assert.match(await panel.locator('[data-copy]').innerText(),/0.649519/);
+ await panel.locator('[data-jump]').click();
+ assert.match(await panel.locator('[data-copy]').innerText(),/0.78366065/);
+ assert.ok(await page.locator('#julia-lens').isVisible());
+ await panel.locator('[data-fine]').press('ArrowRight');
+ await panel.locator('[data-next]').click();
+ assert.equal(await panel.locator('[data-next]').isDisabled(),true);
+ await panel.locator('[data-alpha]').check();
+ await panel.locator('[data-follow]').check();
+ await panel.locator("[data-play]").click();
+ await page.waitForFunction(()=>cfg.fractal==="julia"&&cfg.seed.im!==0);
+ await panel.locator("[data-play]").click();
+ await panel.locator("[data-plane]").click();
+ assert.equal(await page.evaluate(()=>cfg.fractal),"mandelbrot");
+ await panel.getByRole('button',{name:'Close panel'}).click();
+ assert.ok(await page.locator('#julia-lens').isHidden());
+},URL+'#f=mandelbrot&x=-0.65&y=0&w=3.8&m=escape'));

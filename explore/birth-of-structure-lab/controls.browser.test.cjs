@@ -13,9 +13,9 @@ test('mobile toolbar shell and panel lifecycle',async()=>{
  await page.goto('http://127.0.0.1:8765/explore/birth-of-structure-lab/',{waitUntil:'load'});
  await page.waitForSelector('#tools.unified-tools',{state:'attached'});
  const buttons=page.locator('#tools.unified-tools > button');
- assert.equal(await buttons.count(),6);
+ assert.equal(await buttons.count(),7);
  assert.equal(await page.evaluate(()=>window.birthCameraOrientation()),'portrait');
- assert.deepEqual(await buttons.evaluateAll(bs=>bs.map(b=>b.getAttribute('aria-label'))),['Picture','Expedition','Layers','Navigation','Renormalization','Tools']);
+ assert.deepEqual(await buttons.evaluateAll(bs=>bs.map(b=>b.getAttribute('aria-label'))),['Picture','Expedition','Layers','Navigation','Path Finder','Renormalization','Tools']);
  const legacyChoices=await page.locator('#entryChoices [data-expedition]').evaluateAll(bs=>bs.map(b=>b.dataset.expedition));
  for(const id of ["corn-valley-function","corn-valley-potential","corn-valley-reconstruction","corn-valley","corn-valley-perturbation","corn-valley-quartic","corn-valley-sextic","corn-valley-period-3","complete","lifetime","accumulation","delta","coherence","renormalization-error","birth"])assert.ok(legacyChoices.includes(id),'Missing expedition '+id);
  assert.deepEqual(await page.evaluate(()=>({fractal:draft.fractal,degree:draft.juliaPower,seed:draft.seed})),{fractal:'julia',degree:2,seed:{re:-1.4011551890920506,im:0}});
@@ -774,10 +774,10 @@ test('clean family launcher opens existing spaces without altering viewer layers
   const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   const url='http://127.0.0.1:8765/explore/birth-of-structure-lab/';
-  for(const [id,mode] of [['mandelbrot','escape'],['multibrot','escape'],['julia','escape'],['expparam','xperiodic'],['exponential','xexplore'],['carpet','construction'],['zeta','ridges'],['feigenbaumfp','ufpoutcome'],['feigenbaum4fp','ufpoutcome'],['gskfp','ufpoutcome']]){
+  for(const [id,mode] of [['mandelbrot','escape'],['multibrot','escape'],['julia','escape'],['expparam','xperiodic'],['exponential','xexplore'],['carpet','construction'],['zeta','ridges'],['feigenbaumfp','ufpoutcome'],['feigenbaum4fp','ufpoutcome'],['feigenbaum6fp','ufpoutcome'],['feigenbaum12fp','ufpoutcome'],['gskfp','ufpoutcome']]){
    await page.goto(url,{waitUntil:'load'});
-   // The launcher must expose all nineteen families in the intended order (the universal fixed points last).
-   assert.deepEqual(await page.locator('#familyLanding [data-family]').evaluateAll(es=>es.map(e=>e.dataset.family)),['polynomial','universality','modular','exponential','rational','composition','sine','mcmullen','tangent','newton','elliptic','anti','cubic','zeta','henon','ikeda','feigenbaumfp','feigenbaum4fp','gskfp']);
+   // The launcher must expose one entry per family in the intended order.
+   assert.deepEqual(await page.locator('#familyLanding [data-family]').evaluateAll(es=>es.map(e=>e.dataset.family)),['polynomial','universality','modular','exponential','rational','composition','sine','mcmullen','tangent','newton','feignewton','moonshine','elliptic','anti','cubic','zeta','henon','ikeda']);
    assert.equal(await page.locator('#cfg .landing-section[open]').count(),0);
    assert.equal(await page.locator('#coordPicker').isVisible(),false);
    assert.equal(await page.locator('#gMode').isVisible(),false);
@@ -785,8 +785,10 @@ test('clean family launcher opens existing spaces without altering viewer layers
    assert.equal(await page.locator('#advancedSetup').isVisible(),false);   // the launcher hides Advanced setup; the album links sit in the landing
    assert.equal(await page.locator('#familyLanding').getByRole('link',{name:'Julia Album →',exact:true}).getAttribute('href'),'../julia-album/');
    assert.equal(await page.locator('#familyLanding').getByRole('link',{name:'Universal polynomials →',exact:true}).getAttribute('href'),'../julia-album/?view=universality');
-   await page.locator('#familyLanding [data-space="'+id+'"]').click();
-   if(['julia','multibrot','exponential','feigenbaumfp','feigenbaum4fp','gskfp'].includes(id))await page.getByRole('button',{name:'Open default →'}).click();
+   const fixed=mode==='ufpoutcome';
+   await page.locator('#familyLanding [data-space="'+(fixed?'universality':id)+'"]').click();
+   if(fixed)await page.locator('#systemPicker [data-fixed="'+id+'"]').click();
+   if(['julia','multibrot','exponential'].includes(id))await page.getByRole('button',{name:'Open default →'}).click();
    assert.deepEqual(await page.evaluate(()=>[cfg.fractal,cfg.mode,document.querySelector('#cfg').classList.contains('on')]),[id,mode,false]);
   }
   assert.deepEqual(errors,[]);

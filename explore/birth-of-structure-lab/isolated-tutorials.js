@@ -32,5 +32,6 @@ window.openModularWorlds=async(view='modular')=>{
 }
 window.addEventListener('message',e=>{if(e.origin===location.origin&&e.source===frame.contentWindow&&e.data?.type==='close-lab-tutorial'&&dialog.open)dialog.close();});
 const lab=new URLSearchParams(location.search).get("lab");
+if(lab==="moonshine")openLab(document.getElementById("lattice-moonshine-entry").href);
 if(["modular", "lattice", "echoes"].includes(lab))window.openModularWorlds(lab);
 })();

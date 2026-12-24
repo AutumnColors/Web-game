@@ -106,7 +106,60 @@ const clockFrames=clockMath.frames();
 const clocks={schemaVersion:1,id:"composition-clocks",title:"Fibonacci and Doubling · Composition Clocks",family:"quadratic",compositionClocks:true,frames:clockFrames,frameMs:1600,initialState:{iterations:1,zoom:1},segments:clockFrames.slice(1).map(f=>({type:"hold",at:f.at,duration:1.6}))};
 const memoryFrames=[0,.001,.01,.1,.5,1].map((memory,generation)=>({at:[-1,0],memory,generation,fixed:[0,0],width:3.5,iterations:48,label:memory===0?'Basilica · memory disconnected; w slice uniform':'Coupled present and memory · a = '+memory}));
 const memory={schemaVersion:1,id:'henon-memory',title:'Basilica → Hénon · Memory and Geometry',family:'henon',frames:memoryFrames,frameMs:1800,initialState:{iterations:48,zoom:1},segments:memoryFrames.slice(1).map(f=>({type:'hold',at:f.at,duration:1.8}))};
-const scenarios=[make('inside','Through cardioid',.92),make('boundary','Cardioid boundary',1),make('direct','Straight line',null),{schemaVersion:1,id:'survival',title:'Survival of Dynamics',family:'composition',initialState:{iterations:1,zoom:1},segments:[{type:'orbit-time',from:0,to:16,duration:32}]},fibonacci,twoSided,directional,regeneration,clocks,memory];
+const limitR=3.569945671870945;
+const signatureFrames=[
+ [2,'Find the centre','The gold dot is ½. At r = 2 it maps to itself. The blue interval spans the filled disk. Teal marks late critical visits.'],
+ [2.9,'Lift a point','Pink follows x + iy. Each step multiplies y by r(1 − 2x). Move x across ½ and watch the first image change sides.',1],
+ [3,'Land on the line','Set x to ½. Every height lands on the real axis in one step. The first doubling occurs at r = 3.',1],
+ [1+Math.sqrt(5),'Meet the Basilica','Gold alternates between ½ and r/4. The vertical mint line maps onto the real axis.',0,1],
+ [1+Math.sqrt(5),'Go back one more step','The new curves land on the vertical line, then on the real axis. Change the depth to reveal earlier ancestors.',0,2],
+ [3.4985616993277016,'Four visits','Count the gold points before the critical orbit returns to ½.',0,3],
+ [3.554640862768825,'Eight visits','Each pair has split again. Compare the gaps on opposite sides of ½.',0,4],
+ [limitR,'At accumulation','Gold traces the first 32 critical iterates. Follow the next views to compare returns near ½.'],
+ ...[1,2,3,4,5].map(k=>[limitR,'Return after '+2**k+' steps','Magnify by |α| ≈ 2.503. White traces the local escape boundary; violet shows its image under the return. Pink marks the image of ½.',0,0,k]),
+ [3.83,'A window of three','Follow the late teal points. The critical orbit settles near a cycle of three.'],
+ [4,'The interval remains','The Julia set is now exactly [0, 1]. The orbit goes ½ → 1 → 0. Lift a point and see how fast it leaves.',3]
+].map(([r,label,hint,steps=0,depth=0,zoom=0])=>({
+ r,label,hint,steps,depth,zoom,at:[r*(2-r)/4,0],fixed:[0,0],width:1.38*r/2.502907875**zoom,iterations:192
+}));
+const signature={schemaVersion:1,id:'real-signature',signatureView:true,title:'Logistic · The Real Signature',family:'quadratic',
+ frames:signatureFrames,frameMs:6000,initialState:{iterations:192,zoom:1},
+ segments:signatureFrames.slice(1).map(f=>({type:'hold',at:f.at,duration:6}))};
+// At a 2N → N merger the critical orbit satisfies x_(2N+1) = x_(3N+1).
+// The samples between mergers are distinct from the preperiodic boundaries.
+const mergers=[3.678573510428322,3.5925721841069786,3.5748049387592076,
+ 3.5709859403416147,3.570168472496375];
+const bandWalk=[5,4,3,2,1,0].flatMap(k=>{
+ const n=2**k,level=Math.min(4,k);
+ const sample=[limitR+.16/4.669201609**k,n===1?'One chaotic band':n+' chaotic bands',
+  n===1?'One broad band remains. Small periodic windows still interrupt the chaos.':
+  'Mint shows all bands. Gold samples every '+n+' steps inside one band.',level,k,n];
+ if(k===5)return [sample];
+ return [[mergers[k],2*n+' → '+n+' bands',
+  'Pairs of bands touch here. One step further takes us inside the merged bands.',level,k,0,n],sample];
+});
+const atlasFrames=[
+ [2,'Start at the centre','Drag either map. The gold markers select one law in both worlds.'],
+ [3,'First doubling','Watch the real branch split as the marker enters the period-2 bulb.'],
+ [1+Math.sqrt(5),'Basilica','Follow the gold cobweb from ½ to r/4 and back. Tap the graph to move the start.'],
+ [3.4985616993277016,'Period 4','The two maps zoom toward the limit. Count four visits on the real line.',1],
+ [3.554640862768825,'Period 8','Compare the next fork on the tree with the next bulb.',2],
+ [3.5666673798562685,'Period 16','Each increase in depth magnifies the parameter windows by δ.',3],
+ [limitR,'Accumulation','Both cursors reach the limit. Now follow returns near ½.',4],
+ ...[1,2,3,4,5].map(k=>[limitR,'Return · '+2**k,'The real graph and Julia view zoom by |α|. White traces the local escape boundary; violet is its return image. Pink marks the return of ½.',4,k]),
+ ...bandWalk,
+ [3.82,'Before the gap','The gold cursor moves left in Mandelbrot space. Look for the opening near c = −1.75.'],
+ [1+Math.sqrt(8),'Period 3 begins','At c = −1.75 a neutral three-cycle appears. Nearby orbits can linger beside it.'],
+ [3.83,'Period 3','Three narrow branches emerge inside the gap. Follow the cobweb for three steps.'],
+ [3.8318740552833157,'Period 3 centre','The critical point now returns to ½ after exactly three steps to numerical precision.'],
+ [4,'Left tip','The Julia set fills [0,1]. Raise ε to lift the pink orbit off the line.']
+].map(([r,label,hint,level=0,zoom=0,bands=0,merger=0])=>({
+ atlas:true,r,label,hint,level,zoom,bands,merger,x:.5,y:0,steps:16,depth:0,
+ at:[r*(2-r)/4,0],fixed:[0,0],width:1.38*r/2.502907875**zoom,iterations:192
+}));
+const fourViews={...signature,id:'four-views',title:'One Orbit · Four Views',frames:atlasFrames,
+ segments:atlasFrames.slice(1).map(f=>({type:'hold',at:f.at,duration:6}))};
+const scenarios=[make('inside','Through cardioid',.92),make('boundary','Cardioid boundary',1),make('direct','Straight line',null),{schemaVersion:1,id:'survival',title:'Survival of Dynamics',family:'composition',initialState:{iterations:1,zoom:1},segments:[{type:'orbit-time',from:0,to:16,duration:32}]},fibonacci,twoSided,directional,regeneration,clocks,memory,signature,fourViews];
 function duration(s){return s.segments.reduce((sum,x)=>sum+x.duration,0)}
 function sampleSegment(s,t){switch(s.type){
 case 'orbit-time':return [Math.round(lerp(s.from,s.to,t)),0];
@@ -118,3 +171,4 @@ default:throw Error('Unsupported transformation: '+s.type)}}
 function sample(s,t){if(s.frames)return s.frames[Math.round(Math.max(0,Math.min(1,t))*(s.frames.length-1))].at.slice();let left=Math.max(0,Math.min(1,t))*duration(s);for(const x of s.segments){if(left<=x.duration)return sampleSegment(x,left/x.duration);left-=x.duration}return sampleSegment(s.segments.at(-1),1)}
 const api={scenarios,sample,duration,card,sampleSegment};if(typeof module!=='undefined')module.exports=api;else root.ScenarioEngine=api;
 })(typeof globalThis!=='undefined'?globalThis:this);
+

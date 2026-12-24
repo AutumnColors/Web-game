@@ -162,3 +162,44 @@ test('upper native and model aligned fields agree without a reflection',()=>{
   const reflected=R.sampleReference(pm,X.conj(u),2);
   assert.ok(Math.abs(a.v-b.v)<Math.abs(a.v-reflected.v));
 });
+
+test('Library paths use saved pairs, primitive centers and a separate continuation',()=>{
+ const P=require('../../explore/birth-of-structure-lab/cascade-path.js');
+ assert.deepEqual(P.choices(saved,3),[]);
+ const paths=[2,4,6].flatMap(d=>P.choices(saved,d).map(k=>P.build(k)));
+ assert.equal(paths.length,5);
+ for(const path of paths){
+  const {cls,points,limit}=path;
+  assert.equal(points[limit].c,cls.specimens[0].c.value);
+  assert.equal(points[limit+1].kind,'beyond');
+  assert.equal(points.filter(p=>p.kind==='fork').length,cls.levels.max);
+  assert.ok(path.rows.every(r=>r.valid&&!r.delta));
+  assert.equal(P.build(cls,1).points[0].n,1);
+  for(let i=0;i<points.length-1;i++){
+   const mid=P.sample(path,i+.5);
+   assert.ok(Math.abs(P.position(path,'length',mid.length)-i-.5)<1e-8);
+  }
+ }
+ const [real,upper,lower]=paths;
+ close(real.points[1].c,C(-.75),1e-10);
+ close(upper.points[1].c,C(-.125,3*Math.sqrt(3)/8),1e-10);
+ upper.points.forEach((p,i)=>close(lower.points[i].c,X.conj(p.c),1e-10));
+});
+
+test('Experimental routes have primitive centers and resolved attachment points',()=>{
+ const P=require('../../explore/birth-of-structure-lab/cascade-path.js');
+ const extra=require('./cascade-estimates.json').paths;
+ for(const p of extra){
+  const cls=P.choices(saved,p.d,extra).find(k=>k.repetition===p.m);
+  const path=P.build(cls);
+  assert.equal(path.points.filter(q=>q.kind==='fork').length,5);
+  for(const {N,c} of path.rows.slice(1)){
+   let z=C(0),min=1;
+   for(let j=1;j<=N;j++){
+    z=X.add(X.powInt(z,p.d),c);
+    if(j<N)min=Math.min(min,X.abs(z));
+   }
+   assert.ok(X.abs(z)<min*1e-6);
+  }
+ }
+});

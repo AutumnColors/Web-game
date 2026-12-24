@@ -20,7 +20,7 @@ const el=(tag,text)=>{const x=document.createElement(tag);if(text!==undefined)x.
 const fmt=(z,d=10)=>R.format(z,d);
 const sup=k=>String(k).replace(/\d/g,x=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[x]);
 
-function supported(c=cfg){return c?.fractal==='julia'&&Number.isInteger(c.juliaPower)&&c.juliaPower>=2&&c.juliaPower<=16&&!eng?.geometry;}
+function supported(c=cfg){return c?.fractal==='moonshine'||c?.fractal==='newton'||c?.fractal==='julia'&&Number.isInteger(c.juliaPower)&&c.juliaPower>=2&&c.juliaPower<=16&&!eng?.geometry;}
 function system(){return {c:R.C(cfg.seed.re,cfg.seed.im),d:cfg.juliaPower};}
 function classes(){return registry?R.classesFor(registry,cfg.juliaPower,system().c):[];}
 function chosenClass(){if(!state.source?.startsWith('class:'))return null;return registry?.get(state.source.slice(6))||null;}
@@ -45,6 +45,10 @@ function setTimeScale(){
 }
 /* Keep the module consistent with the viewer: another system resets to f. */
 function sync(){
+  NewtonRenormPanel.sync();
+  if(['newton','moonshine'].includes(cfg.fractal)){
+    state.key='';state.n=0;window.labEscapeTimeScale=1;return;
+  }
   const key=supported()?JSON.stringify([cfg.fractal,cfg.juliaPower]):'';
   if(key!==state.key){state.key=key;state.n=0;state.A=R.C(1);state.source=null;state.seed='';}
   const seed=supported()?cfg.seed.re+','+cfg.seed.im:'';
@@ -55,6 +59,7 @@ function sync(){
 }
 function move(nextN,nextSource=state.source){
   if(blocked())return 'blocked';
+  if(['newton','moonshine'].includes(cfg.fractal))return NewtonRenormPanel.move(nextN);
   let B,N;try{B=scaleAt(nextN,nextSource);N=R.returnTime(nextSource?.startsWith('class:')?registry.get(nextSource.slice(6)).repetition:state.m,nextN);}catch(e){return e.message;}
   cancelSpatialCameraMotion();
   if(cfg.juliaPower===2){   // the engine renders Rⁿf itself: u = w, escape time in steps of Rⁿf
@@ -132,6 +137,7 @@ function mount(root,{close,alphaGrid}){
   const canvas=pic('renorm-portrait','Phase portrait of the renormalized map','Rⁿf · phase'),small=pic('renorm-small-julia','Small Julia set of the restricted renormalized map','Small Julia set · |w| ≤ 2');
   const portraitNote=el('small');box.append(portraitNote);
   const probe=el('small');probe.id='renorm-probe';box.append(probe);
+  if(['newton','moonshine'].includes(cfg.fractal))return NewtonRenormPanel.mount({el,box,head,mRow,mInput,src,manualRow,manual,level,formula,status,fwd,back,reset,canvas,small,portraitNote,probe,mk,blocked});
   const countRow=el('label');countRow.style.cssText='display:flex;gap:8px;align-items:center;font-size:13px';const count=el('input');count.type='checkbox';count.checked=state.countSteps;count.setAttribute('aria-label','Count escape time in steps of the renormalized map');countRow.append(count,document.createTextNode('Escape time in steps of Rⁿf (÷ mⁿ)'));countRow.hidden=d===2;box.append(countRow);
   const link=el('a','Native return field · Universality view ↗');link.className='opt';link.style.cssText='text-decoration:none;color:inherit';link.hidden=true;box.append(link);
   const note=el('small','The main view is the whole plane of Rⁿf = f^N conjugated by w = Aₙz, so it holds all of Aₙ·K(f) and changes with n. What renormalization makes converge, at an accumulation point of the class, is the restricted map near 0: the small Julia set on the right repeats from level to level; elsewhere it drifts or breaks up.'+(d===2?' Main view: the engine’s normalized return map, escape time in steps of Rⁿf.':' Main view: f’s renderer with the camera at z = w/Aₙ.'));note.style.opacity='.8';box.append(note);
@@ -172,5 +178,5 @@ function mount(root,{close,alphaGrid}){
 }
 function tick(){sync();birthSchedulePassiveUI(tick);}
 loadRegistry().catch(()=>{});tick();
-window.RenormalizationPanel={supported,mount,state:()=>({n:state.n,source:state.source,A:{...state.A},m:multiplier(),timeScale:window.labEscapeTimeScale||1}),step:n=>move(n),load:loadRegistry};
+window.RenormalizationPanel={supported,mount,state:()=>['newton','moonshine'].includes(cfg.fractal)?NewtonRenormPanel.state():({n:state.n,source:state.source,A:{...state.A},m:multiplier(),timeScale:window.labEscapeTimeScale||1}),step:n=>move(n),load:loadRegistry};
 })();
