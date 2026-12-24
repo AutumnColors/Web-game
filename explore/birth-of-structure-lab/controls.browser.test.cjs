@@ -13,9 +13,9 @@ test('mobile toolbar shell and panel lifecycle',async()=>{
  await page.goto('http://127.0.0.1:8765/explore/birth-of-structure-lab/',{waitUntil:'load'});
  await page.waitForSelector('#tools.unified-tools',{state:'attached'});
  const buttons=page.locator('#tools.unified-tools > button');
- assert.equal(await buttons.count(),6);
+ assert.equal(await buttons.count(),7);
  assert.equal(await page.evaluate(()=>window.birthCameraOrientation()),'portrait');
- assert.deepEqual(await buttons.evaluateAll(bs=>bs.map(b=>b.getAttribute('aria-label'))),['Picture','Expedition','Layers','Navigation','Renormalization','Tools']);
+ assert.deepEqual(await buttons.evaluateAll(bs=>bs.map(b=>b.getAttribute('aria-label'))),['Picture','Expedition','Layers','Navigation','Path Finder','Renormalization','Tools']);
  const legacyChoices=await page.locator('#entryChoices [data-expedition]').evaluateAll(bs=>bs.map(b=>b.dataset.expedition));
  for(const id of ["corn-valley-function","corn-valley-potential","corn-valley-reconstruction","corn-valley","corn-valley-perturbation","corn-valley-quartic","corn-valley-sextic","corn-valley-period-3","complete","lifetime","accumulation","delta","coherence","renormalization-error","birth"])assert.ok(legacyChoices.includes(id),'Missing expedition '+id);
  assert.deepEqual(await page.evaluate(()=>({fractal:draft.fractal,degree:draft.juliaPower,seed:draft.seed})),{fractal:'julia',degree:2,seed:{re:-1.4011551890920506,im:0}});

@@ -250,7 +250,7 @@ function compareFields(a,fa,b,fb){
 /* ---------- parameter scaling δ from superstable centers ---------- */
 /* cₙ solves f_c^(mⁿ)(0) = 0 (p = 1). Newton is seeded at c* + (cₙ₋₁ − c*)/δ_seed; the reference δ is a seed only.
    Each root is validated (residual, exact primitive period, strictly closer to c*); the ratio is computed from roots alone. */
-function measureDelta(cls,cStar,{levels=6,seedDelta=cls.delta.value,tol=1e-11}={}){
+function cascadeCenters(cls,cStar,{levels=6,seedDelta=cls.delta.value,tol=1e-11}={}){
   const d=cls.criticalDegree,m=cls.repetition,rows=[{n:0,N:1,c:C(0),valid:true,note:'c₀ = 0 (period 1 center)'}];
   const F=(c,N)=>{let z=C(0),dz=C(0);for(let i=0;i<N;i++){dz=add(mul(scale(powInt(z,d-1),d),dz),C(1));z=add(powInt(z,d),c);if(!isFiniteC(z))break;}return {z,dz};};
   let failure=null;
@@ -272,13 +272,19 @@ function measureDelta(cls,cStar,{levels=6,seedDelta=cls.delta.value,tol=1e-11}={
     else if(gap<1e8*Number.EPSILON*Math.max(1,abs(c))) failure='Precision limit at level '+n+': |cₙ − cₙ₋₁| = '+gap.toExponential(2)+' is too close to binary64 resolution for a reliable ratio.';
     else row.valid=true;
     if(failure){row.failure=failure;rows.push(row);break;}
-    if(n>=2){const a=rows[n-2].c,b=rows[n-1].c;row.delta=div(sub(b,a),sub(c,b));}
     rows.push(row);
+  }
+  return {rows,failure};
+}
+function measureDelta(cls,cStar,options){
+  const {rows,failure}=cascadeCenters(cls,cStar,options);
+  for(const {n,c,valid} of rows){
+    if(valid&&n>=2){const a=rows[n-2].c,b=rows[n-1].c;rows[n].delta=div(sub(b,a),sub(c,b));}
   }
   const measured=[...rows].reverse().find(r=>r.valid&&r.delta)?.delta||null;
   return {rows,measured,failure,seed:'reference δ used only as a Newton seed',method:'Candidate cascade (not a topological branch certificate): superstable centers f_c^(mⁿ)(0)=0, ratios (cₙ₋₁−cₙ₋₂)/(cₙ−cₙ₋₁)'};
 }
 
 return {complex,C,FLAG,FLOOR,READINESS,buildRegistry,conjugateClass,isPeriodicCenter,validateSpecimen,returnTime,iterateNative,nativeScales,conventionCheck,
-  frameScale,nativeFrame,truncate,packModel,evalModel,modelValue,iterateModel,impliedAlpha,fixedPointResidual,sampleNative,sampleModel,sampleReference,compareFields,measureDelta};
+  frameScale,nativeFrame,truncate,packModel,evalModel,modelValue,iterateModel,impliedAlpha,fixedPointResidual,sampleNative,sampleModel,sampleReference,compareFields,cascadeCenters,measureDelta};
 });

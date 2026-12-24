@@ -47,7 +47,7 @@ test('PR smoke: Explore opens viewer and mobile toolbar',()=>phone(async page=>{
  assert.equal(await advanced.isVisible(),false);
  assert.equal(await page.locator('#gMode').isVisible(),false);
  const toolbar=page.locator('#tools.unified-tools > button');
- assert.deepEqual(await toolbar.evaluateAll(bs=>bs.map(b=>b.getAttribute('aria-label'))),['Picture','Expedition','Layers','Navigation','Renormalization','Tools']);
+ assert.deepEqual(await toolbar.evaluateAll(bs=>bs.map(b=>b.getAttribute('aria-label'))),['Picture','Expedition','Layers','Navigation','Path Finder','Renormalization','Tools']);
  await openExpedition(page,'[data-expedition=birth]');
  assert.equal(await advanced.isVisible(),true);
  assert.equal(await advanced.evaluate(e=>e.open),false);
@@ -1072,3 +1072,22 @@ journey('Moonshine cascade magnets open translated returns on mobile',()=>phone(
 },URL+'#f=moonparam&x=3200&y=0&w=1800'));
 
 });
+
+test('PR smoke: library cascade path and Julia preview',()=>phone(async page=>{
+ await page.getByRole('button',{name:'Path Finder'}).click();
+ const panel=page.locator('#unified-panel');
+ await panel.locator('[data-route]').selectOption('quadratic-tripling-upper');
+ await panel.locator('[data-build]').click();
+ await panel.locator('[data-next]').click();
+ assert.match(await panel.locator('[data-copy]').innerText(),/0.649519/);
+ await panel.locator('[data-jump]').click();
+ assert.match(await panel.locator('[data-copy]').innerText(),/0.78366065/);
+ assert.ok(await page.locator('#julia-lens').isVisible());
+ await panel.locator('[data-fine]').press('ArrowRight');
+ await panel.locator('[data-next]').click();
+ assert.equal(await panel.locator('[data-next]').isDisabled(),true);
+ await panel.locator('[data-alpha]').check();
+ await panel.locator('[data-follow]').check();
+ await panel.getByRole('button',{name:'Close panel'}).click();
+ assert.ok(await page.locator('#julia-lens').isHidden());
+},URL+'#f=mandelbrot&x=-0.65&y=0&w=3.8&m=escape'));

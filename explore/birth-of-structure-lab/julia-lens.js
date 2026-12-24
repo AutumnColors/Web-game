@@ -15,7 +15,7 @@ const lensFractal=()=>polynomialPlane()||cfg.fractal==='expparam'||!!window.Fami
 const lambdaOf=p=>cfg.expParamCoord==='additive'?{re:Math.exp(p.re)*Math.cos(p.im),im:Math.exp(p.re)*Math.sin(p.im)}:{re:p.re,im:p.im};
 function clear(){selected=null;panel.hidden=true;cancelAnimationFrame(frame);frame=0;}
 function sync(){fullJulia.hidden=!polynomialPlane();if(!lensFractal())clear();}
-function show(p){
+function show(p,zoom=null){
  if(!lensFractal()||!p||!Number.isFinite(p.re)||!Number.isFinite(p.im))return;
  selected={re:p.re,im:p.im};panel.hidden=false;fullJulia.hidden=!polynomialPlane();
  // kernel families: the dynamical plane of the probed parameter, drawn by the family's own preview (FamilyUI)
@@ -29,6 +29,10 @@ function show(p){
  const {re,im}=selected,N=canvas.width,M=128,d=degree(),R=Math.max(2,Math.pow(Math.hypot(re,im),1/(d-1))+1),extent=R*1.08,img=g.createImageData(N,N);
  for(let y=0;y<N;y++)for(let x=0;x<N;x++){
  let a=(2*(x+.5)/N-1)*extent,b=(1-2*(y+.5)/N)*extent,k=0;
+ if(zoom){
+  const norm=zoom.re**2+zoom.im**2;
+  [a,b]=[(a*zoom.re+b*zoom.im)/norm,(b*zoom.re-a*zoom.im)/norm];
+ }
  if(d===2)while(k<M&&a*a+b*b<=R*R){const t=a*a-b*b+re;b=2*a*b+im;a=t;k++;}
  else while(k<M&&a*a+b*b<=R*R){let pr=a,pi=b;for(let j=1;j<d;j++){const t=pr*a-pi*b;pi=pr*b+pi*a;pr=t;}a=pr+re;b=pi+im;k++;}
  const i=4*(y*N+x),v=k===M?0:Math.min(1,Math.log1p(k)/Math.log(25));
