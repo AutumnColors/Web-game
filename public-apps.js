@@ -1,5 +1,6 @@
 // Explicit public entry points. Add new labs deliberately; internal HTML is not a public app.
 window.PUBLIC_APPS = [
+  {"path":"explore/lattice-gardens/","title":"Lattice Gardens","badge":"✺","status":"core"},
   {"path":"explore/inward-pressure/","title":"Inward Pressure","badge":"◎","status":"core"},
   {"path":"explore/ideals/","title":"Ideals, Rank & Class Numbers","badge":"ℤ","status":"core"},
   {"path":"explore/moonshine/","title":"Moonshine","badge":"☾","status":"core"},
