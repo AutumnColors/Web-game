@@ -185,3 +185,21 @@ test('Library paths use saved pairs, primitive centers and a separate continuati
  close(upper.points[1].c,C(-.125,3*Math.sqrt(3)/8),1e-10);
  upper.points.forEach((p,i)=>close(lower.points[i].c,X.conj(p.c),1e-10));
 });
+
+test('Experimental routes have primitive centers and resolved attachment points',()=>{
+ const P=require('../../explore/birth-of-structure-lab/cascade-path.js');
+ const extra=require('./cascade-estimates.json').paths;
+ for(const p of extra){
+  const cls=P.choices(saved,p.d,extra).find(k=>k.repetition===p.m);
+  const path=P.build(cls);
+  assert.equal(path.points.filter(q=>q.kind==='fork').length,5);
+  for(const {N,c} of path.rows.slice(1)){
+   let z=C(0),min=1;
+   for(let j=1;j<=N;j++){
+    z=X.add(X.powInt(z,p.d),c);
+    if(j<N)min=Math.min(min,X.abs(z));
+   }
+   assert.ok(X.abs(z)<min*1e-6);
+  }
+ }
+});

@@ -11,6 +11,7 @@ window.PathViewer=(()=>{
  function degree(){
   if(!started||window.modularViewer||cfg.polar||cfg.logPolar||cfg.bottcher||cfg.expCoord||cfg.clean||cmp()||
      window.birthExpeditionActive?.()||window.birthRecordingActive?.())return 0;
+  if(session?.julia&&cfg.fractal==='julia'&&cfg.juliaPower===session.d)return session.d;
   return cfg.fractal==='mandelbrot'?2:cfg.fractal==='multibrot'?cfg.power:0;
  }
  function stop(){
@@ -20,7 +21,7 @@ window.PathViewer=(()=>{
   session=null;needDraw=true;
  }
  function draw(g,spots){
-  if(!session?.path||session.d!==degree())return;
+  if(session?.julia||!session?.path||session.d!==degree())return;
   const {path,current}=session,project=c=>spots(c.re,c.im)[0];
   const dots=path.points.map(p=>project(p.c));
   g.save();g.lineWidth=2;g.shadowColor='#000';g.shadowBlur=3;
@@ -44,8 +45,10 @@ window.PathViewer=(()=>{
   const s=session={d:degree()},q=id=>root.querySelector('[data-'+id+']');
   root.textContent='Reading saved cascades…';
   try{
-   library??=fetch('../../shared/universality/classes.json').then(r=>r.json());
-   const options=P.choices(await library,s.d);
+   library??=Promise.all(['classes','cascade-estimates'].map(name=>
+    fetch('../../shared/universality/'+name+'.json').then(r=>r.json())));
+   const [saved,extra]=await library;
+   const options=P.choices(saved,s.d,extra.paths);
    if(session!==s)return;
    if(!options.length){
     root.textContent='No saved α and δ pair for degree '+s.d+'. Try degree 2, 4 or 6.';
@@ -55,9 +58,9 @@ window.PathViewer=(()=>{
     <label>Cascade<select data-route></select></label>
     <label>Start<select data-start></select></label>
     <button data-build>Calculate path</button>
-    <small>Saved α and δ · Straight segments between landmarks may leave the set.</small>`;
+    <small>Saved α and δ · Experimental values are finite estimates. Straight segments between landmarks may leave the set.</small>`;
    const route=q('route'),start=q('start');
-   for(const k of options)route.add(new Option(k.repetition===2?'×2 · Real doubling':'×3 · '+(k.specimens[0].c.value.im>0?'Upper':'Lower')+' tripling',k.id));
+   for(const k of options)route.add(new Option(k.centers?'×'+k.repetition+' · Experimental d='+s.d:k.repetition===2?'×2 · Real doubling':'×3 · '+(k.specimens[0].c.value.im>0?'Upper':'Lower')+' tripling',k.id));
    if(options.length===1){const missing=new Option('×3 · No saved pair','missing');missing.disabled=true;route.add(missing);}
    const selected=()=>options.find(k=>k.id===route.value);
    route.onchange=()=>{
@@ -77,6 +80,7 @@ window.PathViewer=(()=>{
   const {points,limit,cls}=path,end=points.length-1,total=points[end].length;
   root.innerHTML=`
    <div class="path-row"><button data-back>‹ Paths</button><button data-jump>Accumulation</button></div>
+   <div class="path-row"><button data-plane>Open Julia player</button><button data-fold hidden>Expand</button></div>
    <select aria-label="Path landmark" data-landmark></select>
    <button data-copy title="Copy complex coordinate"></button>
    <label>Journey<input data-global type="range" min="0" step="any"></label>
@@ -86,6 +90,27 @@ window.PathViewer=(()=>{
    <div class="path-row"><label><input type="checkbox" data-follow> Follow</label>
    <label><input type="checkbox" data-alpha> α zoom</label></div>
    <small><span style="color:#66ebbf">Centers</span> · <span style="color:#ffb464">Bifurcations</span> · <span style="color:#ce98ff">Limit</span> · Dashed extension</small>`;
+  const parameter=clone(cfg);
+  let camera={...view},juliaCamera={cx:0,cy:0,w:3.4,a:0};
+  function compact(on){
+   for(const child of [q('back').parentElement,landmark,q('copy'),q('alpha').parentElement.parentElement,root.querySelector('small')])child.hidden=on;
+   q('fold').textContent=on?'Expand':'Compact';
+  }
+  q('fold').onclick=()=>compact(!landmark.hidden);
+  function plane(){
+   if(!s.julia){
+    camera={...view};s.julia=true;JuliaLens.clear();
+    applyConfig({...clone(parameter),fractal:'julia',mode:'escape',juliaPower:s.d,seed:{...s.current.c}},juliaCamera);
+   }else{
+    juliaCamera={...view};s.julia=false;
+    applyConfig(clone(parameter),camera);
+   }
+   q('plane').textContent=s.julia?'Return to parameter map':'Open Julia player';
+   q('follow').parentElement.hidden=s.julia;
+   q('fold').hidden=!s.julia;
+   compact(s.julia);
+  }
+  q('plane').onclick=()=>{pause();plane();move(t);};
   const global=q('global'),fine=q('fine'),landmark=q('landmark');
   points.forEach((p,i)=>landmark.add(new Option(p.label,i)));
   landmark.add(new Option('Between landmarks','moving'));landmark.lastChild.disabled=true;
@@ -107,25 +132,38 @@ window.PathViewer=(()=>{
    const label=c.re.toPrecision(14)+(c.im<0?' − ':' + ')+Math.abs(c.im).toPrecision(14)+'i';
    q('copy').textContent=label;
    for(const el of [global,fine])el.setAttribute('aria-valuetext',a.label+' '+label);
-   if(q('follow').checked){
+   if(!s.julia&&q('follow').checked){
     cancelSpatialCameraMotion();view.cx=c.re;view.cy=c.im;
     view.w=3.2/Z.abs(cls.delta.value)**Math.min(a.n,points[limit].n);
     clampView();dirty=true;
    }
    if(!keep)resetFine();
+   if(s.julia){
+    const level=Math.min(a.n,cls.levels.max);
+    const cam=q('alpha').checked?{cx:0,cy:0,w:3.4/Z.abs(cls.alpha.value)**level,a:-level*Z.arg(cls.alpha.value)}:{...view};
+    applyConfig({...clone(cfg),seed:{...c}},cam);
+    return;
+   }
    s.preview=true;
    JuliaLens.show(c,q('alpha').checked?Z.powInt(cls.alpha.value,Math.min(Math.floor(a.n),cls.levels.max)):null);
    needDraw=true;
   }
   function pause(){clearInterval(s.timer);s.timer=null;q('play').textContent='Play';}
   function seek(x,keep){pause();move(x,keep);}
-  q('back').onclick=()=>{stop();mount(root);};
+  q('back').onclick=()=>{if(s.julia)plane();stop();mount(root);};
   q('copy').onclick=()=>copyText(s.current.c.re+' '+s.current.c.im,'Copied parameter');
   q('jump').onclick=()=>seek(limit);
   landmark.onchange=()=>seek(+landmark.value);
   q('prev').onclick=()=>seek(Math.ceil(t)-1);
   q('next').onclick=()=>seek(Math.floor(t)+1);
-  q('follow').onchange=q('alpha').onchange=()=>seek(t);
+  q('follow').onchange=()=>seek(t);
+  q('alpha').onchange=()=>{
+   if(s.julia){
+    if(q('alpha').checked)juliaCamera={...view};
+    else applyConfig(clone(cfg),juliaCamera);
+   }
+   seek(t);
+  };
   q('in').onclick=()=>{mag*=10;resetFine();};
   q('out').onclick=()=>{mag=Math.max(1,mag/10);resetFine();};
   global.oninput=()=>{
@@ -144,6 +182,7 @@ window.PathViewer=(()=>{
   };
   q('play').onclick=()=>{
    if(s.timer)return pause();
+   if(!s.julia){plane();move(t);}
    if(direction>0&&t===end)move(0);
    if(direction<0&&!t)move(end);
    q('play').textContent='Pause';
