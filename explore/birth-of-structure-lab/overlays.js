@@ -297,6 +297,7 @@ function juliaAttractingCycle(pw,cr,ci){
   return probeCycleCache.cycle;
 }
 function classify(pr,pq,e){
+  if(e.even){const q=orbit(pr,pq,itFor(view.w),e);return {kind:q.esc?'escape':'open',n:q.n};}
   if(e.fam) return FamilyKernels.classifyPoint(cfg,pr,pq,Math.max(4000,itFor(view.w)))||{kind:'open',n:0};
   if(e.expCoord){[pr,pq]=ExponentialMath.exponentialLift(pr,pq);if(!Number.isFinite(pr))return {kind:'exp-origin'};}
   if(e.expparam){ const P={...ExponentialMath.parameterParams({coord:e.expparam.coord}),maxIt:16384}, q=ExponentialMath.sampleExponentialParameter(pr,pq,P);
