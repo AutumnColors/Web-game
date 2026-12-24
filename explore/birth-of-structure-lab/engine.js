@@ -1201,7 +1201,7 @@ function paint(L,mode){
 function paintFamily(L,mode){
   if(!L.K||!L.Y||!L.S&&(mode==='waves'||mode==='fradius'))return null;
   const override=globalThis.birthLayerPalette?.(mode), P=override||PALETTES[cfg.palette];
-  const r=FamilyKernels.colorize(L,mode,{seq:P.seq,cyc:P.cyc});
+  const r=FamilyKernels.colorize(L,mode,{seq:P.seq,cyc:P.cyc,walk:cfg.fractal==='universality'&&cfg.fk.universality.imported?.walk});
   if(!r)return null;
   L.rng[mode]=r.rng;
   const c=document.createElement('canvas'); c.width=L.W; c.height=L.H; const img=new ImageData(L.W,L.H); new Uint32Array(img.data.buffer).set(r.o); c.getContext('2d').putImageData(img,0,0); return c;
