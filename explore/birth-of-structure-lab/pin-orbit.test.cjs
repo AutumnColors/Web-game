@@ -47,3 +47,12 @@ test('planes without an orbit say why',()=>{
   for(const st of [{fractal:'koch'},{fractal:'julia',juliaPower:2,seed:{re:0,im:0},returnMap:{}},{fractal:'julia',juliaPower:2,seed:{re:0,im:0},polar:true},{fractal:'mandelbrot',bottcher:true}]){
     const t=PO.trace(st,0.1,0.1,5,deps); assert.equal(t.supported,false); assert.ok(t.reason.length>5); assert.deepEqual(t.points,[]); }
 });
+
+test('Even lens preserves real orbits and winds twice at degree four',()=>{
+  const state={fractal:'julia',even:true,juliaPower:3.189,seed:{re:-1,im:0},R2:4};
+  const step=(x,y)=>PO.trace(state,x,y,1,deps).points.slice(2);
+  assert.deepEqual(step(-.8,0),step(.8,0));
+  close(step(-.8,0)[0],.8**3.189-1);
+  state.juliaPower=4;
+  assert.deepEqual(step(0,1),[-2,0]);
+});
