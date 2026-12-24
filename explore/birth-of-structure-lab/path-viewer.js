@@ -183,10 +183,14 @@ window.PathViewer=(()=>{
   q('play').onclick=()=>{
    if(s.timer)return pause();
    if(!s.julia){plane();move(t);}
-   if(direction>0&&t===end)move(0);
+   if(direction>0&&t>=limit)move(0);
    if(direction<0&&!t)move(end);
    q('play').textContent='Pause';
-   s.timer=setInterval(()=>{move(Math.round((t+direction*.04)*100)/100);if(t>=end||!t)pause();},60);
+   s.timer=setInterval(()=>{
+    const next=Math.round((t+direction*.04)*100)/100;
+    move(direction>0?Math.min(limit,next):Math.max(0,next));
+    if(direction>0?t>=limit:t<=0)pause();
+   },60);
   };
   s.sync=()=>{if(!s.timer&&view.w!==width&&!fine.matches(':active'))resetFine();};
   move(0);
