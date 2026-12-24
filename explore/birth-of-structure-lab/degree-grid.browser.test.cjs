@@ -1,3 +1,4 @@
+const {expectedAccumulation}=require('./degree-assertions.cjs');
 const {expeditionTest,openExpedition}=require('./browser-catalog-helper.cjs');
 const assert=require('node:assert/strict'),{chromium}=require('playwright');
 expeditionTest(["degree-grid-entry"],'Independent sliders change only the expected panels and preserve the camera',async()=>{
@@ -50,13 +51,13 @@ expeditionTest(["degree-grid-entry"],'Independent sliders change only the expect
   assert.ok(Math.abs(real+.5)<.02&&Math.abs(imag)<.02);
   assert.equal(width,1.7);
   await mode.selectOption('follow');
-  assert.deepEqual(await seed(),[require('./continuous-degree.js')(2.6),0,1.7]);
+  assert.deepEqual(await seed(),[await expectedAccumulation(page,2.6),0,1.7]);
   const link=await page.evaluate(()=>location.pathname+currentLinkHash());
   await page.goto("about:blank");
   await page.goto("http://127.0.0.1:8765"+link);
   assert.deepEqual(await page.evaluate(()=>[DegreeGrid.active(),...cfg.degreeGrid,view.w]),[true,2.6,2.6,1,-1,1.7]);
   await mag.fill("2.8");assert.equal(await angle.inputValue(),"2.8");
-  assert.deepEqual(await seed(),[require('./continuous-degree.js')(2.8),0,1.7]);
+  assert.deepEqual(await seed(),[await expectedAccumulation(page,2.8),0,1.7]);
   await mag.fill("2.6");assert.equal(await angle.inputValue(),"2.6");
   assert.deepEqual(errors,[]);
  }finally{await browser.close();}
