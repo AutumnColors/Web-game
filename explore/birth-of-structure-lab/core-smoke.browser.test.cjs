@@ -772,11 +772,11 @@ journey('renormalization circle steps z² + c through the album α on the engine
  assert.ok(Math.abs(s.rm.scale.re*2.5029079987208442**2-1)<1e-12&&s.rm.scale.im===0,JSON.stringify(s.rm.scale));
  assert.deepEqual(s.cam,camera,'the screen keeps its window in renormalized coordinates');
  assert.equal(await panel.locator('#renorm-mode-time').getAttribute('aria-pressed'),'true');
- assert.deepEqual(await panel.locator('#renorm-readout dd').allTextContents(),['2','α² = 6.26455','4','4']);
+ assert.deepEqual((await panel.locator('#renorm-readout dd').allTextContents()).slice(0,5),['2','α² = 6.26455','4','4','2']);
  await page.waitForFunction(()=>settled()&&eng.name==='Normalized finite return map',null,{timeout:15000});
- await panel.getByRole('button',{name:'Undo',exact:true}).click();
+ await panel.locator('#renorm-undo').click();
  assert.equal(await page.evaluate(()=>cfg.returnMap.period),2);
- await panel.getByRole('button',{name:'Back to f (n = 0)',exact:true}).click();
+ await panel.locator('#renorm-reset').click();
  assert.deepEqual(await page.evaluate(()=>[cfg.returnMap,RenormalizationPanel.state().n]),[null,0]);
  // the circle belongs to the dynamics: hidden in a parameter plane
  await page.evaluate(()=>{const F=window.FractalLab;F.apply({...F.clone(cfg),fractal:'mandelbrot',mode:'escape'},{cx:-.75,cy:0,w:3,a:0});});
@@ -803,6 +803,17 @@ test('PR smoke: degree 4 renormalizes space and time and switches to space only 
  assert.equal(back.period,8);
  for(const k of ['cx','cy','w','a'])assert.ok(Math.abs(back.cam[k]-start[k])<1e-12,k);
 },URL+'#f=julia&jp=4&c=-1.1683633962002842,0&x=0.05&y=0.02&w=2.4&m=escape&it=60'));
+
+test('PR smoke: sine renormalizes its own return map about π/2 and restores it from the link',()=>phone(async page=>{
+ await page.getByRole('button',{name:'Renormalization',exact:true}).click();
+ await page.waitForFunction(()=>RenormalizationPanel.state().source==='class:quadratic-doubling');
+ await page.locator('#renorm-step').click();await page.locator('#renorm-step').click();
+ const read=()=>page.evaluate(()=>[RenormalizationPanel.state().n,cfg.renorm?.period,cfg.renorm?.q.re,eng.ret?.period,view.w]);
+ assert.deepEqual(await read(),[2,4,Math.PI/2,4,5]);
+ await page.waitForFunction(()=>/rk=4&/.test(location.hash)&&/rl=t~2~1~2~auto/.test(location.hash));
+ await page.reload({waitUntil:'load'});await page.waitForFunction(()=>window.RenormalizationPanel?.state().n===2);
+ assert.deepEqual(await read(),[2,4,Math.PI/2,4,5]);
+},URL+'#f=sine&kp=2.719297467757,0&x=1&y=0&w=5&m=waves&it=30'));
 
 journey('Modular Worlds opens and edits a lattice inside the Lab',()=>phone(async page=>{
  const rows=page.locator('#familyLanding [data-family]')
@@ -1029,13 +1040,22 @@ journey('Moonshine Newton links a mobile lattice view to its target',()=>phone(a
 journey('Newton renormalization preset, returns and undo',()=>phone(async page=>{
  await page.waitForFunction(()=>settled());
  await page.getByRole('button',{name:'Renormalization',exact:true}).click();
- await page.locator('#newton-feigenbaum').click();
+ // the default λ makes 0 a pole of N: no free critical point, and the preset is an explicit choice
+ assert.equal(await page.locator('#renorm-step').isDisabled(),true);
+ await page.locator('#renorm-known > summary').click();await page.locator('#newton-feigenbaum').click();
  const read=()=>page.evaluate(()=>[cfg.fractal,cfg.mode,cfg.fk.newton.lambda.im,view.w,RenormalizationPanel.state().n]);
  assert.deepEqual(await read(),['newton','fspeed',.3247463553697757,.36,0]);
+ // base return N², then the actual return map N⁴ in its own plane
+ assert.deepEqual(await page.evaluate(()=>[RenormalizationPanel.state().p,cfg.renorm.period]),[2,2]);
  await page.getByLabel('Renormalization scale source').selectOption('measured');
  await page.locator('#renorm-step').click();
- assert.match(await page.locator('#renorm-formula').innerText(),/-2\.386425/);
+ assert.match(await page.locator('[data-readout=measured]').innerText(),/^-2\.386425/);
+ assert.deepEqual(await page.evaluate(()=>[cfg.renorm.period,eng.ret.period,view.w]),[4,4,.36]);
+ // Space only magnifies Newton's own picture by the same measured scale
+ await page.locator('#renorm-mode-space').click();
  assert.ok(Math.abs((await read())[3]-.36/2.386425133)<1e-8);
+ assert.equal(await page.evaluate(()=>cfg.renorm),null);
+ await page.locator('#renorm-diagnostics > summary').click();
  await page.getByLabel(/Alpha Grid · critical/).check();
  await page.locator('#renorm-undo').click();
  assert.ok(Math.abs((await read())[3]-.36)<1e-10);
@@ -1086,18 +1106,24 @@ journey('Moonshine cascade magnets open translated returns on mobile',()=>phone(
  await page.evaluate(()=>FamilyUI.openDynamical(pin));
  await page.waitForFunction(()=>cfg.fractal==='moonshine'&&settled(),null,{timeout:20000});
  await circle.click();
- assert.match(await page.locator('#renorm-level').innerText(),/L = 4/);
+ const time=()=>page.locator('[data-readout=time]').innerText();
+ // the lower free critical point follows the lower cascade; its base return P4 is offered with the known accumulation point
+ assert.equal(await page.evaluate(()=>RenormalizationPanel.state().center.im),.40404584854966634);
+ await page.locator('#renorm-known > summary').click();await page.locator('#moon-feigenbaum-lower').click();
+ assert.equal(await time(),'4');
+ await page.locator('#renorm-mode-space').click();
  await page.getByLabel('Renormalization scale source').selectOption('measured');
- await page.locator('#renorm-step').click();
- assert.match(await page.locator('#renorm-level').innerText(),/L = 8/);
+ await page.locator('#renorm-step').click();assert.equal(await time(),'8');
  const cam=await page.evaluate(()=>({...view}));
  assert.ok(cam.w<.012&&Math.abs(cam.cy-.40404584854966634)<1e-13);
  await page.locator('#renorm-undo').click();
  assert.ok(Math.abs(await page.evaluate(()=>view.w)-.012)<1e-12);
- await page.locator('#moon-feigenbaum-upper').click();
+ await page.locator('#moon-feigenbaum-upper').click();await page.locator('#renorm-mode-space').click();
  assert.deepEqual(await page.evaluate(()=>[cfg.fk.moonshine.c.re,view.cy,view.cx]),[3062.712955212,.597031126966957,.5]);
- await page.locator('#renorm-step').click();
- assert.match(await page.locator('#renorm-level').innerText(),/L = 4/);
+ // Space + Time iterates the return itself, centred on the critical point
+ await page.locator('#renorm-mode-time').click();await page.locator('#renorm-step').click();assert.equal(await time(),'4');
+ assert.deepEqual(await page.evaluate(()=>[cfg.renorm.period,cfg.renorm.q.im,view.cx,view.cy]),[4,.597031126966957,0,0]);
+ await page.locator('#renorm-diagnostics > summary').click();
  assert.match(await page.locator('#renorm-probe').innerText(),/81 samples/);
 },URL+'#f=moonparam&x=3200&y=0&w=1800'));
 

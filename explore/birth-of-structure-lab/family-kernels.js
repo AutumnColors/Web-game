@@ -523,8 +523,9 @@ function ufpOrbitReliable(P,error,x,y){
 
 /* ---------- a period of a numerically closed orbit: per > 0 and ln|μ|, arg μ into oMr/oMi (as μ) ---------- */
 function measureCycle(P,x,y,eps,startError=0){
+  const RN=P.retN||1, top=RN*Math.max(1,Math.min(PMAX,Math.floor(20000/RN)));   // under a return map only every RN-th point is a state
   let px=x, py=y, lm=0, am=0, error=startError;
-  for(let per=1;per<=PMAX;per++){
+  for(let per=1;per<=top;per++){
     if(evalF(P,px,py,false)) return 0;
     if(P.fam===UFP){
       error=ufpOrbitError(P,error,px,py);
@@ -533,16 +534,40 @@ function measureCycle(P,x,y,eps,startError=0){
     lm+=0.5*Math.log(DX*DX+DY*DY); am=Math.atan2(DY,DX)+(P.fam===ANTI?-am:am);
     px=FX; py=FY;
     if(!(Math.abs(px)<1e300&&Math.abs(py)<1e300)) return 0;
-    if(Math.abs(px-x)+Math.abs(py-y)+(P.fam===UFP?Math.SQRT2*(error+startError):0)<=8*eps){
+    if(per%RN===0&&Math.abs(px-x)+Math.abs(py-y)+(P.fam===UFP?Math.SQRT2*(error+startError):0)<=8*eps){
       if(!(lm<-1e-9)) return -1;                               // closed but not attracting
-      const r=Math.exp(lm); oMr=r*Math.cos(am); oMi=r*Math.sin(am); return per;
+      const r=Math.exp(lm); oMr=r*Math.cos(am); oMi=r*Math.sin(am); return per/RN;
     }
   }
   return 0;
 }
 
-/* ---------- one orbit with derivative: z₀ and D₀ (spatial: D₀ = 1; parameter: the seed derivative) ---------- */
+/* ---------- renormalized return map ----------
+   G(w) = [f^N(q + s·w) − q]/s, s = 1/A. P.retN = N, (P.rqx, P.rqy) = q, (P.rsx, P.rsy) = s; retN = 0 is f itself.
+   The state is kept as z = q + s·w (nothing is rounded through w): one step of G is N evaluations of the family's own evalF,
+   with every native stopping rule (escape, pole, root, excursion, overflow) checked inside the step. The state is compared for
+   cycles, and the budget is counted, only at returns; a decision during return k is reported at step k. The derivative of Gᵏ
+   at w equals (f^{kN})′ at z. Landing points, spherical metrics and pole distances stay in the native z-plane. */
 function runOrbit(P,x,y,dr,di,param,maxIt,fixed=false){
+  const N=P.retN|0;
+  if(!N){ nativeOrbit(P,x,y,dr,di,param,maxIt,fixed); return; }
+  nativeOrbit(P,x,y,dr,di,param,maxIt*N,fixed);
+  if(oT!==65535) oT=Math.ceil(oT/N);
+  oConv=Math.ceil(oConv/N); oN=Math.ceil(oN/N); oF=0;
+}
+/* f^N at one point, without classification: out = [x, y, Dr, Di]; returns the first non-zero evaluation status (0 = valid) */
+function iterateNative(P,N,x,y,out){
+  let dr=1, di=0;
+  for(let k=0;k<N;k++){
+    const st=evalF(P,x,y,false); if(st) return st;
+    const t=DX*dr-DY*di; di=DX*di+DY*dr; dr=t; x=FX; y=FY;
+    if(!(Math.abs(x)<1e150&&Math.abs(y)<1e150)) return 2;
+  }
+  out[0]=x; out[1]=y; out[2]=dr; out[3]=di; return 0;
+}
+scope.familyIterate=(P,N,x,y,out)=>{ if(P.fam===HENON) throw Error('The Hénon state is two complex numbers'); if(!P.ready) setParam(P,P.lr0,P.li0); return iterateNative(P,N,x,y,out); };
+/* ---------- one orbit with derivative: z₀ and D₀ (spatial: D₀ = 1; parameter: the seed derivative) ---------- */
+function nativeOrbit(P,x,y,dr,di,param,maxIt,fixed=false){
   if(P.fam===IKEDA){
     let a=param?0:1,b=0,c=0,d=param?0:1,log=0;
     for(let n=0;n<maxIt;n++){
@@ -561,7 +586,7 @@ function runOrbit(P,x,y,dr,di,param,maxIt,fixed=false){
     oColX=log+Math.log(Math.hypot(a,c));oColY=log+Math.log(Math.hypot(b,d));oAxis=Math.hypot(aa-bb,2*ab)>1e-10*(aa+bb)?.5*Math.atan2(2*ab,aa-bb):NaN;oAniso=Math.min(16,Math.max(0,(oL-oMinor)/LN10));oArg=NaN;
     return;
   }
-  const fam=P.fam;
+  const fam=P.fam, RN=P.retN||1;
   let er=0,ei=param?0:1; // second real Jacobian column for antiholomorphic map
   let dl=0, qx=x, qy=y, lim=8, cnt=0, pole=Infinity, n=0;
   oT=65535; oF=0; oPer=0; oDest=0; oMr=0; oMi=0; oRoute=0; oConv=maxIt; oLnZ=NaN;
@@ -636,8 +661,8 @@ function runOrbit(P,x,y,dr,di,param,maxIt,fixed=false){
     // derivative cutoff: past |D| = e^dcut a double-precision orbit no longer follows its own initial value
     // (unrestricted universal polynomials: a jump past the magnitude cut is magnitude growth, decided at the top of the loop)
     if(P.dcut&&dl+Math.log(Math.hypot(dr,di))>P.dcut&&!(P.uunres&&Math.max(Math.abs(x),Math.abs(y))>P.reCut)){ state=S_EXPANDED; oT=n+1; oConv=n+1; n++; break; }
-    {
-      const eps=1e-11*Math.max(1,Math.abs(x)+Math.abs(y));
+    if(RN===1||(n+1)%RN===0){
+      const size=Math.max(1,Math.abs(x)+Math.abs(y)), eps=RN===1?1e-11*size:Math.max(4e-15,1e-11*Math.min(1,P.rsm))*size;   // resolved in the magnified plane
       if(!fixed&&Math.abs(x-qx)+Math.abs(y-qy)+(fam===UFP?Math.SQRT2*(orbitError+checkpointError):0)<=eps){
         if(fam===NEWTON){ // a root is checked at the top of the loop; let it be seen there first
           let near=false; for(let j=0;j<3;j++) if(Math.hypot(x-P.rx[j],y-P.ry[j])<=1e-10*(1+Math.hypot(P.rx[j],P.ry[j]))) near=true;
@@ -753,6 +778,7 @@ function sampleFamily(pr,pq,P,out){
   out[0]=65535; out[1]=0; out[5]=0; out[13]=NaN;
   if(P.space===0) setParam(P,pr,pq); else if(!P.ready) setParam(P,P.lr0,P.li0);
   if(fam===HENON)return henonSample(P,pr,pq,out);
+  if(P.retN){ const w=pr; pr=P.rqx+P.rsx*w-P.rsy*pq; pq=P.rqy+P.rsx*pq+P.rsy*w; }
   if(P.degenerate){ out[2]=0; out[3]=0; out[4]=S_DEGENERATE; out[6]=pr; out[7]=pq; out[9]=0; out[10]=0; return out; }
   if(fam===UFP){
     // the budget refines with the iteration count (and so with zoom); the domain probe of z₀ is independent of the mode
@@ -786,7 +812,7 @@ function sampleFamily(pr,pq,P,out){
     runOrbit(P,pr,pq,1,0,false,maxIt,fam===UNIVERSAL);
     pack(out,pr,pq,false);
     if(fam===MOON){out[10]=pq>0?P.phase:NaN;out[11]=pq>0?P.magnitude:NaN;out[13]=pq>0?P.tile:NaN;}
-    if(fam===RATIONAL)out[13]=rationalSpherical(pr,pq,P,maxIt);
+    if(fam===RATIONAL)out[13]=rationalSpherical(pr,pq,P,maxIt*(P.retN||1));
     if(fam===UNIVERSAL&&(oState===S_EXCURSION||P.imported&&oN!==maxIt)){out[2]=out[3]=out[8]=out[12]=out[6]=out[7]=NaN;}
     if(fam===UNIVERSAL&&oN===maxIt&&oState!==S_EXCURSION){out[13]=oL;}
     if(fam===ANTI||fam===IKEDA){packAnti(out);out[17]=oAxis;out[18]=oAniso;}
@@ -1266,6 +1292,7 @@ function validate(fam,p){
   return null;
 }
 // Worker parameters for one space. maxIt is filled in by the caller.
+// opt.ret = {period, q, scale} (see returnOf): the kernel then iterates the renormalized return map
 function workerParams(spaceId,fkAll,opt={}){
   const s=SPACES[spaceId], fam=s.family, p=normalized(fam,fkAll?.[fam]), k=paramKey(fam);
   const P={fam:CODES[fam],space:s.kind==='parameter'?0:1,maxIt:opt.maxIt||300,nch:fam==='ikeda'||fam==='anti'||fam==='elliptic'&&s.kind==='parameter'?12:6,imCut:64,reCut:1e8,dcut:['mcmullen','anti','cubic'].includes(fam)?0:DCUT,lr0:p[k]?.re||0,li0:p[k]?.im||0,ready:false,relativeBranch:spaceId==='composition'&&[1,-1].includes(opt.relativeBranch)?opt.relativeBranch:0,compare:!!opt.compare,dominance:spaceId==='composition'&&!!opt.dominance};
@@ -1307,12 +1334,36 @@ function workerParams(spaceId,fkAll,opt={}){
   if(fam==='mcmullen'){ P.n=p.n; P.m=p.m; }
   if(fam==='elliptic'){ const E=ellipticParams(p); if(E.error) throw Error(E.error); Object.assign(P,E.P,{fam:5,space:P.space,cr:p.c.re,ci:p.c.im}); }
   if(P.space===1) K.familySetParam(P,P.lr0,P.li0);
+  if(opt.ret&&P.space===1) Object.assign(P,{retN:opt.ret.period,rqx:opt.ret.q.re,rqy:opt.ret.q.im,rsx:opt.ret.scale.re,rsy:opt.ret.scale.im,rsm:cAbs(opt.ret.scale)});
   return P;
 }
 const nchOf=spaceId=>['anti','ikeda'].includes(SPACES[spaceId]?.family)||isUfp(SPACES[spaceId]?.family)||SPACES[spaceId]?.family==='elliptic'&&SPACES[spaceId].kind==='parameter'?12:6;
 // compute-affecting choices beyond the family parameters (changing them needs new numbers, not a repaint)
 const computeFlags=(spaceId,mode)=>({dominance:spaceId==='composition'&&mode==='fdominance',compare:SPACES[spaceId]?.family==='mcmullen'&&SPACES[spaceId].kind==='parameter'&&mode==='fdisagree'});
-function systemKey(c){ const s=SPACES[c.fractal]; if(!s) return ''; return JSON.stringify([s.id,normalized(s.family,c.fk?.[s.family]),computeFlags(s.id,c.mode),...(s.id==='composition'?[c.relativeBranch||0]:[])]); }
+function systemKey(c){ const s=SPACES[c.fractal]; if(!s) return ''; return JSON.stringify([s.id,normalized(s.family,c.fk?.[s.family]),computeFlags(s.id,c.mode),...(s.id==='composition'?[c.relativeBranch||0]:[]),...(returnOf(c)?[returnParts(c.renorm)]:[])]); }
+
+/* ---------- renormalized return maps of a dynamical plane ----------
+   c.renorm = {key, period: N, q, scale: s}: the plane shows w, z = q + s·w. It belongs to one system (key): with another family,
+   parameter or chart it is ignored, and the Lab drops it. */
+const MAX_RETURN=4096;
+const RETURN_LAYERS=new Set(['escape','binary','sens','waves','ridges','ridgephase','ridgemagnitude','phase','fradius','fregions','fcalibrated','fsph','fratsph','fbasin','fperiod','fspeed','fftle','fpole','fstate','froot','froute','fgroot','fmoon','ufpoutcome','fexcursion','fmajor','faniso']);
+const returnParts=r=>[r.period,r.q.re,r.q.im,r.scale.re,r.scale.im];
+const returnKey=c=>{ const s=SPACES[c.fractal]; return s?JSON.stringify([s.id,normalized(s.family,c.fk?.[s.family])]):''; };
+// null when the native kernel can iterate a return map here, otherwise the reason
+function returnBlocked(c){
+  const s=SPACES[c.fractal];
+  if(!s||s.kind!=='dynamical') return 'Return maps live in dynamical planes.';
+  if(s.family==='henon') return 'The Hénon state is the pair (z, w) in ℂ²; one complex coordinate of it is not a map of the plane.';
+  if(c.relativeBranch) return 'The relative-exponent sheet is a two-valued lift. Switch to Cartesian coordinates first.';
+  if(s.family==='moonshine'&&normalized('moonshine',c.fk?.moonshine).chart==='disk') return 'Switch the lattice coordinates to the upper half-plane first.';
+  return null;
+}
+function returnOf(c){
+  const r=c.renorm; if(!r||returnBlocked(c)||r.key!==returnKey(c)) return null;
+  const m=cAbs(r.scale); return Number.isInteger(r.period)&&r.period>=1&&r.period<=MAX_RETURN&&Number.isFinite(r.q.re+r.q.im)&&m>0&&Number.isFinite(1/m)?r:null;
+}
+const fromReturn=(r,x,y)=>[r.q.re+r.scale.re*x-r.scale.im*y,r.q.im+r.scale.re*y+r.scale.im*x];
+const toReturn=(r,x,y)=>{ const z=cdiv(C(x-r.q.re,y-r.q.im),r.scale); return [z.re,z.im]; };
 
 /* ---------- view and engine description ---------- */
 function homeView(spaceId,fkAll){
@@ -1347,12 +1398,23 @@ const sup=n=>String(n).split('').map(d=>SUP[d]||d).join('');
 function engine(c,spaceId){
   const s=SPACES[spaceId], fam=FAMILIES[s.family], p=normalized(s.family,c.fk?.[s.family]), h=spaceId==='composition'&&c.relativeBranch?{cx:-1,cy:0,w:10}:homeView(spaceId,c.fk);
   const err=validate(s.family,p);
+  const r=returnOf(c);
+  if(r){   // the plane of G: centred at the critical point, home as wide as the native home, and as far out as the native plane reaches
+    const out=1/cAbs(r.scale), reach=50*h.w*Math.max(1,out);
+    return {kind:1,fam:fam.id,famSpace:spaceId,famError:err,pw:2,kr:0,ki:0,R2:4,ret:r,name:'Return map · '+fam.title,
+      rule:'w → [f^'+r.period+'(q + s w) − q]/s, f = '+ruleText(spaceId,c.fk),hx:0,hy:0,span:h.w,bx:reach,by:reach,maxW:2.2*h.w*Math.max(1,out)};
+  }
   return {kind:s.kind==='parameter'?0:1,fam:fam.id,famSpace:spaceId,famError:err,pw:['mcmullen','anti'].includes(fam.id)?p.n:fam.id==='cubic'?3:2,kr:0,ki:0,R2:4,
     name:fam.title+' · '+s.title.toLowerCase(),rule:ruleText(spaceId,c.fk),hx:h.cx,hy:h.cy,span:h.w,bx:Math.max(50,h.w*50,s.maxWidth||0),by:Math.max(50,h.w*50,s.maxWidth||0),
     // a space may declare how far out the camera may go (default: the Lab's 2.2 × home width)
     ...(s.maxWidth?{maxW:s.maxWidth}:{})};
 }
-function iterations(spaceId,w,homeW,fk){
+// Native iterations of one point stay near this budget when they are grouped into returns. Slow evaluators, and families whose
+// every pixel runs to the full budget, keep the cost of the native picture.
+const COSTLY=['zeta','elliptic','moonshine','feignewton','rational','ikeda','universality'];
+const returnBudget=(fam,native)=>COSTLY.includes(fam)||isUfp(fam)?native:20000;
+function iterations(spaceId,w,homeW,fk,ret){
+  if(ret){ const auto=iterations(spaceId,w,homeW,fk); return Math.round(Math.min(auto,Math.max(12,returnBudget(SPACES[spaceId].family,auto)/ret.period))); }
   if(spaceId==="universality"&&fk?.universality?.imported?.walk)return 96;
   if(spaceId==="universality")return UNIVERSAL_MODELS.find(m=>m.id===normalized("universality",fk?.universality).model).n;
   const s=SPACES[spaceId], base={feigenbaumfp:96,feigenbaum4fp:96,feigenbaum6fp:96,feigenbaum12fp:96,gskfp:96,henon:48,zeta:24,ikeda:40,rational:300,universality:27,composition:300,anti:300,cubic:300,sine:300,mcmullen:s.kind==='parameter'?500:300,tangent:300,feignewton:64,moonshine:64,newton:120,elliptic:s.kind==='parameter'?160:200}[s.family];
@@ -1363,6 +1425,7 @@ function iterations(spaceId,w,homeW,fk){
 const fmt=v=>String(+(+v).toPrecision(17));
 function hashParts(c){
   const s=SPACES[c.fractal]; if(!s) return {};
+  const r=returnOf(c); if(r){ const {renorm:_,...rest}=c; return {...hashParts(rest),rk:r.period,rq:fmt(r.q.re)+','+fmt(r.q.im),rs:fmt(r.scale.re)+','+fmt(r.scale.im)}; }
   const fam=s.family, p=normalized(fam,c.fk?.[fam]), k=paramKey(fam); if(fam==='zeta')return {}; if(isUfp(fam))return {kfm:p.mode}; if(fam==='universality')return p.imported?{ku:p.model,kui:JSON.stringify(p.imported)}:{ku:p.model}; const q={kp:fmt(p[k].re)+','+fmt(p[k].im)};
   if(fam==='moonshine'){q.kchart=p.chart;q.kseed=p.seed;q.kstart=fmt(p.start.re)+','+fmt(p.start.im);}
   if(fam==='henon'){q.kha=fmt(p.memory);q.khw=fmt(p.w.re)+','+fmt(p.w.im);}
@@ -1374,9 +1437,18 @@ function hashParts(c){
   if(s.id==='composition'&&[1,-1].includes(c.relativeBranch))q.kb=c.relativeBranch;
   return q;
 }
-const HASH_KEYS=['kchart','kseed','kstart','kp','kn','km','kL','kt','ks','ka','kb','ku','kui','krb','kir','kit','kik','kha','khw','kfm'];
+const HASH_KEYS=['kchart','kseed','kstart','kp','kn','km','kL','kt','ks','ka','kb','ku','kui','krb','kir','kit','kik','kha','khw','kfm','rk','rq','rs'];
 function parseComplex(t){ if(t==null) return null; const m=String(t).split(','); if(m.length!==2) return null; const z=C(+m[0],+m[1]); return Number.isFinite(z.re)&&Number.isFinite(z.im)?z:null; }
 function fromHash(q,c){
+  const out=familyFromHash(q,c), period=+q.rk, at=parseComplex(q.rq), scale=parseComplex(q.rs);
+  if(SPACES[c.fractal]&&at&&scale&&Number.isInteger(period)){
+    out.renorm={key:returnKey(out),period,q:at,scale};
+    if(!returnOf(out)) out.renorm=null; else { if(!RETURN_LAYERS.has(out.mode)) out.mode=returnLayer(out.fractal); out.polar=out.logPolar=out.bottcher=false; }
+  }
+  return out;
+}
+const returnLayer=id=>[SPACES[id].defaultLayer,...SPACES[id].layers].find(m=>RETURN_LAYERS.has(m));
+function familyFromHash(q,c){
   const s=SPACES[c.fractal]; if(!s) return c;
   const fam=s.family, k=paramKey(fam), p={...normalized(fam,c.fk?.[fam])};
   if(isUfp(fam)){ c.fk=cloneParams(c.fk); c.fk[fam]=normalized(fam,{mode:q.kfm}); if(!q.m||!s.layers.includes(c.mode)) c.mode=s.defaultLayer; return c; }
@@ -1422,10 +1494,10 @@ function parameterConfig(c){
 /* ---------- single points ---------- */
 function classifyPoint(c,re,im,maxIt=4000){
   const s=SPACES[c.fractal]; if(!s) return null;
-  let P; try{ P=workerParams(s.id,c.fk,{maxIt,relativeBranch:c.relativeBranch,compare:s.family==='mcmullen'&&s.kind==='parameter'}); }catch(e){ return {kind:'family',text:e.message}; }
+  let P; try{ P=workerParams(s.id,c.fk,{maxIt,relativeBranch:c.relativeBranch,ret:returnOf(c),compare:s.family==='mcmullen'&&s.kind==='parameter'}); }catch(e){ return {kind:'family',text:e.message}; }
   const out=K.sampleFamily(re,im,P,new Float64Array(20)), st=out[4], fam=s.family;
   if(fam==='henon'){const fmt=v=>Number.isFinite(v)?v.toPrecision(5):'undefined';return {kind:'family',state:st,period:null,text:'Slice probe · G+ '+fmt(out[8])+' · G− '+fmt(out[9])+' · product '+fmt(out[10])+' · ΔG+ '+fmt(out[13]),S:NaN};}
-  if(isUfp(fam)) return ufpClassify(c,P,out,re,im,maxIt);
+  if(isUfp(fam)&&!P.retN) return ufpClassify(c,P,out,re,im,maxIt);
   let t=STATES[st]||'unresolved';
   if(st===2){ const mu=Math.hypot(out[6],out[7]); t+=' · period '+out[5]+(fam==='anti'&&out[5]%2?' · |antilinear coefficient| ':' · |μ| ')+(mu<1e-3?mu.toExponential(1):mu.toPrecision(4)); }
   if(st===3&&fam==='feignewton')t='g₂ zero ≈ '+cText(C(out[6],out[7]))+' after '+out[9]+' steps';
@@ -1439,6 +1511,7 @@ function classifyPoint(c,re,im,maxIt=4000){
   else if(st===4||st===5) t+=' at step '+out[0];
   if(st===7||st===8) t+=' after '+maxIt+' steps';
   if(fam==='elliptic'&&s.kind==='parameter') t+=' · orbits: '+[0,1,2].map(j=>{const code=out[17+j],k=Math.floor(code/1024),p=code%1024;return 'e'+'₁₂₃'[j]+' '+(k===2?'period '+p:STATES[k].split(' (')[0]);}).join(', ');
+  if(P.retN) t='Return map · '+t.replace(/ steps\b/g,' returns').replace(/at step /g,'in return ');
   return {kind:'family',state:st,period:out[5]||null,n:out[9],text:t,S:out[2]};
 }
 const UFP_REASONS=['','work budget','continuation generation budget','non-finite arithmetic','beyond the working range |z| ≤ 10⁴','error estimate above tolerance'];
@@ -1460,7 +1533,7 @@ function ufpClassify(c,P,out,re,im,maxIt){
   return {kind:'family',state:st,period:out[5]||null,n:out[9],text:(mode==='scaled'?'g(λz) · ':'g(z) · ')+t+' · Raw g(z) domain/measurement: '+d+(vals.length?' · '+vals.join(', '):''),S:out[2],domain:dom,orbit:pts};
 }
 function selectedCycle(c,re,im,maxIt=4000){
-  if(c.fractal!=='composition')return null;
+  if(c.fractal!=='composition'||returnOf(c))return null;
   const P=workerParams(c.fractal,c.fk);
   if(c.relativeBranch)[re,im]=K.relativeLift(re,im,c.relativeBranch);
   const q=K.familyRunOrbit(P,re,im,1,0,false,maxIt);
@@ -1493,6 +1566,12 @@ function moonDisk(x,y){
 }
 function orbit(c,re,im,count=200){
   const s=SPACES[c.fractal]; if(!s||s.kind!=='dynamical') return [];
+  const r=returnOf(c);
+  if(r){   // the orbit of G in its own plane: every N-th native point, mapped to w
+    const P=workerParams(s.id,c.fk), [x,y]=fromReturn(r,re,im), z=K.familyOrbit(P,x,y,Math.min(count,Math.max(2,Math.floor(20000/r.period)))*r.period), pts=[re,im];
+    for(let k=r.period;2*k+1<z.length;k+=r.period) pts.push(...toReturn(r,z[2*k],z[2*k+1]));
+    return pts;
+  }
   const P=workerParams(s.id,c.fk);
   if(s.id==='composition'&&c.relativeBranch)[re,im]=K.relativeLift(re,im,c.relativeBranch);
   if(P.disk){
@@ -1542,6 +1621,13 @@ function verifyPreset(e){
 const MARKERS={'zeta-lines':'Critical line and strip','zeta-fixed':'Known fixed point',symmetry:'Symmetry axes',exceptional:'Exceptional parameters','critical-points':'Critical points','critical-values':'Critical values','asymptotic-values':'Asymptotic values',poles:'Poles',roots:'Roots','escape-circle':'Certified escape circle and trap disk',cell:'Fundamental cell',lattice:'Lattice points (poles)','half-periods':'Half-periods (critical points)',orbit:'Orbit of the pin','fixed-points':'Fixed points','local-disk':'Local series disk (|z| ≤ 2)'};
 // points/segments inside the box [x0,x1]×[y0,y1] (world coordinates), capped
 function markers(c,kind,box){
+  const r=returnOf(c); if(!r) return nativeMarkers(c,kind,box);
+  // the native features, drawn where they sit in the plane of G (w = (z − q)/s)
+  const cs=box&&Number.isFinite(box.x0)?[[box.x0,box.y0],[box.x1,box.y0],[box.x0,box.y1],[box.x1,box.y1]].map(p=>fromReturn(r,...p)):null, out=1/cAbs(r.scale);
+  const zbox=cs?{x0:Math.min(...cs.map(p=>p[0])),x1:Math.max(...cs.map(p=>p[0])),y0:Math.min(...cs.map(p=>p[1])),y1:Math.max(...cs.map(p=>p[1]))}:box;
+  return nativeMarkers(c,kind,zbox).map(m=>{ const q={...m}; [q.x,q.y]=toReturn(r,m.x,m.y); if(m.segment) [q.x2,q.y2]=toReturn(r,m.x2,m.y2); if(m.circle) q.r=m.r*out; return q; });
+}
+function nativeMarkers(c,kind,box){
   const s=SPACES[c.fractal]; if(!s) return [];
   const fam=s.family, p=normalized(fam,c.fk?.[fam]), out=[], cap=400;
   if(fam==='moonshine'){
@@ -1918,6 +2004,7 @@ function writePixel(L,i,q){
 
 return {relativeLift:K.relativeLift,relativeForward:K.relativeForward,kernelSource:familyKernel.toString(),familyKernel,kernel:K,UNIVERSAL_MODELS,UFP_MODELS,UFP_LAYERS,UFP_UNRESTRICTED_LAYERS,isUfp,ufpModel,ufpUnrestricted,ufpFixedPointsIn,ufpEvaluate,ufpCriticalPoints,ufpFixedPoints,FAMILIES,SPACES,MODES,MODE_IDS,STATES,STATE_RGB,ROUTES,LATTICES,MARKERS,HASH_KEYS,
   defaults,cloneParams,normalized,validate,workerParams,nchOf,computeFlags,systemKey,homeView,ruleText,engine,iterations,hashParts,fromHash,hashFor,parseComplex,
+  MAX_RETURN,RETURN_LAYERS,returnLayer,returnKey,returnBlocked,returnOf,fromReturn,toReturn,nativeMarkers,
   otherSpace,dynamicalConfig,parameterConfig,classifyPoint,distinguishedOrbit,selectedCycle,verifyPreset,orbit,markers,colorize,renderTile,writePixel,latticeOf,ellipticParams,weierstrass,spaceOf,familyOf,paramKey,C};
 });
 

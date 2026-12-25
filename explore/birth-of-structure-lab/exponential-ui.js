@@ -184,7 +184,7 @@ function openJulia(p){
   try{ sessionStorage.setItem(RET,JSON.stringify({hash:currentLinkHash(),pin:{re:p.re,im:p.im}})); }catch(e){}
   applyConfig(juliaConfig(p),null);
 }
-function splitLink(h){ const q=new URLSearchParams(String(h).replace(/^#/,'')), sys=new URLSearchParams(), v=new URLSearchParams(); for(const [k,x] of q) (['f','c','jp','n','ef','el','en','eA','gd','rk','rs'].includes(k)?sys:v).set(k,x); return {system:sys.toString(),view:v.toString()}; }
+function splitLink(h){ const q=new URLSearchParams(String(h).replace(/^#/,'')), sys=new URLSearchParams(), v=new URLSearchParams(); for(const [k,x] of q) (['f','c','jp','n','ef','el','en','eA','gd','rk','rs','rq','rl'].includes(k)?sys:v).set(k,x); return {system:sys.toString(),view:v.toString()}; }
 function juliaLink(p){ const {l,anchor}=julias(p); return 'f=exponential&ef=classical&el='+l.re+','+l.im+'&ea='+anchor.re+','+anchor.im+'&eq=1&m=xclass&x=1&y=0&w=12&r=0'; }
 function openJuliaScreen(p){
   const A=splitLink(currentLinkHash()), B=splitLink(juliaLink(p)), {l}=julias(p), name='λe^z · λ = '+(+l.re.toPrecision(8))+(l.im<0?' − ':' + ')+Math.abs(+l.im.toPrecision(8))+'i';

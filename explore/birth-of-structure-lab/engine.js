@@ -694,7 +694,7 @@ let famCache={key:'',P:null};
 function familyParams(e){
   if(e.fam==='henon'&&e.henonFixedZ)return FamilyKernels.workerParams('henon',cfg.fk,{henonFixedZ:e.henonFixedZ});
   const key=FamilyKernels.systemKey(cfg);
-  if(famCache.key!==key){ try{ famCache={key,P:FamilyKernels.workerParams(e.famSpace,cfg.fk,{...FamilyKernels.computeFlags(e.famSpace,cfg.mode),relativeBranch:cfg.relativeBranch})}; }catch(err){ famCache={key,P:null}; setTimeout(()=>typeof toast==='function'&&toast(err.message,3600),0); } }
+  if(famCache.key!==key){ try{ famCache={key,P:FamilyKernels.workerParams(e.famSpace,cfg.fk,{...FamilyKernels.computeFlags(e.famSpace,cfg.mode),relativeBranch:cfg.relativeBranch,ret:FamilyKernels.returnOf(cfg)})}; }catch(err){ famCache={key,P:null}; setTimeout(()=>typeof toast==='function'&&toast(err.message,3600),0); } }
   return famCache.P;
 }
 // the same orbit on the main thread, for single points (pin, cross-sections)
@@ -907,7 +907,7 @@ function itFor(w){
   const locked=window.CornPhysicalAnchors?.lockedIterations();if(locked>0)return locked;
   if(eng.geometry)return geometryDepth(cfg,w,Wd);
   if(cfg.iter) return cfg.iter;
-  if(eng.fam) return FamilyKernels.iterations(eng.famSpace,w,HOME.w,cfg.fk);
+  if(eng.fam) return FamilyKernels.iterations(eng.famSpace,w,HOME.w,cfg.fk,eng.ret);
   if(eng.expo) return eng.explore?100:400;
   if(eng.expparam) return Math.round(Math.min(8192,512*(1+Math.max(0,Math.log10(HOME.w/w)))));   // slow convergence near |μ| = 1 resolves with depth
   if(engMsg(eng).coherence)return Math.round(Math.min(CAP,Math.max(400,150+260*Math.max(0,Math.log10(HOME.w/w)))));

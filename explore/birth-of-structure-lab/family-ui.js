@@ -186,7 +186,7 @@ function mountNavigation(root,close){
     const orbit=el('button','Real dynamics · Lattice orbit');
     orbit.type='button';orbit.className='opt';
     orbit.disabled=s.id==='moonparam'&&!pin;
-    orbit.onclick=()=>window.MoonOrbit.open(cfg,pin);
+    orbit.onclick=()=>window.MoonOrbit.open(cfg,window.RenormalizationPanel?.nativePoint(pin)??pin);
     b.after(orbit);
   }
   if(cfg.fractal==='composition'){

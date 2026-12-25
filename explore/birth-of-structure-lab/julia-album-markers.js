@@ -11,8 +11,9 @@ const JuliaAlbumMarkers=(()=>{
  function axesEnabled(c){return (c.fractal==='mandelbrot'?enabled:c.fractal==='julia'?juliaEnabled:false)&&!c.clean&&!c.polar&&!c.logPolar&&!c.bottcher&&!c.expCoord;}
  const moon=c=>['moonparam','moonshine'].includes(c.fractal);
  const newton=c=>moon(c)||c.fractal==='newtonparam'||c.fractal==='newton';
- const storageKey=c=>moon(c)?'universal-lab-moon-v1:'+ (c.fractal==='moonparam'?'targets':JSON.stringify([c.fk.moonshine.c,c.fk.moonshine.chart])):c.fractal==='newtonparam'?'universal-lab-newton-parameters-v1':
+ const baseKey=c=>moon(c)?'universal-lab-moon-v1:'+ (c.fractal==='moonparam'?'targets':JSON.stringify([c.fk.moonshine.c,c.fk.moonshine.chart])):c.fractal==='newtonparam'?'universal-lab-newton-parameters-v1':
    c.fractal==='newton'?'universal-lab-newton-z-v1:'+JSON.stringify([c.fk.newton.lambda.re,c.fk.newton.lambda.im]):key;
+ const storageKey=c=>baseKey(c)+(FamilyKernels.returnOf(c)?':'+JSON.stringify([c.renorm.period,c.renorm.q,c.renorm.scale]):'');   // pins saved in a return-map plane belong to that plane
  const stores=new Map(),hidden=new Set();
  function pins(c){
   const id=storageKey(c);
@@ -58,7 +59,12 @@ const JuliaAlbumMarkers=(()=>{
   const a=cycle(c);
   return a?a.points.map(([re,im],i)=>({re,im,cycle:true,period:a.period,label:'Cycle '+(i+1)+'/'+a.period})):[];
  }
+ // Under a family return map the landmarks are drawn where they sit in the w-plane, z = q + s·w.
  function landmarks(c){
+  const r=FamilyKernels.returnOf(c); if(!r)return nativeLandmarks(c);
+  return nativeLandmarks({...c,renorm:null}).map(p=>{const [re,im]=FamilyKernels.toReturn(r,p.re,p.im);return {...p,re,im};});
+ }
+ function nativeLandmarks(c){
   if(c.fractal==='julia')return juliaLandmarks(c);
   if(!newton(c))return enabled?points:[];
   if(hidden.has(c.fractal))return [];

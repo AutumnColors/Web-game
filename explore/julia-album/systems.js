@@ -10,7 +10,7 @@
 const C=(re,im=0)=>({re,im}), add=(a,b)=>C(a.re+b.re,a.im+b.im), mul=(a,b)=>C(a.re*b.re-a.im*b.im,a.re*b.im+a.im*b.re);
 const abs=a=>Math.hypot(a.re,a.im), arg=a=>Math.atan2(a.im,a.re);
 const div=(a,b)=>{const d=b.re*b.re+b.im*b.im;return C((a.re*b.re+a.im*b.im)/d,(a.im*b.re-a.re*b.im)/d);};
-const SYSTEM_KEYS=['f','c','jp','n','ef','el','en','eA','gd','rk','rs','kp','kn','km','kL','kt','ks','ka','krb'];   // what defines the system; everything else in a lab link is the view
+const SYSTEM_KEYS=['f','c','jp','n','ef','el','en','eA','gd','rk','rs','rq','rl','kp','kn','km','kL','kt','ks','ka','krb'];   // what defines the system; everything else in a lab link is the view
 
 /* ---------- renormalization of z → z² + c ---------- */
 // the polynomial f^k(s u)/s up to order 8, as coefficients in u (k ≤ 12)

@@ -3,7 +3,7 @@
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const {chromium}=require('playwright');
 const saved=require('../../shared/universality/classes.json');
-const URL='http://127.0.0.1:8765/explore/birth-of-structure-lab/';
+const URL=(process.env.LAB_ORIGIN||'http://127.0.0.1:8765')+'/explore/birth-of-structure-lab/';
 let browser;test.after(async()=>{await browser?.close();});
 async function phone(hash,fn,viewport={width:390,height:844}){
   browser??=await chromium.launch({headless:true,...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{})});
@@ -30,7 +30,7 @@ for(const [d,source,c] of [[2,'class:quadratic-doubling',member(2)],[4,'class:qu
       await panel.locator('#renorm-step').click();const s=await read(page);
       assert.deepEqual([s.n,s.period,s.degree,s.pw,s.time],[n,N,d,d,1]);same(s.cam,start.cam);
     }
-    const cells=()=>panel.locator('#renorm-readout dd').allTextContents();
+    const cells=()=>panel.locator('#renorm-readout dd').allTextContents();const diagnostics=panel.locator('#renorm-diagnostics > summary');
     let v=await cells();assert.deepEqual([v[0],v[2],v[3]],['3','8','8']);
     await settle(page);
     // the picture is the standalone evaluator's, pixel by pixel
@@ -46,7 +46,7 @@ for(const [d,source,c] of [[2,'class:quadratic-doubling',member(2)],[4,'class:qu
     assert.equal(await panel.locator('#renorm-mode-help').textContent(),'Magnify the geometry without changing the dynamical clock.');
     // the escape-time adjustment is an explicit, off-by-default colouring
     assert.equal(await panel.locator('#renorm-count').isChecked(),false);
-    await panel.locator('#renorm-count').check();assert.equal((await read(page)).time,8);await panel.locator('#renorm-count').uncheck();
+    await diagnostics.click();await panel.locator('#renorm-count').check();assert.equal((await read(page)).time,8);await panel.locator('#renorm-count').uncheck();
     await panel.locator('#renorm-step').click();assert.equal((await read(page)).n,4);
     await panel.locator('#renorm-undo').click();same((await read(page)).cam,space.cam);
     await panel.locator('#renorm-mode-time').click();const back=await read(page);assert.equal(back.period,8);same(back.cam,start.cam);
@@ -56,7 +56,7 @@ for(const [d,source,c] of [[2,'class:quadratic-doubling',member(2)],[4,'class:qu
     await panel.locator('#renorm-mode-time').click();await panel.locator('#renorm-step').click();await panel.locator('#renorm-reset').click();
     const zero=await read(page);assert.deepEqual([zero.n,zero.period],[0,null]);same(zero.cam,start.cam);
     // diagnostics draw in both modes
-    const inked=id=>page.locator(id).evaluate(c=>new Set(new Uint32Array(c.getContext('2d').getImageData(0,0,c.width,c.height).data.buffer)).size);
+    await page.waitForTimeout(600);const inked=id=>page.locator(id).evaluate(c=>new Set(new Uint32Array(c.getContext('2d').getImageData(0,0,c.width,c.height).data.buffer)).size);
     assert.ok(await inked('#renorm-portrait')>3);assert.ok(await inked('#renorm-small-julia')>3);
   }));
 }

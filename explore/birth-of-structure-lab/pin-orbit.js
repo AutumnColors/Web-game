@@ -74,8 +74,8 @@ function trace(state,re,im,count=200,deps={}){
     return {supported:true,role:'critical',label:add?'orbit of the singular value c under eᶻ + c':'orbit of the singular value 0 under λeᶻ',points:pts,stop};
   }
   if(FK&&FK.SPACES[f]){
-    const s=FK.SPACES[f], c={fractal:f,fk:state.fk,relativeBranch:state.relativeBranch||0};
-    if(s.kind==='dynamical'){ const pts=FK.orbit(c,re,im,count); return {supported:true,role:'point',label:'orbit of z₀'+(s.family==='henon'?' (z coordinate of the 4D state)':''),points:pts,stop:pts.length/2<=count?'stopped':'count'}; }
+    const s=FK.SPACES[f], c={fractal:f,fk:state.fk,renorm:state.renorm,relativeBranch:state.relativeBranch||0};
+    if(s.kind==='dynamical'){ const pts=FK.orbit(c,re,im,count); return {supported:true,role:'point',label:(FK.returnOf(c)?'orbit of w₀ under the return map':'orbit of z₀')+(s.family==='henon'?' (z coordinate of the 4D state)':''),points:pts,stop:pts.length/2<=count?'stopped':'count'}; }
     const d=FK.distinguishedOrbit?.(c,re,im,count);
     if(!d) return none('This parameter plane has several distinguished orbits; open the dynamical plane of the pin');
     return {supported:true,role:'critical',label:d.label+' (dynamical values, same coordinates)',points:d.points,stop:d.points.length/2<=count?'stopped':'count'};
@@ -92,7 +92,7 @@ function stateNow(){
   const e=typeof eng!=='undefined'?eng:{};
   const expField=typeof expoField==='function'?!!expoField(c.mode):false;
   return {angle:e.angle,even:e.even,fractal:c.fractal,juliaPower:e.angle?e.pw:c.juliaPower,seed:c.seed,power:c.power,R2:e.R2,returnMap:c.returnMap||e.returnMap,expCoord:!!c.expCoord,polar:!!c.polar,logPolar:!!c.logPolar,bottcher:!!c.bottcher,
-    expSystem:typeof expoSystem==='function'?expoSystem(c):null,expField,expParamCoord:c.expParamCoord,fk:c.fk,relativeBranch:c.relativeBranch,geometry:!!e.geometry};
+    expSystem:typeof expoSystem==='function'?expoSystem(c):null,expField,expParamCoord:c.expParamCoord,fk:c.fk,renorm:c.renorm,relativeBranch:c.relativeBranch,geometry:!!e.geometry};
 }
 let cache={key:'',value:null};
 function current(){
