@@ -7,7 +7,9 @@ Plain static HTML — no build step. Progress (played / best score / cleared) is
 ## Structure
 
 ```
-index.html            landing page (levels, explore, explore › groups, world, sketches, research, music)
+index.html            landing page: pinned apps, then every app, newest first
+public-apps.js        what the landing page lists, with the date each app was added
+app-order.js          order and numbers of the apps on the landing page
 levels.js             level registry
 explore.js            explore registry (interactive math, no score)
 groups.js             groups registry (group viewers in explore/, shown as Explore › Groups)
@@ -70,6 +72,15 @@ tools/
   world/build_gdp_share.py  Rebuilds world/layers/gdp-share.json from the Maddison Project 2023 and World Bank data
   world/build_typical_income.py  Rebuilds world/layers/typical-income.json from World Bank PIP survey data (via Our World in Data) and WDI GDP
 ```
+
+## Put an app on the home page
+
+Add a line to `public-apps.js` with `"added"`: the current time with its zone, for example `"2026-12-25T13:00:00+07:00"`. Then run `python3 scripts/generate-app-catalog.py`.
+
+- The newest app is at the top. Its number is its place in history: 1 is the first app ever added.
+- `added` never changes. Editing an app, or the whole site, does not move anything.
+- To move an app by hand, add `"order": 12` to its line. It takes number 12 and the others close up around it. Remove `order` to send it back to its place by date.
+- `"pin": 1` lifts an app into the Pinned section. It keeps its number.
 
 ## Add a level
 

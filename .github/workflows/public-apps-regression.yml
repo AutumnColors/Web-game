@@ -35,10 +35,12 @@ jobs:
       - if: steps.research.outputs.run == 'true'
         run: node research/planet-probe-lab/replay.mjs && node research/planet-probe-lab/expanded-test.mjs && node research/planet-probe-lab/atlas-test.mjs && node research/planet-probe-lab/large-witt-test.mjs && node research/planet-probe-lab/representation-test.mjs && node research/planet-probe-lab/channel-kernels-test.mjs && node research/planet-probe-lab/direct-channel-test.mjs && node research/induction-lab/test.mjs
       - run: node --test explore/universality-machine/machine.test.cjs explore/universality-polynomial-lab/engine.test.cjs
+      - run: node --test scripts/app-order.test.cjs
       - run: python3 scripts/test-public-apps.py
       - run: python3 scripts/generate-app-catalog.py && python3 scripts/test-public-apps.py
       - run: |
           node --check public-apps.js
+          node --check app-order.js
           python3 - <<'PY'
           import re, pathlib, subprocess
           for file in ['index.html','explore/group-evolution-lab/index.html','explore/group-invariant-matrix/index.html']:

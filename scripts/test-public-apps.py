@@ -1,4 +1,4 @@
-import json, pathlib, re, unittest
+import datetime, json, pathlib, re, subprocess, unittest
 root=pathlib.Path(__file__).resolve().parents[1]
 class CatalogTests(unittest.TestCase):
     def test_registry(self):
@@ -12,6 +12,21 @@ class CatalogTests(unittest.TestCase):
             self.assertTrue((root/(p+'index.html' if p.endswith('/') else p)).is_file(),p)
             self.assertNotRegex(p,r'/(dynamics|dynamics-map)/|^legacy/')
         self.assertEqual(set(paths),{a['path'] for a in json.loads((root/'app-catalog.json').read_text())['apps']})
+    def test_added_dates(self):
+        apps=json.loads((root/'public-apps.js').read_text().split('window.PUBLIC_APPS = ',1)[1].strip().removesuffix(';'))
+        dates={a['path']:a['date'] for a in json.loads((root/'app-catalog.json').read_text())['apps']}
+        git=lambda *args: subprocess.run(['git',*args],cwd=root,capture_output=True,text=True).stdout.split()
+        full=git('rev-parse','--is-shallow-repository')==['false']
+        for a in apps:
+            p=a['path']
+            self.assertIn('added',a,p+' needs "added", the moment it was first added')
+            added=datetime.datetime.fromisoformat(a['added'])
+            self.assertIsNotNone(added.tzinfo,p)
+            self.assertEqual(dates[p],a['added'],p+': run scripts/generate-app-catalog.py')
+            # An edit must never re-date an app: "added" cannot be later than its first commit.
+            first=git('log','--reverse','--format=%aI','--',p+'index.html' if p.endswith('/') else p) if full else []
+            if first:
+                self.assertLess(added-datetime.datetime.fromisoformat(first[0]),datetime.timedelta(days=1),p)
     def test_independent_lattice_labs(self):
         apps = json.loads((root/'public-apps.js').read_text().split('window.PUBLIC_APPS = ',1)[1].strip().removesuffix(';'))
         for slug in ('lattice-gardens', 'inward-pressure', 'ideals', 'moonshine', 'lattice-pendulum', 'lattice-to-moonshine'):
@@ -55,4 +70,6 @@ class CatalogTests(unittest.TestCase):
         self.assertIn('window.PUBLIC_APPS',home)
         self.assertIn("draw(incubating,'incubating')",home)
         self.assertNotIn('fallbackItems',home)
+        self.assertIn('orderApps(window.PUBLIC_APPS',home)
+        self.assertNotIn('app-catalog.json',home)
 if __name__=='__main__': unittest.main()

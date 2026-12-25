@@ -1,336 +1,334 @@
 {
-  "generatedAt": "2026-12-05T13:24:18.240Z",
   "apps": [
-    {"path":"explore/lattice-gardens/","title":"Lattice Gardens","category":"Explore","date":"2026-12-24T19:07:00+07:00","update":"Explore square and triangular lattice dynamics with zoom and sphere views"},
-  {"path":"explore/inward-pressure/","title":"Inward Pressure","category":"Explore","date":"2026-12-23T21:00:00+07:00","update":"Compare circular and boundary pressure on square and triangular lattices"},
-    {"path":"explore/ideals/","title":"Ideals, Rank & Class Numbers","category":"Explore","date":"2026-12-22T16:40:00+07:00","update":"Compare ideal lattices and count their classes"},
-    {"path":"explore/moonshine/","title":"Moonshine","category":"Explore","date":"2026-12-21T17:35:00+07:00","update":"Explore five views of the j-invariant and the Monster"},
-    {"path":"explore/lattice-pendulum/","title":"The Lattice Pendulum","category":"Explore","date":"2026-12-21T17:10:00+07:00","update":"Swing a lattice through the Cayley map and search for π"},
-    {"path":"explore/lattice-to-moonshine/","title":"From Lattices to Moonshine","category":"Explore","date":"2026-12-21T17:00:00+07:00","update":"Follow the lattice pendulum to 163 and the Monster"},
-    {"path":"explore/lattice-explorer/","title":"Lattice Explorer","category":"Explore","date":"2026-12-19T22:25:00+07:00","update":"Explore nine lattices and measure distances between points"},
-    {"path":"explore/modular-function/","title":"Modular function","category":"Explore","date":"2026-12-16T21:27:30+07:00","update":"Add Modular function lab to Explore"},
-    {"path":"explore/universality-polynomial-lab/","title":"Universality Polynomial Lab","category":"Explore","date":"2026-12-11T06:00:00Z","update":"Standalone coefficient geometry laboratory"},
+    {
+      "path": "explore/lattice-gardens/",
+      "title": "Lattice Gardens",
+      "category": "Explore",
+      "date": "2026-12-24T19:07:51+07:00"
+    },
+    {
+      "path": "explore/inward-pressure/",
+      "title": "Inward Pressure",
+      "category": "Explore",
+      "date": "2026-12-23T21:58:25+07:00"
+    },
+    {
+      "path": "explore/ideals/",
+      "title": "Ideals, Rank & Class Numbers",
+      "category": "Explore",
+      "date": "2026-12-22T16:51:29+07:00"
+    },
+    {
+      "path": "explore/moonshine/",
+      "title": "Moonshine",
+      "category": "Explore",
+      "date": "2026-12-21T17:47:41+07:00"
+    },
+    {
+      "path": "explore/lattice-pendulum/",
+      "title": "The Lattice Pendulum",
+      "category": "Explore",
+      "date": "2026-12-21T17:31:08+07:00"
+    },
+    {
+      "path": "explore/lattice-to-moonshine/",
+      "title": "From Lattices to Moonshine",
+      "category": "Explore",
+      "date": "2026-12-21T17:09:23+07:00"
+    },
+    {
+      "path": "explore/lattice-explorer/",
+      "title": "Lattice Explorer",
+      "category": "Explore",
+      "date": "2026-12-19T22:43:33+07:00"
+    },
+    {
+      "path": "explore/modular-function/",
+      "title": "Modular function",
+      "category": "Explore",
+      "date": "2026-12-16T21:27:30+07:00"
+    },
+    {
+      "path": "explore/universality-polynomial-lab/",
+      "title": "Universality Polynomial Lab",
+      "category": "Explore",
+      "date": "2026-12-11T13:16:37+07:00"
+    },
     {
       "path": "explore/field-viewer/",
       "title": "Field Viewer",
       "category": "Explore",
-      "date": "2026-12-10T09:00:00Z",
-      "update": "Standalone Maxwell field viewer"
+      "date": "2026-12-10T16:08:07+07:00"
     },
     {
       "path": "explore/universality-machine/",
       "title": "Universality Machine",
       "category": "Explore",
-      "date": "2026-12-09T12:01:00Z",
-      "update": "Add standalone Universality Machine"
+      "date": "2026-12-09T21:17:10+07:00"
     },
     {
       "path": "explore/julia-album/",
       "title": "Julia Album",
       "category": "Explore",
-      "date": "2026-12-06T20:24:00Z",
-      "update": "Add Julia Album with Universal Lab capture and retrieval"
+      "date": "2026-12-06T20:32:04+07:00"
     },
     {
       "path": "explore/circle-rotation-lab/",
       "title": "Circle Rotation Lab",
       "category": "Explore",
-      "date": "2026-12-05T13:19:34Z",
-      "update": "Add standalone Circle Rotation Lab"
+      "date": "2026-12-05T20:24:49+07:00"
     },
     {
       "path": "explore/birth-of-numbers/",
       "title": "Birth of Numbers · Character Universality Atlas",
       "category": "Explore",
-      "date": "2026-12-04T16:36:31Z",
-      "update": "Implement Birth of Numbers app.js"
+      "date": "2026-12-04T23:36:29+07:00"
     },
     {
       "path": "explore/logistic-3d-lab/",
       "title": "Logistic Map 3D",
       "category": "Explore",
-      "date": "2026-12-04T12:30:00+07:00",
-      "update": "Pipes and critical slides lifted to (x, f(x), r): mirror families, knots and cobweb slices"
+      "date": "2026-12-04T12:21:19+07:00"
     },
     {
       "path": "explore/sound-of-repetition-lab/",
       "title": "Sound of Repetition",
       "category": "Explore",
-      "date": "2026-12-04T12:30:00+07:00",
-      "update": "Two families of critical slides as stereo voices; knots, α-scaled seam join"
+      "date": "2026-12-04T12:19:51+07:00"
     },
     {
       "path": "explore/chaos-viewer/",
       "title": "Chaos Viewer",
       "category": "Explore",
-      "date": "2026-12-02T22:11:58+07:00",
-      "update": "Add interactive Lorenz Chaos Viewer with six perspectives"
+      "date": "2026-12-02T22:11:58+07:00"
     },
     {
       "path": "research/induction-lab/",
       "title": "Induction Lab",
       "category": "Research",
-      "date": "2026-12-02T15:10:00Z",
-      "update": "Mathieu and Janko induction experiments"
+      "date": "2026-12-02T22:07:08+07:00"
     },
     {
       "path": "research/planet-probe-lab/",
       "title": "Planet–Probe Lab",
       "category": "Research",
-      "date": "2026-12-02T13:15:05.001Z",
-      "update": "Enable all Mathieu representation pairs through common M24 induction"
+      "date": "2026-12-02T18:39:50+07:00"
     },
     {
       "path": "explore/periodic-universality/",
       "title": "Periodic Table of Universality",
       "category": "Explore",
-      "date": "2026-12-02T13:30:00+07:00",
-      "update": "First interactive real-dynamics atlas"
-    },
-    {
-      "path": "explore/renormalization-atlas/decoder.html",
-      "title": "Universality Decoder",
-      "category": "Explore",
-      "date": null,
-      "update": ""
-    },
-    {
-      "path": "explore/birth-of-structure-lab/",
-      "title": "Fractal Universe Lab · Birth of Structure",
-      "category": "Explore",
-      "date": null,
-      "update": ""
+      "date": "2026-12-02T13:46:05+07:00"
     },
     {
       "path": "explore/fractal-dictionary/",
       "title": "Fractal Dictionary",
       "category": "Explore",
-      "date": null,
-      "update": ""
+      "date": "2026-11-29T18:26:08+07:00"
     },
     {
-      "path": "explore/logistic-lab/",
-      "title": "Logistic Map Lab",
+      "path": "explore/renormalization-atlas/decoder.html",
+      "title": "Universality Decoder",
+      "category": "Renormalization-Atlas",
+      "date": "2026-11-29T17:33:54+07:00"
+    },
+    {
+      "path": "explore/birth-of-structure-lab/",
+      "title": "Fractal Universe Lab · Birth of Structure",
       "category": "Explore",
-      "date": "2026-11-16T23:34:22+07:00",
-      "update": "Add shared navigation to logistic and group viewers"
-    },
-    {
-      "path": "explore/boundary-lab/",
-      "title": "Boundary Release Lab",
-      "category": "Explore",
-      "date": "2026-11-16T23:32:53+07:00",
-      "update": "Apply shared navigation to site and first lab pages"
-    },
-    {
-      "path": "explore/julia-3d-lab/",
-      "title": "Quaternion Julia Lab",
-      "category": "Explore",
-      "date": "2026-11-22T16:02:02+07:00",
-      "update": "Add high-detail 2D contour revolution mode for real-parameter 3D Julia bulbs"
-    },
-    {
-      "path": "explore/mandelbulb-3d/",
-      "title": "Mandelbulb 3D",
-      "category": "Explore",
-      "date": "2026-11-24T14:07:33+07:00",
-      "update": "Point registries, links and archive list at the newly archived pages"
-    },
-    {
-      "path": "explore/simple-groups/",
-      "title": "Periodic Table of Finite Simple Groups",
-      "category": "Explore",
-      "date": "2026-11-16T23:36:09+07:00",
-      "update": "Add shared minimal navigation to fractal and game pages"
-    },
-    {
-      "path": "explore/group-evolution-lab/",
-      "title": "Group Evolution Lab",
-      "category": "Explore",
-      "date": "2026-11-17T19:32:57+07:00",
-      "update": "Add group convolution evolution lab with generator-pair orbit classification"
-    },
-    {
-      "path": "explore/golay/",
-      "title": "Golay MOG Lab",
-      "category": "Explore",
-      "date": "2026-11-16T23:33:49+07:00",
-      "update": "Add common navigation to map and Julia labs"
-    },
-    {
-      "path": "explore/galois/",
-      "title": "Galois Workbench",
-      "category": "Explore",
-      "date": "2026-11-16T23:33:49+07:00",
-      "update": "Add common navigation to map and Julia labs"
-    },
-    {
-      "path": "explore/nonsimple/",
-      "title": "Non-Simple Group Explorer",
-      "category": "Explore",
-      "date": "2026-11-16T23:35:52+07:00",
-      "update": "Apply shared minimal navigation and author credit to additional apps"
-    },
-    {
-      "path": "explore/snowflake/",
-      "title": "Snowflake Group Viewer",
-      "category": "Explore",
-      "date": "2026-11-16T23:36:09+07:00",
-      "update": "Add shared minimal navigation to fractal and game pages"
-    },
-    {
-      "path": "explore/riemann-explorer/",
-      "title": "Riemann Explorer",
-      "category": "Explore",
-      "date": "2026-11-16T23:35:52+07:00",
-      "update": "Apply shared minimal navigation and author credit to additional apps"
-    },
-    {
-      "path": "explore/calculus-lab/",
-      "title": "Vector Calculus",
-      "category": "Explore",
-      "date": "2026-11-16T23:33:15+07:00",
-      "update": "Add shared chrome to fractal and constants labs"
-    },
-    {
-      "path": "explore/dead-sea-basin/",
-      "title": "Dead Sea Basin",
-      "category": "Explore",
-      "date": "2026-11-20T15:54:50+07:00",
-      "update": "Add full elevation-grid CSV export with measured DEM and modeled bathymetry columns"
-    },
-    {
-      "path": "explore/wind-farm-3d/",
-      "title": "3D Wind Farm Lab",
-      "category": "Explore",
-      "date": "2026-11-22T19:01:05+07:00",
-      "update": "Wind farm lab: build-mode browser checks and README"
-    },
-    {
-      "path": "world/",
-      "title": "World Viewer",
-      "category": "Apps",
-      "date": "2026-11-16T23:36:29+07:00",
-      "update": "Finish shared site chrome across games, music and research"
-    },
-    {
-      "path": "explore/music-from-symmetry/",
-      "title": "Music to Picture",
-      "category": "Explore",
-      "date": "2026-11-21T16:26:19+07:00",
-      "update": "Use extracted shared music extras module in Music to Picture"
-    },
-    {
-      "path": "music/studio/",
-      "title": "Music Studio",
-      "category": "Music",
-      "date": "2026-11-21T17:05:05+07:00",
-      "update": "Studio page: NoteGrid piano roll, score text, versions, export"
-    },
-    {
-      "path": "explore/rubiks-cube/",
-      "title": "Vector Cube",
-      "category": "Explore",
-      "date": "2026-11-16T23:35:52+07:00",
-      "update": "Apply shared minimal navigation and author credit to additional apps"
-    },
-    {
-      "path": "sketches/corn-cob/",
-      "title": "Corn Cob",
-      "category": "Sketches",
-      "date": "2026-11-16T23:36:29+07:00",
-      "update": "Finish shared site chrome across games, music and research"
-    },
-    {
-      "path": "sketches/pineapple-umbrella/",
-      "title": "Pineapple Umbrella",
-      "category": "Sketches",
-      "date": "2026-11-16T23:36:29+07:00",
-      "update": "Finish shared site chrome across games, music and research"
-    },
-    {
-      "path": "levels/01-smiley-paths/",
-      "title": "Smiley Paths",
-      "category": "Levels",
-      "date": "2026-11-16T23:36:09+07:00",
-      "update": "Add shared minimal navigation to fractal and game pages"
-    },
-    {
-      "path": "levels/02-vector-pairs/",
-      "title": "Vector Pairs",
-      "category": "Levels",
-      "date": "2026-11-16T23:36:09+07:00",
-      "update": "Add shared minimal navigation to fractal and game pages"
-    },
-    {
-      "path": "levels/03-path-to-zero/",
-      "title": "Path to Zero",
-      "category": "Levels",
-      "date": "2026-11-16T23:36:09+07:00",
-      "update": "Add shared minimal navigation to fractal and game pages"
-    },
-    {
-      "path": "levels/04-counting-strokes/",
-      "title": "Counting Strokes",
-      "category": "Levels",
-      "date": "2026-11-16T23:36:09+07:00",
-      "update": "Add shared minimal navigation to fractal and game pages"
-    },
-    {
-      "path": "levels/05-minesweeper/",
-      "title": "Minesweeper",
-      "category": "Levels",
-      "date": "2026-11-16T23:36:29+07:00",
-      "update": "Finish shared site chrome across games, music and research"
-    },
-    {
-      "path": "levels/06-cayley-catch/",
-      "title": "Cayley Catch",
-      "category": "Levels",
-      "date": "2026-11-19T14:23:11+07:00",
-      "update": "Add category tags (Map viewer, Game, Laboratory, Graphics) and Cayley Catch game"
+      "date": "2026-11-25T14:54:22+07:00"
     },
     {
       "path": "explore/julia-field-invariance-lab/",
       "title": "Julia Field Invariance",
       "category": "Explore",
-      "date": "2026-11-24T23:45:47+07:00",
-      "update": "Estimate asymptotic amplitude and simplify convergence controls"
+      "date": "2026-11-24T22:57:47+07:00"
+    },
+    {
+      "path": "explore/wind-farm-3d/",
+      "title": "3D Wind Farm Lab",
+      "category": "Explore",
+      "date": "2026-11-22T15:43:06+07:00"
+    },
+    {
+      "path": "music/studio/",
+      "title": "Music Studio",
+      "category": "Music",
+      "date": "2026-11-21T17:05:05+07:00"
+    },
+    {
+      "path": "explore/dead-sea-basin/",
+      "title": "Dead Sea Basin",
+      "category": "Explore",
+      "date": "2026-11-20T15:35:45+07:00"
+    },
+    {
+      "path": "explore/julia-3d-lab/",
+      "title": "Quaternion Julia Lab",
+      "category": "Explore",
+      "date": "2026-11-19T22:11:17+07:00"
+    },
+    {
+      "path": "levels/06-cayley-catch/",
+      "title": "Cayley Catch",
+      "category": "Levels",
+      "date": "2026-11-19T14:23:11+07:00"
+    },
+    {
+      "path": "explore/group-evolution-lab/",
+      "title": "Group Evolution Lab",
+      "category": "Explore",
+      "date": "2026-11-17T19:32:57+07:00"
+    },
+    {
+      "path": "explore/mandelbulb-3d/",
+      "title": "Mandelbulb 3D",
+      "category": "Explore",
+      "date": "2026-11-16T19:52:03+07:00"
+    },
+    {
+      "path": "explore/music-from-symmetry/",
+      "title": "Music to Picture",
+      "category": "Explore",
+      "date": "2026-11-15T23:53:55+07:00"
+    },
+    {
+      "path": "explore/logistic-lab/",
+      "title": "Logistic Map Lab",
+      "category": "Explore",
+      "date": "2026-11-14T02:12:56+07:00"
+    },
+    {
+      "path": "explore/boundary-lab/",
+      "title": "Boundary Release Lab",
+      "category": "Explore",
+      "date": "2026-11-12T15:17:39+07:00"
+    },
+    {
+      "path": "explore/calculus-lab/",
+      "title": "Vector Calculus",
+      "category": "Explore",
+      "date": "2026-11-10T20:49:08+07:00"
+    },
+    {
+      "path": "explore/riemann-explorer/",
+      "title": "Riemann Explorer",
+      "category": "Explore",
+      "date": "2026-11-10T19:49:20+07:00"
+    },
+    {
+      "path": "explore/snowflake/",
+      "title": "Snowflake Group Viewer",
+      "category": "Explore",
+      "date": "2026-11-10T17:50:53+07:00"
     },
     {
       "path": "explore/constants-table/",
       "title": "Table of Physical Constants",
       "category": "Explore",
-      "date": "2026-11-16T23:33:15+07:00",
-      "update": "Add shared chrome to fractal and constants labs"
-    },
-    {
-      "path": "explore/constants/",
-      "title": "Scale of Constants",
-      "category": "Explore",
-      "date": "2026-11-16T23:33:15+07:00",
-      "update": "Add shared chrome to fractal and constants labs"
-    },
-    {
-      "path": "explore/rainbow/",
-      "title": "Rainbow Vectors",
-      "category": "Explore",
-      "date": "2026-11-16T23:35:52+07:00",
-      "update": "Apply shared minimal navigation and author credit to additional apps"
-    },
-    {
-      "path": "music/sound-of-a5/",
-      "title": "Sound of A₅",
-      "category": "Music",
-      "date": "2026-11-16T23:36:29+07:00",
-      "update": "Finish shared site chrome across games, music and research"
+      "date": "2026-11-06T16:30:44+07:00"
     },
     {
       "path": "music/sound-of-d4/",
       "title": "Sound of D₄",
       "category": "Music",
-      "date": "2026-11-16T23:36:29+07:00",
-      "update": "Finish shared site chrome across games, music and research"
+      "date": "2026-11-06T11:45:51+07:00"
+    },
+    {
+      "path": "explore/nonsimple/",
+      "title": "Non-Simple Group Explorer",
+      "category": "Explore",
+      "date": "2026-11-06T00:50:01+07:00"
+    },
+    {
+      "path": "explore/galois/",
+      "title": "Galois Workbench",
+      "category": "Explore",
+      "date": "2026-11-05T23:27:03+07:00"
+    },
+    {
+      "path": "music/sound-of-a5/",
+      "title": "Sound of A₅",
+      "category": "Music",
+      "date": "2026-11-05T23:02:58+07:00"
+    },
+    {
+      "path": "sketches/corn-cob/",
+      "title": "Corn Cob",
+      "category": "Sketches",
+      "date": "2026-11-04T16:14:01+07:00"
+    },
+    {
+      "path": "sketches/pineapple-umbrella/",
+      "title": "Pineapple Umbrella",
+      "category": "Sketches",
+      "date": "2026-11-04T16:06:21+07:00"
+    },
+    {
+      "path": "explore/golay/",
+      "title": "Golay MOG Lab",
+      "category": "Explore",
+      "date": "2026-11-03T21:03:38+07:00"
+    },
+    {
+      "path": "world/",
+      "title": "World Viewer",
+      "category": "Apps",
+      "date": "2026-11-01T17:25:48+07:00"
+    },
+    {
+      "path": "levels/05-minesweeper/",
+      "title": "Minesweeper",
+      "category": "Levels",
+      "date": "2026-10-30T01:18:21+07:00"
+    },
+    {
+      "path": "explore/rubiks-cube/",
+      "title": "Vector Cube",
+      "category": "Explore",
+      "date": "2026-10-29T14:48:08+07:00"
+    },
+    {
+      "path": "explore/constants/",
+      "title": "Scale of Constants",
+      "category": "Explore",
+      "date": "2026-10-26T19:09:27+07:00"
+    },
+    {
+      "path": "levels/04-counting-strokes/",
+      "title": "Counting Strokes",
+      "category": "Levels",
+      "date": "2026-10-25T22:26:40+07:00"
+    },
+    {
+      "path": "explore/rainbow/",
+      "title": "Rainbow Vectors",
+      "category": "Explore",
+      "date": "2026-10-25T12:39:03+07:00"
+    },
+    {
+      "path": "explore/simple-groups/",
+      "title": "Periodic Table of Finite Simple Groups",
+      "category": "Explore",
+      "date": "2026-10-24T18:42:51+07:00"
+    },
+    {
+      "path": "levels/03-path-to-zero/",
+      "title": "Path to Zero",
+      "category": "Levels",
+      "date": "2026-10-21T22:59:25+07:00"
+    },
+    {
+      "path": "levels/01-smiley-paths/",
+      "title": "Smiley Paths",
+      "category": "Levels",
+      "date": "2026-10-21T22:55:21+07:00"
+    },
+    {
+      "path": "levels/02-vector-pairs/",
+      "title": "Vector Pairs",
+      "category": "Levels",
+      "date": "2026-10-21T22:55:21+07:00"
     }
   ]
 }

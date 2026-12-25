@@ -1,286 +1,62 @@
 // Explicit public entry points. Add new labs deliberately; internal HTML is not a public app.
+// "added" is the moment the app was first added. Set it once and never change it: later edits do
+// not move an app. The home page shows the newest first and numbers apps from it (1 = first ever).
+// To move an app by hand, give it "order": N and it takes number N; the others close up around it.
+// "pin": 1, 2, 3... lifts an app into the Pinned section; it keeps its number. Rules: app-order.js.
 window.PUBLIC_APPS = [
-  {"path":"explore/lattice-gardens/","title":"Lattice Gardens","badge":"✺","status":"core"},
-  {"path":"explore/inward-pressure/","title":"Inward Pressure","badge":"◎","status":"core"},
-  {"path":"explore/ideals/","title":"Ideals, Rank & Class Numbers","badge":"ℤ","status":"core"},
-  {"path":"explore/moonshine/","title":"Moonshine","badge":"☾","status":"core"},
-  {"path":"explore/lattice-pendulum/","title":"The Lattice Pendulum","badge":"θ","status":"core"},
-  {"path":"explore/lattice-to-moonshine/","title":"From Lattices to Moonshine","badge":"√163","status":"core"},
-  {"path":"explore/lattice-explorer/","title":"Lattice Explorer","badge":"⁙","status":"core"},
-  {"path":"explore/modular-function/","title":"Modular function","badge":"j(τ)","status":"core"},
-  {"path":"explore/universality-polynomial-lab/","title":"Universality Polynomial Lab","badge":"g(z)","status":"core"},
-  {"path":"explore/field-viewer/","title":"Field Viewer","badge":"E·B","status":"core"},
-  {
-    "path": "explore/universality-machine/",
-    "title": "Universality Machine",
-    "badge": "αδ",
-    "status": "core"
-  },
-  {
-    "path": "explore/julia-album/",
-    "title": "Julia Album",
-    "badge": "J",
-    "status": "core",
-    "pin": 1
-  },
-  {
-    "path": "explore/circle-rotation-lab/",
-    "title": "Circle Rotation Lab",
-    "badge": "θ",
-    "status": "core"
-  },
-  {
-    "path": "explore/birth-of-numbers/",
-    "title": "Birth of Numbers · Character Universality Atlas",
-    "badge": "χ",
-    "status": "core"
-  },
-  {
-    "path": "explore/chaos-viewer/",
-    "title": "Chaos Viewer",
-    "badge": "∞",
-    "status": "core"
-  },
-  {
-    "path": "research/induction-lab/",
-    "title": "Induction Lab",
-    "badge": "H→G",
-    "status": "core"
-  },
-  {
-    "path": "research/planet-probe-lab/",
-    "title": "Planet–Probe Lab",
-    "badge": "P·G",
-    "status": "core"
-  },
-  {
-    "path": "explore/periodic-universality/",
-    "title": "Periodic Table of Universality",
-    "badge": "𝒰",
-    "status": "core"
-  },
-  {
-    "path": "explore/renormalization-atlas/decoder.html",
-    "title": "Universality Decoder",
-    "badge": "αδ",
-    "status": "core"
-  },
-  {
-    "path": "explore/birth-of-structure-lab/",
-    "title": "Fractal Universe Lab · Birth of Structure",
-    "badge": "f(z)",
-    "status": "core",
-    "pin": 2
-  },
-  {
-    "path": "explore/fractal-dictionary/",
-    "title": "Fractal Dictionary",
-    "badge": "Sⱼ",
-    "status": "core"
-  },
-  {
-    "path": "explore/logistic-lab/",
-    "title": "Logistic Map Lab",
-    "badge": "rx",
-    "status": "core"
-  },
-  {
-    "path": "explore/logistic-3d-lab/",
-    "title": "Logistic Map 3D",
-    "badge": "x·fx",
-    "status": "core"
-  },
-  {
-    "path": "explore/sound-of-repetition-lab/",
-    "title": "Sound of Repetition",
-    "badge": "♪ⁿ",
-    "status": "core"
-  },
-  {
-    "path": "explore/boundary-lab/",
-    "title": "Boundary Release Lab",
-    "badge": "≈",
-    "status": "core"
-  },
-  {
-    "path": "explore/julia-3d-lab/",
-    "title": "Quaternion Julia Lab",
-    "badge": "ℍ",
-    "status": "core"
-  },
-  {
-    "path": "explore/mandelbulb-3d/",
-    "title": "Mandelbulb 3D",
-    "badge": "3D",
-    "status": "core"
-  },
-  {
-    "path": "explore/simple-groups/",
-    "title": "Periodic Table of Finite Simple Groups",
-    "badge": "FSG",
-    "status": "core",
-    "pin": 3
-  },
-  {
-    "path": "explore/group-evolution-lab/",
-    "title": "Group Evolution Lab",
-    "badge": "G",
-    "status": "core"
-  },
-  {
-    "path": "explore/golay/",
-    "title": "Golay MOG Lab",
-    "badge": "MOG",
-    "status": "core"
-  },
-  {
-    "path": "explore/galois/",
-    "title": "Galois Workbench",
-    "badge": "Gal",
-    "status": "core"
-  },
-  {
-    "path": "explore/nonsimple/",
-    "title": "Non-Simple Group Explorer",
-    "badge": "D₄",
-    "status": "core"
-  },
-  {
-    "path": "explore/snowflake/",
-    "title": "Snowflake Group Viewer",
-    "badge": "D₆",
-    "status": "core"
-  },
-  {
-    "path": "explore/riemann-explorer/",
-    "title": "Riemann Explorer",
-    "badge": "ζ",
-    "status": "core"
-  },
-  {
-    "path": "explore/calculus-lab/",
-    "title": "Vector Calculus",
-    "badge": "∇",
-    "status": "core"
-  },
-  {
-    "path": "explore/dead-sea-basin/",
-    "title": "Dead Sea Basin",
-    "badge": "DEM",
-    "status": "core"
-  },
-  {
-    "path": "explore/wind-farm-3d/",
-    "title": "3D Wind Farm Lab",
-    "badge": "W",
-    "status": "core"
-  },
-  {
-    "path": "world/",
-    "title": "World Viewer",
-    "badge": "🌐",
-    "status": "core"
-  },
-  {
-    "path": "explore/music-from-symmetry/",
-    "title": "Music to Picture",
-    "badge": "♫",
-    "status": "core"
-  },
-  {
-    "path": "music/studio/",
-    "title": "Music Studio",
-    "badge": "♫",
-    "status": "core"
-  },
-  {
-    "path": "explore/rubiks-cube/",
-    "title": "Vector Cube",
-    "badge": "3³",
-    "status": "core"
-  },
-  {
-    "path": "sketches/corn-cob/",
-    "title": "Corn Cob",
-    "badge": "Cob",
-    "status": "core"
-  },
-  {
-    "path": "sketches/pineapple-umbrella/",
-    "title": "Pineapple Umbrella",
-    "badge": "☂",
-    "status": "core"
-  },
-  {
-    "path": "levels/01-smiley-paths/",
-    "title": "Smiley Paths",
-    "badge": "1",
-    "status": "core"
-  },
-  {
-    "path": "levels/02-vector-pairs/",
-    "title": "Vector Pairs",
-    "badge": "2",
-    "status": "core"
-  },
-  {
-    "path": "levels/03-path-to-zero/",
-    "title": "Path to Zero",
-    "badge": "3",
-    "status": "core"
-  },
-  {
-    "path": "levels/04-counting-strokes/",
-    "title": "Counting Strokes",
-    "badge": "4",
-    "status": "core"
-  },
-  {
-    "path": "levels/05-minesweeper/",
-    "title": "Minesweeper",
-    "badge": "5",
-    "status": "core"
-  },
-  {
-    "path": "levels/06-cayley-catch/",
-    "title": "Cayley Catch",
-    "badge": "6",
-    "status": "core"
-  },
-  {
-    "path": "explore/julia-field-invariance-lab/",
-    "title": "Julia Field Invariance",
-    "badge": "D/z",
-    "status": "incubator"
-  },
-  {
-    "path": "explore/constants-table/",
-    "title": "Table of Physical Constants",
-    "badge": "cħG",
-    "status": "incubator"
-  },
-  {
-    "path": "explore/constants/",
-    "title": "Scale of Constants",
-    "badge": "1/α",
-    "status": "incubator"
-  },
-  {
-    "path": "explore/rainbow/",
-    "title": "Rainbow Vectors",
-    "badge": "RGB",
-    "status": "incubator"
-  },
-  {
-    "path": "music/sound-of-a5/",
-    "title": "Sound of A₅",
-    "badge": "A₅",
-    "status": "incubator"
-  },
-  {
-    "path": "music/sound-of-d4/",
-    "title": "Sound of D₄",
-    "badge": "D₄",
-    "status": "incubator"
-  }
+  {"added": "2026-12-24T19:07:51+07:00", "path": "explore/lattice-gardens/", "title": "Lattice Gardens", "badge": "✺", "status": "core"},
+  {"added": "2026-12-23T21:58:25+07:00", "path": "explore/inward-pressure/", "title": "Inward Pressure", "badge": "◎", "status": "core"},
+  {"added": "2026-12-22T16:51:29+07:00", "path": "explore/ideals/", "title": "Ideals, Rank & Class Numbers", "badge": "ℤ", "status": "core"},
+  {"added": "2026-12-21T17:47:41+07:00", "path": "explore/moonshine/", "title": "Moonshine", "badge": "☾", "status": "core"},
+  {"added": "2026-12-21T17:31:08+07:00", "path": "explore/lattice-pendulum/", "title": "The Lattice Pendulum", "badge": "θ", "status": "core"},
+  {"added": "2026-12-21T17:09:23+07:00", "path": "explore/lattice-to-moonshine/", "title": "From Lattices to Moonshine", "badge": "√163", "status": "core"},
+  {"added": "2026-12-19T22:43:33+07:00", "path": "explore/lattice-explorer/", "title": "Lattice Explorer", "badge": "⁙", "status": "core"},
+  {"added": "2026-12-16T21:27:30+07:00", "path": "explore/modular-function/", "title": "Modular function", "badge": "j(τ)", "status": "core"},
+  {"added": "2026-12-11T13:16:37+07:00", "path": "explore/universality-polynomial-lab/", "title": "Universality Polynomial Lab", "badge": "g(z)", "status": "core"},
+  {"added": "2026-12-10T16:08:07+07:00", "path": "explore/field-viewer/", "title": "Field Viewer", "badge": "E·B", "status": "core"},
+  {"added": "2026-12-09T21:17:10+07:00", "path": "explore/universality-machine/", "title": "Universality Machine", "badge": "αδ", "status": "core"},
+  {"added": "2026-12-06T20:32:04+07:00", "path": "explore/julia-album/", "title": "Julia Album", "badge": "J", "status": "core", "pin": 1},
+  {"added": "2026-12-05T20:24:49+07:00", "path": "explore/circle-rotation-lab/", "title": "Circle Rotation Lab", "badge": "θ", "status": "core"},
+  {"added": "2026-12-04T23:36:29+07:00", "path": "explore/birth-of-numbers/", "title": "Birth of Numbers · Character Universality Atlas", "badge": "χ", "status": "core"},
+  {"added": "2026-12-04T12:21:19+07:00", "path": "explore/logistic-3d-lab/", "title": "Logistic Map 3D", "badge": "x·fx", "status": "core"},
+  {"added": "2026-12-04T12:19:51+07:00", "path": "explore/sound-of-repetition-lab/", "title": "Sound of Repetition", "badge": "♪ⁿ", "status": "core"},
+  {"added": "2026-12-02T22:11:58+07:00", "path": "explore/chaos-viewer/", "title": "Chaos Viewer", "badge": "∞", "status": "core"},
+  {"added": "2026-12-02T22:07:08+07:00", "path": "research/induction-lab/", "title": "Induction Lab", "badge": "H→G", "status": "core"},
+  {"added": "2026-12-02T18:39:50+07:00", "path": "research/planet-probe-lab/", "title": "Planet–Probe Lab", "badge": "P·G", "status": "core"},
+  {"added": "2026-12-02T13:46:05+07:00", "path": "explore/periodic-universality/", "title": "Periodic Table of Universality", "badge": "𝒰", "status": "core"},
+  {"added": "2026-11-29T18:26:08+07:00", "path": "explore/fractal-dictionary/", "title": "Fractal Dictionary", "badge": "Sⱼ", "status": "core"},
+  {"added": "2026-11-29T17:33:54+07:00", "path": "explore/renormalization-atlas/decoder.html", "title": "Universality Decoder", "badge": "αδ", "status": "core"},
+  {"added": "2026-11-25T14:54:22+07:00", "path": "explore/birth-of-structure-lab/", "title": "Fractal Universe Lab · Birth of Structure", "badge": "f(z)", "status": "core", "pin": 2},
+  {"added": "2026-11-24T22:57:47+07:00", "path": "explore/julia-field-invariance-lab/", "title": "Julia Field Invariance", "badge": "D/z", "status": "incubator"},
+  {"added": "2026-11-22T15:43:06+07:00", "path": "explore/wind-farm-3d/", "title": "3D Wind Farm Lab", "badge": "W", "status": "core"},
+  {"added": "2026-11-21T17:05:05+07:00", "path": "music/studio/", "title": "Music Studio", "badge": "♫", "status": "core"},
+  {"added": "2026-11-20T15:35:45+07:00", "path": "explore/dead-sea-basin/", "title": "Dead Sea Basin", "badge": "DEM", "status": "core"},
+  {"added": "2026-11-19T22:11:17+07:00", "path": "explore/julia-3d-lab/", "title": "Quaternion Julia Lab", "badge": "ℍ", "status": "core"},
+  {"added": "2026-11-19T14:23:11+07:00", "path": "levels/06-cayley-catch/", "title": "Cayley Catch", "badge": "A₅", "status": "core"},
+  {"added": "2026-11-17T19:32:57+07:00", "path": "explore/group-evolution-lab/", "title": "Group Evolution Lab", "badge": "G", "status": "core"},
+  {"added": "2026-11-16T19:52:03+07:00", "path": "explore/mandelbulb-3d/", "title": "Mandelbulb 3D", "badge": "3D", "status": "core"},
+  {"added": "2026-11-15T23:53:55+07:00", "path": "explore/music-from-symmetry/", "title": "Music to Picture", "badge": "♫", "status": "core"},
+  {"added": "2026-11-14T02:12:56+07:00", "path": "explore/logistic-lab/", "title": "Logistic Map Lab", "badge": "rx", "status": "core"},
+  {"added": "2026-11-12T15:17:39+07:00", "path": "explore/boundary-lab/", "title": "Boundary Release Lab", "badge": "≈", "status": "core"},
+  {"added": "2026-11-10T20:49:08+07:00", "path": "explore/calculus-lab/", "title": "Vector Calculus", "badge": "∇", "status": "core"},
+  {"added": "2026-11-10T19:49:20+07:00", "path": "explore/riemann-explorer/", "title": "Riemann Explorer", "badge": "ζ", "status": "core"},
+  {"added": "2026-11-10T17:50:53+07:00", "path": "explore/snowflake/", "title": "Snowflake Group Viewer", "badge": "D₆", "status": "core"},
+  {"added": "2026-11-06T16:30:44+07:00", "path": "explore/constants-table/", "title": "Table of Physical Constants", "badge": "cħG", "status": "incubator"},
+  {"added": "2026-11-06T11:45:51+07:00", "path": "music/sound-of-d4/", "title": "Sound of D₄", "badge": "D₄", "status": "incubator"},
+  {"added": "2026-11-06T00:50:01+07:00", "path": "explore/nonsimple/", "title": "Non-Simple Group Explorer", "badge": "D₄", "status": "core"},
+  {"added": "2026-11-05T23:27:03+07:00", "path": "explore/galois/", "title": "Galois Workbench", "badge": "Gal", "status": "core"},
+  {"added": "2026-11-05T23:02:58+07:00", "path": "music/sound-of-a5/", "title": "Sound of A₅", "badge": "A₅", "status": "incubator"},
+  {"added": "2026-11-04T16:14:01+07:00", "path": "sketches/corn-cob/", "title": "Corn Cob", "badge": "Cob", "status": "core"},
+  {"added": "2026-11-04T16:06:21+07:00", "path": "sketches/pineapple-umbrella/", "title": "Pineapple Umbrella", "badge": "☂", "status": "core"},
+  {"added": "2026-11-03T21:03:38+07:00", "path": "explore/golay/", "title": "Golay MOG Lab", "badge": "MOG", "status": "core"},
+  {"added": "2026-11-01T17:25:48+07:00", "path": "world/", "title": "World Viewer", "badge": "🌐", "status": "core"},
+  {"added": "2026-10-30T01:18:21+07:00", "path": "levels/05-minesweeper/", "title": "Minesweeper", "badge": "⚑", "status": "core"},
+  {"added": "2026-10-29T14:48:08+07:00", "path": "explore/rubiks-cube/", "title": "Vector Cube", "badge": "3³", "status": "core"},
+  {"added": "2026-10-26T19:09:27+07:00", "path": "explore/constants/", "title": "Scale of Constants", "badge": "1/α", "status": "incubator"},
+  {"added": "2026-10-25T22:26:40+07:00", "path": "levels/04-counting-strokes/", "title": "Counting Strokes", "badge": "✎", "status": "core"},
+  {"added": "2026-10-25T12:39:03+07:00", "path": "explore/rainbow/", "title": "Rainbow Vectors", "badge": "RGB", "status": "incubator"},
+  {"added": "2026-10-24T18:42:51+07:00", "path": "explore/simple-groups/", "title": "Periodic Table of Finite Simple Groups", "badge": "FSG", "status": "core", "pin": 3},
+  {"added": "2026-10-21T22:59:25+07:00", "path": "levels/03-path-to-zero/", "title": "Path to Zero", "badge": "→0", "status": "core"},
+  {"added": "2026-10-21T22:55:21+07:00", "path": "levels/02-vector-pairs/", "title": "Vector Pairs", "badge": "v·w", "status": "core"},
+  {"added": "2026-10-21T22:55:21+07:00", "path": "levels/01-smiley-paths/", "title": "Smiley Paths", "badge": "☺", "status": "core"}
 ];
