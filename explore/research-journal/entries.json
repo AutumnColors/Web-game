@@ -2,41 +2,73 @@
   "entries": [
     {
       "date": "2026-12-25",
-      "title": "Universality as forgetting",
+      "title": "Universality as forgetting: fixed points, eigenfunctions and return routes",
       "sections": [
         {
-          "heading": "What we explored",
+          "heading": "Central question",
           "paragraphs": [
-            "Renormalization beyond period doubling, convolution, and the geometry of attracting cycles in Julia sets. We also discussed how to consolidate our expanding mathematical research."
+            "What information disappears under repeated renormalization, and what survives? Today we distinguished the universal fixed-point geometry from the response to perturbations, and the number of iterates from the combinatorial route by which a cascade is reached."
           ]
         },
         {
-          "heading": "Mathematical foundations",
+          "heading": "Established mathematics",
           "paragraphs": [
-            "Period-doubling renormalization composes a map with itself and rescales its domain and range. The precise normalization depends on convention.",
-            "Convolution combines two functions by integrating their shifted product."
+            "In a normalization with g(0)=1, write s=f(1) and define the doubling operator below. At its quadratic fixed point, alpha=1/g*(1) is the signed spatial scaling. Delta is the relevant unstable eigenvalue of the derivative of the normalized operator, not a number determined by alpha alone. The eigenfunction h describes the shape of a small perturbation; its overall normalization is arbitrary."
           ],
           "formulas": [
-            "(Rf)(x)=\\alpha f(f(x/\\alpha))",
-            "(f*g)(x)=\\int_{\\mathbb R} f(t)g(x-t)\\,dt"
+            "\\mathcal R[f](x)=\\frac{f(f(sx))}{s},\\qquad s=f(1)",
+            "\\mathcal R[g_*]=g_*,\\qquad \\alpha=1/g_*(1)",
+            "D\\mathcal R_{g_*}[h]=\\delta h",
+            "\\mathcal R[g_*+\\varepsilon h]=g_*+\\varepsilon\\delta h+O(\\varepsilon^2)",
+            "\\alpha\\approx-2.502907875,\\qquad\\delta\\approx4.669201609"
           ]
         },
         {
-          "heading": "Research hypothesis",
+          "heading": "Critical geometry and parity",
           "paragraphs": [
-            "Universality can be interpreted as loss of microscopic information under repeated coarse-graining or renormalization. This is a conceptual interpretation, not a claim that all renormalization operators are equivalent."
+            "For a smooth map whose first nonzero derivative at a critical point is of order m, its leading local signature is a monomial. Even and odd orders transform differently under reflection. This local parity is not a physical spin representation, nor does it determine the entire global dynamical system. The even fixed point and even relevant perturbation in the quadratic symmetric function space motivated our discussion of coefficient control."
+          ],
+          "formulas": [
+            "f(x_0+u)-f(x_0)=Bu^m+o(u^m),\\qquad B=f^{(m)}(x_0)/m!",
+            "(-u)^m=(-1)^m u^m"
           ]
         },
         {
-          "heading": "Open questions",
+          "heading": "Numerical observations",
           "paragraphs": [
-            "Which geometric measurements of immediate attracting basins are robust across periodic windows? How should we distinguish immediate basins from their preimages? Which renormalization classes share genuinely comparable invariants? No numerical basin-area results are asserted here."
+            "A reported degree-12 even-polynomial collocation experiment with finite-difference Jacobian gave alpha approximately −2.502907854 and dominant eigenvalue approximately 4.66920167. These are numerical estimates, not certified error bounds. A separate degree-14 candidate for the unstable eigenfunction was discussed; its coefficients require independent verification and are not recorded as established values.",
+            "Grouped doubling and a direct period-four fork can share the sequence of return counts 4,16,64,... without sharing their route or scaling. A reported comparison used period-four centers near −1.31070 and 0.28227+0.53006i. High-return ratios obtained with approximate endpoints and ordinary floating-point arithmetic remain exploratory."
+          ],
+          "formulas": [
+            "\\mathcal R_2^2[g_*]=g_*,\\qquad \\alpha_{\\mathrm{grouped}}=\\alpha_2^2"
+          ]
+        },
+        {
+          "heading": "Julia geometry and experimental design",
+          "paragraphs": [
+            "We examined filament-like structures in post-accumulation Julia portraits and discussed measuring immediate attracting basin areas for periods 3, 5, 6, 7, 8, 9 and 10. The proposed observable compares successive areas along an ordered cycle; it requires a consistent viewport, component identification and numerical resolution. No verified area table was available.",
+            "Sine and polynomial renormalization should be compared using the appropriate critical point, return map and normalization. Images away from accumulation can retain visible features under finite rescaling without converging to the Feigenbaum fixed point. Escape-time colors are diagnostic renderings, not a proof of convergence. We also discussed separating the next-bulb attachment finder from cascade traversal and using ray combinatorics rather than return count alone."
+          ],
+          "formulas": [
+            "z_{k+1}=f(z_k),\\qquad f^p(z_0)=z_0",
+            "\\mu=(f^p)'(z_0)=\\prod_{k=0}^{p-1}f'(z_k)",
+            "r_k=A_{k+1}/A_k"
+          ]
+        },
+        {
+          "heading": "Conjectures and open questions",
+          "paragraphs": [
+            "Universality as forgetting is a conceptual interpretation of contraction along stable directions; it does not imply that every coarse-graining operation is equivalent. We also discussed convolution as a distinct operation combining shifted functions, without establishing an equivalence with composition-based renormalization.",
+            "Can coefficient control produce a systematic hierarchy of higher critical orders? Which parity sectors and eigenfunctions survive normalization? Which scaling constants depend on critical degree and which on return combinatorics? Can the observed filaments and basin ratios be quantified robustly? Numerical convergence and route-specific constants need further verification."
+          ],
+          "formulas": [
+            "(f*g)(x)=\\int_{\\mathbb R}f(t)g(x-t)\\,dt"
           ]
         },
         {
           "heading": "Bottom line",
           "paragraphs": [
-            "Exploration generates observations; consolidation identifies what survives. Our laboratories are instruments, and this journal records the understanding they produce."
+            "Alpha describes the geometry of the normalized fixed point; delta describes amplification of its relevant perturbation. Universality is not simply repetition of a return count or preservation of a visible shape: it is convergence under a specified renormalization operation, with the surviving information determined by its fixed points and directions."
           ]
         }
       ]
