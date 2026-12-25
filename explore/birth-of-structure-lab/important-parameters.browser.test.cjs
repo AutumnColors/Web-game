@@ -111,3 +111,79 @@ test('Mandelbrot keeps its own points, and its Julia sets their behaviour',()=>p
   assert.deepEqual(list.filter(p=>p[2]).map(p=>p.slice(0,2)),[[-1.4011551890920506,0]]);assert.ok(list.every(p=>!p[3]));
   const catalog=require('../julia-album/combinatorial.json').records.filter(r=>r.degree===2);for(const r of catalog)assert.ok(list.some(p=>p[0]===r.c.re&&p[1]===r.c.im));
 }));
+
+/* What is actually on screen: the active return map of the engine, the kernel state of finished pixels, the camera and the link. */
+const screen=page=>page.evaluate(()=>{const r=FamilyKernels.returnOf(cfg)||cfg.returnMap;const L=base,K=[];for(let i=1;i<40;i++)K.push(L.K?.[Math.floor(i*L.K.length/40)]);
+  return {f:cfg.fractal,mode:cfg.mode,iter:cfg.iter,cam:{...view},map:r?{N:r.period,re:r.scale.re+0,im:r.scale.im+0}:null,engine:eng.ret?.period??null,rk:new URLSearchParams(location.hash.slice(1)).get('rk'),fk:cfg.fk,seed:cfg.seed,pixels:K};});
+const panel=page=>page.evaluate(()=>{const s=RenormalizationPanel.state();return {n:s.n,p:s.p,m:s.m,center:s.center.id,source:s.source,automatic:s.automatic,known:s.known};});
+const ready=async page=>{await page.waitForFunction(()=>settled(),null,{timeout:120000});await page.evaluate(()=>FractalLab.writeHash());await page.waitForTimeout(600);};
+function sameScreen(a,b,why){
+  for(const k of ['cx','cy','w','a'])assert.ok(Math.abs(a.cam[k]-b.cam[k])<=1e-12*Math.max(1,b.cam.w,Math.abs(b.cam[k])),why+' camera '+k);
+  assert.deepEqual({...a,cam:0,pixels:0},{...b,cam:0,pixels:0},why);
+  assert.ok(a.pixels.filter((x,i)=>x!==b.pixels[i]).length<=1,why+' pixels');   // one sample may sit on a boundary moved by rounding
+}
+const linkOf=r=>{const f=FK.FAMILIES[r.family],k=FK.paramKey(r.family),fk={...FK.defaults(),[r.family]:FK.normalized(r.family,{...FK.defaults()[r.family],...r.fixed,...r.set,[k]:{...r.value}})};return '#f='+f.spaces.dynamical.id+'&'+new URLSearchParams(FK.hashParts({fractal:f.spaces.dynamical.id,fk}))+'&it=12&';};
+
+test('level 0 → 1 → Previous → 0 restores f, as Reset does, for base periods above one',async t=>{
+  for(const [id,camera] of [['sine-doubling-3','x=1&y=0&w=5'],['sine-doubling-mirror','x=1&y=0&w=5'],['cubic-doubling-3','x=0&y=0&w=5'],['anti-n2-doubling-3','x=0&y=0&w=4'],['rational-b0.1-doubling-3','x=0&y=0&w=4'],['newton-feigenbaum','x=0&y=0&w=.4'],['moon-feigenbaum-lower','x=.5&y=.404&w=.02']]){
+    const r=L.byId(id);assert.ok(r.base>1,id);
+    await t.test(id,()=>phone(linkOf(r)+camera,async page=>{
+      await ready(page);await known(page);await ready(page);
+      const first=await screen(page),chosen=await panel(page);
+      assert.deepEqual([first.map,first.engine,first.rk],[null,null,null]);assert.deepEqual([chosen.n,chosen.p,chosen.m,chosen.known],[0,r.base,r.repetition,id]);
+      const next=page.locator('#renorm-step'),back=page.locator('#renorm-undo'),reset=page.locator('#renorm-reset');
+      const level=async n=>{await ready(page);const s=await screen(page),N=r.base*r.repetition**n;assert.deepEqual([s.map.N,s.engine,s.rk],[N,N,String(N)]);assert.deepEqual(await panel(page),{...chosen,n});return s;};
+      await next.click();const one=await level(1);
+      await back.click();await ready(page);sameScreen(await screen(page),first,'Previous');assert.deepEqual(await panel(page),chosen);assert.equal(await reset.isDisabled(),true);
+      await next.click();sameScreen(await level(1),one,'level 1 again');await next.click();await level(2);
+      await reset.click();await ready(page);sameScreen(await screen(page),first,'Reset');assert.deepEqual(await panel(page),chosen);
+      // direct selection of a level gives the same states
+      await page.evaluate(()=>RenormalizationPanel.step(2));await level(2);await page.evaluate(()=>RenormalizationPanel.step(0));await ready(page);sameScreen(await screen(page),first,'direct level 0');
+      // a shared link at level 1 knows that its level 0 is f
+      await next.click();await level(1);await page.reload({waitUntil:'load'});await page.waitForFunction(()=>window.RenormalizationPanel?.state().n===1);sameScreen(await level(1),one,'link at level 1');
+      await button(page,'Renormalization').click();await page.locator('#renorm-undo').click();await ready(page);sameScreen(await screen(page),first,'Previous after the link');assert.deepEqual(await panel(page),chosen);
+      await page.reload({waitUntil:'load'});await page.waitForFunction(()=>window.RenormalizationPanel?.state().known);await ready(page);sameScreen(await screen(page),first,'link at level 0');assert.deepEqual(await panel(page),chosen);
+    }));
+  }
+});
+
+test('a changed multiplier or scale source survives Previous and the link at level 0',()=>phone(linkOf(L.byId('sine-doubling-3'))+'x=1&y=0&w=5',async page=>{
+  await known(page);await ready(page);const first=await screen(page);
+  await page.getByLabel('Renormalization scale source').selectOption('measured');await page.locator('#renorm-step').click();await page.locator('#renorm-undo').click();await ready(page);
+  const s=await panel(page);assert.deepEqual([s.n,s.p,s.m,s.source],[0,3,2,'measured']);assert.equal((await screen(page)).map,null);
+  await page.reload({waitUntil:'load'});await page.waitForFunction(()=>window.RenormalizationPanel?.state().source==='measured');await ready(page);
+  sameScreen(await screen(page),first,'reload');assert.deepEqual(await panel(page),s);
+}));
+
+test('an explicitly selected base return keeps its level 0, f^p, through steps and links',()=>phone(linkOf(L.byId('sine-doubling-3'))+'x=1&y=0&w=5',async page=>{
+  await known(page);const p=page.getByLabel('Base return time p');await p.fill('3');await p.dispatchEvent('change');await ready(page);
+  const zero=await screen(page);assert.deepEqual([zero.map.N,zero.engine],[3,3]);
+  await page.locator('#renorm-step').click();await ready(page);assert.equal((await screen(page)).engine,6);
+  await page.reload({waitUntil:'load'});await page.waitForFunction(()=>window.RenormalizationPanel?.state().n===1);
+  await button(page,'Renormalization').click();await page.locator('#renorm-undo').click();await ready(page);sameScreen(await screen(page),zero,'Previous');
+  await page.reload({waitUntil:'load'});await page.waitForFunction(()=>window.RenormalizationPanel?.state().p===3);await ready(page);sameScreen(await screen(page),zero,'link');
+  await button(page,'Renormalization').click();await page.locator('#renorm-reset').click();await ready(page);assert.equal((await screen(page)).engine,null);
+}));
+
+test('additive exponential plane: each counterpart is snapped to, pinned, linked and opened as itself',()=>phone('#f=expparam&ec=add&x=0&y=0&w=22&it=20',async page=>{
+  const plane={fractal:'expparam',expParamCoord:'additive'},of=L.list(plane).filter(r=>r.canonical===L.at({...plane,expParamCoord:'multiplicative'},{re:-Math.E,im:0}).id);assert.equal(of.length,3);
+  assert.equal(await page.evaluate(()=>cfg.expParamCoord),'additive');
+  for(const r of of){
+    await page.evaluate(r=>applyConfig(clone(cfg),{cx:r.value.re,cy:r.value.im,w:4,a:0}),r);
+    assert.deepEqual(await tap(page,r.value.re,r.value.im,5,4),[r.value.re,r.value.im],r.id);
+    assert.equal(await page.evaluate(()=>ImportantParameters.at(cfg,pin).id),r.id);
+  }
+  const top=of.find(r=>r.branch===1);await tap(page,top.value.re,top.value.im,5,4);
+  await page.locator('#mandelbrot-pin-toggle').click();await page.evaluate(()=>FractalLab.writeHash());
+  await page.waitForFunction(v=>location.hash.includes('pc='+v.re+','+v.im),top.value);await page.reload({waitUntil:'load'});await page.waitForFunction(()=>pin);
+  assert.deepEqual(await page.evaluate(()=>[ImportantParameters.at(cfg,pin).id,JuliaAlbumMarkers.isSaved(pin),JuliaAlbumMarkers.overviewItems(cfg).filter(p=>p.personal).map(p=>p.record.id)]),[top.id,true,[top.id]]);
+  for(const name of ['Layers','Navigation']){await button(page,name).click();assert.deepEqual(await page.evaluate(()=>{const ids=[...document.querySelectorAll('[id]')].map(e=>e.id);return ids.filter((x,i)=>ids.indexOf(x)!==i);}),[],name);}
+  // the dynamical plane gets the canonical λ, not exp of a rounded logarithm
+  await page.evaluate(()=>ExponentialUI.openJulia(pin));assert.deepEqual(await page.evaluate(()=>[cfg.expLambda.re,cfg.expLambda.im]),[-Math.E,0]);
+}));
+
+test('the interface calls an accumulation point an estimate and identifies it by its stored coordinate',()=>phone(linkOf(L.byId('sine-doubling'))+'x=1&y=0&w=5',async page=>{
+  await known(page);const text=await page.locator('#renorm-at-known').innerText();assert.match(text,/equals the stored coordinate; numerical estimate, ±/);assert.doesNotMatch(text,/exact/i);
+  await page.evaluate(()=>{const c=clone(cfg);c.fk.sine.lambda.re+=4.5e-16;applyConfig(c,{...view});});
+  await page.waitForFunction(()=>!RenormalizationPanel.state().known);await page.waitForFunction(()=>document.querySelector('#renorm-at-known').hidden);
+}));

@@ -7,7 +7,7 @@ For a map f, a centre q, a return time N = p·mⁿ and a cumulative complex scal
 - **Space + Time** (default) iterates Gₙ in the w-plane. One iteration is N evaluations of the family's own kernel. Escape, poles, roots and excursions are checked inside a return; cycles and the iteration budget are counted at returns.
 - **Space only** keeps f and its clock and moves the camera to z = q + w/Aₙ.
 
-p > 1 starts from the base return f^p, for a cascade inside a periodic window. Its level 0 is f^p, not f.
+p > 1 starts from the base return f^p, for a cascade inside a periodic window. Its level 0 is f^p, not f. At a stored accumulation point with p > 1 the base return is only preselected: level 0 stays f, level 1 composes f^(p·m), and Previous and Reset both return to f. Links mark this with a final `~f` in `rl`. Choosing p, or a point from the list in the panel, selects the base return itself.
 
 ## Where things live
 

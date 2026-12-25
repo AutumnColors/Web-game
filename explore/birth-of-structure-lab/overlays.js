@@ -392,10 +392,10 @@ function classifyPolynomialProbe(pr,pq,e,limit=PIN_LIMIT){
   }
   return {kind:'open',n};
 }
-// record: the library entry the pin stands on; its coordinates are then shown and copied as the exact stored doubles
+// record: the library entry the pin stands on; its coordinates are then copied as the stored doubles
 function setMandelbrotPin(p,record=null){
   if(!JuliaAlbumMarkers.linksPin(cfg)||!p||!Number.isFinite(p.re)||!Number.isFinite(p.im))return;
-  pin={re:p.re,im:p.im,d:15,exact:!!record||!!ImportantParameters.at(cfg,p),r:classify(p.re,p.im,eng)};window.JuliaLens?.picked(pin);needDraw=true;writeHash();
+  pin={re:p.re,im:p.im,d:15,stored:!!record||!!ImportantParameters.at(cfg,p),r:classify(p.re,p.im,eng)};window.JuliaLens?.picked(pin);needDraw=true;writeHash();
 }
 function placePin(px,py){
   if(cfg.bottcher){toast('Point probes in Böttcher view need inverse screen projection; use Cartesian for probes.',3200);return;}
@@ -407,7 +407,7 @@ function placePin(px,py){
   const axis=snapped||geometric?null:JuliaAlbumMarkers.snapAxes(world[0],world[1],cfg,1/pix);
   const hit=snapped||geometric||axis;
   const [re,im]=hit?[hit.re,hit.im]:world;
-  pin={re,im,d:snapped||axis?15:digitsFor(pix),exact:!!snapped?.record,r:classify(re,im,eng),overlayLabel:geometric?.label};if(geometric)toast(geometric.label,3200); window.JuliaLens?.picked(pin); needDraw=true; if(JuliaAlbumMarkers.linksPin(cfg))writeHash();
+  pin={re,im,d:snapped||axis?15:digitsFor(pix),stored:!!snapped?.record,r:classify(re,im,eng),overlayLabel:geometric?.label};if(geometric)toast(geometric.label,3200); window.JuliaLens?.picked(pin); needDraw=true; if(JuliaAlbumMarkers.linksPin(cfg))writeHash();
 }
 function orbitText(r){
   if(r.kind==='family')return r.text;
@@ -444,7 +444,8 @@ function drawPin(){
   const f1='600 13px ui-monospace,SFMono-Regular,Menlo,Consolas,monospace', f2='11px system-ui,sans-serif';
   const t1=(cfg.expCoord?'u = ':'')+fixed(pin.re,pin.d), t2=(pin.im<0?'− ':'+ ')+Math.abs(pin.im).toFixed(pin.d)+' i', t3=pin.overlayLabel||orbitText(pin.r);
   ctx.font=f1; const w1=Math.max(ctx.measureText(t1).width, ctx.measureText(t2).width);
-  const extra=[...(pin.r.cycle?['θ '+(pin.r.theta==null?'—':pin.r.theta.toFixed(1)+'°')+' · γ '+pin.r.gamma.toPrecision(3),...(cfg.fractal==='julia'?['Checked at '+num(pin.r.n)+' steps'+(pin.r.phase==null?'':' · phase '+pin.r.phase)]:[])]:[]),...(window.PinOrbit?.lines()||[])];
+  const known=pin.stored?ImportantParameters.at(cfg,pin):null;
+  const extra=[...(known?['Stored point: '+ImportantParameters.precision(known).text]:[]),...(pin.r.cycle?['θ '+(pin.r.theta==null?'—':pin.r.theta.toFixed(1)+'°')+' · γ '+pin.r.gamma.toPrecision(3),...(cfg.fractal==='julia'?['Checked at '+num(pin.r.n)+' steps'+(pin.r.phase==null?'':' · phase '+pin.r.phase)]:[])]:[]),...(window.PinOrbit?.lines()||[])];
   const shift=extra.length*15;
   ctx.font=f2; const w2=Math.max(ctx.measureText(t3).width,...extra.map(s=>ctx.measureText(s).width)), bw=Math.max(w1,w2,lens?100:0)+20, bh=(lens?96:62)+shift;
   let bx=p.x+16, by=p.y-bh-10;
@@ -471,7 +472,7 @@ function drawOffscreen(x,y){
   ctx.fillStyle='#fff'; ctx.strokeStyle='rgba(0,0,0,.6)'; ctx.lineWidth=3; ctx.stroke(); ctx.fill(); ctx.restore();
 }
 function copyText(s,msg){ const ok=()=>toast(msg); if(navigator.clipboard) navigator.clipboard.writeText(s).then(ok,()=>toast(s)); else toast(s); }
-function copyPin(){ if(pin.exact){const z=pin.re+' '+(pin.im<0?'-':'+')+' '+Math.abs(pin.im)+'i';copyText(z,'Copied  '+z);return;} copyText(pin.re.toFixed(pin.d)+' '+(pin.im<0?'-':'+')+' '+Math.abs(pin.im).toFixed(pin.d)+'i','Copied  '+cFixed(pin.re,pin.im,pin.d)); }
+function copyPin(){ if(pin.stored){const z=pin.re+' '+(pin.im<0?'-':'+')+' '+Math.abs(pin.im)+'i';copyText(z,'Copied  '+z);return;} copyText(pin.re.toFixed(pin.d)+' '+(pin.im<0?'-':'+')+' '+Math.abs(pin.im).toFixed(pin.d)+'i','Copied  '+cFixed(pin.re,pin.im,pin.d)); }
 let toastT=0;
 function toast(t,ms=1900){ const el=$('toast'); el.textContent=t; el.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove('on'),ms); }
 

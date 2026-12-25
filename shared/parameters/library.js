@@ -20,8 +20,13 @@ function locate(c){
   return {family:s.family,params,plane:s.kind==='parameter',value:s.kind==='parameter'?undefined:params[FK.paramKey(s.family)]};
 }
 const applies=(r,at)=>Object.entries(r.fixed||{}).every(([k,v])=>same(v,at.params[k]));
-/* c = log λ + 2πik in the additive exponential plane */
-function additive(r){ const m=Math.hypot(r.value.re,r.value.im), t=Math.atan2(r.value.im,r.value.re); return [-1,0,1].map(k=>({...r,value:{re:Math.log(m),im:t+TAU*k}})); }
+/* One λ is c = log λ + 2πik in the additive exponential plane. Each counterpart is a point of its own with its own id;
+   `canonical` names the stored record it comes from, whose digits (`decimal`) describe λ and not c. */
+const BRANCHES=[-1,0,1], branchId=(id,k)=>id+'-log'+(k<0?'-minus-'+-k:k?'-plus-'+k:'');
+function additive(r){
+  const m=Math.hypot(r.value.re,r.value.im), t=Math.atan2(r.value.im,r.value.re);
+  return BRANCHES.map(k=>{ const c={...r,id:branchId(r.id,k),canonical:r.id,branch:k,name:r.name+(k?' · '+(k<0?'−':'+')+' 2πi':''),value:{re:Math.log(m),im:t+TAU*k}}; delete c.decimal; return c; });
+}
 const RANK={accumulation:0,superstable:1,bifurcation:2,misiurewicz:3,landmark:4};
 const rank=r=>RANK[r.kind]*1e6+(r.period||r.base||0);
 let cached={key:null,list:[]};
@@ -50,7 +55,8 @@ function shortName(r){
   if(r.kind==='accumulation') return r.family==='moonshine'?r.name:r.repetition===3?'Tripling accumulation':r.base>2||r.group==='doubling-3'?'Accumulation · P'+r.base+' window':'Accumulation point';
   return r.name;
 }
-/* The record at exactly this parameter: a dynamical plane, or a point of a parameter plane. No tolerance: a rounded value is another parameter. */
+/* The record stored at this coordinate: a dynamical plane, or a point of a parameter plane. No tolerance: a rounded value is another
+   parameter. This identifies the record; see precision() for how well the coordinate itself is known. */
 function at(c,point){
   const where=locate(c), v=point||where?.value; if(!v) return null;
   return forSystem(where).find(r=>r.value.re===v.re&&r.value.im===v.im)||null;
@@ -58,7 +64,16 @@ function at(c,point){
 /* Accumulation points to offer by name. Rotated copies of zᵈ + c, conj(z)ⁿ + c and McMullen maps are the same system up to conjugation. */
 const isCopy=r=>/^rotation/.test(r.counterpart||'');
 const accumulations=c=>list(c).filter(r=>r.kind==='accumulation'&&!isCopy(r));
-const byId=id=>records.find(r=>r.id===id)||null;
+const byId=id=>records.find(r=>r.id===id)||(byFamily.get('exponential')||[]).flatMap(additive).find(r=>r.id===id)||null;
+const canonical=r=>r?.canonical?byId(r.canonical):r;
+/* What the stored coordinate is worth. Equality with it identifies the record; it does not make the parameter mathematically exact.
+   An estimate is never better than half a unit in the last place of the stored double. */
+function precision(r){
+  const size=Math.max(Math.abs(r.value.re),Math.abs(r.value.im)), rounding=size?2**(Math.floor(Math.log2(size))-53):0;
+  if(r.kind==='accumulation'){ const u=Math.max(r.uncertainty||0,rounding); return {kind:'estimate',uncertainty:u,text:'numerical estimate, ±'+u.toExponential(0)}; }
+  if(r.status==='exact') return {kind:'exact',uncertainty:rounding,text:'exact by formula, stored as a double'};
+  return {kind:'solved',uncertainty:rounding,text:'numerical solution, stored as a double'};
+}
 /* A window that shows an accumulation point together with the last few centres of its cascade. */
 function windowOf(r){
   if(r.span) return r.span;
@@ -66,5 +81,5 @@ function windowOf(r){
     .map(q=>Math.hypot(q.value.re-r.value.re,q.value.im-r.value.im)).filter(d=>d>0).sort((a,b)=>b-a);
   return near.length>2?2.5*near[2]:.1;
 }
-return {records,byFamily,locate,byId,list,forSystem,landmarks,at,accumulations,isCopy,windowOf,shortName,applies};
+return {records,byFamily,canonical,precision,locate,byId,list,forSystem,landmarks,at,accumulations,isCopy,windowOf,shortName,applies};
 });

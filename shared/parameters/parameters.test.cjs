@@ -95,3 +95,27 @@ test('one source: Newton and Moonshine returns, dictionary and panel use these r
   for(const [id,d] of [['quartic-doubling',4],['sextic-doubling',6]]){ const c=registry.classes.find(k=>k.id===id).specimens[0].c.value; assert.ok(Math.abs(c.re-L.byId('multibrot-d'+d+'-doubling').value.re)<2e-15,id); }
   const a=A.adapter(dynamical(L.byId('sine-doubling'))); assert.deepEqual(A.accumulations(a,registry,saved).map(k=>k.id),L.accumulations(parameter('sine')).map(r=>r.id));
 });
+
+test('additive exponential plane: every logarithmic counterpart is its own point with one canonical record',()=>{
+  const plane={fractal:'expparam',expParamCoord:'additive'},list=L.list(plane),base=L.records.filter(r=>r.family==='exponential');
+  assert.equal(list.length,3*base.length);assert.equal(new Set(list.map(r=>r.id)).size,list.length);
+  assert.equal(new Set(list.map(r=>r.value.re+','+r.value.im)).size,list.length);
+  for(const r of list){
+    const from=L.canonical(r);assert.equal(from.id,r.canonical);assert.ok(base.includes(from));assert.ok(!L.records.some(x=>x.id===r.id));
+    const e=Math.exp(r.value.re);assert.ok(Math.hypot(e*Math.cos(r.value.im)-from.value.re,e*Math.sin(r.value.im)-from.value.im)<1e-14*Math.max(1,e),r.id);
+    assert.equal(L.at(plane,r.value).id,r.id);assert.deepEqual(L.byId(r.id).value,r.value);assert.equal(r.decimal,undefined);
+    const other=list.filter(x=>x.canonical===r.canonical&&x!==r);assert.deepEqual(other.map(x=>Math.round(Math.abs(x.value.im-r.value.im)/(2*Math.PI))).every(n=>n>=1),true);
+  }
+  assert.deepEqual(L.list(plane).map(r=>r.id),list.map(r=>r.id),'stable');
+  // the multiplicative plane keeps the stored records themselves
+  assert.ok(L.list({...plane,expParamCoord:'multiplicative'}).every(r=>base.includes(r)&&!r.canonical));
+});
+
+test('precision: a match identifies the record; only formulas are called exact',()=>{
+  for(const r of L.records){
+    const p=L.precision(r);assert.ok(p.uncertainty>=0&&Number.isFinite(p.uncertainty),r.id);
+    if(r.kind==='accumulation'){ assert.equal(p.kind,'estimate');assert.ok(p.uncertainty>=r.uncertainty&&p.uncertainty>=Math.max(Math.abs(r.value.re),Math.abs(r.value.im))*2**-54);assert.match(p.text,/estimate, ±/);assert.doesNotMatch(p.text,/exact/); }
+    else assert.equal(p.kind,r.status==='exact'?'exact':'solved',r.id);
+  }
+  assert.equal(L.precision(L.byId('moon-feigenbaum-lower')).uncertainty,1e-9);
+});

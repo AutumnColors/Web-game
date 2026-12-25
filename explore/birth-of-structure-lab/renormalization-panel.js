@@ -21,7 +21,8 @@ function loadRegistry(){
   return loading;
 }
 const fresh=()=>({n:0,p:1,raw:false,preset:null,m:2,ownM:false,source:'auto',center:null,A:C(1),map:'',layer:null});
-// raw: a base return p is selected but level 0 still shows f itself, so opening the panel at a known cascade changes nothing
+// raw: level 0 is f itself although a base return p > 1 is selected (known cascades). It holds at every level, so Previous leads
+// back to f; only choosing p explicitly turns it off, and level 0 is then the base return f^p.
 const state={...fresh(),key:'',system:'',mode:'time',manual:null,countSteps:false,rings:false,diagnostics:false};
 let refresh=null,playing=0,picking=null;   // refresh redraws the open panel when the viewer changes underneath it
 const el=(tag,text)=>{const x=document.createElement(tag);if(text!==undefined)x.textContent=text;return x;};
@@ -78,18 +79,18 @@ function setTimeScale(){
   if(window.labEscapeTimeScale!==ts){window.labEscapeTimeScale=ts;if(typeof repaint==='function'&&typeof base!=='undefined'&&base)repaint();needDraw=true;}
 }
 
-/* ---------- link: rl = mode~n~p~m~source~centre~α ---------- */
+/* ---------- link: rl = mode~n~p~m~source~centre~α, then ~f when level 0 is f itself although p > 1 ---------- */
 function writeLink(){
   const k=supported()&&!state.n&&state.preset?recognised():null,own=k?.id===state.preset&&k?k:null;   // the parameter itself selects these again
   const on=supported()&&(state.n||(own?state.p!==own.p||state.raw!==own.p>1||state.m!==own.m||state.center!==centreFor(own):state.p!==1||state.ownM||state.center)||state.source!=='auto'||state.mode!=='time');
-  const text=on?[state.mode==='time'?'t':'s',state.n,state.p,state.m,state.source,state.center||'',state.source==='manual'?state.manual.re+','+state.manual.im:''].join('~'):'';
+  const text=on?[state.mode==='time'?'t':'s',state.n,state.p,state.m,state.source,state.center||'',state.source==='manual'?state.manual.re+','+state.manual.im:'',...(state.raw&&state.p>1?['f']:[])].join('~'):'';
   if((FL.hashParts.rl||'')!==text){FL.hashParts.rl=text;FL.writeHash();}
 }
 function parseLink(text){
-  const v=String(text||'').split('~');if(v.length!==7||!['t','s'].includes(v[0]))return null;
+  const v=String(text||'').split('~');if(!(v.length===7||v.length===8&&v[7]==='f')||!['t','s'].includes(v[0]))return null;
   const [n,p,m]=v.slice(1,4).map(Number),z=v[6]?FK.parseComplex(v[6]):null;
   if(![n,p,m].every(Number.isInteger)||n<0||p<1||p>64||m<2||m>64||!/^(auto|measured|manual|class:[a-z0-9:-]+)$/.test(v[4])||v[4]==='manual'&&!(z&&R.abs(z)>1)||!/^[\w.,+-]*$/.test(v[5]))return null;
-  return {mode:v[0]==='t'?'time':'space',n,p,m,ownM:true,source:v[4],center:v[5]||null,...(z?{manual:C(z.re,z.im)}:{})};
+  return {mode:v[0]==='t'?'time':'space',n,p,m,raw:v.length===8&&p>1,ownM:true,source:v[4],center:v[5]||null,...(z?{manual:C(z.re,z.im)}:{})};
 }
 let initial=parseLink(decodeURIComponent((location.hash.match(/(?:^#|&)rl=([^&]*)/)||[])[1]||''));
 /* ---------- known accumulation points: exactly at one of them, q, p, m (and with them the class) are already selected ---------- */
@@ -106,7 +107,7 @@ const mapKey=r=>r?JSON.stringify([r.period,r.scale.re,r.scale.im,r.q?.re||0,r.q?
 const near=(a,b)=>R.finite(a)&&R.abs(R.sub(a,b))<=1e-9*R.abs(b);
 function adoptLink(l){
   const before={...state},r=activeMap();
-  Object.assign(state,l,{raw:!l.n&&l.p>1&&!r,preset:recognised()?.id||null});
+  Object.assign(state,l,{preset:recognised()?.id||null});
   const a=adapter();
   try{
     if(l.center&&!a?.centers.some(q=>q.id===l.center))throw Error();
@@ -123,7 +124,7 @@ function adoptMap(r){
   Object.assign(state,{mode:'time',raw:false,preset:recognised()?.id||null,center:at&&at!==a0.center()?at.id:!at&&a0?.rule?.regular?'p'+q.re+','+q.im:null});
   for(let p=1;p<=Math.min(64,N);p++)if(N%p===0)for(let m=2;m<=9;m++){
     let n=0,k=p;while(k<N){k*=m;n++;}if(k!==N||!n)continue;
-    for(const source of ['auto','measured'])try{if(near(scaleAt(n,{source,p,m}),A))return Object.assign(state,{p,m,n,source,A});}catch(e){}
+    for(const source of ['auto','measured'])try{if(near(scaleAt(n,{source,p,m}),A))return Object.assign(state,{p,m,n,source,A,raw:p>1&&recognised()?.p===p});}catch(e){}
   }
   if(N<=64&&near(C(1),A))return Object.assign(state,{p:N,n:0,A});
   if(N>1&&N<=64&&R.abs(A)>1)return Object.assign(state,{p:1,m:N,n:1,source:'manual',manual:A,A});   // one step with α = 1/s
@@ -140,7 +141,8 @@ function sync(){
   if(!initial){
     if(known)applyPreset();
     if(known&&!state.preset&&!state.ownM&&!state.n&&state.p===1&&!r&&state.suggested!==a.system+state.center){state.suggested=a.system+state.center;const q=center();state.m=q&&a.run?T.multiplier(a,q,registry):2;}
-    if(composed()&&!r&&state.map){state.n=0;state.p=1;state.A=C(1);stopPlaying();}   // the return map was dropped with its system
+    if(composed()&&!r&&state.map){state.n=0;state.p=1;state.raw=false;if(state.preset!==null)state.preset='';   // '': select again for the system now on screen
+      state.A=C(1);stopPlaying();}   // the return map was dropped with its system
     if(a.system!==state.system){
       state.system=a.system;if(state.center&&!a.centers.some(q=>q.id===state.center))state.center=null;
       if(state.n&&mode()==='space')try{state.A=scaleAt(state.n);}catch(e){state.n=0;state.A=C(1);}   // a new parameter: same level, same camera
@@ -172,7 +174,7 @@ function change(patch){
   if(blocked())return 'blocked';
   sync();
   const a=adapter();if(!a)return 'No dynamics to renormalize in this plane.';
-  const next={n:state.n,p:state.p,m:state.m,source:state.source,center:state.center,mode:state.mode,manual:state.manual,...patch,ownM:state.ownM||'m' in patch,raw:'raw' in patch?patch.raw:!('n' in patch||'p' in patch)&&state.raw},keep={...state};
+  const next={n:state.n,p:state.p,m:state.m,source:state.source,center:state.center,mode:state.mode,manual:state.manual,...patch,ownM:state.ownM||'m' in patch,raw:'raw' in patch?patch.raw:!('p' in patch)&&state.raw},keep={...state};
   const from=frame(),f0=!from.map&&!state.n;
   Object.assign(state,{center:next.center,manual:next.manual});   // the adapter and the typed α are read from the state below
   const fail=t=>{Object.assign(state,keep);return t;};
@@ -385,7 +387,7 @@ function mount(root,{close,alphaGrid}={}){
     opt('auto','Automatic · '+(!registry&&!a.model?(loadError?'dictionary unavailable, measured':'loading classes…'):auto?auto.name:'no matching class, measured'));
     for(const k of list)opt('class:'+k.id,k.name+' · α = '+fmt(k.alpha,7)+(k.group>1?' (α'+sup(k.group)+' for '+k.group+' levels)':''));
     opt('measured','Measured from this orbit',!a.run);opt('manual','Typed α');src.value=state.source;if(src.value!==state.source)src.value='auto';
-    const here=recognised();at.hidden=!here;if(here)at.textContent='◆ Known accumulation point: '+here.label+'. Its critical centre, base return and multiplier are selected.';
+    const here=recognised();at.hidden=!here;if(here){at.textContent='◆ '+here.label+'. The parameter equals the stored coordinate; '+(here.record?window.ImportantParameters.precision(here.record).text:'that coordinate is a numerical estimate')+'. Critical centre, base return and multiplier are selected.';at.title=here.record?.source||'';}
     const known=T.accumulations(a,registry,saved).filter(k=>!k.copy);knownFold.d.hidden=!known.length;
     knownFold.body.replaceChildren(...known.map(k=>{const b=el('button',k.label);b.type='button';b.className='opt';b.id=k.id.replace(/[^\w-]/g,'-');b.onclick=()=>{stopPlaying();say(openKnown(k));};return b;}));
   }
@@ -396,7 +398,7 @@ function mount(root,{close,alphaGrid}={}){
     head.textContent=a.title+' · f(z): '+(cfg.fractal==='julia'?'z'+sup(cfg.juliaPower)+' + c, c = '+fmt(cfg.seed,12):eng.ret?FK.ruleText(cfg.fractal,cfg.fk):eng.rule);
     for(const {b,value,help} of modes){const on=value===mode();b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));b.disabled=!a.modes.includes(value);if(on)modeHelp.textContent=help;}
     reason.textContent=[a.status==='experimental'?'Experimental: no classical critical-point renormalization.':a.status==='spatial'?'Classical renormalization and return maps are unavailable.':'',a.reason||''].filter(Boolean).join(' ');reason.hidden=!reason.textContent;
-    cells.level.textContent=n+(state.p>1&&!state.raw?' · of f^'+state.p:'');cells.time.textContent=String(N);cells.steps.textContent=time?String(N):'1';
+    cells.level.textContent=n+(state.p>1&&(n||!state.raw)?' · of f^'+state.p:'');cells.time.textContent=String(N);cells.steps.textContent=time?String(N):'1';
     cells.scale.textContent=(n?(id==='measured'?'D₀/D'+sub(n):'α'+(n>1?sup(n):''))+' = ':'')+fmt(A,6);
     cells.order.textContent=!q?'—':q.regular?'none (regular point)':String(q.order);
     const table0=rows(),am=T.measuredAlpha(table0,Math.max(1,n));
@@ -404,7 +406,7 @@ function mount(root,{close,alphaGrid}={}){
     cells.measured.textContent=am?fmt(am,8)+' (level '+Math.max(1,n)+')':a.run?'undefined at level '+Math.max(1,n):'not available';
     source.textContent=k?T.EVIDENCE[k.evidence].replace(/^./,x=>x.toUpperCase())+'.'+(k.error!=null?' Largest deviation '+(100*k.error).toPrecision(2)+' %.':'')+(k.specimen?' This parameter is the class specimen.':'')+(k.readiness==='browse-only'?' Dictionary estimate.':'')+' Source: '+k.source+'.':id==='measured'?(state.source==='auto'?'No stored class fits the critical order, multiplier and symmetry here, so the scale is measured: ':'')+'Aₙ = D₀/Dₙ with Dₙ = f^N(q) − q. A measurement at this parameter, not a universal constant.':'Typed constant with |α| > 1: Aₙ = αⁿ. An experimental assignment.';
     manualRow.hidden=state.source!=='manual';manual.value=state.manual?fmt(state.manual,17).replace(/−/g,'-').replace(/\s/g,''):'';pIn.value=String(state.p);mIn.value=String(state.m);
-    timeNote.textContent=state.raw?'Level 0 shows f itself. Level 1 composes N = p·m = '+state.p*state.m+' iterations.':'N = p·mⁿ = '+N+(state.p>1?'. Level 0 is the base return f^'+state.p+', not f itself.':'.')+hint();
+    timeNote.textContent=state.raw&&!n?'Level 0 shows f itself. Level 1 composes N = p·m = '+state.p*state.m+' iterations.':'N = p·mⁿ = '+N+(state.p>1?state.raw?'. Level 0 is f itself.':'. Level 0 is the base return f^'+state.p+', not f itself.':'.')+hint();
     const ready=!!q&&(a.run||a.modes[0]==='space');fwd.disabled=playB.disabled=!ready;back.disabled=n===0;reset.disabled=n===0&&(state.p===1||state.raw)&&!maps;playB.textContent=playing?'Pause':'Play';playB.setAttribute('aria-pressed',String(!!playing));
     count.l.hidden=time||cfg.fractal!=='julia';rings.l.hidden=!a.run;
     phaseLabel.textContent=(time?'G':'H')+sub(n)+' · phase';
