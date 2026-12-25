@@ -25,7 +25,7 @@ window.openModularWorlds=async(view='modular')=>{
  if(window.birthExpeditionActive?.()||window.birthRecordingActive?.()||window.TutorialShell?.activeDock()){window.FractalLab.toast('Finish the current expedition first');return}
  loading=true
  try{
-  const {start}=await import('./modular-worlds.js?v=native1')
+  const {start}=await import('./modular-worlds.js?v=deviations1')
   start(view)
  }catch(error){console.error(error);window.FractalLab.toast('Could not load Modular Worlds')}
  finally{loading=false}

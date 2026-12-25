@@ -27,20 +27,25 @@ button:disabled{opacity:.45}details{color:#bccbe4;margin-top:6px}summary{cursor:
 #scale{position:fixed;bottom:8px;right:12px;text-align:right;font:11px monospace;text-shadow:0 1px 3px #000,0 0 2px #000;pointer-events:none}
 #scale span{display:block;border-bottom:2px solid white;margin:3px 0 3px auto}
 :host-context(.clean-view) #scale,:host-context(.clean-view) #preview{display:none}
-#inside{position:fixed;inset:0;padding:0;max-width:none}
-#inside main{border:0;border-radius:0}
-#plot{height:100dvh}
-#reading,#inside footer{position:fixed;right:10px;max-width:calc(100% - 80px);background:#101624ed;border:1px solid #ffffff45;border-radius:11px;padding:9px}
-#reading{top:calc(var(--viewer-top,60px) + 12px);pointer-events:none}
-#inside footer{bottom:10px;gap:12px;pointer-events:none}
-#inside output{font-size:17px}
-#mini,#back,#deform,#explain,#mode,#inside h1,#inside nav,#inside main>section,#studio,#inside aside{display:none}
+#inside:not(.classic){position:fixed;inset:0;padding:0;max-width:none}
+#inside:not(.classic) main{border:0;border-radius:0}
+#inside:not(.classic) #plot{height:100dvh}
+#inside:not(.classic) :is(#readPanel,footer){position:fixed;right:10px;max-width:calc(100% - 80px);background:#101624ed;border:1px solid #ffffff45;border-radius:11px;padding:9px}
+#inside:not(.classic) #readPanel{top:calc(var(--viewer-top,60px) + 12px)}
+#inside:not(.classic) footer{bottom:10px;gap:12px;pointer-events:none}
+#inside:not(.classic) output{font-size:17px}
+#inside:not(.classic) :is(#mini,#back,#deform,#explain,#mode,h1,nav,#studio,aside),#inside:not(.classic) main>section{display:none}
+#layout{font:13px system-ui;margin-top:6px;color:#86efcf;min-height:36px;width:100%}
+#inside.classic #readPanel{margin:12px 0;clear:both}
+#inside.classic #deform{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+#inside.classic #plot{height:clamp(270px,43dvh,530px)}
+#inside.classic h1{font-size:19px}
 :host-context(.clean-view) #reading,:host-context(.clean-view) #inside footer{display:none}
 </style>
 <div id=atlas>
 <canvas id=field aria-label="Upper half-plane"></canvas>
 <canvas id=transition hidden aria-hidden="true" style="position:absolute;inset:0;pointer-events:none"></canvas>
-<div id=bar hidden><b>Modular Worlds</b><select id=lens aria-label="Lens"><option>j</option><option>E₄</option><option>E₆</option><option>Shape</option></select>
+<div id=bar hidden><b>Modular Worlds</b><select id=lens aria-label="Lens"><option>j</option><option>E₄</option><option>E₆</option><option>Shape</option><option>E₄ − 1</option><option>E₆ − 1</option></select>
 <select id=color aria-label="Color"><option>Grayscale</option><option>Topographic</option><option>Relief</option><option>Tiles</option>
 <option>Real</option><option>Imaginary</option><option>Phase</option><option>Phase + size</option><option>Magnitude</option></select>
 <label><input type=checkbox id=domain checked> Domain</label>
@@ -52,7 +57,7 @@ button:disabled{opacity:.45}details{color:#bccbe4;margin-top:6px}summary{cursor:
 <div id=legend style="max-width:calc(100% - 20px)">Tap for lattice · drag to pan · pinch to zoom<br>Dark → bright · increasing magnitude</div>
 <output id=scale></output></div>
 <div id=inside hidden><canvas width=148 height=112 id=mini title="Return to family"></canvas>
-<button id=back style="margin-left:44px">← Family</button><div id=reading></div>
+<button id=back style="margin-left:44px">← Family</button><div id=readPanel><div id=reading></div><button id=layout>Measure &amp; compare</button></div>
 <form id=deform><label>Re τ <input id=real type=number step=any min=-20 max=20 required></label>
 <label>Im τ <input id=imag type=number step=any min=.04 max=25 required></label> <button>Set</button></form>
 <aside id=explain></aside>
