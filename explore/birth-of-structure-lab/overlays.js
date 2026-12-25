@@ -125,7 +125,7 @@ function draw(overlays=!cfg.clean){
   }
   if(circularLog())projectCircularLog(four);
   drawAlphaGrid(four);
-  if(overlays&&!four&&["newton","moonshine"].includes(cfg.fractal))window.NewtonRenormPanel?.draw();
+  if(overlays&&!four)window.RenormalizationPanel?.draw();
   if(four){ ctx.fillStyle='rgba(255,255,255,.55)'; ctx.fillRect(Wd/2-DPR/2,0,DPR,Hd); ctx.fillRect(0,Hd/2-DPR/2,Wd,DPR); }
   if(!four && typeof vectorOverlay!=='undefined' && vectorOverlay.enabled) vectorOverlay.draw();
   if(overlays&&!four)window.ReturnContourOverlay?.draw();

@@ -48,7 +48,7 @@ function restoredReturnMap(c,period,scale){
   const m=Math.hypot(scale.re,scale.im);
   return m>0&&Number.isFinite(1/m)?{c:{...c.seed},degree:c.juliaPower,period,scale:{re:scale.re,im:scale.im}}:null;
 }
-function allowedFor(c,m){return (!['even','angle','split'].includes(c.degreeLens)||m==='escape')&&(!coordinateMode(m)||coordinateSpaceSupported(c))&&layerAllowed(c.fractal,m)&&(!isReturnMap(c)||RETURN_MAP_LAYERS.includes(m));}
+function allowedFor(c,m){return (!['even','angle','split'].includes(c.degreeLens)||m==='escape')&&(!coordinateMode(m)||coordinateSpaceSupported(c))&&layerAllowed(c.fractal,m)&&(!isReturnMap(c)||RETURN_MAP_LAYERS.includes(m))&&(!FamilyKernels.returnOf(c)||FamilyKernels.RETURN_LAYERS.has(m));}
 function bottcherLayerAllowed(c=cfg,m=c.mode){return !diffMode(m)&&!['mandelLayers','externalRays','distance','vdiv','vcurl','jointmag','jointphase','gradt','gradmu','compare'].includes(m)&&!(m==='scalar'&&scalarSourceFor(c.fractal,c.scalarSource)==='distance');}
 function supportsBottcher(c=cfg){return !['even','angle','split'].includes(c.degreeLens)&&!isReturnMap(c)&&(c.fractal==='mandelbrot'||c.fractal==='julia'&&Number.isInteger(c.juliaPower)&&c.juliaPower>=2);}
 let bottcherCriticalKey='',bottcherCriticalValue=0;
@@ -74,7 +74,7 @@ function cameraLimit(v=view){
 }
 const minW=()=>cameraLimit().width;
 // how far out the camera may go: 2.2 × the home width, or further where the plane declares it (eng.maxW)
-const maxW=()=>Math.max(HOME.w*2.2,(eng?.maxW||0)*(eng?.returnMap?Math.max(1,Wd/Hd):1));   // a return map declares f's portrait limit in its own units
+const maxW=()=>Math.max(HOME.w*2.2,(eng?.maxW||0)*(eng?.returnMap||eng?.ret?Math.max(1,Wd/Hd):1));   // a return map declares f's portrait limit in its own units
 function updateZoomLimit(){
  const lim=cameraLimit(),bounds=cfg.bottcher?bottcherBounds():null,reason=externalZoomLimit||(bounds?(cfg.bottcherGMin<=bounds.lo*(1+1e-7)?(bounds.critical>1e-5?'Critical equipotential · inverse ceases to be unique':'Exterior numerical potential limit'):''):zeroLog()?(cfg.logOuter-cfg.logSpan<=logInnerFloor()+1e-9?'Numerical orbit resolution limit':''):(view.w<=lim.width*(1+1e-8)?lim.reason:''));
  if(limitMarker.textContent!==reason)limitMarker.textContent=reason;limitMarker.hidden=!reason;
@@ -268,7 +268,7 @@ function setMode(m){
   if(m==='compare'&&window.MandelbrotSpatial?.status().active){toast('Stop spatial scaling before using four-panel comparison');return;}
   if(m==='externalRays'&&allowedFor(cfg,m)){applyConfig({...cfg,mode:'binary',rayOverlay:true,polar:false,logPolar:false,bottcher:false,stopMode:'outward'},{...view});return;}
   if((m==='mandelLayers'&&cfg.fractal==='mandelbrot')||cfg.mode==='mandelLayers'&&allowedFor(cfg,m)){applyConfig({...cfg,mode:m},{...view});return;}
-  if(!allowedFor(cfg,m)){notify('This measurement is not defined for the selected fractal.');return;}
+  if(!allowedFor(cfg,m)){notify(isReturnMap(cfg)||FamilyKernels.returnOf(cfg)?'This layer describes f itself and is not defined for its return map. Use Space only or Reset to f in Renormalization.':'This measurement is not defined for the selected fractal.');return;}
   // Coordinate choice remains independent of measurement.
   if(cfg.bottcher&&!bottcherLayerAllowed(cfg,m)){notify('This measurement requires Cartesian coordinates');return;}
   if((diffMode(m)&&!logDerivativeAllowed(cfg,m)||m==='distance'||m==='scalar'&&activeScalarSource()==='distance')&&(cfg.polar||cfg.bottcher)){notify('Differential tests require Cartesian coordinates');return;}
@@ -285,7 +285,7 @@ function setCoord(c,type){
   if(c.mode==='externalRays'&&type!=='cartesian'){toast('External rays are shown in Cartesian coordinates',2700);return false;}
   if(type.startsWith('relative-')&&c.fractal!=='composition')return false;
   if(type==='exponential'&&!supportsExpCoord(c)){toast('Exponential coordinates require a classical or centered exponential orbit layer');return false;}
-  if(isReturnMap(c)&&type!=='cartesian'){toast('The normalized return map is shown in Cartesian u coordinates only',2700);return false;}
+  if((isReturnMap(c)||FamilyKernels.returnOf(c))&&type!=='cartesian'){toast('The normalized return map is shown in Cartesian u coordinates only',2700);return false;}
   if(type!=='cartesian'&&type!=='bottcher'&&(diffMode(c.mode)&&!(type==='logpolar'&&c.fractal==='julia'&&['sensitivity','escape'].includes(scalarSourceFor(c.fractal,c.scalarSource)))||c.mode==='distance'||c.mode==='scalar'&&scalarSourceFor(c.fractal,c.scalarSource)==='distance')){toast('Scalar distance and derivatives require Cartesian coordinates',2700);return false;}
   if(type==='bottcher'&&!supportsBottcher(c)){toast('Böttcher coordinates require an integer-degree Julia polynomial or the Mandelbrot set',2700);return false;}
   if(type==='bottcher'&&!bottcherLayerAllowed(c)){c.mode='sens';toast('Showing orbit sensitivity: spatial derivatives require Cartesian coordinates',3200);}
@@ -305,7 +305,7 @@ function syncCoordPickers(){
     for(const v of ['relative-plus','relative-minus'])el.querySelector('option[value="'+v+'"]').disabled=c.fractal!=='composition';
     el.querySelector('option[value="exponential"]').disabled=!supportsExpCoord(c);
     el.querySelector('option[value="bottcher"]').disabled=!supportsBottcher(c);
-    for(const v of ['polar','logpolar']) el.querySelector('option[value="'+v+'"]').disabled=isReturnMap(c);
+    for(const v of ['polar','logpolar']) el.querySelector('option[value="'+v+'"]').disabled=isReturnMap(c)||!!FamilyKernels.returnOf(c);
   }
   $('coordHelp').textContent=draft.relativeBranch?'w = (z − 1)² − 1; principal square root, chosen sheet. Sensitivity is intrinsic in z.':draft.expCoord?'u = exp(z): one vertical period; principal logarithm for orbit measurements. u = 0 excluded.':draft.bottcher?'Exterior only: Julia dynamical plane or Mandelbrot parameter plane. The interior is not represented.':zeroLog(draft)?'Angle horizontally; logarithmic depth downward, centered at zero.':draft.polar?'Angle runs horizontally; radius vertically.':'Original complex-plane view.';
   $('coordHelpQuick').textContent=cfg.relativeBranch?'w = (z − 1)² − 1; principal square root, chosen sheet. Sensitivity is intrinsic in z.':cfg.expCoord?'u = exp(z): one vertical period; principal logarithm for orbit measurements. u = 0 excluded.':cfg.bottcher?'Exterior only. Drag vertically to approach the boundary, horizontally to change external angle; pinch to magnify potential.':zeroLog()?'Pinch / wheel to magnify. Drag to navigate; vertically to travel in depth. Complete / Fundamental / Circular view in Navigation.':cfg.polar?'Drag to change angle and radial range.':'Original complex-plane view.';
@@ -377,6 +377,7 @@ $('chip').onclick=()=>openInfo(); $('bInfo').onclick=()=>{ closePop(); openInfo(
 
 /* ---------- applying a configuration ---------- */
 function applyConfig(next,cam){
+  if(next.renorm){ if(!FamilyKernels.returnOf(next))next={...next,renorm:null}; else { next={...next,polar:false,logPolar:false,bottcher:false,expCoord:false};if(!FamilyKernels.RETURN_LAYERS.has(next.mode))next.mode=FamilyKernels.returnLayer(next.fractal); } }   // a family's return map belongs to one parameter
   if(next.returnMap&&!returnMapFits(next))next={...next,returnMap:null};   // another system: the return map belonged to the old one
   if(next.degreeMode){
     if(next.fractal!=='julia'||next.returnMap||!(next.juliaPower>=2&&next.juliaPower<=4))
@@ -514,7 +515,7 @@ let infoOpen=false;
 function snapshot(){ // everything needed to reproduce this frame
   const a=view.a*180/Math.PI;
   return {viewer:'Fractal Universe Lab', version:1,
-    config:{fractal:cfg.fractal, geometryDepth:eng.geometry?(cfg.geometryDepth||0):null, resolvedGeometryDepth:eng.geometry?itFor(view.w):null, geometryParameters:eng.geometry?geometryParameters(cfg):null, rule:asciiRule(), power:eng.geometry?null:eng.pw, seed:cfg.fractal==='julia'?{...cfg.seed}:null, returnMap:isReturnMap(cfg)?{degree:returnMapDegree(cfg.returnMap),period:cfg.returnMap.period,scale:{...cfg.returnMap.scale},map:'u ↦ f^'+cfg.returnMap.period+'(s u)/s',status:'finite return-map normalization (global affine conjugacy of f^k); not a certified polynomial-like renormalization'}:null, exponential:cfg.fractal==='exponential'?expoSnapshot(cfg):null, family:SPACE_REGISTRY[cfg.fractal]?.kernel?{family:SPACE_REGISTRY[cfg.fractal].family,space:SPACE_REGISTRY[cfg.fractal].space,parameters:FamilyKernels.normalized(SPACE_REGISTRY[cfg.fractal].family,cfg.fk?.[SPACE_REGISTRY[cfg.fractal].family]),distinguished:FamilyKernels.FAMILIES[SPACE_REGISTRY[cfg.fractal].family].distinguished}:null, exponentialParameter:cfg.fractal==='expparam'?{coordinate:cfg.expParamCoord,map:cfg.expParamCoord==='additive'?'w → e^w + c, w₀ = c, λ = e^c':'z → λe^z, z₀ = 0',classification:'attracting: Newton-refined primitive cycle, |μ| < 1, orbit within 1e−6; numerical cutoff at Re > 700 is not proven escape'}:null, measurement:cfg.mode, ...mandelSelections(cfg), scalarSource:cfg.scalarSource, panels:cmp()?[...cfg.panels]:null,
+    config:{fractal:cfg.fractal, geometryDepth:eng.geometry?(cfg.geometryDepth||0):null, resolvedGeometryDepth:eng.geometry?itFor(view.w):null, geometryParameters:eng.geometry?geometryParameters(cfg):null, rule:asciiRule(), power:eng.geometry?null:eng.pw, seed:cfg.fractal==='julia'?{...cfg.seed}:null, returnMap:isReturnMap(cfg)?{degree:returnMapDegree(cfg.returnMap),period:cfg.returnMap.period,scale:{...cfg.returnMap.scale},map:'u ↦ f^'+cfg.returnMap.period+'(s u)/s',status:'finite return-map normalization (global affine conjugacy of f^k); not a certified polynomial-like renormalization'}:null, renormalization:window.RenormalizationPanel?.snapshot?.()??null, exponential:cfg.fractal==='exponential'?expoSnapshot(cfg):null, family:SPACE_REGISTRY[cfg.fractal]?.kernel?{family:SPACE_REGISTRY[cfg.fractal].family,space:SPACE_REGISTRY[cfg.fractal].space,parameters:FamilyKernels.normalized(SPACE_REGISTRY[cfg.fractal].family,cfg.fk?.[SPACE_REGISTRY[cfg.fractal].family]),distinguished:FamilyKernels.FAMILIES[SPACE_REGISTRY[cfg.fractal].family].distinguished}:null, exponentialParameter:cfg.fractal==='expparam'?{coordinate:cfg.expParamCoord,map:cfg.expParamCoord==='additive'?'w → e^w + c, w₀ = c, λ = e^c':'z → λe^z, z₀ = 0',classification:'attracting: Newton-refined primitive cycle, |μ| < 1, orbit within 1e−6; numerical cutoff at Re > 700 is not proven escape'}:null, measurement:cfg.mode, ...mandelSelections(cfg), scalarSource:cfg.scalarSource, panels:cmp()?[...cfg.panels]:null,
       palette:cfg.palette, ridgeMagnitudeRange:cfg.ridgeMagnitudeRange, layerSettings:globalThis.birthLayerSettings?.(), contours:{show:cfg.contours,overlay:cfg.contourOverlay,levels:cfg.contourLevels,opacity:cfg.contourOpacity,color:cfg.contourColor},rays:{show:cfg.rayOverlay,count:cfg.rayCount}, iterations:{mode:cfg.iter?'fixed':'auto', limit:itFor(view.w)}, escapeRadius:eng.geometry?null:Math.sqrt(eng.R2), stopMode:cfg.stopMode, fullOrbit:!!cfg.fullOrbit, maxDepth:cfg.depth||null, cleanView:cfg.clean},
     camera:{centre:{re:view.cx, im:view.cy}, width:view.w, cameraAngleDeg:a, planeTurnDeg:-a, depth:depthOf(view.w), homeWidth:HOME.w},
     render: stats ? {width:stats.W, height:stats.H, pixelSize:stats.pix, escaped:eng.geometry?null:stats.esc, covered:eng.geometry?stats.esc:null, pixels:stats.N, Tmin:stats.esc?stats.tmin:null, Tmax:stats.esc?stats.tmax:null,
@@ -531,7 +532,7 @@ function coordinatePinInfo(){
 }
 function fillInfo(){
   const d=digitsFor(view.w/Wd*DPR), D=depthOf(view.w), deg=view.a*180/Math.PI, s=stats, sg=x=>(x>0?'+':x<0?'−':'')+Math.abs(x).toFixed(1).replace(/\.0$/,'')+'°';
-  const what= eng.fam?(eng.kind?(eng.fam==='universality'?'pixel = z₀ · fixed universal polynomial':FamilyKernels.isUfp(eng.fam)?'pixel = z₀ · the universal fixed point generates the dynamics (analytic continuation)':eng.fam==='henon'?'pixel = initial z; previous state w fixed (complex 4D state)':'pixel = z₀, parameter fixed'):'pixel = parameter · '+FamilyKernels.FAMILIES[eng.fam].distinguished):eng.geometry?'finite recursive construction':eng.returnMap?'pixel = u, z = s·u; one step = '+eng.returnMap.period+' steps of z'+sup(eng.pw)+' + c':eng.expparam?(eng.expparam.coord?'pixel = c, w₀ = c, w → e^w + c (λ = e^c)':'pixel = λ, z₀ = 0, z → λe^z'):eng.kind ? 'pixel = z₀, c fixed' : 'pixel = c, z₀ = 0';
+  const what= eng.ret?'pixel = w, z = q + s·w, q = '+cText(eng.ret.q.re,eng.ret.q.im,6)+'; one step = '+eng.ret.period+' steps of f':eng.fam?(eng.kind?(eng.fam==='universality'?'pixel = z₀ · fixed universal polynomial':FamilyKernels.isUfp(eng.fam)?'pixel = z₀ · the universal fixed point generates the dynamics (analytic continuation)':eng.fam==='henon'?'pixel = initial z; previous state w fixed (complex 4D state)':'pixel = z₀, parameter fixed'):'pixel = parameter · '+FamilyKernels.FAMILIES[eng.fam].distinguished):eng.geometry?'finite recursive construction':eng.returnMap?'pixel = u, z = s·u; one step = '+eng.returnMap.period+' steps of z'+sup(eng.pw)+' + c':eng.expparam?(eng.expparam.coord?'pixel = c, w₀ = c, w → e^w + c (λ = e^c)':'pixel = λ, z₀ = 0, z → λe^z'):eng.kind ? 'pixel = z₀, c fixed' : 'pixel = c, z₀ = 0';
   const coord=coordinatePinInfo();
   const rows=[
     ['Fractal', eng.name],

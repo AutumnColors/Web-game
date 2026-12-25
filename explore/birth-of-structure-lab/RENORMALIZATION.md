@@ -1,0 +1,59 @@
+# Renormalization circle
+
+For a map f, a centre q, a return time N = p·mⁿ and a cumulative complex scale A the viewer renders
+
+    Gₙ(w) = Aₙ [f^N(q + w/Aₙ) − q]
+
+- **Space + Time** (default) iterates Gₙ in the w-plane. One iteration is N evaluations of the family's own kernel. Escape, poles, roots and excursions are checked inside a return; cycles and the iteration budget are counted at returns.
+- **Space only** keeps f and its clock and moves the camera to z = q + w/Aₙ.
+
+p > 1 starts from the base return f^p, for a cascade inside a periodic window. Its level 0 is f^p, not f.
+
+## Where things live
+
+| File | Role |
+| --- | --- |
+| `renormalization-adapters.js` | Critical points, capability, measured scales, class matching, diagnostics. No DOM. |
+| `family-kernels.js` | `retN` in the kernel, `cfg.renorm`, links, orbits and markers in the w-plane. |
+| `return-map.js`, `engine.js` | Polynomials zᵈ + c, through `cfg.returnMap`. |
+| `renormalization-panel.js` | The panel. It reads capabilities from the adapter and contains no family rules. |
+
+## Support
+
+| Family | Status | Centre q | Order |
+| --- | --- | --- | --- |
+| Polynomial zᵈ + c, d = 2–16 | classical | 0 | d |
+| Sine | classical | π/2 + kπ | 2 |
+| Symmetric cubic | classical | ±√(−a/3), merged at a = 0 | 2, or 3 when merged |
+| Rational quadratic | classical | 0 (∞ has no chart here) | 2 |
+| McMullen | classical | q^(n+m) = mλ/n | 2 |
+| Elliptic | classical | three half-periods | 2 |
+| Newton (cubic) | classical | 0, unless it is a pole or a root | 2 |
+| Antiholomorphic | classical, even returns holomorphic | 0 | n |
+| Composition, Zeta, Feigenbaum Newton | classical, located numerically | zeros of f′ in the home window | counted |
+| Moonshine Newton | classical, upper half-plane chart | two zeros of j″ | 2 |
+| Universal polynomials and fixed points | classical | 0 | stored model |
+| Tangent | experimental | a regular point | none |
+| Ikeda | experimental | a regular point | none |
+| Hénon | space only | a point of the slice | none |
+| Exponential | space only | a point | none |
+
+"Classical" describes the operator. It does not say that a given parameter lies on a cascade.
+
+## Choosing α
+
+A stored class is a candidate only if its critical order, multiplier, real or complex type and holomorphy fit this centre. It is *confirmed* when the measured αₖ = Dₖ₋₁/Dₖ of this orbit agree within 2 %, with Dₖ = f^(p mᵏ)(q) − q. A real class that fits but is not confirmed is used as *provisional* and labelled so. Without a candidate the scale is measured. Polynomial degree and the distance to a known parameter do not decide. m = 4 uses α² of the doubling class.
+
+## Reading the diagnostics
+
+- J(Gₙ) = Aₙ(J(f) − q), so a similar silhouette proves nothing about convergence.
+- The distance to the stored universal function uses the measured return only, no α.
+- Before an accumulation point the maps can settle on a constant, the attracting cycle. Then αₖ → 1.
+
+## Limits
+
+- Return time is limited to 4096, and to 1024 for elliptic, zeta, Moonshine, Feigenbaum Newton and the universal fixed points.
+- The automatic budget caps the native iterations per point. Unresolved points at deep levels are not proof of bounded orbits.
+- Binary64 throughout. For q ≠ 0, Dₙ loses digits by subtraction; the panel reports how many are left.
+- Landing colours, spherical metrics and pole distances stay in native z units.
+- Stored fixed points reproduce themselves only within their numerical accuracy and near 0.

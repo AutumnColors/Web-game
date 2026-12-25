@@ -12,6 +12,10 @@ Required preflight for ChatGPT, Claude and human contributors. Read this guide b
 
 Universal fixed points (category `universal-fixed-point`) follow [UNIVERSAL-FIXED-POINTS.md](UNIVERSAL-FIXED-POINTS.md) in addition: each model brings its own construction, and `universal-fixed-points.test.cjs` / `universal-fixed-points.browser.test.cjs` must cover it.
 
+### Renormalization
+
+Every family needs a rule in `RULES` of `renormalization-adapters.js`: its status (`classical`, `experimental` or `spatial`), its critical points with their local order, and a reason whenever classical critical-point renormalization does not exist. Return maps, measured scales, class matching, links, markers and the panel are shared and need no change. `renormalization-adapters.test.cjs` fails for a family without a rule; add an independently written formula to its `INDEPENDENT` table before calling the family `classical`. See [RENORMALIZATION.md](RENORMALIZATION.md).
+
 ## 2. Mandatory test updates
 
 | File (relative to this directory unless noted) | What to inspect/update |
