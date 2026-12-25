@@ -1,0 +1,103 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict');
+const {chromium}=require('playwright');
+const URL='http://127.0.0.1:8765/explore/birth-of-structure-lab/';
+let browser;
+test.before(async()=>{browser=await chromium.launch({headless:true,...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{})});});
+test.after(async()=>{await browser?.close();});
+async function phone(hash,fn){
+ const context=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+ try{
+  const page=await context.newPage(),errors=[];page.setDefaultTimeout(12000);page.on('pageerror',e=>errors.push(e.message));
+  await page.goto(URL+hash,{waitUntil:'load'});await fn(page,page.locator('#unified-panel'));assert.deepEqual(errors,[]);
+ }finally{await context.close();}
+}
+const M='#f=mandelbrot&x=-0.65&y=0&w=3.8&m=escape',N=d=>'#f=multibrot&n='+d+'&x=0&y=0&w=3.2&m=escape';
+const openPath=page=>page.getByRole('button',{name:'Path Finder',exact:true}).click();
+async function openFinder(page){await page.getByRole('button',{name:'Tools',exact:true}).click();await page.getByRole('button',{name:'Attachment Finder',exact:true}).click();}
+const select=(page,re,im)=>page.evaluate(([re,im])=>setMandelbrotPin({re,im}),[re,im]);
+
+test('Finder lists, draws and navigates to verified attachments',()=>phone(M,async(page,panel)=>{
+ await openFinder(page);
+ await panel.locator('[data-multiplier]').fill('5');await panel.locator('[data-find]').click();
+ await panel.locator('[data-status]').filter({hasText:'4 of 4 verified'}).waitFor();
+ assert.deepEqual(await panel.locator('[data-results] > details').evaluateAll(es=>es.map(e=>e.dataset.attachment)),['1/5','2/5','3/5','4/5']);
+ assert.ok((await panel.boundingBox()).height<=.45*844,'the map stays visible');
+ // drawn rays are the computed continuation, not chords
+ assert.ok(await page.evaluate(()=>AttachmentViewer.state().results.every(r=>r.ray.length>6)));
+ // attachment and center are magnetic
+ const snapped=await page.evaluate(()=>{const r=AttachmentViewer.state().results[0],p=JuliaAlbumMarkers.snapWorld(r.childCenter.re+1e-4,r.childCenter.im,cfg,1000);return Math.hypot(p.re-r.childCenter.re,p.im-r.childCenter.im);});
+ assert.ok(snapped<1e-9);
+ const first=panel.locator('[data-attachment="1/5"]');await first.locator(':scope > summary').click();
+ assert.match(await first.innerText(),/1\/31 and 2\/31/);
+ await first.getByRole('button',{name:'Draw rays'}).click();
+ assert.deepEqual(await page.evaluate(()=>ParameterRays.results().map(r=>r.label)),['1/31','2/31']);
+ // Parabolic landing is slow: at potential 1e−18 even the known ray 1/3 is still 0.12 away from −3/4. These are within 0.04.
+ assert.ok(await page.evaluate(()=>{const a=AttachmentViewer.state().results[0].attachment;return ParameterRays.results().every(r=>Math.hypot(r.end.re-a.re,r.end.im-a.im)<.04);}));
+ // where the Lab's own tracer resolves a landing, it is this attachment: period 3 × 5, angle 4682/32767
+ assert.ok(await page.evaluate(()=>{const f=AttachmentFinder.findNextAttachment(AttachmentFinder.resolveParentComponent({degree:2,parameter:{re:-.1,im:.72}}),5,null,{address:true}),r=ParameterRays.send(f.external.angles[0]);return r.label==='4682/32767'&&Math.hypot(r.landing.re-f.attachment.re,r.landing.im-f.attachment.im)<1e-9;}));
+ await first.locator('[data-go]').click();
+ const at=await page.evaluate(()=>({pin,w:view.w}));assert.ok(Math.hypot(at.pin.re-.3795135880,at.pin.im-.3349323056)<1e-8);assert.ok(at.w<.4);
+ await first.locator('[data-julia]').click();
+ assert.deepEqual(await page.evaluate(()=>[cfg.fractal,cfg.juliaPower,cfg.seed.re]),['julia',2,at.pin.re]);
+}));
+test('Finder closes cleanly and leaves no markers',()=>phone(N(4),async(page,panel)=>{
+ await openFinder(page);await panel.locator('[data-multiplier]').fill('5');await panel.locator('[data-find]').click();
+ await panel.locator('[data-status]').filter({hasText:'12 of 12 verified'}).waitFor();
+ const count=()=>page.evaluate(()=>JuliaAlbumMarkers.overviewItems(cfg).length),before=await count();
+ await panel.getByRole('button',{name:'Close panel'}).click();assert.ok(await count()<before);assert.equal(await page.evaluate(()=>AttachmentViewer.state()),null);
+}));
+test('Paths: degree comes from the viewer; a non-real and a degree-7 start work',async()=>{
+ await phone(N(3),async(page,panel)=>{
+  await openPath(page);await select(page,.05,.98);
+  await panel.locator('[data-start-info]').filter({hasText:'period 2 '}).waitFor();
+  assert.equal(await panel.locator('select:visible').count(),0,'no degree selector');
+  await panel.locator('[data-multiplier]').fill('5');await panel.locator('[data-find]').click();
+  await panel.locator('[data-summary]').filter({hasText:'2 → 10 → 50'}).waitFor();
+ });
+ await phone(N(7),async(page,panel)=>{
+  await openPath(page);await panel.locator('[data-start-info]').filter({hasText:'period 1 '}).waitFor();
+  await panel.locator('[data-multiplier]').fill('2');await panel.locator('[data-find]').click();
+  await panel.locator('[data-summary]').filter({hasText:'1 → 2 → 4'}).waitFor();
+ });
+});
+test('The saved route is used when the start matches it',()=>phone(M,async(page,panel)=>{
+ await openPath(page);await select(page,-1,0);
+ await panel.locator('[data-start-info]').filter({hasText:'period 2 '}).waitFor();
+ await panel.locator('[data-saved] option').first().waitFor({state:'attached'});
+ await panel.locator('[data-find]').click();
+ assert.match(await panel.locator('[data-summary]').innerText(),/^Saved cascade/);
+ await panel.locator('[data-jump]').click();assert.match(await panel.locator('[data-copy]').innerText(),/^-1\.40115518/);
+}));
+test('A path without an estimate never shows one, and playback ends at its last center',()=>phone(M,async(page,panel)=>{
+ await openPath(page);await panel.locator('[data-start-info]').filter({hasText:'period 1 '}).waitFor();
+ await panel.locator('[data-multiplier]').fill('60');await panel.locator('[data-find]').click();
+ await panel.locator('[data-summary]').filter({hasText:'No accumulation estimate'}).waitFor();
+ assert.equal(await panel.locator('[data-jump]').isDisabled(),true);
+ assert.deepEqual(await panel.locator('[data-landmark] option').allInnerTexts(),['Period 1 center','1 → 60 attachment · 1/60','Period 60 center','60 → 3600 attachment · 1/60','Period 3600 center','Between landmarks']);
+ await panel.locator('[data-landmark]').selectOption('3');await panel.locator('[data-play]').click();
+ await page.waitForFunction(()=>document.querySelector('[data-play]').textContent==='Play'&&document.querySelector('[data-global]').value==='4');
+ // reverse, then back to the map
+ await panel.locator('[data-reverse]').click();await panel.locator('[data-play]').click();
+ await page.waitForFunction(()=>+document.querySelector('[data-global]').value<3.7);
+ await panel.locator('[data-play]').click();await panel.locator('[data-plane]').click();assert.equal(await page.evaluate(()=>cfg.fractal),'mandelbrot');
+}));
+test('Invalid input, outside points, cancellation and stale replies',()=>phone(M,async(page,panel)=>{
+ await openPath(page);await panel.locator('[data-start-info]').filter({hasText:'period 1 '}).waitFor();
+ for(const bad of ['1','2.5','']){await panel.locator('[data-multiplier]').fill(bad);await panel.locator('[data-find]').click();assert.match(await panel.locator('[data-status]').innerText(),/whole number/);}
+ await select(page,1,1);await panel.locator('[data-start-info]').filter({hasText:'outside the set'}).waitFor();
+ // a replaced request resolves as cancelled and its reply is never delivered
+ const [first,second]=await page.evaluate(async()=>{
+  const seen=[],a=AttachmentClient.run('cascade',{degree:2,center:{re:0,im:0},period:1,multiplier:2},{onProgress:p=>seen.push(p)});
+  const b=AttachmentClient.run('component',{degree:2,parameter:{re:-1,im:.05}});
+  const x=await a,n=seen.length,y=await b;await new Promise(r=>setTimeout(r,300));
+  return [{status:x.status,late:seen.length-n},{status:y.status,period:y.period}];
+ });
+ assert.deepEqual(first,{status:'cancelled',late:0});assert.deepEqual(second,{status:'verified',period:2});
+ const cancelled=await page.evaluate(async()=>{const a=AttachmentClient.run('attachments',{degree:2,center:{re:0,im:0},period:1,multiplier:97});AttachmentClient.cancel();return (await a).status;});
+ assert.equal(cancelled,'cancelled');
+ // closing the panel during a search leaves the viewer usable
+ await select(page,-.1,.72);await panel.locator('[data-start-info]').filter({hasText:'period 3 '}).waitFor();
+ await panel.locator('[data-multiplier]').fill('2');await panel.locator('[data-find]').click();
+ await page.evaluate(()=>closeViewerPanel());await page.waitForTimeout(500);assert.equal(await panel.isVisible(),false);
+}));

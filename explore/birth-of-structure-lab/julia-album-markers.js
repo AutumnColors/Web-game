@@ -85,8 +85,12 @@ const JuliaAlbumMarkers=(()=>{
  function labelOf(c){return c.label||(c.accumulation?'Accumulation point':c.period?'P'+c.period:c.personal?'Pin':'');}
  // Use the same decluttered targets for drawing and picking. At overview
  // scale the limit takes priority over the unresolved cascade.
+ // Points computed by the Path Finder and Attachment Finder: magnetic while their panel is open, never stored.
+ let computed=null;
+ function setComputed(list){if(!list&&!computed)return;computed=list?.length?list.filter(valid):null;revision++;needDraw=true;}
  function itemsFor(c){
-  const saved=c.fractal==='julia'?[]:pins(c),known=landmarks(c);
+  const base=landmarks(c),extra=computed&&(c.fractal==='mandelbrot'||c.fractal==='multibrot')?computed.filter(p=>!base.some(k=>Math.hypot(k.re-p.re,k.im-p.im)<1e-12)):[];
+  const saved=c.fractal==='julia'?[]:pins(c),known=extra.length?[...base,...extra]:base;
   return [...known,...saved.filter(p=>!known.some(k=>equals(k,p)))].map(q=>saved.some(p=>equals(p,q))?{...q,personal:true}:q);
  }
  function targets(c,project){
@@ -279,7 +283,7 @@ const JuliaAlbumMarkers=(()=>{
   };
   root.prepend(button);
  }
- return {linksPin,plane,mount,draw,snap,isSaved,toggle,load,navigation,labelOf,cycle,juliaLandmarks,juliaEnabled:()=>juliaEnabled,axesEnabled,overviewItems,snapAxes,snapWorld,revision:()=>revision};
+ return {linksPin,plane,setComputed,mount,draw,snap,isSaved,toggle,load,navigation,labelOf,cycle,juliaLandmarks,juliaEnabled:()=>juliaEnabled,axesEnabled,overviewItems,snapAxes,snapWorld,revision:()=>revision};
 })();
 
 function mountViewerPins(root,id,get,toggle,jump){

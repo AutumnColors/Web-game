@@ -1145,9 +1145,28 @@ journey('Moonshine cascade magnets open translated returns on mobile',()=>phone(
 
 });
 
+test('PR smoke: Path Finder discovers a cascade from a selected bulb',()=>phone(async page=>{
+ await page.getByRole('button',{name:'Path Finder'}).click();
+ const panel=page.locator('#unified-panel');
+ await panel.locator('[data-start-info]').filter({hasText:'period 1 '}).waitFor();
+ await page.evaluate(()=>setMandelbrotPin({re:-.1,im:.72}));
+ await panel.locator('[data-start-info]').filter({hasText:'period 3 '}).waitFor();
+ await panel.locator('[data-multiplier]').fill('4');
+ await panel.locator('[data-find]').click();
+ await panel.locator('[data-summary]').filter({hasText:'3 → 12 → 48'}).waitFor();
+ await panel.locator('[data-next]').click();
+ assert.equal(await panel.locator('[data-landmark] option:checked').innerText(),'3 → 12 attachment · 1/4');
+ await panel.locator('[data-jump]').click();
+ assert.match(await panel.locator('[data-copy]').innerText(),/^-0\.02564663/);
+ await panel.locator('[data-play]').click();
+ await page.waitForFunction(()=>cfg.fractal==='julia'&&cfg.juliaPower===2);
+ await panel.locator('[data-play]').click();
+},URL+'#f=mandelbrot&x=-0.65&y=0&w=3.8&m=escape'));
+
 test('PR smoke: library cascade path and Julia preview',()=>phone(async page=>{
  await page.getByRole('button',{name:'Path Finder'}).click();
  const panel=page.locator('#unified-panel');
+ await panel.locator('[data-saved] > summary').click();
  await panel.locator('[data-route]').selectOption('quadratic-tripling-upper');
  await panel.locator('[data-build]').click();
  await panel.locator('[data-next]').click();

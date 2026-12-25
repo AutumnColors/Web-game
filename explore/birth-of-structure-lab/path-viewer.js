@@ -15,8 +15,9 @@ window.PathViewer=(()=>{
   return cfg.fractal==='mandelbrot'?2:cfg.fractal==='multibrot'?cfg.power:0;
  }
  function stop(){
+  window.AttachmentViewer?.stop();
   if(!session)return;
-  clearInterval(session.timer);
+  clearInterval(session.timer);AttachmentClient.cancel();JuliaAlbumMarkers.setComputed(null);
   if(session.preview)JuliaLens.clear();
   session=null;needDraw=true;
  }
@@ -26,10 +27,12 @@ window.PathViewer=(()=>{
   const dots=path.points.map(p=>project(p.c));
   g.save();g.lineWidth=2;g.shadowColor='#000';g.shadowBlur=3;
   for(let i=1;i<dots.length;i++){
-   const a=dots[i-1],b=dots[i];
-   g.setLineDash(i>path.limit?[5,5]:[]);
-   g.strokeStyle=i>path.limit?colors.beyond:'#94d9e5';
-   g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke();
+   const a=dots[i-1],b=dots[i],track=path.points[i].track,beyond=i>path.stop;
+   g.setLineDash(beyond?[5,5]:[]);
+   g.strokeStyle=beyond?colors.beyond:'#94d9e5';
+   g.beginPath();g.moveTo(a.x,a.y);
+   if(track?.length>2&&Math.hypot(a.x-b.x,a.y-b.y)>3)for(const q of track.slice(1,-1)){const p=project(q.c);g.lineTo(p.x,p.y);}
+   g.lineTo(b.x,b.y);g.stroke();
   }
   g.setLineDash([]);
   function dot(p,r,color,ring=false){
@@ -41,45 +44,105 @@ window.PathViewer=(()=>{
   dots.forEach((p,i)=>dot(p,i===path.limit?6:4,i?colors[path.points[i].kind]:'#fff'));
   dot(project(current.c),10,'#4eb8ff',true);g.restore();
  }
- async function mount(root){
+ // The component under the selected point; without a selection, the main component.
+ function startInput(d){
+  if(!pin)return {key:'main',input:{degree:d,center:{re:0,im:0},period:1}};
+  const c={re:pin.re,im:pin.im};
+  return {key:c.re+','+c.im,input:{degree:d,parameter:c,...(pin.r?.kind==='inside'?{period:pin.r.period}:{})}};
+ }
+ const coordinate=(c,n=8)=>c.re.toPrecision(n)+(Math.abs(c.im)<1e-15?'':(c.im<0?' − ':' + ')+Math.abs(c.im).toPrecision(n)+'i');
+ function parseMultiplier(text){const m=Number(text);return Number.isInteger(m)&&m>=2&&m<=4096?m:null;}
+ async function resolveStart(s,show){
+  const {key,input}=startInput(s.d);
+  if(s.startKey===key)return;
+  s.startKey=key;s.component=null;show('Reading the selected component…');
+  const k=await AttachmentClient.run('component',input);
+  if(session!==s||s.startKey!==key||k.status==='cancelled')return;
+  if(k.status==='verified'){s.component=k;show('Start: period '+k.period+' · c = '+coordinate(k.center)+(key==='main'?' (main component). Tap a bulb to start there.':''));}
+  else show(k.reason+' Tap inside a bulb.');
+ }
+ async function mount(root,{finder=false}={}){
   const s=session={d:degree()},q=id=>root.querySelector('[data-'+id+']');
-  root.textContent='Reading saved cascades…';
+  if(finder){window.AttachmentViewer.mount(root,s.d,()=>{window.AttachmentViewer.stop();mount(root);});return;}
+  root.innerHTML=`
+   <small data-start-info role="status"></small>
+   <label>Period multiplication<input data-multiplier type="number" inputmode="numeric" min="2" max="4096" step="1" value="2"></label>
+   <div class="path-row" data-presets></div>
+   <div class="path-row"><button data-find>Find path</button><button data-cancel hidden>Cancel</button></div>
+   <small data-status role="status"></small>
+   <button data-attachments>Attachment Finder</button>
+   <details data-saved><summary>Saved cascades</summary><div class="unified-actions" data-saved-body><small>Reading saved cascades…</small></div></details>`;
+  const input=q('multiplier'),status=t=>{q('status').textContent=t;};
+  input.value=PathViewer.multiplier;
+  for(const m of [2,3,4,5,6]){const b=document.createElement('button');b.type='button';b.textContent='×'+m;b.onclick=()=>{input.value=m;};q('presets').append(b);}
+  let options=[];
+  const showStart=t=>{q('start-info').textContent=t;};
+  resolveStart(s,showStart);
+  // follow a new selection while this form is open; a running search is not disturbed
+  s.sync=()=>{if(!s.searching&&!AttachmentClient.busy())resolveStart(s,showStart);};
+  function searching(on){s.searching=on;q('find').hidden=on;q('cancel').hidden=!on;input.disabled=on;}
+  q('attachments').onclick=()=>{const m=parseMultiplier(input.value);if(m)PathViewer.multiplier=m;stop();mount(root,{finder:true});};
+  q('cancel').onclick=()=>AttachmentClient.cancel();
+  q('find').onclick=async()=>{
+   const m=parseMultiplier(input.value);
+   if(!m){status('Enter a whole number from 2 to 4096.');return;}
+   if(!s.component){status('Select a point inside a bulb first.');return;}
+   PathViewer.multiplier=m;
+   const component=s.component,saved=P.savedRoute(options,component,m);
+   if(saved){try{viewPath(root,s,P.build(saved.cls,saved.start),q);}catch(e){status(e.message);}return;}
+   searching(true);status('Searching…');
+   const seen=[component.period];
+   const result=await AttachmentClient.run('cascade',{degree:s.d,center:component.center,period:component.period,multiplier:m},{onProgress:p=>{
+    if(session!==s||p.stage!=='generation')return;
+    seen.push(p.period);status('Generation '+p.generation+' · '+seen.join(' → '));
+   }});
+   if(session!==s)return;
+   searching(false);
+   if(result.status==='cancelled'){status('Cancelled.');return;}
+   if(!result.steps?.length){status((result.stop?.status||result.status)==='ambiguous'?'Ambiguous: '+(result.stop?.reason||result.reason):result.stop?.reason||result.reason);return;}
+   viewPath(root,s,{...P.fromDiscovery(result,options),result},q);
+  };
   try{
    library??=Promise.all(['classes','cascade-estimates'].map(name=>
     fetch('../../shared/universality/'+name+'.json').then(r=>r.json())));
    const [saved,extra]=await library;
-   const options=P.choices(saved,s.d,extra.paths);
-   if(session!==s)return;
-   if(!options.length){
-    root.textContent='No saved α and δ pair for degree '+s.d+'. Try degree 2, 4 or 6.';
-    return;
-   }
-   root.innerHTML=`
+   if(session!==s||!q('saved'))return;
+   options=P.choices(saved,s.d,extra.paths);
+  }catch(e){library=null;if(session===s&&q('saved-body'))q('saved-body').textContent='Could not load the saved cascades. Reopen to retry.';return;}
+  if(!options.length){q('saved').hidden=true;return;}
+  q('saved-body').innerHTML=`
     <label>Cascade<select data-route></select></label>
     <label>Start<select data-start></select></label>
     <button data-build>Calculate path</button>
     <small>Saved α and δ · Experimental values are finite estimates. Straight segments between landmarks may leave the set.</small>`;
-   const route=q('route'),start=q('start');
-   for(const k of options)route.add(new Option(k.centers?'×'+k.repetition+' · Experimental d='+s.d:k.repetition===2?'×2 · Real doubling':'×3 · '+(k.specimens[0].c.value.im>0?'Upper':'Lower')+' tripling',k.id));
-   if(options.length===1){const missing=new Option('×3 · No saved pair','missing');missing.disabled=true;route.add(missing);}
-   const selected=()=>options.find(k=>k.id===route.value);
-   route.onchange=()=>{
-    start.replaceChildren(new Option('Main component','0'));
-    const k=selected();
-    for(let i=1;i<=k.levels.max;i++)start.add(new Option('Period '+k.repetition**i+' center',i));
-   };
-   route.onchange();
-   q('build').onclick=()=>{
-    try{viewPath(root,s,P.build(selected(),Number(start.value)),q);}
-    catch(e){stop();root.textContent=e.message;}
-   };
-  }catch(e){library=null;if(session===s)root.textContent='Could not load the saved constants. Reopen to retry.';}
+  const route=q('route'),start=q('start');
+  for(const k of options)route.add(new Option(k.centers?'×'+k.repetition+' · Experimental d='+s.d:k.repetition===2?'×2 · Real doubling':'×3 · '+(k.specimens[0].c.value.im>0?'Upper':'Lower')+' tripling',k.id));
+  const selected=()=>options.find(k=>k.id===route.value);
+  route.onchange=()=>{
+   start.replaceChildren(new Option('Main component','0'));
+   const k=selected();
+   for(let i=1;i<=k.levels.max;i++)start.add(new Option('Period '+k.repetition**i+' center',i));
+  };
+  route.onchange();
+  q('build').onclick=()=>{
+   AttachmentClient.cancel();
+   try{viewPath(root,s,P.build(selected(),Number(start.value)),q);}
+   catch(e){stop();root.textContent=e.message;}
+  };
+ }
+ function summary(path){
+  if(path.source==='library')return 'Saved cascade · library α and δ.';
+  const {result}=path;
+  return 'Discovered · '+result.periods.join(' → ')+'. '+result.steps.length+' verified generation'+(result.steps.length>1?'s':'')+', standard (binary64) precision. Stopped: '+result.stop.reason+' '+
+   (path.limit===null?'No accumulation estimate: '+result.accumulation.reason:'Accumulation is a numerical estimate; δ '+(path.scaling==='library'?'agrees with the library class.':'measured from this path.'));
  }
  function viewPath(root,s,path,q){
-  s.path=path;
-  const {points,limit,cls}=path,end=points.length-1,total=points[end].length;
+  s.path=path;s.searching=false;
+  const {points,limit,stop:last,cls}=path,end=points.length-1,total=points[end].length;
+  const baseWidth=path.width||3.2,unitScale=path.juliaUnit||{re:1,im:0};
   root.innerHTML=`
    <div class="path-row"><button data-back>‹ Paths</button><button data-jump>Accumulation</button></div>
+   <small data-summary></small>
    <div class="path-row"><button data-plane>Open Julia player</button><button data-fold hidden>Expand</button></div>
    <select aria-label="Path landmark" data-landmark></select>
    <button data-copy title="Copy complex coordinate"></button>
@@ -90,10 +153,14 @@ window.PathViewer=(()=>{
    <div class="path-row"><label><input type="checkbox" data-follow> Follow</label>
    <label><input type="checkbox" data-alpha> α zoom</label></div>
    <small><span style="color:#66ebbf">Centers</span> · <span style="color:#ffb464">Bifurcations</span> · <span style="color:#ce98ff">Limit</span> · Dashed extension</small>`;
+  q('summary').textContent=summary(path);
+  if(limit===null){q('jump').disabled=true;q('jump').title='No reliable accumulation estimate';}
+  q('alpha').disabled=!cls.alpha.value;
+  JuliaAlbumMarkers.setComputed(path.source==='discovered'?points.filter(p=>p.kind==='center'||p.kind==='fork').map(p=>({...p.c,kind:p.kind==='fork'?'bifurcation':'superstable',label:p.kind==='fork'?p.label.split(' attach')[0]:'P'+path.rows[p.n].N})):null);
   const parameter=clone(cfg);
   let camera={...view},juliaCamera={cx:0,cy:0,w:3.4,a:0};
   function compact(on){
-   for(const child of [q('back').parentElement,landmark,q('copy'),q('alpha').parentElement.parentElement,root.querySelector('small')])child.hidden=on;
+   for(const child of [q('back').parentElement,q('summary'),landmark,q('copy'),q('alpha').parentElement.parentElement,root.querySelector('small')])child.hidden=on;
    q('fold').textContent=on?'Expand':'Compact';
   }
   q('fold').onclick=()=>compact(!landmark.hidden);
@@ -118,7 +185,7 @@ window.PathViewer=(()=>{
   let direction=1,t=0,mag=1,width,range;
   function resetFine(){
    width=view.w;
-   const local=total/Z.abs(cls.delta.value)**(Math.min(s.current.n,points[limit].n)-points[0].n);
+   const local=total/Z.abs(cls.delta.value)**(Math.min(s.current.n,points[last].n)-points[0].n);
    range=fineWindow(s.current.length,Math.max(1e-13,Math.min(width/3,local)/mag),0,total);
    fine.value=10000*(s.current.length-range.start)/range.span;
    q('span').textContent='Δc '+range.span.toPrecision(3);
@@ -134,18 +201,18 @@ window.PathViewer=(()=>{
    for(const el of [global,fine])el.setAttribute('aria-valuetext',a.label+' '+label);
    if(!s.julia&&q('follow').checked){
     cancelSpatialCameraMotion();view.cx=c.re;view.cy=c.im;
-    view.w=3.2/Z.abs(cls.delta.value)**Math.min(a.n,points[limit].n);
+    view.w=baseWidth/Z.abs(cls.delta.value)**Math.min(a.n,points[last].n);
     clampView();dirty=true;
    }
    if(!keep)resetFine();
    if(s.julia){
     const level=Math.min(a.n,cls.levels.max);
-    const cam=q('alpha').checked?{cx:0,cy:0,w:3.4/Z.abs(cls.alpha.value)**level,a:-level*Z.arg(cls.alpha.value)}:{...view};
+    const cam=q('alpha').checked?{cx:0,cy:0,w:3.4*Z.abs(unitScale)/Z.abs(cls.alpha.value)**level,a:-level*Z.arg(cls.alpha.value)+Z.arg(unitScale)}:{...view};
     applyConfig({...clone(cfg),seed:{...c}},cam);
     return;
    }
    s.preview=true;
-   JuliaLens.show(c,q('alpha').checked?Z.powInt(cls.alpha.value,Math.min(Math.floor(a.n),cls.levels.max)):null);
+   JuliaLens.show(c,q('alpha').checked?Z.div(Z.powInt(cls.alpha.value,Math.min(Math.floor(a.n),cls.levels.max)),unitScale):null);
    needDraw=true;
   }
   function pause(){clearInterval(s.timer);s.timer=null;q('play').textContent='Play';}
@@ -183,13 +250,13 @@ window.PathViewer=(()=>{
   q('play').onclick=()=>{
    if(s.timer)return pause();
    if(!s.julia){plane();move(t);}
-   if(direction>0&&t>=limit)move(0);
+   if(direction>0&&t>=last)move(0);
    if(direction<0&&!t)move(end);
    q('play').textContent='Pause';
    s.timer=setInterval(()=>{
     const next=Math.round((t+direction*.04)*100)/100;
-    move(direction>0?Math.min(limit,next):Math.max(0,next));
-    if(direction>0?t>=limit:t<=0)pause();
+    move(direction>0?Math.min(last,next):Math.max(0,next));
+    if(direction>0?t>=last:t<=0)pause();
    },60);
   };
   s.sync=()=>{if(!s.timer&&view.w!==width&&!fine.matches(':active'))resetFine();};
@@ -197,7 +264,7 @@ window.PathViewer=(()=>{
  }
  function sync(){
   if(session&&session.d!==degree())window.closeViewerPanel();
-  session?.sync?.();
+  session?.sync?.();window.AttachmentViewer?.sync();
  }
- return {mount,stop,degree,draw,sync};
+ return {mount,stop,degree,draw,sync,multiplier:2,startInput,parseMultiplier,coordinate};
 })();
