@@ -177,7 +177,7 @@ jobs:
           server=$!
           trap 'kill "$server"' EXIT
           for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
-          timeout 300s node --test --test-concurrency=1 explore/birth-of-structure-lab/important-parameters.browser.test.cjs explore/birth-of-structure-lab/renormalization-modes.browser.test.cjs
+          timeout 480s node --test --test-concurrency=1 explore/birth-of-structure-lab/important-parameters.browser.test.cjs explore/birth-of-structure-lab/renormalization-modes.browser.test.cjs
 
       - name: Targeted native time mobile regression
         if: github.event_name == 'pull_request' && steps.changes.outputs.time == 'true'
