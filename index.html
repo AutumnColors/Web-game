@@ -3,14 +3,14 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Games & Labs · Latest Updates</title>
+<title>Games & Labs</title>
 <style>
 :root{color-scheme:dark;--bg:#0b1220;--card:#141e30;--card2:#1b2840;--line:#2a3a55;--text:#eef3fa;--muted:#93a4bd;--accent:#79d4ff;--done:#81e9a1}
 *{box-sizing:border-box}
 body{margin:0;min-height:100vh;background:radial-gradient(ellipse at top,#172a45 0%,var(--bg) 62%);color:var(--text);font-family:system-ui,-apple-system,Segoe UI,Arial,sans-serif}
 main{max-width:720px;margin:0 auto;padding:32px 16px 56px}
 h1{font-size:clamp(2rem,7vw,3rem);margin:0 0 6px;letter-spacing:.02em}
-.sec{font-size:1.4rem;margin:40px 0 4px;letter-spacing:.02em}
+.sec{font-size:1.4rem;margin:40px 0 10px;letter-spacing:.02em}
 .sub{color:var(--muted);margin:0 0 28px}
 .sec+.sub{margin-bottom:16px}
 .subsec{font-size:1.15rem;margin-top:28px;color:var(--accent)}
@@ -20,58 +20,41 @@ h1{font-size:clamp(2rem,7vw,3rem);margin:0 0 6px;letter-spacing:.02em}
 .chip b{color:var(--muted);font-weight:600;font-variant-numeric:tabular-nums}
 .chip[aria-pressed="true"]{border-color:var(--c,var(--accent));background:var(--card2)}
 .chip:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.tagl{display:inline-flex;align-items:center;gap:5px;font-size:.74rem;color:var(--muted);margin-top:3px}
-.tagl i{width:7px;height:7px;border-radius:50%;background:var(--c)}
 .levels{display:grid;gap:12px;list-style:none;padding:0;margin:0}
-.level{display:flex;align-items:center;gap:12px;padding:12px 14px;background:var(--card);border:2px solid var(--line);border-radius:16px;color:inherit;text-decoration:none;transition:transform .12s,border-color .12s,background .12s}
-.level:hover,.level:focus-visible{border-color:var(--accent);background:var(--card2);transform:translateY(-2px);outline:none}
-.num{flex:none;width:48px;height:48px;border-radius:12px;display:grid;place-items:center;font-weight:800;font-size:1.2rem;background:#0e1626;border:2px solid var(--line);font-variant-numeric:tabular-nums}
-.num.badge{font-size:.85rem;color:var(--accent)}
+.level{display:flex;align-items:center;gap:12px;width:100%;min-width:0;min-height:64px;padding:11px 14px;background:var(--card);border:2px solid var(--line);border-radius:16px;color:inherit;text-decoration:none;transition:border-color .12s,background .12s}
+.level:hover,.level:focus-visible{border-color:var(--accent);background:var(--card2);outline:none}
+.no{flex:none;width:2.1em;text-align:right;font-weight:750;font-size:1.15rem;font-variant-numeric:tabular-nums}
+.num{flex:none;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;font-weight:800;font-size:.8rem;background:#0e1626;border:2px solid var(--line);color:var(--accent)}
 .level.done .num{border-color:var(--done);color:var(--done)}
 .info{min-width:0;flex:1}
-.title{font-weight:750;font-size:1rem;line-height:1.3}
-.meta{flex:none;text-align:right;font-size:.85rem;color:var(--muted);font-variant-numeric:tabular-nums}
-.meta .ok{color:var(--done);font-weight:700}
-.pinned-label{display:inline-block;color:var(--accent);font-weight:700;font-size:.75rem;margin-bottom:4px}
-.detail{color:var(--muted);font-size:.76rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:440px;margin-top:3px}
+.title{font-weight:750;font-size:1rem;line-height:1.3;overflow-wrap:anywhere}
+.line{display:flex;flex-wrap:wrap;gap:2px 12px;margin-top:3px;font-size:.8rem;color:var(--muted);font-variant-numeric:tabular-nums}
+.tagl{display:inline-flex;align-items:center;gap:5px}
+.tagl i{width:7px;height:7px;border-radius:50%;background:var(--c)}
+.ok{color:var(--done);font-weight:700}
+.month{margin:14px 0 0;font-size:.95rem;font-weight:700;color:var(--muted)}
+.month:first-child{margin-top:0}
 .foot{margin-top:28px;text-align:center}
 .reset{background:none;border:0;color:var(--muted);font:inherit;font-size:.85rem;cursor:pointer;text-decoration:underline}
-/* Compact, viewport-safe cards with no descriptions. */
 html,body{width:100%;max-width:100%;overflow-x:hidden}
 .levels{width:100%;grid-template-columns:minmax(0,1fr)}
-.level{min-height:64px}
-.pinned-label{margin-bottom:2px}
-
-.levels,.level,.info{min-width:0;max-width:100%}
-.level{width:100%;overflow:hidden;box-sizing:border-box}
-.title{overflow-wrap:anywhere;word-break:normal}
-.detail{max-width:100%;min-width:0}
-.meta{max-width:26%;overflow-wrap:anywhere}
 @media(max-width:600px){
-  main{width:100%;max-width:100%;padding:22px 12px 40px}
-  .level{gap:10px;padding:11px 12px;align-items:center;border-radius:14px}
-  .num{width:38px;height:38px;font-size:1rem}
-  .num.badge{font-size:.75rem}
-  .title{font-size:1rem;line-height:1.25;overflow-wrap:anywhere}
-  .info{width:0;flex:1 1 0;overflow:hidden}
-  .meta{display:none}
-  .detail{font-size:.72rem}
+  main{padding:22px 12px 40px}
+  .level{gap:10px;padding:10px 12px 10px 8px;border-radius:14px}
+  .no{font-size:1.05rem}
+  .num{width:38px;height:38px;font-size:.72rem}
   .chip{min-height:40px;padding:0 12px;font-size:.88rem}
-}
-@media(max-width:390px){
-  .level{gap:9px;padding:10px}
-  .num{width:34px;height:34px}
-  .meta{display:none}
 }
 </style>
 </head>
 <body>
 <main>
-  <h1>Games & Labs</h1><p class="sub">Pinned research first, then recently updated applications.</p><p class="sub" id="status">Loading app catalog…</p>
+  <h1>Games & Labs</h1><p class="sub" id="status">Newest first. Number 1 is the first app ever added.</p>
   <nav class="tags" id="tags" aria-label="Filter by category"></nav>
-  <ol class="levels" id="recent"></ol>
+  <section id="pinned"><h2 class="sec">Pinned</h2><ol class="levels" id="pins"></ol></section>
+  <section id="all"><h2 class="sec">By date added</h2><ol class="levels" id="recent"></ol></section>
   <section id="incubator"><h2 class="sec">Incubator</h2><p class="sub">Experiments with unresolved research questions.</p><ol class="levels" id="incubating"></ol></section>
-  <section id="findings"><h2 class="sec">Findings</h2><p class="sub">Research results and their connection to established mathematics.</p><ol class="levels"><li><a class="level" href="findings/"><span class="num badge">φ</span><span class="info"><div class="title">From Feigenbaum to Fibonacci universality</div><div class="detail">Golden-mean Siegel dynamics · Recovered P and Q</div></span><span class="meta">Dec 6, 2026</span></a></li></ol></section>
+  <section id="findings"><h2 class="sec">Findings</h2><p class="sub">Research results and their connection to established mathematics.</p><ol class="levels"><li><a class="level" href="findings/"><span class="num">φ</span><span class="info"><div class="title">From Feigenbaum to Fibonacci universality</div><div class="line"><span>6 Dec 2026</span><span>Golden-mean Siegel dynamics · Recovered P and Q</span></div></span></a></li></ol></section>
   <div class="foot"><button class="reset" id="reset" type="button">Reset progress</button></div>
 </main>
 <script src="shared/progress.js"></script>
@@ -84,19 +67,22 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 <script src="music.js"></script>
 <script src="research.js"></script>
 <script src="public-apps.js"></script>
+<script src="app-order.js"></script>
 <script>
 'use strict';
-const catalogUrl='app-catalog.json';
 const TAGS=window.APP_TAGS||[];
 const tagById=new Map(TAGS.map(t=>[t.id,t]));
 let allItems=[];
-const normalizePath=p=>String(p).replace(/\/index\.html$/,'/');
-function curatedItems(metadata=[]){
-  const dates=new Map(metadata.map(e=>[normalizePath(e.path),e.date]));
+// Order and numbers come only from public-apps.js (see app-order.js), never from edit or build times.
+function curatedItems(){
   const progress=GameKit.get();
   const done=new Map((window.LEVELS||[]).map(x=>[x.path,!!progress[x.id]?.completed]));
-  return (window.PUBLIC_APPS||[]).map(e=>({...e,date:dates.get(e.path)||null,done:done.get(e.path)||false,pinned:!!e.pin,tag:window.tagFor?window.tagFor(e.path):''})).sort((a,b)=>(a.pin||Infinity)-(b.pin||Infinity)||(Date.parse(b.date)||0)-(Date.parse(a.date)||0)||a.title.localeCompare(b.title));
+  return orderApps(window.PUBLIC_APPS||[]).map(e=>({...e,done:done.get(e.path)||false,tag:window.tagFor?window.tagFor(e.path):''}));
 }
+const zone={timeZone:'Asia/Ho_Chi_Minh'};
+const dayText=new Intl.DateTimeFormat('en-GB',{...zone,day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'});
+const monthText=new Intl.DateTimeFormat('en-GB',{...zone,month:'long',year:'numeric'});
+const formatted=(f,e)=>{const d=new Date(e.added);return e.added&&!Number.isNaN(+d)?f.format(d):''};
 function currentTag(){const h=location.hash.slice(1);return tagById.has(h)?h:''}
 function drawTags(active){
   const nav=document.getElementById('tags');nav.replaceChildren();
@@ -112,48 +98,39 @@ function drawTags(active){
     nav.append(b);
   });
 }
-function draw(arr,id='recent'){
+function el(tag,cls,text){const n=document.createElement(tag);if(cls)n.className=cls;if(text!==undefined)n.textContent=text;return n}
+function draw(arr,id='recent',months=false){
   const list=document.getElementById(id);list.replaceChildren();
+  let month='';
   arr.forEach(e=>{
-    const li=document.createElement('li'),a=document.createElement('a');
-    a.href=e.path;a.className='level'+(e.done?' done':'');
-    const num=document.createElement('span');num.className='num badge';num.textContent=e.pinned?'★':(e.badge||'↗');
-    const info=document.createElement('span');info.className='info';
-    const title=document.createElement('div');title.className='title';title.textContent=e.title;
-
-    if(e.pinned){const pinned=document.createElement('small');pinned.className='pinned-label';pinned.textContent='★ Pinned';info.append(pinned);}
-    info.append(title);
+    // A hand-placed app sits by number, not by date, so it does not start a month of its own.
+    const m=months&&!e.order?formatted(monthText,e):'';
+    if(m&&m!==month){month=m;list.append(el('li','month',m))}
+    const li=el('li'),a=el('a','level'+(e.done?' done':''));a.href=e.path;
+    const no=el('span','no',e.number);no.setAttribute('aria-label','Number '+e.number);
+    const badge=el('span','num',e.badge||'↗');badge.setAttribute('aria-hidden','true');
+    const info=el('span','info'),line=el('div','line');
+    line.append(el('span','date',formatted(dayText,e)||'No date'));
     const t=tagById.get(e.tag);
-    if(t){const tl=document.createElement('span');tl.className='tagl';tl.style.setProperty('--c',t.color);const d=document.createElement('i');tl.append(d,t.label);info.append(tl)}
-    const meta=document.createElement('span');meta.className='meta';
-    const stamp=e.date?new Date(e.date):null;
-    meta.textContent=stamp&&!Number.isNaN(stamp.getTime())?stamp.toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'}):'—';
-    if(e.done){const ok=document.createElement('div');ok.className='ok';ok.textContent='✓ Cleared';meta.append(ok)}
-    a.append(num,info,meta);li.append(a);list.append(li);
+    if(t){const tl=el('span','tagl');tl.style.setProperty('--c',t.color);tl.append(el('i'),t.label);line.append(tl)}
+    if(e.done)line.append(el('span','ok','✓ Cleared'));
+    info.append(el('div','title',e.title),line);
+    a.append(no,badge,info);li.append(a);list.append(li);
   });
 }
 function show(){
   const active=currentTag();
   drawTags(active);
   const filtered=active?allItems.filter(e=>e.tag===active):allItems;
-  draw(filtered.filter(e=>e.status==='core'));
-  const incubating=filtered.filter(e=>e.status==='incubator');
-  draw(incubating,'incubating');
+  const pinned=filtered.filter(e=>e.pin).sort((a,b)=>a.pin-b.pin);
+  const rest=filtered.filter(e=>!e.pin);
+  const core=rest.filter(e=>e.status!=='incubator'),incubating=rest.filter(e=>e.status==='incubator');
+  draw(pinned,'pins');draw(core,'recent',true);draw(incubating,'incubating');
+  document.getElementById('pinned').hidden=!pinned.length;
+  document.getElementById('all').hidden=!core.length;
   document.getElementById('incubator').hidden=!incubating.length;
 }
-async function render(){
-  const status=document.getElementById('status');
-  let metadata=[];
-  try{
-    const response=await fetch(catalogUrl+'?t='+Math.floor(Date.now()/300000),{cache:'no-cache'});
-    if(!response.ok)throw Error('Catalog not published');
-    const catalog=await response.json();
-    if(Array.isArray(catalog.apps))metadata=catalog.apps;
-    status.textContent='Curated collection · '+new Date(catalog.generatedAt).toLocaleString();
-  }catch(err){status.textContent='Curated collection · update dates unavailable';}
-  allItems=curatedItems(metadata);
-  show();
-}
+function render(){allItems=curatedItems();show()}
 document.getElementById('reset').addEventListener('click',()=>{if(!confirm('Reset all progress?'))return;try{localStorage.removeItem(GameKit.key)}catch{}render()});
 window.addEventListener('hashchange',show);
 window.addEventListener('pageshow',e=>{if(e.persisted)render()});render();
