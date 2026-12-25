@@ -82,6 +82,93 @@ test('A path without an estimate never shows one, and playback ends at its last 
  await page.waitForFunction(()=>+document.querySelector('[data-global]').value<3.7);
  await panel.locator('[data-play]').click();await panel.locator('[data-plane]').click();assert.equal(await page.evaluate(()=>cfg.fractal),'mandelbrot');
 }));
+/* Hold worker replies back so that their order is under the test's control. The page keeps the real client underneath. */
+const holdReplies=page=>page.evaluate(()=>{
+ window.held=[];const run=AttachmentClient.run;window.realRun=run;
+ AttachmentClient.run=(op,input,rest)=>new Promise(resolve=>{held.push({op,input,rest,resolve,release:async()=>resolve(await run(op,input,rest))});});
+});
+const info=panel=>panel.locator('[data-start-info]').innerText();
+test('Rapid selection changes: only the current selection can start a search',()=>phone(M,async(page,panel)=>{
+ await openPath(page);await panel.locator('[data-start-info]').filter({hasText:'period 1 '}).waitFor();
+ const find=panel.locator('[data-find]');assert.equal(await find.isEnabled(),true);
+ // same task: the pin moves and Find path is pressed before any synchronization
+ await holdReplies(page);
+ const first=await page.evaluate(()=>{setMandelbrotPin({re:-.1,im:.72});const b=document.querySelector('[data-find]');b.click();return {ops:held.map(h=>h.op),disabled:b.disabled,status:document.querySelector('[data-status]').textContent};});
+ assert.deepEqual(first,{ops:['component'],disabled:true,status:'The selection changed. Reading it first.'});
+ // a second selection while the first is still being read
+ await select(page,-1,.05);await page.waitForFunction(()=>held.length===2);
+ assert.equal(await find.isDisabled(),true);
+ // replies arrive in the wrong order: the newer one counts, the older one is ignored
+ await page.evaluate(()=>held[1].release());await panel.locator('[data-start-info]').filter({hasText:'period 2 '}).waitFor();
+ await page.evaluate(()=>held[0].release());await page.waitForTimeout(250);
+ assert.match(await info(panel),/period 2 /);assert.equal(await find.isEnabled(),true);
+ await panel.locator('[data-multiplier]').fill('5');await find.click();await page.waitForFunction(()=>held.length===3);
+ assert.deepEqual(await page.evaluate(()=>[held[2].op,held[2].input.period,Math.round(held[2].input.center.re)]),['cascade',2,-1]);
+}));
+test('A delayed reply for a selection that has moved is not accepted, and a point outside keeps Find path off',()=>phone(M,async(page,panel)=>{
+ await holdReplies(page);await openPath(page);await page.waitForFunction(()=>held.length===1);
+ assert.equal(await panel.locator('[data-find]').isDisabled(),true);
+ // the reply lands in the same task as the new selection, before the panel has noticed it
+ await page.evaluate(async()=>{const k=await realRun('component',held[0].input);setMandelbrotPin({re:1,im:1});held[0].resolve(k);await 0;await 0;window.after=[document.querySelector('[data-find]').disabled,document.querySelector('[data-start-info]').textContent];});
+ const after=await page.evaluate(()=>after);assert.equal(after[0],true);assert.doesNotMatch(after[1],/period 1 /);
+ await page.waitForFunction(()=>held.length===2);await page.evaluate(()=>held[1].release());
+ await panel.locator('[data-start-info]').filter({hasText:'outside the set'}).waitFor();assert.equal(await panel.locator('[data-find]').isDisabled(),true);
+}));
+test('A running search keeps its start when the selection moves; cancelling returns to the new selection',()=>phone(M,async(page,panel)=>{
+ await openPath(page);await select(page,-.1,.72);await panel.locator('[data-start-info]').filter({hasText:'period 3 '}).waitFor();
+ await holdReplies(page);await panel.locator('[data-multiplier]').fill('5');await panel.locator('[data-find]').click();
+ await select(page,-1,.05);await page.waitForTimeout(300);
+ assert.deepEqual(await page.evaluate(()=>held.map(h=>h.op)),['cascade'],'the search is not replaced');assert.match(await info(panel),/period 3 /);
+ await page.evaluate(()=>held[0].release());await panel.locator('[data-summary]').filter({hasText:'3 → 15 → 75'}).waitFor();
+ // again, and cancel: the form reads the selection made meanwhile
+ await panel.locator('[data-back]').click();await page.waitForFunction(()=>held.length===2);await page.evaluate(()=>held[1].release());
+ await panel.locator('[data-start-info]').filter({hasText:'period 2 '}).waitFor();
+ await panel.locator('[data-multiplier]').fill('5');await panel.locator('[data-find]').click();await select(page,-.1,.72);
+ await page.evaluate(()=>held[2].resolve({status:'cancelled'}));
+ await page.waitForFunction(()=>held.length===4&&held[3].op==='component');assert.equal(await panel.locator('[data-find]').isDisabled(),true);
+ await page.evaluate(()=>held[3].release());await panel.locator('[data-start-info]').filter({hasText:'period 3 '}).waitFor();
+ assert.equal(await panel.locator('[data-find]').isEnabled(),true);assert.equal(await panel.locator('[data-status]').innerText(),'Cancelled.');
+}));
+test('A family change discards replies in both panels',async()=>{
+ const change=page=>page.evaluate(()=>applyConfig({...clone(cfg),fractal:'multibrot',power:3},{cx:0,cy:0,w:3.2,a:0}));
+ await phone(M,async(page,panel)=>{
+  await openPath(page);await panel.locator('[data-start-info]').filter({hasText:'period 1 '}).waitFor();
+  await holdReplies(page);await panel.locator('[data-multiplier]').fill('7');await panel.locator('[data-find]').click();
+  await page.waitForFunction(()=>held.length===1);   // ×7 has no saved route, so this is a real search
+  // the quadratic result arrives in the same task as the change to z³ + c
+  await page.evaluate(async()=>{const r=await realRun('cascade',held[0].input);applyConfig({...clone(cfg),fractal:'multibrot',power:3},{cx:0,cy:0,w:3.2,a:0});held[0].resolve(r);});
+  await panel.waitFor({state:'hidden'});
+  await page.evaluate(()=>{AttachmentClient.run=realRun;});await openPath(page);
+  await panel.locator('[data-start-info]').filter({hasText:'period 1 '}).waitFor();assert.equal(await panel.locator('[data-summary]').count(),0);
+ });
+ await phone(M,async(page,panel)=>{
+  await openFinder(page);await holdReplies(page);await panel.locator('[data-find]').click();await page.waitForFunction(()=>held.length===1);
+  await change(page);await page.evaluate(()=>held[0].release());await panel.waitFor({state:'hidden'});
+  assert.equal(await page.evaluate(()=>AttachmentViewer.state()),null);
+ });
+});
+test('Attachment Finder: a running search keeps its start and says which selection its results belong to',()=>phone(M,async(page,panel)=>{
+ await openFinder(page);await select(page,-.1,.72);await holdReplies(page);
+ await panel.locator('[data-multiplier]').fill('2');await panel.locator('[data-find]').click();await select(page,-1,.05);
+ await panel.locator('[data-start-info]').filter({hasText:'Searching from c = -0.10000000 + 0.72000000i. Selected c = -1.0000000'}).waitFor();
+ await page.evaluate(()=>held[0].release());await panel.locator('[data-status]').filter({hasText:'Period 3 × 2'}).waitFor();
+ assert.match(await info(panel),/^Results are for c = -0\.10000000 \+ 0\.72000000i\./);
+ // the next search reads the selection at the moment it starts
+ await panel.locator('[data-find]').click();assert.equal(await page.evaluate(()=>held[1].input.parameter.re),-1);
+ await page.evaluate(()=>held[1].resolve({status:'cancelled'}));await panel.locator('[data-status]').filter({hasText:'Cancelled.'}).waitFor();
+ assert.match(await info(panel),/^Selected c = -1/);assert.equal(await panel.locator('[data-multiplier]').isEnabled(),true);
+}));
+test('α zoom follows the evidence for α, not for δ',()=>phone(M,async(page,panel)=>{
+ await openPath(page);await select(page,-1.7548776662466927,0);await panel.locator('[data-start-info]').filter({hasText:'period 3 '}).waitFor();
+ // same path twice: as computed, and with its measured α withheld
+ await panel.locator('[data-find]').click();await panel.locator('[data-summary]').filter({hasText:'Scaling: α and δ from the library.'}).waitFor();
+ assert.equal(await panel.locator('[data-alpha]').isEnabled(),true);
+ await panel.locator('[data-back]').click();await panel.locator('[data-start-info]').filter({hasText:'period 3 '}).waitFor();
+ await holdReplies(page);await panel.locator('[data-find]').click();
+ await page.evaluate(async()=>{const r=await realRun('cascade',held[0].input);r.accumulation.alpha=null;held[0].resolve(r);});
+ await panel.locator('[data-summary]').filter({hasText:'α unavailable (its measured ratios did not settle), δ measured; α zoom is off.'}).waitFor();
+ assert.equal(await panel.locator('[data-alpha]').isDisabled(),true);assert.equal(await panel.locator('[data-jump]').isEnabled(),true);
+}));
 test('Invalid input, outside points, cancellation and stale replies',()=>phone(M,async(page,panel)=>{
  await openPath(page);await panel.locator('[data-start-info]').filter({hasText:'period 1 '}).waitFor();
  for(const bad of ['1','2.5','']){await panel.locator('[data-multiplier]').fill(bad);await panel.locator('[data-find]').click();assert.match(await panel.locator('[data-status]').innerText(),/whole number/);}

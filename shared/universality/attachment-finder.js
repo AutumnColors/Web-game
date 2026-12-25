@@ -535,11 +535,18 @@ function estimateAccumulation(centers,d,P,m){
   if(!q||!finite(q.limit)||!(abs(q.delta)>1.5))return fail('The gaps between centers do not shrink geometrically yet.');
   const n=centers.length-1,gap=sub(centers[n],centers[n-1]),limit=add(centers[n],div(gap,sub(q.delta,C(1)))),shift=abs(sub(limit,q.limit))||abs(gap)*drift;
   if(drift>.05||shift>.05*p.gap)return fail('The gap ratio has not settled (change '+(100*drift).toFixed(1)+'%).');
-  // α: ratio of critical returns at the limit, at the deepest levels its own accuracy supports
+  // α: ratio of critical returns at the limit. Deep ratios suffer from the error of the limit, so as for δ the two successive
+  // ratios that agree best are used, and without two that agree within 2% there is no measured α.
   const uncertainty=Math.max(shift,8*EPS*abs(limit)),rows=[];let z=C(0),N=P,i=0;
   for(let level=0;level<centers.length;level++){for(;i<N;i++)z=add(powInt(z,d),limit);rows.push(z);N*=m;}
-  let alpha=null;for(let l=1;l<rows.length-1&&P*m**l<=4096;l++){const x=div(rows[l-1],rows[l]);if(!finite(x)||!(abs(x)>1))break;if(alpha&&abs(sub(x,alpha))/abs(x)>.5)break;alpha=x;}
-  return {status:'estimated',limit,delta:q.delta,alpha,returnScale:rows[0],drift,uncertainty};
+  let alpha=null,alphaDrift=Infinity,previous=null;
+  for(let l=1;l<rows.length-1&&P*m**l<=4096;l++){
+    const x=div(rows[l-1],rows[l]);if(!finite(x)||!(abs(x)>1))break;
+    const change=previous?abs(sub(x,previous))/abs(x):Infinity;if(change<alphaDrift){alpha=x;alphaDrift=change;}
+    previous=x;
+  }
+  if(!(alphaDrift<=.02))alpha=null;
+  return {status:'estimated',limit,delta:q.delta,alpha,alphaDrift:alpha?alphaDrift:null,returnScale:rows[0],drift,uncertainty};
 }
 /* The Path Finder's recursion: parent → attachment → child → parent, until a budget or a failure ends it. */
 function discoverCascade(input,options={}){

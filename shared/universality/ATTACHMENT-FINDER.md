@@ -33,9 +33,21 @@ If the root cannot be told apart from the co-roots, the result is `ambiguous`.
 
 Exact fractions over d^N − 1. For a satellite of the main component they come from the rotation set of k/m; for any other component by tuning, digit i → word wᵢ of the parent. The d rays at root and co-roots have consecutive numerators. Primitive starts are traced numerically and accepted only when two distances agree on a periodic angle. Status `verified` means exact combinatorics for the identified component; landing is not proved by interval arithmetic. Compared in the tests with rays traced beside the attachment and with the Julia Album dictionary.
 
-## Accumulation
+## Accumulation and scaling constants
 
-δ is the last settled gap ratio, the limit a geometric extrapolation, α the critical return ratio at the limit: the method of `cascade-estimates.json`. Shown only if two successive ratios agree within 5%. Library α and δ replace the measured ones only when the measured δ of the same path agrees within 1%. They are never needed to find an attachment.
+δ is the last settled gap ratio, the limit a geometric extrapolation, α the critical return ratio at the limit: the method of `cascade-estimates.json`. The limit and δ are shown only if two successive gap ratios agree within 5%, α only if two successive return ratios agree within 2%. None of them is needed to find an attachment.
+
+α and δ of a path each carry a source, `library`, `measured` or `unavailable` (`scalingConstants` in `cascade-path.js`):
+
+| Evidence | α | δ |
+| --- | --- | --- |
+| The path continues a saved route: same components, same branch. A reliable measured α does not contradict it | library | library |
+| Measured α within 2% **and** measured δ within 1% of one saved class | library | library |
+| δ agrees with a class, α was not measured | unavailable, α zoom off | measured |
+| Measured α or δ disagrees with every class | measured | measured |
+| No stable estimate, no saved route | unavailable, α zoom off | unavailable |
+
+Agreement in δ alone never assigns α. An established class does not create an accumulation estimate.
 
 ## Limits
 

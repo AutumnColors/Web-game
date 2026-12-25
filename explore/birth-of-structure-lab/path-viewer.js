@@ -45,20 +45,25 @@ window.PathViewer=(()=>{
   dot(project(current.c),10,'#4eb8ff',true);g.restore();
  }
  // The component under the selected point; without a selection, the main component.
+ // `key` identifies the selection and the family: a component is usable only while its key is the current one.
  function startInput(d){
-  if(!pin)return {key:'main',input:{degree:d,center:{re:0,im:0},period:1}};
+  const family=cfg.fractal+':'+degree()+':';
+  if(!pin)return {key:family+'main',main:true,input:{degree:d,center:{re:0,im:0},period:1}};
   const c={re:pin.re,im:pin.im};
-  return {key:c.re+','+c.im,input:{degree:d,parameter:c,...(pin.r?.kind==='inside'?{period:pin.r.period}:{})}};
+  return {key:family+c.re+','+c.im,input:{degree:d,parameter:c,...(pin.r?.kind==='inside'?{period:pin.r.period}:{})}};
  }
  const coordinate=(c,n=8)=>c.re.toPrecision(n)+(Math.abs(c.im)<1e-15?'':(c.im<0?' − ':' + ')+Math.abs(c.im).toPrecision(n)+'i');
  function parseMultiplier(text){const m=Number(text);return Number.isInteger(m)&&m>=2&&m<=4096?m:null;}
+ const current=s=>session===s&&degree()===s.d&&!!s.component&&s.component.key===startInput(s.d).key;
  async function resolveStart(s,show){
-  const {key,input}=startInput(s.d);
+  const {key,input,main}=startInput(s.d);
   if(s.startKey===key)return;
   s.startKey=key;s.component=null;show('Reading the selected component…');
   const k=await AttachmentClient.run('component',input);
-  if(session!==s||s.startKey!==key||k.status==='cancelled')return;
-  if(k.status==='verified'){s.component=k;show('Start: period '+k.period+' · c = '+coordinate(k.center)+(key==='main'?' (main component). Tap a bulb to start there.':''));}
+  if(session!==s||s.startKey!==key)return;                       // a newer selection or panel took over
+  if(k.status==='cancelled'){s.startKey=null;return;}             // the next sync reads it again
+  if(startInput(s.d).key!==key)return;                           // the selection moved and sync has not run yet
+  if(k.status==='verified'){s.component={...k,key};show('Start: period '+k.period+' · c = '+coordinate(k.center)+(main?' (main component). Tap a bulb to start there.':''));}
   else show(k.reason+' Tap inside a bulb.');
  }
  async function mount(root,{finder=false}={}){
@@ -68,25 +73,25 @@ window.PathViewer=(()=>{
    <small data-start-info role="status"></small>
    <label>Period multiplication<input data-multiplier type="number" inputmode="numeric" min="2" max="4096" step="1" value="2"></label>
    <div class="path-row" data-presets></div>
-   <div class="path-row"><button data-find>Find path</button><button data-cancel hidden>Cancel</button></div>
+   <div class="path-row"><button data-find disabled>Find path</button><button data-cancel hidden>Cancel</button></div>
    <small data-status role="status"></small>
    <button data-attachments>Attachment Finder</button>
    <details data-saved><summary>Saved cascades</summary><div class="unified-actions" data-saved-body><small>Reading saved cascades…</small></div></details>`;
   const input=q('multiplier'),status=t=>{q('status').textContent=t;};
   input.value=PathViewer.multiplier;
-  for(const m of [2,3,4,5,6]){const b=document.createElement('button');b.type='button';b.textContent='×'+m;b.onclick=()=>{input.value=m;};q('presets').append(b);}
+  for(const m of [2,3,4,5,6]){const b=document.createElement('button');b.type='button';b.textContent='×'+m;b.onclick=()=>{if(!input.disabled)input.value=m;};q('presets').append(b);}
   let options=[];
-  const showStart=t=>{q('start-info').textContent=t;};
-  resolveStart(s,showStart);
-  // follow a new selection while this form is open; a running search is not disturbed
-  s.sync=()=>{if(!s.searching&&!AttachmentClient.busy())resolveStart(s,showStart);};
-  function searching(on){s.searching=on;q('find').hidden=on;q('cancel').hidden=!on;input.disabled=on;}
+  const refresh=()=>{q('find').disabled=!current(s);},showStart=t=>{q('start-info').textContent=t;refresh();};
+  // Follow a new selection while this form is open, replacing a reading still in progress. A running search keeps its start.
+  s.sync=()=>{if(s.searching||degree()!==s.d)return;resolveStart(s,showStart);refresh();};
+  s.sync();
+  function searching(on){s.searching=on;q('find').hidden=on;q('cancel').hidden=!on;input.disabled=on;if(!on)s.sync();}
   q('attachments').onclick=()=>{const m=parseMultiplier(input.value);if(m)PathViewer.multiplier=m;stop();mount(root,{finder:true});};
   q('cancel').onclick=()=>AttachmentClient.cancel();
   q('find').onclick=async()=>{
    const m=parseMultiplier(input.value);
    if(!m){status('Enter a whole number from 2 to 4096.');return;}
-   if(!s.component){status('Select a point inside a bulb first.');return;}
+   if(!current(s)){s.sync();status('The selection changed. Reading it first.');return;}
    PathViewer.multiplier=m;
    const component=s.component,saved=P.savedRoute(options,component,m);
    if(saved){try{viewPath(root,s,P.build(saved.cls,saved.start),q);}catch(e){status(e.message);}return;}
@@ -97,10 +102,11 @@ window.PathViewer=(()=>{
     seen.push(p.period);status('Generation '+p.generation+' · '+seen.join(' → '));
    }});
    if(session!==s)return;
-   searching(false);
+   if(degree()!==s.d){s.searching=false;window.closeViewerPanel();return;}   // the family changed: this result belongs to another map
+   if(result.steps?.length&&result.status!=='cancelled'){viewPath(root,s,{...P.fromDiscovery(result,options),result},q);return;}
+   searching(false);                                              // back to the form, which reads a selection made meanwhile
    if(result.status==='cancelled'){status('Cancelled.');return;}
-   if(!result.steps?.length){status((result.stop?.status||result.status)==='ambiguous'?'Ambiguous: '+(result.stop?.reason||result.reason):result.stop?.reason||result.reason);return;}
-   viewPath(root,s,{...P.fromDiscovery(result,options),result},q);
+   status('From period '+component.period+' × '+m+': '+((result.stop?.status||result.status)==='ambiguous'?'Ambiguous: '+(result.stop?.reason||result.reason):result.stop?.reason||result.reason));
   };
   try{
    library??=Promise.all(['classes','cascade-estimates'].map(name=>
@@ -131,13 +137,15 @@ window.PathViewer=(()=>{
   };
  }
  function summary(path){
-  if(path.source==='library')return 'Saved cascade · library α and δ.';
+  if(path.source==='library')return 'Saved cascade · α and δ from the library.';
+  const {alpha,delta}=path.constants,say=(name,x)=>name+' '+(x.source==='library'?'from the library':x.source);
+  const constants=alpha.source===delta.source?'α and δ '+(alpha.source==='library'?'from the library':alpha.source):say('α',alpha)+(alpha.reason?' ('+alpha.reason+')':'')+', '+say('δ',delta);
   const {result}=path;
   return 'Discovered · '+result.periods.join(' → ')+'. '+result.steps.length+' verified generation'+(result.steps.length>1?'s':'')+', standard (binary64) precision. Stopped: '+result.stop.reason+' '+
-   (path.limit===null?'No accumulation estimate: '+result.accumulation.reason:'Accumulation is a numerical estimate; δ '+(path.scaling==='library'?'agrees with the library class.':'measured from this path.'));
+   (path.limit===null?'No accumulation estimate: '+result.accumulation.reason:'Accumulation is a numerical estimate.')+' Scaling: '+constants+(alpha.value?'.':'; α zoom is off.');
  }
  function viewPath(root,s,path,q){
-  s.path=path;s.searching=false;
+  AttachmentClient.cancel();s.startKey=null;s.path=path;s.searching=false;   // the form is gone: nothing may still write to it
   const {points,limit,stop:last,cls}=path,end=points.length-1,total=points[end].length;
   const baseWidth=path.width||3.2,unitScale=path.juliaUnit||{re:1,im:0};
   root.innerHTML=`
@@ -155,7 +163,7 @@ window.PathViewer=(()=>{
    <small><span style="color:#66ebbf">Centers</span> · <span style="color:#ffb464">Bifurcations</span> · <span style="color:#ce98ff">Limit</span> · Dashed extension</small>`;
   q('summary').textContent=summary(path);
   if(limit===null){q('jump').disabled=true;q('jump').title='No reliable accumulation estimate';}
-  q('alpha').disabled=!cls.alpha.value;
+  q('alpha').disabled=!path.constants.alpha.value;q('alpha').parentElement.title=path.constants.alpha.value?'α '+path.constants.alpha.source:'α unavailable';
   JuliaAlbumMarkers.setComputed(path.source==='discovered'?points.filter(p=>p.kind==='center'||p.kind==='fork').map(p=>({...p.c,kind:p.kind==='fork'?'bifurcation':'superstable',label:p.kind==='fork'?p.label.split(' attach')[0]:'P'+path.rows[p.n].N})):null);
   const parameter=clone(cfg);
   let camera={...view},juliaCamera={cx:0,cy:0,w:3.4,a:0};

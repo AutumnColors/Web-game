@@ -176,10 +176,62 @@ test('Paths: saved routes are the fast path, discovered ones follow their intern
   assert.equal(P.savedRoute(options,k(C(-.12256116687665366,-.7448617666197442),3),3).cls.id,'quadratic-tripling-lower');
   assert.equal(P.savedRoute(options,k(C(-1.7548776662466927),3),2),null);assert.equal(P.savedRoute(options,k(C(0),1),7),null);
   const r=A.discoverCascade({degree:2,parameter:C(-1.7548776662466927),multiplier:2}),path=P.fromDiscovery(r,options);
-  assert.equal(path.scaling,'library');assert.equal(path.points[path.limit].kind,'limit');assert.equal(path.stop,path.limit);assert.equal(path.points[path.limit+1].kind,'beyond');
+  assert.deepEqual([path.constants.classId,path.constants.evidence,path.constants.alpha.source,path.constants.delta.source],['quadratic-doubling','measured','library','library']);assert.equal(path.points[path.limit].kind,'limit');assert.equal(path.stop,path.limit);assert.equal(path.points[path.limit+1].kind,'beyond');
   for(let i=1;i<path.points.length;i++)assert.ok(path.points[i].length>path.points[i-1].length);
   for(let i=0;i<path.limit;i++){const mid=P.sample(path,i+.5);assert.ok(Math.abs(P.position(path,'length',mid.length)-i-.5)<1e-6);}
   // a halfway point of the first segment really has multiplier modulus < 1 (it is inside the parent)
   const rabbit=P.fromDiscovery(A.discoverCascade({degree:2,center:C(0),period:1,multiplier:7},{maxGenerations:1})),half=P.sample(rabbit,.5).c;
   assert.ok(A.attractingCycle(half,2).period===1);
+});
+
+/* Scaling constants: α and δ have separate evidence. */
+const window3=()=>A.discoverCascade({degree:2,parameter:C(-1.7548776662466927),multiplier:2});   // doubling in the period-3 window: on no saved route
+const doubling=()=>P.choices(saved,2,estimates).find(k=>k.id==='quadratic-doubling');
+test('δ agreement without a measured α does not assign the library α',()=>{
+  const r=window3(),options=P.choices(saved,2,estimates),k=doubling();
+  assert.ok(X.abs(X.sub(r.accumulation.delta,k.delta.value))<1e-4,'δ does agree');
+  const p=P.fromDiscovery({...r,accumulation:{...r.accumulation,alpha:null}},options);
+  assert.equal(p.constants.classId,null);assert.equal(p.constants.alpha.source,'unavailable');assert.equal(p.constants.alpha.value,null);assert.equal(p.cls.alpha.value,null);assert.ok(p.constants.alpha.reason);
+  // δ and the accumulation estimate stay, as measured
+  assert.equal(p.constants.delta.source,'measured');assert.deepEqual(p.cls.delta.value,r.accumulation.delta);
+  assert.equal(p.points[p.limit].kind,'limit');assert.deepEqual(p.points[p.limit].c,r.accumulation.limit);
+});
+test('A conflicting measured α keeps the library out, even on a saved route',()=>{
+  const wrong=C(-1.7,.4);
+  for(const r of [window3(),A.discoverCascade({degree:2,center:C(0),period:1,multiplier:2})]){
+    const p=P.fromDiscovery({...r,accumulation:{...r.accumulation,alpha:wrong}},P.choices(saved,2,estimates));
+    assert.equal(p.constants.classId,null);assert.deepEqual(p.constants.alpha,{value:wrong,source:'measured'});
+    assert.equal(p.constants.delta.source,'measured');assert.notEqual(p.limit,null);
+  }
+  // agreement in α alone is not enough either
+  const r=window3(),p=P.fromDiscovery({...r,accumulation:{...r.accumulation,delta:C(6)}},P.choices(saved,2,estimates));
+  assert.equal(p.constants.classId,null);assert.equal(p.constants.alpha.source,'measured');
+});
+test('Established routes give library α and δ, without needing a measured α',()=>{
+  const options=P.choices(saved,2,estimates),k=doubling();
+  const built=P.build(k);assert.deepEqual([built.constants.alpha,built.constants.delta],[{value:k.alpha.value,source:'library'},{value:k.delta.value,source:'library'}]);
+  const r=A.discoverCascade({degree:2,center:C(0),period:1,multiplier:2});
+  for(const accumulation of [r.accumulation,{...r.accumulation,alpha:null},{status:'unresolved',reason:'test'}]){
+    const p=P.fromDiscovery({...r,accumulation},options);
+    assert.deepEqual([p.constants.classId,p.constants.evidence,p.constants.alpha.source,p.constants.delta.source],['quadratic-doubling','route','library','library']);
+    assert.deepEqual(p.cls.alpha.value,k.alpha.value);assert.equal(p.limit===null,accumulation.status!=='estimated','the class does not create an accumulation estimate');
+  }
+  // the last saved center of an experimental route has no saved successor: identity then rests on the kept branch
+  const e=estimates.find(p=>p.d===3&&p.m===3),last=A.discoverCascade({degree:3,center:e.centers[5],period:3**5,multiplier:3});
+  assert.equal(P.routeIdentity(P.choices(saved,3,estimates),last).cls.id,'estimated-3-3');
+  // same degree and multiplier, other branch: no identity
+  const other=A.discoverCascade({degree:2,parameter:C(-.12,-.74),multiplier:4});
+  assert.equal(P.routeIdentity(options,other),null);assert.equal(P.routeIdentity(options,window3()),null);
+});
+test('Measured α needs two successive ratios that agree; a path without a class is labelled measured or unavailable',()=>{
+  const r=A.discoverCascade({degree:2,center:C(0),period:1,multiplier:7}),p=P.fromDiscovery(r,P.choices(saved,2,estimates));
+  assert.ok(r.accumulation.alphaDrift<=.02);assert.deepEqual([p.constants.classId,p.constants.alpha.source,p.constants.delta.source],[null,'measured','measured']);
+  // a real path whose δ has settled while its α has not: α is withheld, δ and the limit are kept
+  const early=A.discoverCascade({degree:7,center:C(0),period:1,multiplier:3},{maxGenerations:3}),q=P.fromDiscovery(early);
+  assert.equal(early.accumulation.status,'estimated');assert.equal(early.accumulation.alpha,null);
+  assert.deepEqual([q.constants.alpha.source,q.constants.delta.source,q.points[q.limit].kind],['unavailable','measured','limit']);
+  // centers that converge geometrically to a point with no renormalization: ratios of critical returns never agree
+  for(const c of [C(.1,.1),C(-.5,.5),C(-.7,.2)])assert.equal(A.estimateAccumulation([0,1,2,3,4].map(i=>C(c.re+.01/5**i,c.im)),2,1,3).alpha,null);
+  const few=P.fromDiscovery(A.discoverCascade({degree:2,center:C(0),period:1,multiplier:60}));
+  assert.deepEqual([few.constants.alpha.source,few.constants.delta.source,few.limit],['unavailable','unavailable',null]);
 });

@@ -1,6 +1,6 @@
 /* Attachment Finder off the main thread. Requests {id, op, input, options}; replies {id, progress} and {id, result}. */
 'use strict';
-importScripts('return-field.js?v=paths-1','attachment-finder.js?v=1');
+importScripts('return-field.js?v=paths-1','attachment-finder.js?v=2');
 const OPS={
   component(input,o){try{const k=AttachmentFinder.resolveParentComponent(input,o);return {status:'verified',degree:k.degree,period:k.period,center:k.center,radius:k.radius};}catch(e){return {status:e.status||'unresolved',reason:e.message};}},
   cascade:(input,o)=>AttachmentFinder.discoverCascade(input,o),

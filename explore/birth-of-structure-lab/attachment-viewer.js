@@ -79,19 +79,31 @@ function mount(root,d,back){
   <div class="attachment-list" data-results></div>`;
  const q=id=>root.querySelector('[data-'+id+']'),input=q('multiplier'),status=t=>{q('status').textContent=t;};
  input.value=PathViewer.multiplier;
- const describe=()=>{q('start-info').textContent=pin?'Selected c = '+PathViewer.coordinate(pin):'Main component. Tap a bulb to choose another.';};
+ // What is selected now, and what a running search or the listed results belong to when that is something else.
+ const name=()=>pin?'c = '+PathViewer.coordinate(pin):'main component';
+ const describe=()=>{
+  const now=PathViewer.startInput(d).key,other=s.start&&s.start.key!==now?(s.searching?'Searching from ':'Results are for ')+s.start.name+'. ':'';
+  const text=other+(pin?'Selected '+name():'Main component. Tap a bulb to choose another.');
+  if(q('start-info').textContent!==text)q('start-info').textContent=text;
+ };
  describe();s.sync=describe;
  q('path-back').onclick=back;
  q('cancel').onclick=()=>AttachmentClient.cancel();
  q('find').onclick=async()=>{
   const m=PathViewer.parseMultiplier(input.value);
   if(!m){status('Enter a whole number from 2 to 4096.');return;}
+  if(PathViewer.degree()!==d){window.closeViewerPanel();return;}
   PathViewer.multiplier=m;
+  const {key,input:start}=PathViewer.startInput(d);              // read once, now: the search keeps this start
+  s.start={key,name:name()};s.searching=true;input.disabled=true;describe();
   s.result=null;q('results').replaceChildren();JuliaAlbumMarkers.setComputed(null);needDraw=true;
   q('find').hidden=true;q('cancel').hidden=false;status('Calculating…');
-  const result=await AttachmentClient.run('attachments',{...PathViewer.startInput(d).input,multiplier:m},{onProgress:p=>{if(state===s&&p.stage==='candidate')status(p.done+' of '+p.total);}});
+  const result=await AttachmentClient.run('attachments',{...start,multiplier:m},{onProgress:p=>{if(state===s&&p.stage==='candidate')status(p.done+' of '+p.total);}});
   if(state!==s)return;
-  q('find').hidden=false;q('cancel').hidden=true;
+  if(PathViewer.degree()!==d){window.closeViewerPanel();return;}   // the family changed: discard
+  s.searching=false;input.disabled=false;q('find').hidden=false;q('cancel').hidden=true;
+  if(result.status!=='done')s.start=null;
+  describe();
   if(result.status!=='done'){status(result.status==='cancelled'?'Cancelled.':result.reason);return;}
   s.result=result;
   const good=result.results.filter(r=>r.status==='verified').length;
