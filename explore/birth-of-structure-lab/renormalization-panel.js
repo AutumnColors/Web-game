@@ -225,6 +225,7 @@ function play(say=()=>{}){
     refresh?.();playing=setTimeout(step,150);
   };
   playing=setTimeout(step,10);
+  refresh?.();   // the button turns into Pause at once
 }
 
 /* ---------- centre from the picture ---------- */
