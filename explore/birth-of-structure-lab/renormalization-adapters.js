@@ -16,9 +16,9 @@
      spatial       only the magnification of the native picture; `reason` says why
    A status describes the operator. It never says that a parameter lies on a cascade: see match(). */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./renormalization-math.js'),require('./family-kernels.js'),require('./newton-renormalization.js'));
-  else root.RenormalizationAdapters=factory(root.RenormalizationMath,root.FamilyKernels,root.NewtonReturns);
-})(typeof globalThis!=='undefined'?globalThis:self,(R,FK,Newton)=>{
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./renormalization-math.js'),require('./family-kernels.js'),require('./newton-renormalization.js'),require('../../shared/parameters/library.js'));
+  else root.RenormalizationAdapters=factory(root.RenormalizationMath,root.FamilyKernels,root.NewtonReturns,root.ImportantParameters);
+})(typeof globalThis!=='undefined'?globalThis:self,(R,FK,Newton,Library)=>{
 'use strict';
 const {C,mul,div,sub,abs,arg,finite,powInt}=R, K=FK.kernel, PI=Math.PI;
 const add=(a,b)=>C(a.re+b.re,a.im+b.im);
@@ -294,22 +294,31 @@ function precision(q,rows,n,A,pixel){
   return {digits,pixels:z,status:!rows[n]?.D?'undefined':digits<3||z<4?'lost':digits<7||z<100?'limited':'good'};
 }
 
-/* ---------- known accumulation points (dictionary and album data; nothing is typed in here) ---------- */
+/* ---------- known accumulation points: shared/universality/classes.json for z² + c, shared/parameters for everything else ----------
+   `copy` marks rotated copies of a listed system: recognised when they are on screen, not offered as separate entries. */
 function accumulations(a,registry,saved){
-  const list=[];
-  if(a.family==='polynomial'){
-    for(const k of registry?.classes||[]) if(k.criticalDegree===a.degree) for(const s of k.specimens) if(finite(s.c?.value)) list.push({id:k.id+':'+s.id,label:k.name,p:1,m:k.repetition,seed:s.c.value,w:3.6});
-    const window3=a.degree===2&&saved?.mandelbrotPoints?.find(x=>x.id==='doubling-3'); if(window3) list.push({id:'doubling-3',label:window3.name,p:3,m:2,seed:C(window3.center.re,window3.center.im),w:3.6});
+  if(!a||a.model) return [];
+  if(a.family==='polynomial'&&a.degree===2){
+    const list=[];
+    for(const k of registry?.classes||[]) if(k.criticalDegree===2) for(const s of k.specimens) if(finite(s.c?.value)) list.push({id:k.id+':'+s.id,label:k.name,p:1,m:k.repetition,seed:s.c.value,center:'c0',w:3.6});
+    const window3=saved?.mandelbrotPoints?.find(x=>x.id==='doubling-3'); if(window3) list.push({id:'doubling-3',label:window3.name,p:3,m:2,seed:C(window3.center.re,window3.center.im),center:'c0',w:3.6});
+    return list;
   }
-  if(a.family==='sine'){ const s=saved?.classes?.find(k=>k.id==='real-doubling-2')?.members.find(k=>k.name==='Sine'); if(s) list.push({id:'sine-doubling',label:'Sine period doubling · λ = πa',p:1,m:2,params:{lambda:C(PI*s.accumulation)},center:'k0',w:4}); }   // a sin(πx), z = πx
-  if(a.family==='anti'){ for(const k of registry?.classes||[]) if(k.criticalDegree===a.params.n&&Math.abs(k.alpha.value.im)<1e-12) for(const s of k.specimens) list.push({id:k.id,label:k.name+' · real slice',p:1,m:k.repetition,params:{...a.params,c:s.c.value},center:'c0',w:4}); }
-  if(a.family==='newton') list.push({id:'newton-feigenbaum',label:'Newton Feigenbaum · λ ≈ 0.3247463553697757i',p:2,m:2,params:{lambda:{...Newton.preset}},center:'c0',w:.36});
-  if(a.family==='moonshine') for(const q of Newton.cascades) list.push({id:'moon-feigenbaum-'+q.seed,label:q.title+' · P'+q.base+' · C ≈ '+q.target.re,p:q.base,m:2,params:{...a.params,c:{...q.target},seed:q.seed,chart:'half'},center:q.seed==='upper'?'c0':'c1',w:q.width});
-  return list;
+  const polynomial=a.family==='polynomial', key=polynomial?'c':FK.FAMILIES[a.family]&&FK.paramKey(a.family);
+  if(!key) return [];
+  return Library.forSystem({family:polynomial?'multibrot':a.family,params:polynomial?{d:a.degree}:a.params}).filter(r=>r.kind==='accumulation').map(r=>{
+    const v=C(r.value.re,r.value.im);
+    return {id:r.id,label:r.name+' · '+(key==='c'?'c':'λ')+' ≈ '+R.format(v,8),p:r.base,m:r.repetition,center:r.center,w:r.view||(polynomial?3.6:4),universality:r.universality,copy:Library.isCopy(r),record:r,...(polynomial?{seed:v}:{params:{...a.params,...r.set,[key]:v}})};
+  });
+}
+/* The known accumulation point the system on screen is at, compared bit for bit: a rounded parameter is another system. */
+function recognised(a,registry,saved){
+  const value=a&&(a.family==='polynomial'?a.parameter:a.params?.[FK.FAMILIES[a.family]&&FK.paramKey(a.family)]);
+  return value&&accumulations(a,registry,saved).find(k=>{ const v=k.seed||k.params[FK.paramKey(a.family)]; return v.re===value.re&&v.im===value.im&&Object.entries(k.record?.set||{}).every(([n,x])=>n==='seed'||a.params[n]===x); })||null;
 }
 /* Capability of every dynamical family in the registry (documentation and coverage tests). */
 function coverage(){
   return Object.values(FK.FAMILIES).map(f=>{ const id=f.spaces.dynamical.id, rule=ruleFor(f.id), a=adapter({fractal:id,fk:FK.defaults(),mode:f.spaces.dynamical.defaultLayer}); return {family:f.id,title:f.title,declared:!rule.undeclared,status:rule.status,modes:a.modes,reason:a.reason,centers:a.centers,holomorphic:a.holomorphic,adapter:a}; });
 }
-return {RULES,adapter,resolveCenter,criticalOrder,realLine,period,step,displacements,measuredScale,measuredAlpha,match,automatic,multiplier,baseReturn,EVIDENCE,consecutive,universalDistance,precision,accumulations,coverage,groupOf,DISK};
+return {RULES,adapter,resolveCenter,criticalOrder,realLine,period,step,displacements,measuredScale,measuredAlpha,match,automatic,multiplier,baseReturn,EVIDENCE,consecutive,universalDistance,precision,accumulations,recognised,coverage,groupOf,DISK};
 });

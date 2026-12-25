@@ -2,7 +2,7 @@ name: Birth controls regression
 on:
   pull_request:
     branches: [main]
-    paths: ['explore/birth-of-structure-lab/**', 'shared/universality/**', 'explore/renormalization-atlas/**', 'explore/julia-album/**', '.github/workflows/birth-controls-regression.yml', 'scripts/regression-scope.py', 'site-chrome.js', 'explore/field-viewer/**', 'shared/field-raster.js', 'shared/studio/**', 'shared/progress.js']
+    paths: ['explore/birth-of-structure-lab/**', 'shared/universality/**', 'shared/parameters/**', 'explore/renormalization-atlas/**', 'explore/julia-album/**', '.github/workflows/birth-controls-regression.yml', 'scripts/regression-scope.py', 'site-chrome.js', 'explore/field-viewer/**', 'shared/field-raster.js', 'shared/studio/**', 'shared/progress.js']
   workflow_dispatch:
   workflow_call:
 concurrency:
@@ -36,11 +36,12 @@ jobs:
           echo "infinite=$(grep -Eq 'birth-of-structure-lab/(infinite-|course-catalog)' /tmp/changed-regression-files && echo true || echo false)" >> "$GITHUB_OUTPUT"
           echo "golden=$(grep -Eq 'birth-of-structure-lab/golden-bridge' /tmp/changed-regression-files && echo true || echo false)" >> "$GITHUB_OUTPUT"
           echo "physics=$(grep -Eq 'birth-of-structure-lab/(physics-dynamics|family-landing|henon-memory|family-kernels)' /tmp/changed-regression-files && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "parameters=$(grep -Eq '^shared/parameters/|birth-of-structure-lab/(important-parameters|julia-album-markers|renormalization-|newton-renormalization|family-ui|exponential-ui|minimap|lab\.js$|overlays\.js$|index\.html$)' /tmp/changed-regression-files && echo true || echo false)" >> "$GITHUB_OUTPUT"
           echo "thumbs=$(grep -Eq 'family-kernels|family-thumbs|family-presets' /tmp/changed-regression-files && echo true || echo false)" >> "$GITHUB_OUTPUT"
           echo "ufp=$(grep -Eq 'birth-of-structure-lab/(family-kernels|family-landing|family-ui|system-picker|universal-fixed-points|pin-orbit|lab\.js$|lab-addons\.js$|overlays\.js$|index\.html$|universality-view)|shared/universality/fixed-points' /tmp/changed-regression-files && echo true || echo false)" >> "$GITHUB_OUTPUT"
       - name: JavaScript syntax
         run: |
-          find explore/birth-of-structure-lab explore/field-viewer shared/universality -name '*.js' -print0 | xargs -0 -n1 node --check
+          find explore/birth-of-structure-lab explore/field-viewer shared/universality shared/parameters -name '*.js' -print0 | xargs -0 -n1 node --check
       - name: Shared field renderer syntax
         run: node --check shared/field-raster.js
       - name: Inline JavaScript syntax
@@ -74,6 +75,8 @@ jobs:
         run: node --test explore/birth-of-structure-lab/universal-fixed-points.test.cjs
       - name: Renormalization circle mathematics
         run: node --test explore/birth-of-structure-lab/renormalization-math.test.cjs explore/birth-of-structure-lab/renormalization-adapters.test.cjs
+      - name: Important parameters (registry validation)
+        run: node --test shared/parameters/parameters.test.cjs
       - name: Pin orbit (every plane) mathematics
         run: node --test explore/birth-of-structure-lab/pin-orbit.test.cjs
       - name: Kernel family thumbnails follow the mathematics
@@ -166,6 +169,15 @@ jobs:
           trap 'kill "$server"' EXIT
           for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
           timeout 150s node --test --test-concurrency=1 explore/birth-of-structure-lab/universal-fixed-points.browser.test.cjs explore/birth-of-structure-lab/pin-orbit.browser.test.cjs
+
+      - name: Targeted important parameters and renormalization mobile regression
+        if: github.event_name == 'pull_request' && steps.changes.outputs.parameters == 'true'
+        run: |
+          python3 -m http.server 8765 >/tmp/parameters-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
+          timeout 480s node --test --test-concurrency=1 explore/birth-of-structure-lab/important-parameters.browser.test.cjs explore/birth-of-structure-lab/renormalization-modes.browser.test.cjs
 
       - name: Targeted native time mobile regression
         if: github.event_name == 'pull_request' && steps.changes.outputs.time == 'true'

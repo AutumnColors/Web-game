@@ -142,7 +142,12 @@ function signatureText(){
 }
 
 /* ---------- exponential parameter plane ---------- */
-const lamOf=(p,coord)=>coord==='additive'?X.cexp(X.C(p.re,p.im)):X.C(p.re,p.im);
+// a stored point of the additive plane stands for its canonical λ; any other point is exponentiated
+function lamOf(p,coord){
+  if(coord!=='additive') return X.C(p.re,p.im);
+  const IP=window.ImportantParameters, l=IP?.canonical(IP.at({fractal:'expparam',expParamCoord:'additive'},p))?.value;
+  return l?X.C(l.re,l.im):X.cexp(X.C(p.re,p.im));
+}
 const coordOfLam=(l,coord)=>coord==='additive'?X.C(Math.log(Math.hypot(l.re,l.im)),Math.atan2(l.im,l.re)):X.C(l.re,l.im);
 const psheet=document.createElement('div'); psheet.className='params'; psheet.id='pExpParam';
 psheet.innerHTML=`<div class="lbl">Parameter coordinate</div><div class="seg" id="epCoord"></div>

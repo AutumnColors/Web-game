@@ -16,6 +16,10 @@ Universal fixed points (category `universal-fixed-point`) follow [UNIVERSAL-FIXE
 
 Every family needs a rule in `RULES` of `renormalization-adapters.js`: its status (`classical`, `experimental` or `spatial`), its critical points with their local order, and a reason whenever classical critical-point renormalization does not exist. Return maps, measured scales, class matching, links, markers and the panel are shared and need no change. `renormalization-adapters.test.cjs` fails for a family without a rule; add an independently written formula to its `INDEPENDENT` table before calling the family `classical`. See [RENORMALIZATION.md](RENORMALIZATION.md).
 
+### Important parameters
+
+Axes, magnets, pins, links and the important-points checkbox work in every parameter plane without family code. Known accumulation points, periodic centres, bifurcations and other landmarks are records of `../../shared/parameters` ([README](../../shared/parameters/README.md)): add them in its generator, never in UI code. A family without a verified accumulation point gets none. Landmarks that are formulas of the other parameters belong to the `exceptional` markers in `family-kernels.js`, which the same plane shows.
+
 ## 2. Mandatory test updates
 
 | File (relative to this directory unless noted) | What to inspect/update |

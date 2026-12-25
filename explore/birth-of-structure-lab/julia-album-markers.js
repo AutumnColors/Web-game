@@ -1,18 +1,24 @@
 'use strict';
-// Quadratic and Newton landmarks and personal (browser-local JSON) landmarks.
+// Important points, axes and personal (browser-local JSON) pins. Mandelbrot uses the album's quadratic dictionary; every other
+// parameter plane uses the shared library shared/parameters, for the family parameters on screen.
 const JuliaAlbumMarkers=(()=>{
  const key='universal-lab-mandelbrot-pins-v1';
  const realCenters=[0,-1,-1.3107026413368328,-1.3815474844320615,-1.3969453597045606,-1.4002530812147828];
  const known=realCenters.map((re,i)=>({re,im:0,period:2**i}));
  known.push({re:FeigenbaumDirections.center,im:0,accumulation:true});
+ const IP=ImportantParameters;
+ const plane=c=>c.fractal!=='mandelbrot'&&!!IP.locate(c)?.plane;   // every parameter plane except Mandelbrot
  let enabled=true,juliaEnabled=true,points=known,inFlight=null,attempted=false,revision=0;
  const valid=p=>p&&Number.isFinite(p.re)&&Number.isFinite(p.im);
  const equals=(a,b)=>a.re===b.re&&a.im===b.im;
- function axesEnabled(c){return (c.fractal==='mandelbrot'?enabled:c.fractal==='julia'?juliaEnabled:false)&&!c.clean&&!c.polar&&!c.logPolar&&!c.bottcher&&!c.expCoord;}
+ function axesEnabled(c){return (c.fractal==='mandelbrot'?enabled:c.fractal==='julia'?juliaEnabled:plane(c)&&!hidden.has(c.fractal))&&!c.clean&&!c.polar&&!c.logPolar&&!c.bottcher&&!c.expCoord;}
  const moon=c=>['moonparam','moonshine'].includes(c.fractal);
- const newton=c=>moon(c)||c.fractal==='newtonparam'||c.fractal==='newton';
+ // planes with their own landmark list: parameter planes and the Newton and Moonshine dynamical planes
+ const newton=c=>moon(c)||c.fractal==='newton'||plane(c);
+ const linksPin=c=>c.fractal==='mandelbrot'||!!FamilyKernels.SPACES[c.fractal]?.pinLink||plane(c);
+ const planeKey=c=>{const at=IP.locate(c),k=FamilyKernels.FAMILIES[at.family]&&FamilyKernels.paramKey(at.family);return c.fractal+':'+JSON.stringify(Object.entries(at.params).filter(([n])=>n!==k))+(at.additive?':additive':'');};
  const baseKey=c=>moon(c)?'universal-lab-moon-v1:'+ (c.fractal==='moonparam'?'targets':JSON.stringify([c.fk.moonshine.c,c.fk.moonshine.chart])):c.fractal==='newtonparam'?'universal-lab-newton-parameters-v1':
-   c.fractal==='newton'?'universal-lab-newton-z-v1:'+JSON.stringify([c.fk.newton.lambda.re,c.fk.newton.lambda.im]):key;
+   c.fractal==='newton'?'universal-lab-newton-z-v1:'+JSON.stringify([c.fk.newton.lambda.re,c.fk.newton.lambda.im]):plane(c)?'universal-lab-parameter-pins-v1:'+planeKey(c):key;
  const storageKey=c=>baseKey(c)+(FamilyKernels.returnOf(c)?':'+JSON.stringify([c.renorm.period,c.renorm.q,c.renorm.scale]):'');   // pins saved in a return-map plane belong to that plane
  const stores=new Map(),hidden=new Set();
  function pins(c){
@@ -24,31 +30,20 @@ const JuliaAlbumMarkers=(()=>{
   }
   return stores.get(id);
  }
- // Superstable N_lambda^(2^k)(0)=0 along the two equivalent imaginary rays.
- const centers=[.33332128724197526,.326950828889023,.32523537846498547,.32485182070549353,
-   .3247689777751537,.3247512019587583,.3247473934334878,.32474657769454255,
-   .32474640298508503,.3247463655675238,.32474635755382135,.3247463558375314,
-   .3247463554699546,.32474635539123093,.32474635537437073,.3247463553707598];
  let cacheKey,cache;
  function moonLandmarks(c){
   const list=[],m=c.fk.moonshine;
-  if(c.fractal==='moonparam'){
-   // Both limits take precedence over unresolved groups of centers.
-   for(const q of NewtonReturns.cascades)list.push({...q.target,accumulation:true,label:q.title+' accumulation'});
-   for(const q of NewtonReturns.cascades)q.centers.forEach((re,i)=>list.push({re,im:0,period:q.base*2**i}));
-  }else{
-   const anchors=FamilyKernels.markers(c,'critical-points',{});
-   NewtonReturns.cascades.forEach((q,i)=>{
-    const a=anchors[i],at=m.c.im===0&&Math.abs(m.c.re-q.target.re)<1e-8;
-    list.push({re:a.x,im:a.y,accumulation:at,label:q.title+(at?' accumulation':' critical point')});
-    if(at&&m.chart==='half'){
-     for(let n=0;n<=7;n++){
-      const {D,N}=NewtonReturns.model(m.c,q.base,n,q);
-      if(valid(D))list.push({re:a.x+D.re,im:a.y+D.im,label:'Return '+N});
-     }
+  const anchors=FamilyKernels.markers(c,'critical-points',{});
+  NewtonReturns.cascades.forEach((q,i)=>{
+   const a=anchors[i],at=m.c.im===0&&Math.abs(m.c.re-q.target.re)<1e-8;
+   list.push({re:a.x,im:a.y,accumulation:at,label:q.title+(at?' accumulation':' critical point')});
+   if(at&&m.chart==='half'){
+    for(let n=0;n<=7;n++){
+     const {D,N}=NewtonReturns.model(m.c,q.base,n,q);
+     if(valid(D))list.push({re:a.x+D.re,im:a.y+D.im,label:'Return '+N});
     }
-   });
-  }
+   }
+  });
   for(const m of FamilyKernels.markers(c,'exceptional',{}))list.push({re:m.x,im:m.y,label:m.label});
   return list;
  }
@@ -68,29 +63,21 @@ const JuliaAlbumMarkers=(()=>{
   if(c.fractal==='julia')return juliaLandmarks(c);
   if(!newton(c))return enabled?points:[];
   if(hidden.has(c.fractal))return [];
-  const id=storageKey(c);
+  const id=plane(c)?planeKey(c):storageKey(c);
   if(cacheKey===id)return cache;
+  if(plane(c)){cache=IP.landmarks(c);cacheKey=id;return cache;}
   if(moon(c)){cache=moonLandmarks(c);cacheKey=id;return cache;}
-  const parameter=c.fractal==='newtonparam',list=[];
-  const limit=NewtonReturns.preset.im;
-  if(parameter){
-   for(const sign of [1,-1]){
-    list.push({re:0,im:sign*limit,accumulation:true});
-    centers.forEach((y,i)=>list.push({re:0,im:sign*y,period:2**(i+1)}));
-   }
-   list.push({re:.5,im:0,period:1},{re:-.5,im:0,period:1});
-  }else{
-   const l=c.fk.newton.lambda,atLimit=l.re===0&&Math.abs(Math.abs(l.im)-limit)<1e-15;
-   list.push({re:0,im:0,label:atLimit?'Accumulation point · z = 0':'Critical point 0',accumulation:atLimit});
-   if(atLimit){
-    // Return times, not periods. The sequence converges to the critical point.
-    for(let n=0;n<=9;n++){
-     const {D,N}=NewtonReturns.model(l,2,n);
-     if(valid(D))list.push({...D,label:'N'+String(N).replace(/\d/g,d=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[d])+'(0)'});
-    }
+  const list=[],limit=NewtonReturns.preset.im;
+  const l=c.fk.newton.lambda,atLimit=l.re===0&&Math.abs(Math.abs(l.im)-limit)<1e-15;
+  list.push({re:0,im:0,label:atLimit?'Accumulation point · z = 0':'Critical point 0',accumulation:atLimit});
+  if(atLimit){
+   // Return times, not periods. The sequence converges to the critical point.
+   for(let n=0;n<=9;n++){
+    const {D,N}=NewtonReturns.model(l,2,n);
+    if(valid(D))list.push({...D,label:'N'+String(N).replace(/\d/g,d=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[d])+'(0)'});
    }
   }
-  for(const kind of parameter?['exceptional']:['roots','poles']){
+  for(const kind of ['roots','poles']){
    for(const m of FamilyKernels.markers(c,kind,{}))list.push({re:m.x,im:m.y,label:kind==='poles'?'Pole':m.label});
   }
   cacheKey=id;cache=list;return list;
@@ -138,7 +125,7 @@ const JuliaAlbumMarkers=(()=>{
   const label=document.createElement('label'),input=document.createElement('input');
   label.style.cssText='display:flex;align-items:center;gap:9px;padding:8px 0';
   input.type='checkbox';input.id='juliaAlbumMarkers';input.checked=cfg.fractal==='julia'?juliaEnabled:newton(cfg)?!hidden.has(cfg.fractal):enabled;
-  label.append(input,document.createTextNode(cfg.fractal==='julia'?'◇ Important points · axes + attracting cycle':moon(cfg)?'◇ Moonshine landmarks':newton(cfg)?'◇ Newton landmarks':'◇ Known centers + accumulation point · axes'));
+  label.append(input,document.createTextNode(cfg.fractal==='julia'?'◇ Important points · axes + attracting cycle':plane(cfg)?'◇ Important points · accumulation, centers, landmarks · axes':moon(cfg)?'◇ Moonshine landmarks':newton(cfg)?'◇ Newton landmarks':'◇ Known centers + accumulation point · axes'));
   root.append(label);
   if(cfg.fractal==='julia'){
    input.onchange=()=>{juliaEnabled=input.checked;revision++;needDraw=true;};
@@ -146,7 +133,13 @@ const JuliaAlbumMarkers=(()=>{
    return;
   }
   if(newton(cfg)){
-   input.onchange=()=>{if(input.checked)hidden.delete(cfg.fractal);else hidden.add(cfg.fractal);needDraw=true;};
+   input.onchange=()=>{if(input.checked)hidden.delete(cfg.fractal);else hidden.add(cfg.fractal);revision++;needDraw=true;};
+   if(plane(cfg)){
+    const hint=document.createElement('small'),n=k=>IP.landmarks(cfg).filter(p=>p.kind===k).length,count=(k,one,many)=>n(k)?n(k)+' '+(n(k)===1?one:many):'';
+    hint.id='important-points-hint';
+    hint.textContent='Real axis (cyan) · imaginary axis (violet) · magnetic points: '+([count('accumulation','accumulation point','accumulation points'),count('superstable','periodic center','periodic centers'),count('bifurcation','bifurcation','bifurcations')+(n('bifurcation')?' (hollow)':''),count('misiurewicz','Misiurewicz point','Misiurewicz points'),count('landmark','family landmark','family landmarks')].filter(Boolean).join(', ')||'axes only here')+'.'+(n('accumulation')?'':' No verified accumulation point is recorded for these parameters.');
+    root.append(hint);
+   }
    mountViewerPins(root,'personalNewtonPins',()=>pins(cfg),toggle,p=>{applyConfig({...clone(cfg),polar:false,logPolar:false},{...view,cx:p.re,cy:p.im});setMandelbrotPin(p);});
    return;
   }
@@ -160,7 +153,7 @@ const JuliaAlbumMarkers=(()=>{
   let best=null,distance=radius;
   for(const {c,p} of targets(config,project)){
    if(x<p.x0||y<p.y0||x>p.x0+p.w||y>p.y0+p.h)continue;
-   const d=Math.hypot(p.x-x,p.y-y);if(d<distance){distance=d;best=c.personal?{re:c.re,im:c.im}:c;}
+   const d=Math.hypot(p.x-x,p.y-y);if(d<distance){distance=d;best=c.personal&&!c.record?{re:c.re,im:c.im}:c;}
   }
   return best;
  }
@@ -220,7 +213,7 @@ const JuliaAlbumMarkers=(()=>{
    const {x,y}=p,r=c.personal?5:c.accumulation?6:4;
    g.save();g.beginPath();g.rect(p.x0,p.y0,p.w,p.h);g.clip();
    g.fillStyle=c.personal?'#66e0ff':c.accumulation?'#ff9f43':c.cycle?'#4ade80':'#ffe5a3';
-   g.beginPath();g.moveTo(x,y-r);g.lineTo(x+r,y);g.lineTo(x,y+r);g.lineTo(x-r,y);g.closePath();g.fill();g.stroke();
+   g.beginPath();g.moveTo(x,y-r);g.lineTo(x+r,y);g.lineTo(x,y+r);g.lineTo(x-r,y);g.closePath();if(c.kind==='bifurcation'&&!c.personal){g.save();g.lineWidth=3.5;g.stroke();g.strokeStyle=g.fillStyle;g.lineWidth=1.4;g.stroke();g.restore();}else{g.fill();g.stroke();}
    const label=labelOf(c);
    // Avoid a cloud of overlapping labels at overview scale. Feigenbaum gets priority.
    if(label&&(c.personal||c.accumulation||!occupied.some(q=>Math.hypot(x-q.x,y-q.y)<35))){
@@ -260,6 +253,18 @@ const JuliaAlbumMarkers=(()=>{
    root.prepend(box);
    return;
   }
+  if(plane(cfg)){
+   const list=IP.accumulations(cfg);if(!list.length)return;
+   const go=r=>{close();const c=clone(cfg);c.polar=c.logPolar=c.bottcher=false;applyConfig(c,{cx:r.value.re,cy:r.value.im,w:IP.windowOf(r),a:0});setMandelbrotPin(r.value,r);};
+   const make=(r,text,id)=>{const b=document.createElement('button');b.type='button';b.className='opt';b.id=id;b.textContent=text;b.onclick=()=>go(r);return b;};
+   if(list.length>1){
+    const all=document.createElement('details'),box=document.createElement('div'),summary=document.createElement('summary');
+    all.id='all-accumulations';summary.textContent='All accumulation points here ('+list.length+')';box.style.cssText='display:grid;gap:6px;padding-top:6px';
+    box.append(...list.map(r=>make(r,r.name+' · '+RenormalizationMath.format(r.value,8),'to-'+r.id.replace(/[^\w-]/g,'-'))));all.append(summary,box);root.prepend(all);
+   }
+   root.prepend(make(list[0],'Go to accumulation point','open-accumulation'));
+   return;
+  }
   const button=document.createElement('button');
   button.type='button';button.className='opt';button.id='open-accumulation';
   button.textContent='Go to accumulation point';
@@ -267,14 +272,14 @@ const JuliaAlbumMarkers=(()=>{
    close();
    const c=clone(cfg),dyn=c.fractal==='newton';
    c.polar=c.logPolar=c.bottcher=false;
-   const p=c.fractal==='mandelbrot'?{re:FeigenbaumDirections.center,im:0}:dyn?{re:0,im:0}:NewtonReturns.preset;
+   const p=c.fractal==='mandelbrot'?{re:FeigenbaumDirections.center,im:0}:{re:0,im:0};
    if(dyn)c.fk.newton.lambda={...NewtonReturns.preset};
-   applyConfig(c,{cx:p.re,cy:p.im,w:dyn ? .36 : c.fractal==='mandelbrot' ? .12 : .04,a:0});
+   applyConfig(c,{cx:p.re,cy:p.im,w:dyn ? .36 : .12,a:0});
    setMandelbrotPin(p);
   };
   root.prepend(button);
  }
- return {mount,draw,snap,isSaved,toggle,load,navigation,labelOf,cycle,juliaLandmarks,juliaEnabled:()=>juliaEnabled,axesEnabled,overviewItems,snapAxes,snapWorld,revision:()=>revision};
+ return {linksPin,plane,mount,draw,snap,isSaved,toggle,load,navigation,labelOf,cycle,juliaLandmarks,juliaEnabled:()=>juliaEnabled,axesEnabled,overviewItems,snapAxes,snapWorld,revision:()=>revision};
 })();
 
 function mountViewerPins(root,id,get,toggle,jump){

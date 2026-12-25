@@ -1,24 +1,19 @@
 /* Return maps about the free critical point. Camera units and g(0)=1
    normalization are deliberately independent. */
 (function(root,factory){
-  if(typeof module==='object'&&module.exports)module.exports=factory(require('./renormalization-math.js'),require('./family-kernels.js'));
-  else root.NewtonReturns=factory(root.RenormalizationMath,FamilyKernels);
-})(globalThis,(R,F)=>{
+  if(typeof module==='object'&&module.exports)module.exports=factory(require('./renormalization-math.js'),require('./family-kernels.js'),require('../../shared/parameters/library.js'));
+  else root.NewtonReturns=factory(root.RenormalizationMath,FamilyKernels,root.ImportantParameters);
+})(globalThis,(R,F,L)=>{
 'use strict';
 const {C,abs,div,mul,finite}=R;
-const preset=C(0,.324746355369775669),alpha=C(-2.502907875095893);
-// Each row follows one critical orbit. Centers solve N_C^L(a)=a.
-// The limits extrapolate the final gaps and are numerical estimates.
-const cascades=[
-  {seed:'upper',title:'Upper',width:.12,span:540,base:2,origin:C(.5,.597031126966957),target:C(3062.712955212),
-   centers:[3273.340470601937,3146.3786371746414,3084.0257994635963,3067.4528279229403,
-    3063.7350565864876,3062.9321874701627,3062.759922515955,3062.7230148479284,
-    3062.7151097087494,3062.7134166406295,3062.713054036139]},
-  {seed:'lower',title:'Lower',width:.012,span:.32,base:4,origin:C(.5,.40404584854966634),target:C(3715.96987763026),
-   centers:[3716.081844086574,3716.0006632098552,3715.9767271599103,3715.971358285082,
-    3715.970195332751,3715.969945700545,3715.969892210106,3715.9698807528966,
-    3715.969878299028,3715.969877773512]}
-];
+const alpha=C(-2.502907875095893);
+// Parameters come from the shared library (shared/parameters): limits, and the superstable centers N_C^L(a)=a before them.
+const preset=C(L.byId('newton-feigenbaum').value.re,L.byId('newton-feigenbaum').value.im);
+const cascades=[['upper','Upper',.597031126966957],['lower','Lower',.40404584854966634]].map(([seed,title,im])=>{
+  const r=L.byId('moon-feigenbaum-'+seed);
+  return {seed,title,width:r.view,span:r.span,base:r.base,origin:C(.5,im),target:C(r.value.re),
+    centers:L.records.filter(q=>q.family==='moonshine'&&q.kind==='superstable'&&q.group===seed).sort((x,y)=>x.period-y.period).map(q=>q.value.re)};
+});
 function cascade(seed,c){
   const known=c?.im===0&&cascades.find(q=>Math.abs(c.re-q.target.re)<1e-8||q.centers.includes(c.re));
   return known||cascades.find(q=>q.seed===seed)||cascades[0];
