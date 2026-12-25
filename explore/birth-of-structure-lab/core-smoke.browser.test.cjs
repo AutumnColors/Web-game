@@ -771,7 +771,8 @@ journey('renormalization circle steps z² + c through the album α on the engine
  assert.equal(s.st.n,2);assert.equal(s.rm.period,4);
  assert.ok(Math.abs(s.rm.scale.re*2.5029079987208442**2-1)<1e-12&&s.rm.scale.im===0,JSON.stringify(s.rm.scale));
  assert.deepEqual(s.cam,camera,'the screen keeps its window in renormalized coordinates');
- assert.match(await panel.locator('#renorm-level').textContent(),/n = 2 · return time N = mⁿ = 4/);
+ assert.equal(await panel.locator('#renorm-mode-time').getAttribute('aria-pressed'),'true');
+ assert.deepEqual(await panel.locator('#renorm-readout dd').allTextContents(),['2','α² = 6.26455','4','4']);
  await page.waitForFunction(()=>settled()&&eng.name==='Normalized finite return map',null,{timeout:15000});
  await panel.getByRole('button',{name:'Undo',exact:true}).click();
  assert.equal(await page.evaluate(()=>cfg.returnMap.period),2);
@@ -781,6 +782,27 @@ journey('renormalization circle steps z² + c through the album α on the engine
  await page.evaluate(()=>{const F=window.FractalLab;F.apply({...F.clone(cfg),fractal:'mandelbrot',mode:'escape'},{cx:-.75,cy:0,w:3,a:0});});
  await page.waitForFunction(()=>document.querySelector('#tools.unified-tools > button[aria-label="Renormalization"]').hidden);
 },URL+'#f=julia&jp=2&c=-1.4011551890920506,0&x=0&y=0&w=3.6&m=escape&it=200'));
+
+// The degree chooses the law, the mode chooses what is rescaled: one short check of both in the PR gate.
+// Every degree, links, layers and resets: renormalization-modes.browser.test.cjs (nightly).
+test('PR smoke: degree 4 renormalizes space and time and switches to space only in place',()=>phone(async page=>{
+ await page.getByRole('button',{name:'Renormalization',exact:true}).click();
+ await page.waitForFunction(()=>RenormalizationPanel.state().source==='class:quartic-doubling');
+ const panel=page.locator('#renormalization-panel'),start=await page.evaluate(()=>({...view}));
+ for(const N of [2,4,8]){
+  await panel.locator('#renorm-step').click();
+  assert.deepEqual(await page.evaluate(()=>[cfg.returnMap.degree,cfg.returnMap.period,eng.pw]),[4,N,4]);
+ }
+ assert.deepEqual(await page.evaluate(()=>({...view})),start);
+ await panel.locator('#renorm-mode-space').click();
+ const s=await page.evaluate(()=>({n:RenormalizationPanel.state().n,map:cfg.returnMap,w:view.w,time:labEscapeTimeScale}));
+ assert.equal(s.n,3);assert.equal(s.map,null);assert.equal(s.time,1);
+ assert.ok(Math.abs(s.w*1.6903137473175158**3-start.w)<1e-9);
+ await panel.locator('#renorm-mode-time').click();
+ const back=await page.evaluate(()=>({period:cfg.returnMap.period,cam:{...view}}));
+ assert.equal(back.period,8);
+ for(const k of ['cx','cy','w','a'])assert.ok(Math.abs(back.cam[k]-start[k])<1e-12,k);
+},URL+'#f=julia&jp=4&c=-1.1683633962002842,0&x=0.05&y=0.02&w=2.4&m=escape&it=60'));
 
 journey('Modular Worlds opens and edits a lattice inside the Lab',()=>phone(async page=>{
  const rows=page.locator('#familyLanding [data-family]')

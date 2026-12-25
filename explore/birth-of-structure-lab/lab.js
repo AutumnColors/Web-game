@@ -39,6 +39,15 @@ let logPlaying=false,logLastStep=0;
    DLD, distance and scalar calculus assume z ↦ z^p + c itself and are excluded. */
 const RETURN_MAP_LAYERS=['escape','binary','sens','waves','ridges','ridgephase','ridgemagnitude','phase'];
 const isReturnMap=c=>c.fractal==='julia'&&!!c.returnMap;
+/* A return map {c, degree, period, scale} belongs to one polynomial zᵈ + c: the selected degree and parameter. */
+const isReturnDegree=d=>Number.isInteger(d)&&d>=2&&d<=16;
+const returnMapFits=c=>c.fractal==='julia'&&isReturnDegree(c.juliaPower)&&returnMapDegree(c.returnMap)===c.juliaPower&&c.returnMap.c.re===c.seed.re&&c.returnMap.c.im===c.seed.im;
+/* From a link or a capture; null unless period and scale are usable. */
+function restoredReturnMap(c,period,scale){
+  if(c.fractal!=='julia'||!isReturnDegree(c.juliaPower)||!Number.isInteger(period)||period<1||period>ReturnMap.MAX_PERIOD||!scale)return null;
+  const m=Math.hypot(scale.re,scale.im);
+  return m>0&&Number.isFinite(1/m)?{c:{...c.seed},degree:c.juliaPower,period,scale:{re:scale.re,im:scale.im}}:null;
+}
 function allowedFor(c,m){return (!['even','angle','split'].includes(c.degreeLens)||m==='escape')&&(!coordinateMode(m)||coordinateSpaceSupported(c))&&layerAllowed(c.fractal,m)&&(!isReturnMap(c)||RETURN_MAP_LAYERS.includes(m));}
 function bottcherLayerAllowed(c=cfg,m=c.mode){return !diffMode(m)&&!['mandelLayers','externalRays','distance','vdiv','vcurl','jointmag','jointphase','gradt','gradmu','compare'].includes(m)&&!(m==='scalar'&&scalarSourceFor(c.fractal,c.scalarSource)==='distance');}
 function supportsBottcher(c=cfg){return !['even','angle','split'].includes(c.degreeLens)&&!isReturnMap(c)&&(c.fractal==='mandelbrot'||c.fractal==='julia'&&Number.isInteger(c.juliaPower)&&c.juliaPower>=2);}
@@ -65,7 +74,7 @@ function cameraLimit(v=view){
 }
 const minW=()=>cameraLimit().width;
 // how far out the camera may go: 2.2 × the home width, or further where the plane declares it (eng.maxW)
-const maxW=()=>Math.max(HOME.w*2.2,eng?.maxW||0);
+const maxW=()=>Math.max(HOME.w*2.2,(eng?.maxW||0)*(eng?.returnMap?Math.max(1,Wd/Hd):1));   // a return map declares f's portrait limit in its own units
 function updateZoomLimit(){
  const lim=cameraLimit(),bounds=cfg.bottcher?bottcherBounds():null,reason=externalZoomLimit||(bounds?(cfg.bottcherGMin<=bounds.lo*(1+1e-7)?(bounds.critical>1e-5?'Critical equipotential · inverse ceases to be unique':'Exterior numerical potential limit'):''):zeroLog()?(cfg.logOuter-cfg.logSpan<=logInnerFloor()+1e-9?'Numerical orbit resolution limit':''):(view.w<=lim.width*(1+1e-8)?lim.reason:''));
  if(limitMarker.textContent!==reason)limitMarker.textContent=reason;limitMarker.hidden=!reason;
@@ -368,14 +377,13 @@ $('chip').onclick=()=>openInfo(); $('bInfo').onclick=()=>{ closePop(); openInfo(
 
 /* ---------- applying a configuration ---------- */
 function applyConfig(next,cam){
+  if(next.returnMap&&!returnMapFits(next))next={...next,returnMap:null};   // another system: the return map belonged to the old one
   if(next.degreeMode){
     if(next.fractal!=='julia'||next.returnMap||!(next.juliaPower>=2&&next.juliaPower<=4))
       next={...next,degreeMode:null,degreeLens:null};
     else if(['even','angle','split'].includes(next.degreeLens))next={...next,fullOrbit:false,bottcher:false,mode:'escape',stopMode:'outward'};
   }
-  if(next.returnMap){ const r=next.returnMap;
-    if(next.fractal!=='julia'||next.juliaPower!==2||r.c.re!==next.seed.re||r.c.im!==next.seed.im) next={...next,returnMap:null};   // another system: the return map belonged to the old one
-    else next={...next,stopMode:'outward',polar:false,logPolar:false,bottcher:false}; }
+  if(next.returnMap)next={...next,stopMode:'outward',polar:false,logPolar:false,bottcher:false};
   next={...next,...mandelSelections(next)};if(!supportsExpCoord(next))next.expCoord=false;if(next.fractal!=='composition')next.relativeBranch=0;if(next.relativeBranch){next.polar=false;next.logPolar=false;next.bottcher=false;next.expCoord=false;}if(next.expCoord){next.polar=false;next.logPolar=false;next.bottcher=false;}if(!allowedFor(next,next.mode))next.mode=isGeometry(next.fractal)?'construction':next.fractal==='expparam'?'xperiodic':SPACE_REGISTRY[next.fractal]?.kernel?SPACE_REGISTRY[next.fractal].defaultLayer:'escape';
   if(next.mode==='externalRays'){next={...next,mode:'binary',rayOverlay:true,polar:false,logPolar:false,bottcher:false,stopMode:'outward'};}
   if(!coordinateSpaceSupported(next)&&next.panels.some(coordinateMode))next={...next,panels:next.panels.map(m=>coordinateMode(m)?'escape':m)};
@@ -506,7 +514,7 @@ let infoOpen=false;
 function snapshot(){ // everything needed to reproduce this frame
   const a=view.a*180/Math.PI;
   return {viewer:'Fractal Universe Lab', version:1,
-    config:{fractal:cfg.fractal, geometryDepth:eng.geometry?(cfg.geometryDepth||0):null, resolvedGeometryDepth:eng.geometry?itFor(view.w):null, geometryParameters:eng.geometry?geometryParameters(cfg):null, rule:asciiRule(), power:eng.geometry?null:eng.pw, seed:cfg.fractal==='julia'?{...cfg.seed}:null, returnMap:isReturnMap(cfg)?{period:cfg.returnMap.period,scale:{...cfg.returnMap.scale},map:'u ↦ f^'+cfg.returnMap.period+'(s u)/s',status:'finite return-map normalization (global affine conjugacy of f^k); not a certified polynomial-like renormalization'}:null, exponential:cfg.fractal==='exponential'?expoSnapshot(cfg):null, family:SPACE_REGISTRY[cfg.fractal]?.kernel?{family:SPACE_REGISTRY[cfg.fractal].family,space:SPACE_REGISTRY[cfg.fractal].space,parameters:FamilyKernels.normalized(SPACE_REGISTRY[cfg.fractal].family,cfg.fk?.[SPACE_REGISTRY[cfg.fractal].family]),distinguished:FamilyKernels.FAMILIES[SPACE_REGISTRY[cfg.fractal].family].distinguished}:null, exponentialParameter:cfg.fractal==='expparam'?{coordinate:cfg.expParamCoord,map:cfg.expParamCoord==='additive'?'w → e^w + c, w₀ = c, λ = e^c':'z → λe^z, z₀ = 0',classification:'attracting: Newton-refined primitive cycle, |μ| < 1, orbit within 1e−6; numerical cutoff at Re > 700 is not proven escape'}:null, measurement:cfg.mode, ...mandelSelections(cfg), scalarSource:cfg.scalarSource, panels:cmp()?[...cfg.panels]:null,
+    config:{fractal:cfg.fractal, geometryDepth:eng.geometry?(cfg.geometryDepth||0):null, resolvedGeometryDepth:eng.geometry?itFor(view.w):null, geometryParameters:eng.geometry?geometryParameters(cfg):null, rule:asciiRule(), power:eng.geometry?null:eng.pw, seed:cfg.fractal==='julia'?{...cfg.seed}:null, returnMap:isReturnMap(cfg)?{degree:returnMapDegree(cfg.returnMap),period:cfg.returnMap.period,scale:{...cfg.returnMap.scale},map:'u ↦ f^'+cfg.returnMap.period+'(s u)/s',status:'finite return-map normalization (global affine conjugacy of f^k); not a certified polynomial-like renormalization'}:null, exponential:cfg.fractal==='exponential'?expoSnapshot(cfg):null, family:SPACE_REGISTRY[cfg.fractal]?.kernel?{family:SPACE_REGISTRY[cfg.fractal].family,space:SPACE_REGISTRY[cfg.fractal].space,parameters:FamilyKernels.normalized(SPACE_REGISTRY[cfg.fractal].family,cfg.fk?.[SPACE_REGISTRY[cfg.fractal].family]),distinguished:FamilyKernels.FAMILIES[SPACE_REGISTRY[cfg.fractal].family].distinguished}:null, exponentialParameter:cfg.fractal==='expparam'?{coordinate:cfg.expParamCoord,map:cfg.expParamCoord==='additive'?'w → e^w + c, w₀ = c, λ = e^c':'z → λe^z, z₀ = 0',classification:'attracting: Newton-refined primitive cycle, |μ| < 1, orbit within 1e−6; numerical cutoff at Re > 700 is not proven escape'}:null, measurement:cfg.mode, ...mandelSelections(cfg), scalarSource:cfg.scalarSource, panels:cmp()?[...cfg.panels]:null,
       palette:cfg.palette, ridgeMagnitudeRange:cfg.ridgeMagnitudeRange, layerSettings:globalThis.birthLayerSettings?.(), contours:{show:cfg.contours,overlay:cfg.contourOverlay,levels:cfg.contourLevels,opacity:cfg.contourOpacity,color:cfg.contourColor},rays:{show:cfg.rayOverlay,count:cfg.rayCount}, iterations:{mode:cfg.iter?'fixed':'auto', limit:itFor(view.w)}, escapeRadius:eng.geometry?null:Math.sqrt(eng.R2), stopMode:cfg.stopMode, fullOrbit:!!cfg.fullOrbit, maxDepth:cfg.depth||null, cleanView:cfg.clean},
     camera:{centre:{re:view.cx, im:view.cy}, width:view.w, cameraAngleDeg:a, planeTurnDeg:-a, depth:depthOf(view.w), homeWidth:HOME.w},
     render: stats ? {width:stats.W, height:stats.H, pixelSize:stats.pix, escaped:eng.geometry?null:stats.esc, covered:eng.geometry?stats.esc:null, pixels:stats.N, Tmin:stats.esc?stats.tmin:null, Tmax:stats.esc?stats.tmax:null,
@@ -523,7 +531,7 @@ function coordinatePinInfo(){
 }
 function fillInfo(){
   const d=digitsFor(view.w/Wd*DPR), D=depthOf(view.w), deg=view.a*180/Math.PI, s=stats, sg=x=>(x>0?'+':x<0?'−':'')+Math.abs(x).toFixed(1).replace(/\.0$/,'')+'°';
-  const what= eng.fam?(eng.kind?(eng.fam==='universality'?'pixel = z₀ · fixed universal polynomial':FamilyKernels.isUfp(eng.fam)?'pixel = z₀ · the universal fixed point generates the dynamics (analytic continuation)':eng.fam==='henon'?'pixel = initial z; previous state w fixed (complex 4D state)':'pixel = z₀, parameter fixed'):'pixel = parameter · '+FamilyKernels.FAMILIES[eng.fam].distinguished):eng.geometry?'finite recursive construction':eng.returnMap?'pixel = u, z = s·u; one step = '+eng.returnMap.period+' steps of z² + c':eng.expparam?(eng.expparam.coord?'pixel = c, w₀ = c, w → e^w + c (λ = e^c)':'pixel = λ, z₀ = 0, z → λe^z'):eng.kind ? 'pixel = z₀, c fixed' : 'pixel = c, z₀ = 0';
+  const what= eng.fam?(eng.kind?(eng.fam==='universality'?'pixel = z₀ · fixed universal polynomial':FamilyKernels.isUfp(eng.fam)?'pixel = z₀ · the universal fixed point generates the dynamics (analytic continuation)':eng.fam==='henon'?'pixel = initial z; previous state w fixed (complex 4D state)':'pixel = z₀, parameter fixed'):'pixel = parameter · '+FamilyKernels.FAMILIES[eng.fam].distinguished):eng.geometry?'finite recursive construction':eng.returnMap?'pixel = u, z = s·u; one step = '+eng.returnMap.period+' steps of z'+sup(eng.pw)+' + c':eng.expparam?(eng.expparam.coord?'pixel = c, w₀ = c, w → e^w + c (λ = e^c)':'pixel = λ, z₀ = 0, z → λe^z'):eng.kind ? 'pixel = z₀, c fixed' : 'pixel = c, z₀ = 0';
   const coord=coordinatePinInfo();
   const rows=[
     ['Fractal', eng.name],
@@ -610,8 +618,8 @@ function readHash(hash=location.hash){
       c.degreeLens='split';c.juliaPower=panel>=2?a:2;c.degreeAngle=panel>0&&panel%2?b:2;
     }
   }
-  if(q.jp!==undefined && JULIA_EXPONENTS.includes(+q.jp))c.juliaPower=+q.jp;
-  if(c.fractal==='julia'&&c.juliaPower===2&&Number.isInteger(+q.rk)&&+q.rk>=1&&+q.rk<=4096&&q.rs){const scale=parseC(q.rs);if(scale&&Math.hypot(scale.re,scale.im)>0&&Number.isFinite(1/Math.hypot(scale.re,scale.im))){c.returnMap={c:{...c.seed},period:+q.rk,scale};if(!RETURN_MAP_LAYERS.includes(c.mode))c.mode='escape';c.stopMode='outward';c.bottcher=false;c.polar=false;c.logPolar=false;}}
+  if(q.jp!==undefined && (JULIA_EXPONENTS.includes(+q.jp)||isReturnDegree(+q.jp)))c.juliaPower=+q.jp;
+  if(q.rk&&q.rs&&(q.jp===undefined||+q.jp===c.juliaPower)){c.returnMap=restoredReturnMap(c,+q.rk,parseC(q.rs));if(c.returnMap){if(!RETURN_MAP_LAYERS.includes(c.mode))c.mode='escape';c.stopMode='outward';c.bottcher=false;c.polar=false;c.logPolar=false;}}
   if(c.fractal==='exponential'){Object.assign(c,expoFromHash(q));if(!q.m)c.mode='xexplore';c.expCoord=q.xc==='1'&&supportsExpCoord(c);}
   if(c.fractal==='expparam'){c.expParamCoord=q.ec==='add'?'additive':'multiplicative';c.expBoundary=q.eb==='1';if(!q.m)c.mode='xperiodic';}
   if(SPACE_REGISTRY[c.fractal]?.kernel)FamilyKernels.fromHash(q,c);
@@ -704,11 +712,12 @@ function fromMeta(m){
   const c=clone(DEFAULTS);
   if(m.viewer==='Fractal Universe Lab'){
     const k=m.config||{}; if(Object.hasOwn(SCALAR_SOURCES,k.scalarSource))c.scalarSource=k.scalarSource; if(FRACTALS.some(f=>f.v===k.fractal)) c.fractal=k.fractal; if(isGeometry(c.fractal)){c.geometryDepth=+k.geometryDepth||0;Object.assign(c,geometryParameters({...k.geometryParameters,fractal:c.fractal}));}
-    if(k.fractal==='multibrot' && k.power>=3 && k.power<=8) c.power=k.power; if(k.fractal==='julia' && JULIA_EXPONENTS.includes(+k.power))c.juliaPower=+k.power; if(k.seed) c.seed=parseC(juliaSeedParts({...k.seed,re:+k.seed.re,im:+k.seed.im}).join(','))||{re:+k.seed.re,im:+k.seed.im};
+    if(k.fractal==='multibrot' && k.power>=3 && k.power<=8) c.power=k.power; if(k.fractal==='julia' && (JULIA_EXPONENTS.includes(+k.power)||isReturnDegree(+k.power)))c.juliaPower=+k.power; if(k.seed) c.seed=parseC(juliaSeedParts({...k.seed,re:+k.seed.re,im:+k.seed.im}).join(','))||{re:+k.seed.re,im:+k.seed.im};
     Object.assign(c,mandelSelections(k));if(MODES.some(x=>x.v===k.measurement)) c.mode=k.measurement; if(Array.isArray(k.panels)&&k.panels.length===4) c.panels=k.panels;
     if(k.rays){c.rayOverlay=!!k.rays.show;c.rayCount=ParameterRays.normalizeCount(k.rays.count);}
     if(k.contours){c.contours=!!k.contours.show;c.contourOverlay=!!k.contours.overlay;c.contourLevels=Math.max(1,Math.min(20,+k.contours.levels||8));c.contourOpacity=Math.max(0,Math.min(100,+k.contours.opacity));if(['white','black','colored','green'].includes(k.contours.color))c.contourColor=k.contours.color;}
     if(PALETTES[k.palette]) c.palette=k.palette; if(RidgeColors.validRange(k.ridgeMagnitudeRange))c.ridgeMagnitudeRange=[...k.ridgeMagnitudeRange]; if(k.iterations&&k.iterations.mode==='fixed') c.iter=k.iterations.limit; if(['outward','inward','fixed'].includes(k.stopMode))c.stopMode=k.stopMode; c.fullOrbit=k.fullOrbit===true;
+    if(k.returnMap&&+k.power===c.juliaPower)c.returnMap=restoredReturnMap(c,+k.returnMap.period,k.returnMap.scale&&{re:+k.returnMap.scale.re,im:+k.returnMap.scale.im});   // without it the saved camera (u coordinates) would frame another region of f
     c.radius=Number.isFinite(+k.escapeRadius)&&+k.escapeRadius>=0.01?+k.escapeRadius:2; c.depth=k.maxDepth||0;
     return {c,layerSettings:k.layerSettings,cam:{cx:m.camera.centre.re, cy:m.camera.centre.im, w:m.camera.width, a:m.camera.cameraAngleDeg*Math.PI/180}};
   }

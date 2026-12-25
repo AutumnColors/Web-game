@@ -88,3 +88,24 @@ test('Moonshine upper and lower cascades translate the return to the correct cri
   assert.ok(T.comparison(m).error<.001);
  }
 });
+
+test('degrees 4 and 6 and complex tripling: classes.json α, the engine return map and Rⁿf agree and converge near 0',()=>{
+  for(const [id,d,m,near] of [['quartic-doubling',4,2,-1.690314],['sextic-doubling',6,2,-1.467791],['quadratic-tripling-upper',2,3,null],['quadratic-tripling-lower',2,3,null]]){
+    const k=registry.get(id),a=k.alpha.value,c=k.specimens[0].c.value;assert.equal(k.repetition,m);if(near)assert.ok(Math.abs(a.re-near)<1e-6&&a.im===0);else assert.ok(Math.abs(a.im)>2);
+    let first=null,last=null;
+    for(let n=1;n<=(m===2?6:4);n++){
+      const A=R.scale('constant',{c,d,m,n,alpha:a}),prev=R.scale('constant',{c,d,m,n:n-1,alpha:a}),N=R.returnTime(m,n),P={c,degree:d,period:N,scale:R.div(R.C(1),A)};
+      for(const u of [R.C(0.2,0.1),R.C(-0.7,0.05),R.C(0.4,-0.6)]){const q=kernel(u.re,u.im,1,P),v=R.evaluate(c,d,m,n,A,u);assert.equal(q.esc,false,id+' level '+n);close(R.mul(A,R.C(q.zr,q.zi)),v,1e-8);}
+      const e=R.probe(c,d,m,n,A,prev).circle;first??=e;last=e;
+    }
+    assert.ok(last<first/20,id+': '+first+' → '+last);
+  }
+});
+test('switching the picture between w and z = w/Aₙ twice restores the camera (negative and complex Aₙ)',()=>{
+  const cam={cx:0.31,cy:-0.12,w:0.8,a:-0.7},one=R.C(1);
+  for(const A of [R.powInt(alpha,3),R.powInt(R.C(-2.096919,-2.358279),4),R.C(1.1,0.2)]){
+    const z=R.rescaleCamera(cam,one,A),back=R.rescaleCamera(z,A,one);
+    close(R.mul(A,R.C(z.cx,z.cy)),R.C(cam.cx,cam.cy),1e-14);
+    assert.ok(Math.abs(back.w-cam.w)<1e-14&&Math.abs(back.cx-cam.cx)<1e-14&&Math.abs(back.cy-cam.cy)<1e-14&&Math.abs(Math.sin(back.a-cam.a))<1e-12);
+  }
+});

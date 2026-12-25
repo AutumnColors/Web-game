@@ -308,7 +308,7 @@ function classify(pr,pq,e){
   if(e.expparam){ const P={...ExponentialMath.parameterParams({coord:e.expparam.coord}),maxIt:16384}, q=ExponentialMath.sampleExponentialParameter(pr,pq,P);
     return {kind:'expparam',state:q[3],n:q[0]===65535?P.maxIt:q[0],period:q[4]||null,mu:q[3]===3?{re:q[5],im:q[6]}:null}; }
   if(e.returnMap){   // point inspection uses the standalone evaluator (return-map.js), with the same escape rule as the renderer
-    const R=ReturnMap.create(e.returnMap.c,e.returnMap.period,e.returnMap.scale), q=R.inspect({re:pr,im:pq},{limit:Math.max(1,PIN_LIMIT/e.returnMap.period|0)});
+    const R=ReturnMap.create(e.returnMap.c,e.returnMap.period,e.returnMap.scale,returnMapDegree(e.returnMap)), q=R.inspect({re:pr,im:pq},{limit:Math.max(1,PIN_LIMIT/e.returnMap.period|0)});
     return q.kind==='escape'?{kind:'escape',n:q.n,returns:true}:q.kind==='inside'?{kind:'inside',period:q.period,lam:q.lam,n:q.n,returns:true}:{kind:'open',n:q.n,returns:true};
   }
   if(e.expo){ if(e.explore){const P={...expoParams(e),maxIt:itFor(view.w)},q=ExponentialMath.sampleExponential(pr,pq,P);return {kind:'explore',n:P.maxIt,c:q[5]};} if(e.field) return {kind:'field',n:0}; const P={...ExponentialMath.workerParams(expoSystem(cfg),{escRe:cfg.expEsc,anchors:[cfg.expAnchor.re,cfg.expAnchor.im]}),maxIt:20000}; const q=ExponentialMath.sampleExponential(pr,pq,P);
