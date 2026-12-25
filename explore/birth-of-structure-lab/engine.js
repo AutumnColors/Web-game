@@ -118,19 +118,28 @@ function centreOf(cr,ci){
   return null;
 }
 // the mathematical universe: what the worker needs, the home frame and how far the camera may wander
-/* Normalized finite return map g(u) = f^k(s u)/s for f(z) = z² + c, computed as the f-orbit of z = s·u read every k steps
+/* Normalized finite return map g(u) = f^k(s u)/s for f(z) = zᵈ + c (p.degree, integer d ≥ 2; 2 when omitted), computed as the f-orbit of z = s·u read every k steps
    (no rounding through u in between). g is a global affine conjugate of f^k: its escaping set is s⁻¹ times that of f.
    This is not a certified polynomial-like restriction of f^k. Escape uses the certified bound |z| > max(2, |c|);
-   T counts returns (g-steps); an orbit that closes on a cycle of g stops early as "no escape". Self-contained (copied into the worker). */
+   (|zᵈ + c| ≥ |z|·|z|ᵈ⁻¹ − |c| > |z| there for every d ≥ 2.) dr + i·di carries (f^j)' by D ← d·zᵈ⁻¹·D, taken at the old z.
+   T counts returns (g-steps); an orbit that closes on a cycle of g stops early as "no escape". Self-contained (copied into the worker).
+   The power uses the same operation order as return-map.js, so renderer and point inspection agree to the last bit. */
 function sampleReturnMap(x,y,maxIt,p){
-  const sr=p.scale.re,si=p.scale.im,cr=p.c.re,ci=p.c.im,k=p.period, bound2=Math.max(4,cr*cr+ci*ci);
+  const sr=p.scale.re,si=p.scale.im,cr=p.c.re,ci=p.c.im,k=p.period,deg=p.degree===undefined?2:p.degree, bound2=Math.max(4,cr*cr+ci*ci);
   let zr=sr*x-si*y, zi=sr*y+si*x, dr=1, di=0, qr=zr, qi=zi, lim=8, cnt=0;
   const out=(esc,n,cycle)=>({esc,n,cycle:!!cycle,S:Math.log1p(Math.hypot(dr,di)),angle:(dr===0&&di===0)?NaN:Math.atan2(di,dr),zr,zi});
   if(zr*zr+zi*zi>bound2) return out(true,0);
   for(let n=0;n<maxIt;n++){
     for(let j=0;j<k;j++){
-      const d=2*(zr*dr-zi*di); di=2*(zr*di+zi*dr); dr=d;
-      const t=zr*zr-zi*zi+cr; zi=2*zr*zi+ci; zr=t;
+      if(deg===2){
+        const d=2*(zr*dr-zi*di); di=2*(zr*di+zi*dr); dr=d;
+        const t=zr*zr-zi*zi+cr; zi=2*zr*zi+ci; zr=t;
+      }else{
+        let wr=1,wi=0,br=zr,bi=zi;   // w = zᵈ⁻¹ by repeated squaring
+        for(let e=deg-1;;){ if(e&1){ const t=wr*br-wi*bi; wi=wr*bi+wi*br; wr=t; } e>>=1; if(!e) break; const t=br*br-bi*bi; bi=2*br*bi; br=t; }
+        const d=deg*(wr*dr-wi*di); di=deg*(wr*di+wi*dr); dr=d;
+        const t=wr*zr-wi*zi+cr; zi=wr*zi+wi*zr+ci; zr=t;
+      }
       if(!(zr*zr+zi*zi<=bound2)) return out(true,n+1);
     }
     if(Math.abs(zr-qr)+Math.abs(zi-qi)<=1e-13) return out(false,n+1,true);
@@ -138,11 +147,14 @@ function sampleReturnMap(x,y,maxIt,p){
   }
   return out(false,maxIt);
 }
+const returnMapDegree=r=>r.degree===undefined?2:r.degree;
 // Renderer adapters retain the original engine calculations and worker descriptors.
 const SPACE_ENGINES={
  julia(c,R){
   if(c.fractal==='julia'&&c.returnMap){
-    return {kind:1,returnMap:c.returnMap,pw:2,kr:c.returnMap.c.re,ki:c.returnMap.c.im,R2:Math.max(4,c.returnMap.c.re**2+c.returnMap.c.im**2),name:'Normalized finite return map',rule:'u → f^'+c.returnMap.period+'(su)/s, f = z² + '+cText(c.returnMap.c.re,c.returnMap.c.im,6),hx:0,hy:0,span:3.6,bx:4,by:4};
+    // pw is the degree of the base law f, not dᴺ. The plane of g is s⁻¹ times the plane of f, so the camera may go as far out as f's.
+    const r=c.returnMap, d=returnMapDegree(r), out=1/Math.hypot(r.scale.re,r.scale.im), rad=(1+Math.sqrt(1+4*Math.hypot(r.c.re,r.c.im)))/2, reach=Math.max(4,Math.SQRT2*(rad+0.8)*out);
+    return {kind:1,returnMap:r,pw:d,kr:c.returnMap.c.re,ki:c.returnMap.c.im,R2:Math.max(4,c.returnMap.c.re**2+c.returnMap.c.im**2),name:'Normalized finite return map',rule:'u → f^'+c.returnMap.period+'(su)/s, f = z'+sup(d)+' + '+cText(c.returnMap.c.re,c.returnMap.c.im,6),hx:0,hy:0,span:3.6,bx:reach,by:reach,maxW:2.2*2*rad*1.04*out};
   }
   {
     const m=Math.hypot(c.seed.re,c.seed.im), rad=(1+Math.sqrt(1+4*m))/2;   // the filled Julia set lies within this radius
@@ -182,7 +194,7 @@ function engineOf(c){
 // Kernel families register their spaces in family-kernels.js; the engine description comes from there.
 for(const id of Object.keys(FamilyKernels.SPACES)) SPACE_ENGINES[id]=c=>FamilyKernels.engine(c,id);
 let eng=engineOf(cfg);
-const asciiRule=()=>eng.geometry||eng.fam?eng.rule:'z -> z^'+eng.pw+' + c';
+const asciiRule=()=>eng.returnMap?'u -> f^'+eng.returnMap.period+'(s*u)/s, f(z) = z^'+eng.pw+' + c':eng.geometry||eng.fam?eng.rule:'z -> z^'+eng.pw+' + c';
 const diffMode=m=>['sgrad','sdiv','scurl','shess'].includes(m);
 // The parameter Böttcher map is normalized at the critical value z=c.
 function coordinateLogDerivative(cr,ci,maxIt){
@@ -899,8 +911,9 @@ function itFor(w){
   if(eng.expo) return eng.explore?100:400;
   if(eng.expparam) return Math.round(Math.min(8192,512*(1+Math.max(0,Math.log10(HOME.w/w)))));   // slow convergence near |μ| = 1 resolves with depth
   if(engMsg(eng).coherence)return Math.round(Math.min(CAP,Math.max(400,150+260*Math.max(0,Math.log10(HOME.w/w)))));
-  const byDepth=150+260*Math.max(0,Math.log10(HOME.w/w));
-  return Math.round(Math.min(CAP, Math.max(byDepth, lastMin*1.8+400)*boost));
+  const byDepth=150+260*Math.max(0,Math.log10(HOME.w/w)), auto=Math.min(CAP, Math.max(byDepth, lastMin*1.8+400)*boost);
+  // a return map counts returns of `period` iterations each: keep the automatic work per point within the same CAP
+  return Math.round(eng.returnMap?Math.min(auto,Math.max(24,CAP/eng.returnMap.period)):auto);
 }
 const depthOf=w=>Math.log2(HOME.w/w);
 function precisionWidth(v){return Math.max(2,Wd)*2.5e-15*Math.max(1,Math.abs(v.cx),Math.abs(v.cy));}
@@ -1156,8 +1169,9 @@ function paint(L,mode){
  } else if(mode==='binary'||mode==='externalRays'){ for(let i=0;i<N;i++) o[i]=T[i]===NO?BLACK:WHITE; }
   else if(mode==='escape'){
     // 0.5288 = −log₂ ln 2: keeps the colours of the existing maps, which use ln instead of log₂ inside μ
-    // Renormalization panel: escape time counted in steps of Rⁿf, one of which is mⁿ steps of f (labEscapeTimeScale = mⁿ; 1 otherwise).
-    const timeScale=globalThis.labEscapeTimeScale>1?globalThis.labEscapeTimeScale:1;
+    // Renormalization panel, Space only: optional colouring that divides f's escape time by mⁿ (labEscapeTimeScale; 1 otherwise).
+    // It changes colours, not the dynamics. A return-map layer already counts returns and is never divided.
+    const timeScale=!eng.returnMap&&globalThis.labEscapeTimeScale>1?globalThis.labEscapeTimeScale:1;
     for(let i=0;i<N;i++){ if(T[i]===NO){ o[i]=BLACK; continue; } const mu=(T[i]+F[i])/timeScale+0.5288; o[i]=C[((Math.sqrt(mu>0?mu:0)*90)|0)&1023]; }
   } else {
     let get, lo=0.01, hi=0.99;

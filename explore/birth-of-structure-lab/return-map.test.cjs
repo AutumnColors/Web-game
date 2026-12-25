@@ -51,3 +51,69 @@ test('Legacy return map links preserve the system keys without being an Album re
     assert.equal(new URLSearchParams(h.view).get('rk'),null);
   }
 });
+
+/* ---------- general degree ---------- */
+const direct=(c,d,z,n)=>{ for(let j=0;j<n;j++){ let w={re:1,im:0}; for(let i=0;i<d;i++) w=mul(w,z); z={re:w.re+c.re,im:w.im+c.im}; } return z; };   // plain repeated multiplication, independent of both evaluators
+const div=(a,b)=>{const m=b.re*b.re+b.im*b.im;return {re:(a.re*b.re+a.im*b.im)/m,im:(a.im*b.re-a.re*b.im)/m};};
+const dist=(a,b)=>Math.hypot(a.re-b.re,a.im-b.im);
+const DEGREES=[2,3,4,5,6], PERIODS=[1,2,3,4,8,9];
+const PARAMS=[{re:-1.1,im:0},{re:0.2,im:0},{re:-0.3,im:0.45}], SCALES=[{re:0.4,im:0},{re:-0.35,im:0},{re:0.2,im:-0.3}];
+
+test('degrees 2–6: one step is f^k(s u)/s for real and complex c, positive, negative and complex s',()=>{
+  let n=0;
+  for(const d of DEGREES) for(const k of PERIODS) for(const c of PARAMS) for(const s of SCALES){
+    const map=RM.create(c,k,s,d); assert.equal(map.degree,d);
+    for(const u of [{re:0,im:0},{re:0.7,im:-0.4},{re:-1.3,im:0.9},{re:1.6,im:0}]){
+      const z=direct(c,d,mul(s,u),k); if(!(Math.hypot(z.re,z.im)<10)) continue;   // finite, resolved orbits
+      const want=div(z,s), got=map.step(u); n++;
+      assert.ok(dist(got,want)<=1e-10*Math.max(1,Math.hypot(want.re,want.im)),[d,k,JSON.stringify(c),JSON.stringify(s),JSON.stringify(u)].join(' '));
+    }
+  }
+  assert.ok(n>500,'compared '+n);
+});
+
+test('degrees 2–6: worker kernel and point inspection give the same outcome and escape step',()=>{
+  for(const d of DEGREES) for(const k of PERIODS) for(const c of PARAMS) for(const s of SCALES){
+    const map=RM.create(c,k,s,d), P={c,period:k,scale:s,degree:d}; let esc=0,inside=0;
+    for(const u0 of grid.filter((_,i)=>i%5===0)){
+      const u=div(mul(u0,{re:0.9,im:0}),s), w=kernel(u.re,u.im,500,P), q=map.inspect(u,{limit:500});
+      if(w.esc){ esc++; assert.equal(q.kind,'escape'); assert.equal(q.n,w.n,[d,k,JSON.stringify(u)].join(' ')); }
+      else{ inside++; if(q.kind==='escape') assert.ok(q.n>500,[d,k,JSON.stringify(u)].join(' ')); }   // inspection checks its limit every 1000 returns
+    }
+    assert.ok(esc>0,'escaping points d='+d+' k='+k);
+    if(c.re===0.2) assert.ok(inside>0,'bounded points d='+d+' k='+k);
+  }
+});
+
+test('one return counts k iterations: the escape return is ⌈T/k⌉ of the original escape time T',()=>{
+  const c={re:-0.3,im:0.45};
+  for(const d of DEGREES) for(const u of grid.filter((_,i)=>i%11===0)){
+    const one=kernel(u.re,u.im,20000,{c,period:1,scale:{re:1,im:0},degree:d}); if(!one.esc) continue;
+    for(const k of PERIODS) assert.equal(kernel(u.re,u.im,20000,{c,period:k,scale:{re:1,im:0},degree:d}).n,Math.ceil(one.n/k),'d='+d+' k='+k);
+  }
+});
+
+test('the kernel derivative is (f^k)′ taken before each update',()=>{
+  for(const d of DEGREES) for(const k of PERIODS) for(const c of PARAMS){
+    const s={re:0.2,im:-0.3},u={re:0.5,im:0.35}; let z=mul(s,u),D={re:1,im:0},ok=true;
+    for(let j=0;j<k;j++){ let p={re:d,im:0}; for(let i=1;i<d;i++) p=mul(p,z); D=mul(p,D); z=direct(c,d,z,1); if(Math.hypot(z.re,z.im)>2) ok=false; }
+    if(!ok) continue;
+    const q=kernel(u.re,u.im,1,{c,period:k,scale:s,degree:d}), size=Math.hypot(D.re,D.im);
+    assert.ok(Math.abs(Math.expm1(q.S)-size)<=1e-9*Math.max(1e-3,size),'|D| d='+d+' k='+k);
+    if(size>1e-6) assert.ok(Math.abs(Math.sin(q.angle-Math.atan2(D.im,D.re)))<1e-8,'arg D d='+d+' k='+k);
+  }
+});
+
+test('the cycle multiplier of the return map is the k-fold product along the attracting cycle',()=>{
+  for(const d of DEGREES){
+    const c={re:0.2,im:0.1}; let z={re:0,im:0}; for(let i=0;i<5000;i++) z=direct(c,d,z,1);   // attracting fixed point
+    const lam=d*Math.hypot(z.re,z.im)**(d-1);
+    for(const k of PERIODS){ const q=RM.create(c,k,{re:-0.5,im:0.2},d).inspect({re:0,im:0}); assert.equal(q.kind,'inside'); assert.equal(q.period,1); assert.ok(Math.abs(q.lam-lam**k)<1e-9,'d='+d+' k='+k); }
+  }
+});
+
+test('degree defaults to 2 in the evaluator and the kernel; invalid degrees are refused',()=>{
+  const c={re:-1.1,im:0.05},s={re:-0.4,im:0.1};
+  for(const u of grid){ assert.deepEqual(RM.create(c,3,s).step(u),RM.create(c,3,s,2).step(u)); assert.equal(JSON.stringify(kernel(u.re,u.im,100,{c,period:3,scale:s})),JSON.stringify(kernel(u.re,u.im,100,{c,period:3,scale:s,degree:2}))); }
+  for(const d of [1,0,-2,2.5,NaN,'4']) assert.throws(()=>RM.create(c,2,s,d));
+});
