@@ -1,0 +1,237 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict');
+const A=require('./attachment-finder.js'),R=require('./return-field.js'),P=require('../../explore/birth-of-structure-lab/cascade-path.js');
+const X=R.complex,{C}=X,saved=require('./classes.json'),estimates=require('./cascade-estimates.json').paths;
+const album=require('../../explore/julia-album/combinatorial.json').records;
+const unit=t=>C(Math.cos(2*Math.PI*t),Math.sin(2*Math.PI*t));
+const close=(a,b,tol,note='')=>assert.ok(X.abs(X.sub(a,b))<=tol,note+' '+X.format(a,15)+' vs '+X.format(b,15));
+const gcd=(a,b)=>b?gcd(b,a%b):a;
+
+/* Independent evaluation, written without the engine: iterate, multiply 2·…, count returns. */
+function orbit(c,d,n){const z=[C(0)];for(let i=0;i<n;i++)z.push(X.add(X.powInt(z[i],d),c));return z;}
+function exactPeriod(c,d,N){
+  const z=orbit(c,d,N),last=X.abs(z[N]),earlier=Math.min(...z.slice(1,N).map(X.abs),Infinity);
+  return last<1e-7&&last<earlier*1e-5;
+}
+// all period-P centers by Newton from a grid, deflated by comparison only
+function centers(d,P0){
+  const list=[];for(let i=0;i<=44;i++)for(let j=0;j<=44;j++){const s=A.solveCenter(C(-2+3.4*i/44,-1.4+2.8*j/44),d,P0,.5);if(s&&!list.some(c=>X.abs(X.sub(c,s.c))<1e-7))list.push(s.c);}
+  return list;
+}
+const rotate=(c,d,i)=>X.mul(c,unit(i/(d-1)));
+
+test('Main cardioid: every attachment equals λ/2 − λ²/4',()=>{
+  for(const m of [2,3,4,5,6,7,12]){
+    const r=A.findAttachments({degree:2,center:C(0),period:1,multiplier:m});
+    assert.equal(r.status,'done');assert.equal(r.results.length,Array.from({length:m-1},(_,i)=>i+1).filter(k=>gcd(k,m)===1).length);
+    for(const q of r.results){
+      const l=unit(q.rotation.k/m);
+      close(q.attachment,X.sub(X.scale(l,.5),X.scale(X.mul(l,l),.25)),1e-13);
+      assert.equal(q.status,'verified',q.id);assert.ok(exactPeriod(q.childCenter,2,m));
+    }
+  }
+});
+test('Degree d main component: every lift solves d·z^(d−1) = λ, c = z − z^d',()=>{
+  for(const [d,m] of [[3,2],[3,3],[4,2],[4,3],[5,3],[6,5],[8,4],[12,2]]){
+    const r=A.findAttachments({degree:d,center:C(0),period:1,multiplier:m});assert.equal(r.status,'done');
+    const expected=[];
+    for(let k=1;k<m;k++)if(gcd(k,m)===1)for(let j=0;j<d-1;j++){const z=X.scale(unit((k/m+j)/(d-1)),d**(-1/(d-1)));expected.push({k,j,c:X.sub(z,X.powInt(z,d))});}
+    assert.equal(r.results.length,expected.length);
+    for(const e of expected){const q=r.results.find(q=>q.rotation.k===e.k&&q.lift===e.j);close(q.attachment,e.c,1e-13,d+' '+q.id);assert.equal(q.status,'verified');assert.ok(exactPeriod(q.childCenter,d,m));}
+  }
+});
+test('Requested table: cascades from every component of the stated period',()=>{
+  for(const [d,p,m] of [[2,1,2],[2,1,3],[2,3,2],[2,5,2],[2,3,4],[3,1,3],[3,2,2],[4,1,2],[4,3,3],[5,1,3],[6,2,2],[6,1,5]]){
+    const list=centers(d,p);
+    // number of period-p components of zᵈ + c, by Möbius inversion of d^(p−1)
+    const count={1:1,2:d-1,3:d*d-1,5:d**4-1}[p];assert.equal(list.length,count,d+' '+p);
+    for(const c of list){
+      const r=A.discoverCascade({degree:d,center:c,period:p,multiplier:m,maxGenerations:3},{maxGenerations:3});
+      assert.equal(r.steps.length,3,[d,p,m,X.format(c,8),r.stop.reason].join(' '));
+      r.steps.forEach((s,i)=>{
+        const N=p*m**i;assert.equal(s.parentPeriod,N);assert.equal(s.childPeriod,N*m);
+        assert.ok(exactPeriod(s.childCenter,d,N*m));
+        // the parent's multiplier at the attachment, on an orbit converged independently from just inside
+        assert.ok(s.residuals.multiplier<1e-8&&s.evidence.rootGap<1e-5);
+        assert.deepEqual([s.rotation.k,s.lift],i>1?[r.steps[i-1].rotation.k,r.steps[i-1].lift]:[s.rotation.k,s.lift]);
+      });
+    }
+  }
+});
+test('Saved cascades are reproduced generation by generation',()=>{
+  const list=[...estimates.map(p=>({d:p.d,m:p.m,limit:p.limit,delta:p.delta,centers:p.centers})),
+    ...R.buildRegistry(saved).classes.filter(k=>k.id!=='quadratic-tripling-lower').map(k=>({d:k.criticalDegree,m:k.repetition,limit:k.specimens[0].c.value,delta:k.delta.value,centers:R.cascadeCenters(k,k.specimens[0].c.value,{levels:k.levels.max}).rows.map(r=>r.c)}))];
+  for(const p of list){
+    const r=A.discoverCascade({degree:p.d,center:C(0),period:1,multiplier:p.m});
+    p.centers.slice(0,r.centers.length).forEach((c,n)=>close(r.centers[n],c,5e-13,p.d+'×'+p.m+' level '+n));
+    assert.equal(r.accumulation.status,'estimated');close(r.accumulation.limit,p.limit,1e-10);
+    assert.ok(X.abs(X.sub(r.accumulation.delta,p.delta))<1e-3*X.abs(p.delta));
+  }
+});
+test('The recorded lifts are those of the saved routes, and every saved route keeps its lift',()=>{
+  const read={};
+  for(const p of estimates.filter(p=>p.d>2)){
+    const lifts=p.centers.slice(2,5).map((c,i)=>A.incoming(A.resolveParentComponent({degree:p.d,center:c,period:p.m**(i+2)})));
+    for(const q of lifts){assert.equal(q.k,1);assert.equal(q.m,p.m);assert.equal(q.j,lifts[0].j);}
+    read[p.d+':'+p.m]=lifts[0].j;
+  }
+  assert.deepEqual(read,{...A.SAVED_LIFTS});
+  for(const k of R.buildRegistry(saved).classes.filter(k=>k.criticalDegree>2))assert.equal(A.firstBranch(k.criticalDegree,2,1).j,(k.criticalDegree-2)/2);
+});
+test('Mirror and rotated starts give mirror and rotated paths; results are deterministic',()=>{
+  const run=(d,p,m,c)=>{A.clearCache();return A.discoverCascade({degree:d,center:c,period:p,multiplier:m},{maxGenerations:3}).centers;};
+  for(const [d,p,m,c] of [[2,3,3,C(-.12256116687665,.74486176661974)],[2,4,3,C(-.15652016683376,1.0322471089228)],[4,3,3,centers(4,3).find(c=>c.re>.7&&c.im>.8)],[5,3,2,centers(5,3).find(c=>c.im>.8&&c.re>.5)]]){
+    const s=A.solveCenter(c,d,p,1e-3).c,path=run(d,p,m,s);
+    assert.deepEqual(run(d,p,m,s),path);
+    run(d,p,m,X.conj(s)).forEach((q,i)=>close(q,X.conj(path[i]),1e-12,'mirror'));
+    for(let i=1;i<d-1;i++)run(d,p,m,rotate(s,d,i)).forEach((q,n)=>close(q,rotate(path[n],d,i),1e-12,'rotated'));
+  }
+});
+test('A discovered child is a valid start and continues the same path',()=>{
+  for(const [d,m] of [[2,2],[2,3],[3,3],[5,2]]){
+    const whole=A.discoverCascade({degree:d,center:C(0),period:1,multiplier:m},{maxGenerations:4});
+    const rest=A.discoverCascade({degree:d,parameter:whole.centers[2],multiplier:m},{maxGenerations:2});
+    assert.equal(rest.basePeriod,m*m);rest.centers.forEach((c,i)=>close(c,whole.centers[i+2],1e-12));
+  }
+});
+test('A parameter anywhere in a bulb finds its exact period and center',()=>{
+  const rabbit=C(-.12256116687665,.74486176661974);
+  for(const [c,d,p,center] of [[C(-.1,.72),2,3,rabbit],[C(-1.12,.06),2,2,C(-1)],[C(.1,.2),2,1,C(0)],[C(-1.76,0),2,3,C(-1.7548776662466927)],[C(.05,.98),3,2,C(0,1)]]){
+    const k=A.resolveParentComponent({degree:d,parameter:c});assert.equal(k.period,p);close(k.center,center,1e-12);
+  }
+  // a wrong period hint does not decide anything
+  assert.equal(A.resolveParentComponent({degree:2,parameter:C(-.1,.72),period:6}).period,3);
+});
+test('Composite multipliers use primitive roots only',()=>{
+  for(const [m,phi] of [[4,2],[6,2],[8,4],[9,6],[12,4]]){
+    const r=A.findAttachments({degree:2,parameter:C(-1.7548776662466927),multiplier:m});
+    assert.equal(r.results.length,phi);
+    for(const q of r.results){assert.equal(q.status,'verified',m+' '+q.id+' '+q.reason);assert.ok(exactPeriod(q.childCenter,2,3*m));}
+  }
+});
+test('Exact period: a lower-period root of f^N(0) = 0 is refused',()=>{
+  assert.equal(A.solveCenter(C(-1,1e-9),2,4,.1),null);assert.equal(A.solveCenter(C(1e-9),2,6,.1),null);
+  assert.ok(A.solveCenter(C(-1.31),2,4,.1));
+});
+test('Root and co-roots of primitive components are told apart by external rays',()=>{
+  for(const [d,p] of [[3,3],[4,3],[5,3]])for(const c of centers(d,p)){
+    const k=A.resolveParentComponent({degree:d,center:c,period:p}),root=A.resolveRoot(k);
+    assert.ok(root.kind==='satellite'||root.kind==='primitive',X.format(c,8));
+    // the d words are consecutive numerators over d^p − 1
+    const n=A.componentWords(k).map(w=>w.reduce((a,x)=>a*d+x,0));n.forEach((x,i)=>assert.equal(x,n[0]+i));
+  }
+});
+test('External angles agree with the Julia Album dictionary of quadratic centers',()=>{
+  for(const r of album.filter(r=>r.period>1)){
+    const k=A.resolveParentComponent({degree:2,center:r.c,period:r.period});
+    const n=A.componentWords(k).map(w=>w.reduce((a,x)=>2*a+x,0));
+    assert.deepEqual(n,r.characteristicRays.numerators.map(x=>x*(2**r.period-1)/r.characteristicRays.denominator).sort((a,b)=>a-b),r.id);
+  }
+});
+test('Combinatorial angles agree with rays traced numerically beside the attachment',()=>{
+  for(const [d,p,m] of [[2,1,2],[2,1,3],[2,3,2],[3,1,2],[3,1,3],[3,2,2],[4,1,2],[4,1,3],[5,1,2]])for(const c of centers(d,p)){
+    const k=A.resolveParentComponent({degree:d,center:c,period:p});
+    for(const q of A.enumerateAttachmentCandidates(k,m)){
+      const traced=A.traceAttachmentAngles(k,q,A.solveAttachment(k,q)),exact=A.resolveExternalAddress(k,q);
+      assert.equal(exact.status,'verified');assert.deepEqual(exact.angles,traced,[d,p,q.id].join(' '));
+    }
+  }
+});
+test('Unsupported, unresolved and exhausted cases say so',()=>{
+  const f=(input,o)=>A.discoverCascade(input,o);
+  assert.equal(f({degree:2,center:C(0),period:1,multiplier:1}).status,'unsupported');
+  assert.equal(f({degree:2,center:C(0),period:1,multiplier:2.5}).status,'unsupported');
+  assert.equal(f({degree:2.5,center:C(0),period:1,multiplier:2}).status,'unsupported');
+  assert.equal(f({degree:2,parameter:C(1,1),multiplier:2}).status,'unresolved');
+  assert.equal(f({degree:2,parameter:C(-2),multiplier:2}).status,'unresolved');
+  const big=f({degree:2,center:C(0),period:1,multiplier:1000});assert.equal(big.steps.length,1);assert.equal(big.stop.status,'budget');assert.equal(big.steps[0].childPeriod,1000);
+  // a period-4000 bulb of the main cardioid is about 5e−11 wide: refused, not approximated
+  assert.equal(f({degree:2,center:C(0),period:1,multiplier:4000}).stop.status,'precision');
+  // binary64 runs out: a partial, verified path and no invented point
+  const deep=f({degree:4,center:C(0),period:1,multiplier:2},{maxGenerations:30});
+  assert.equal(deep.stop.status,'precision');assert.ok(deep.steps.length>=8);assert.ok(deep.steps.every(s=>s.status==='verified'));assert.equal(deep.precision,'binary64');
+  // without rays the root of a primitive cubic component is unknown: ambiguous, not a guess
+  const k=A.resolveParentComponent({degree:3,center:centers(3,3).find(c=>c.im>1.2),period:3});k.root={kind:'unresolved',index:null,reason:'test'};
+  assert.equal(A.findNextAttachment(k,2).status,'ambiguous');
+});
+test('Cancellation, progress and time budget keep the verified part',()=>{
+  A.clearCache();let calls=0;const seen=[];
+  const r=A.discoverCascade({degree:2,center:C(0),period:1,multiplier:2},{cancelled:()=>++calls>120,onProgress:p=>seen.push(p.stage)});
+  assert.equal(r.status,'cancelled');assert.ok(r.steps.length>0&&r.steps.length<12);assert.equal(seen.filter(s=>s==='generation').length,r.steps.length);
+  const t=A.discoverCascade({degree:2,center:C(0),period:1,multiplier:2},{deadline:Date.now()-1});assert.equal(t.stop?.status||t.status,'budget');
+});
+test('An accumulation estimate needs settled ratios',()=>{
+  const few=A.discoverCascade({degree:2,center:C(0),period:1,multiplier:2},{maxGenerations:2});
+  assert.equal(few.accumulation.status,'unresolved');const path=P.fromDiscovery(few);
+  assert.equal(path.limit,null);assert.equal(path.points.at(-1).kind,'center');assert.equal(path.stop,path.points.length-1);
+  // Feigenbaum's δ from a period-5 window that no library entry describes
+  const r=A.discoverCascade({degree:2,parameter:C(-.504340175446244,.562765761452982),multiplier:2});
+  close(r.accumulation.delta,C(4.66920160910299),2e-5);close(r.accumulation.alpha,C(-2.50290787509589),2e-5);
+});
+test('Paths: saved routes are the fast path, discovered ones follow their internal rays',()=>{
+  const options=P.choices(saved,2,estimates),k=(c,p)=>({degree:2,center:c,period:p});
+  assert.equal(P.savedRoute(options,k(C(0),1),2).cls.id,'quadratic-doubling');
+  assert.equal(P.savedRoute(options,k(C(0),1),3).cls.id,'quadratic-tripling-upper');
+  assert.equal(P.savedRoute(options,k(C(-1),2),2).start,1);
+  assert.equal(P.savedRoute(options,k(C(-.12256116687665366,-.7448617666197442),3),3).cls.id,'quadratic-tripling-lower');
+  assert.equal(P.savedRoute(options,k(C(-1.7548776662466927),3),2),null);assert.equal(P.savedRoute(options,k(C(0),1),7),null);
+  const r=A.discoverCascade({degree:2,parameter:C(-1.7548776662466927),multiplier:2}),path=P.fromDiscovery(r,options);
+  assert.deepEqual([path.constants.classId,path.constants.evidence,path.constants.alpha.source,path.constants.delta.source],['quadratic-doubling','measured','library','library']);assert.equal(path.points[path.limit].kind,'limit');assert.equal(path.stop,path.limit);assert.equal(path.points[path.limit+1].kind,'beyond');
+  for(let i=1;i<path.points.length;i++)assert.ok(path.points[i].length>path.points[i-1].length);
+  for(let i=0;i<path.limit;i++){const mid=P.sample(path,i+.5);assert.ok(Math.abs(P.position(path,'length',mid.length)-i-.5)<1e-6);}
+  // a halfway point of the first segment really has multiplier modulus < 1 (it is inside the parent)
+  const rabbit=P.fromDiscovery(A.discoverCascade({degree:2,center:C(0),period:1,multiplier:7},{maxGenerations:1})),half=P.sample(rabbit,.5).c;
+  assert.ok(A.attractingCycle(half,2).period===1);
+});
+
+/* Scaling constants: α and δ have separate evidence. */
+const window3=()=>A.discoverCascade({degree:2,parameter:C(-1.7548776662466927),multiplier:2});   // doubling in the period-3 window: on no saved route
+const doubling=()=>P.choices(saved,2,estimates).find(k=>k.id==='quadratic-doubling');
+test('δ agreement without a measured α does not assign the library α',()=>{
+  const r=window3(),options=P.choices(saved,2,estimates),k=doubling();
+  assert.ok(X.abs(X.sub(r.accumulation.delta,k.delta.value))<1e-4,'δ does agree');
+  const p=P.fromDiscovery({...r,accumulation:{...r.accumulation,alpha:null}},options);
+  assert.equal(p.constants.classId,null);assert.equal(p.constants.alpha.source,'unavailable');assert.equal(p.constants.alpha.value,null);assert.equal(p.cls.alpha.value,null);assert.ok(p.constants.alpha.reason);
+  // δ and the accumulation estimate stay, as measured
+  assert.equal(p.constants.delta.source,'measured');assert.deepEqual(p.cls.delta.value,r.accumulation.delta);
+  assert.equal(p.points[p.limit].kind,'limit');assert.deepEqual(p.points[p.limit].c,r.accumulation.limit);
+});
+test('A conflicting measured α keeps the library out, even on a saved route',()=>{
+  const wrong=C(-1.7,.4);
+  for(const r of [window3(),A.discoverCascade({degree:2,center:C(0),period:1,multiplier:2})]){
+    const p=P.fromDiscovery({...r,accumulation:{...r.accumulation,alpha:wrong}},P.choices(saved,2,estimates));
+    assert.equal(p.constants.classId,null);assert.deepEqual(p.constants.alpha,{value:wrong,source:'measured'});
+    assert.equal(p.constants.delta.source,'measured');assert.notEqual(p.limit,null);
+  }
+  // agreement in α alone is not enough either
+  const r=window3(),p=P.fromDiscovery({...r,accumulation:{...r.accumulation,delta:C(6)}},P.choices(saved,2,estimates));
+  assert.equal(p.constants.classId,null);assert.equal(p.constants.alpha.source,'measured');
+});
+test('Established routes give library α and δ, without needing a measured α',()=>{
+  const options=P.choices(saved,2,estimates),k=doubling();
+  const built=P.build(k);assert.deepEqual([built.constants.alpha,built.constants.delta],[{value:k.alpha.value,source:'library'},{value:k.delta.value,source:'library'}]);
+  const r=A.discoverCascade({degree:2,center:C(0),period:1,multiplier:2});
+  for(const accumulation of [r.accumulation,{...r.accumulation,alpha:null},{status:'unresolved',reason:'test'}]){
+    const p=P.fromDiscovery({...r,accumulation},options);
+    assert.deepEqual([p.constants.classId,p.constants.evidence,p.constants.alpha.source,p.constants.delta.source],['quadratic-doubling','route','library','library']);
+    assert.deepEqual(p.cls.alpha.value,k.alpha.value);assert.equal(p.limit===null,accumulation.status!=='estimated','the class does not create an accumulation estimate');
+  }
+  // the last saved center of an experimental route has no saved successor: identity then rests on the kept branch
+  const e=estimates.find(p=>p.d===3&&p.m===3),last=A.discoverCascade({degree:3,center:e.centers[5],period:3**5,multiplier:3});
+  assert.equal(P.routeIdentity(P.choices(saved,3,estimates),last).cls.id,'estimated-3-3');
+  // same degree and multiplier, other branch: no identity
+  const other=A.discoverCascade({degree:2,parameter:C(-.12,-.74),multiplier:4});
+  assert.equal(P.routeIdentity(options,other),null);assert.equal(P.routeIdentity(options,window3()),null);
+});
+test('Measured α needs two successive ratios that agree; a path without a class is labelled measured or unavailable',()=>{
+  const r=A.discoverCascade({degree:2,center:C(0),period:1,multiplier:7}),p=P.fromDiscovery(r,P.choices(saved,2,estimates));
+  assert.ok(r.accumulation.alphaDrift<=.02);assert.deepEqual([p.constants.classId,p.constants.alpha.source,p.constants.delta.source],[null,'measured','measured']);
+  // a real path whose δ has settled while its α has not: α is withheld, δ and the limit are kept
+  const early=A.discoverCascade({degree:7,center:C(0),period:1,multiplier:3},{maxGenerations:3}),q=P.fromDiscovery(early);
+  assert.equal(early.accumulation.status,'estimated');assert.equal(early.accumulation.alpha,null);
+  assert.deepEqual([q.constants.alpha.source,q.constants.delta.source,q.points[q.limit].kind],['unavailable','measured','limit']);
+  // centers that converge geometrically to a point with no renormalization: ratios of critical returns never agree
+  for(const c of [C(.1,.1),C(-.5,.5),C(-.7,.2)])assert.equal(A.estimateAccumulation([0,1,2,3,4].map(i=>C(c.re+.01/5**i,c.im)),2,1,3).alpha,null);
+  const few=P.fromDiscovery(A.discoverCascade({degree:2,center:C(0),period:1,multiplier:60}));
+  assert.deepEqual([few.constants.alpha.source,few.constants.delta.source,few.limit],['unavailable','unavailable',null]);
+});

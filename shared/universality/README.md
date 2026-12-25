@@ -44,3 +44,7 @@ Feigenbaum fixed point, 49 coefficients in u = z², α to 40 digits), generated 
 z² coefficient −1.52763307 differs from the fixed point's −1.52763300 at the 10⁻⁷ level, as expected for a fitted
 finite return). The Universal Lab's Universal Fixed Points family (`explore/birth-of-structure-lab/UNIVERSAL-FIXED-POINTS.md`)
 keeps a tested snapshot of this file and continues g beyond the local disk through the functional equation.
+
+## Attachment Finder
+
+`attachment-finder.js` finds satellite attachments of any component of z^d + c for any period multiplier and builds cascades from them. See [ATTACHMENT-FINDER.md](ATTACHMENT-FINDER.md).

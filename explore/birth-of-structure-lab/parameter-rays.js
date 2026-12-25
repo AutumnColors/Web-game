@@ -185,6 +185,6 @@ function mount(container,{redraw,focus,julia,cartesian}){
  refresh();container.append(detail);
 }
 
-const api={parse,reference,trace,refine,draw,getResult,mount,results,traceCollection,traceJuliaCollection,juliaCollectionFor,supportsConfig,paintCollection,closestSegment,pick,pickFirst,normalizeCount,MIN_RAY_COUNT,MAX_RAY_COUNT,COLLECTION_COUNT,COLLECTION_MIN_G};
+const api={send,parse,reference,trace,refine,draw,getResult,mount,results,traceCollection,traceJuliaCollection,juliaCollectionFor,supportsConfig,paintCollection,closestSegment,pick,pickFirst,normalizeCount,MIN_RAY_COUNT,MAX_RAY_COUNT,COLLECTION_COUNT,COLLECTION_MIN_G};
 if(typeof module==='object'&&module.exports)module.exports=api;else root.ParameterRays=api;
 })(globalThis);
