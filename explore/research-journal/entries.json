@@ -40,6 +40,64 @@
           ]
         }
       ]
+    },
+    {
+      "date": "2026-12-24",
+      "title": "The geometry and space of universality",
+      "sections": [
+        {
+          "heading": "Central question",
+          "paragraphs": [
+            "Can we understand universality constants as consequences of critical geometry and temporal return structure? We separated the quadratic critical degree from the period-doubling return length, even though both equal two in the classical example."
+          ],
+          "formulas": [
+            "(d,p)\\longmapsto(\\alpha,\\delta)"
+          ]
+        },
+        {
+          "heading": "Established mathematics",
+          "paragraphs": [
+            "In classical quadratic period doubling, renormalization acts on functions by composition and rescaling. Its normalized fixed point describes universal limiting geometry. In the usual normalization, alpha describes spatial scaling and delta is the unstable eigenvalue of the linearized renormalization operator. The following convention uses lambda as the reciprocal of alpha."
+          ],
+          "formulas": [
+            "\\mathcal R[f](x)=\\lambda^{-1}f(f(\\lambda x))",
+            "\\mathcal R[g_*]=g_*",
+            "\\alpha\\approx-2.502907875,\\qquad\\delta\\approx4.669201609",
+            "f=g_*+\\varepsilon h"
+          ]
+        },
+        {
+          "heading": "Numerical experiments",
+          "paragraphs": [
+            "Earlier computations reported spatial scaling alpha approximately −1.467742 for critical degree six and −1.246528 for degree twelve, with sampled fixed-point residuals at most 10⁻⁹. These are numerical checks, not rigorous error bounds.",
+            "The complex-plane comparison of degrees 2, 4, 6 and 12 produced markedly different unresolved fractions under a finite iteration budget. This does not establish that higher-degree universal functions have simpler geometry: evaluation and classification differences must be controlled.",
+            "The quadratic Feigenbaum Newton viewer was reported implemented and merged (PR #302), with numerical real roots near ±0.83237 and ±2.92294. Unresolved points are not classified as proven nonconvergent."
+          ],
+          "formulas": [
+            "N_\\lambda(z)=z-\\lambda\\frac{g_2(z)}{g_2'(z)}"
+          ]
+        },
+        {
+          "heading": "Geometry, dynamics and invariants",
+          "paragraphs": [
+            "We explored a bridge from square and triangular lattice geometry to dynamical systems, including the modular invariant and a proposed visualization of lattice-driven cascades. No general equivalence between modular invariance and dynamical renormalization was established.",
+            "For the Julia and Mandelbrot laboratory, we discussed real-axis navigation, following cascades and classifying orbits using convergence to an attracting cycle rather than relying only on a fixed iteration cutoff."
+          ]
+        },
+        {
+          "heading": "Research hypotheses and open questions",
+          "paragraphs": [
+            "The space of functions near a renormalization fixed point may be visualized using stable and unstable eigenfunction directions. A proposed three-dimensional saddle is a projection of an infinite-dimensional function space, not a literal three-dimensional model. Computing the relevant eigenfunctions remains a research task.",
+            "Determine which pairs of critical degree and return combinatorics admit comparable universal constants. Irrational return scaling is speculative; ordinary iterate counts are integers. Test whether observed geometry survives changes in normalization and numerical evaluation."
+          ]
+        },
+        {
+          "heading": "Bottom line",
+          "paragraphs": [
+            "The universal object is not a particular polynomial but a fixed point of an operation on functions. Critical geometry and temporal organization help specify the operation; its stable directions explain how microscopic distinctions can disappear."
+          ]
+        }
+      ]
     }
   ]
 }
