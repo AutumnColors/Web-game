@@ -392,13 +392,14 @@ function classifyPolynomialProbe(pr,pq,e,limit=PIN_LIMIT){
   }
   return {kind:'open',n};
 }
-function setMandelbrotPin(p){
-  if(!(cfg.fractal==='mandelbrot'||FamilyKernels.SPACES[cfg.fractal]?.pinLink)||!p||!Number.isFinite(p.re)||!Number.isFinite(p.im))return;
-  pin={re:p.re,im:p.im,d:15,r:classify(p.re,p.im,eng)};window.JuliaLens?.picked(pin);needDraw=true;writeHash();
+// record: the library entry the pin stands on; its coordinates are then shown and copied as the exact stored doubles
+function setMandelbrotPin(p,record=null){
+  if(!JuliaAlbumMarkers.linksPin(cfg)||!p||!Number.isFinite(p.re)||!Number.isFinite(p.im))return;
+  pin={re:p.re,im:p.im,d:15,exact:!!record||!!ImportantParameters.at(cfg,p),r:classify(p.re,p.im,eng)};window.JuliaLens?.picked(pin);needDraw=true;writeHash();
 }
 function placePin(px,py){
   if(cfg.bottcher){toast('Point probes in Böttcher view need inverse screen projection; use Cartesian for probes.',3200);return;}
-  if(pin){ const [sx,sy]=toScreen(pin.re,pin.im); if(Math.hypot(sx-px,sy-py)<26*DPR*(cmp()?2:1)){ pin=null; window.JuliaLens?.clear(); needDraw=true; if(cfg.fractal==='mandelbrot'||FamilyKernels.SPACES[cfg.fractal]?.pinLink)writeHash(); return; } }
+  if(pin){ const [sx,sy]=toScreen(pin.re,pin.im); if(Math.hypot(sx-px,sy-py)<26*DPR*(cmp()?2:1)){ pin=null; window.JuliaLens?.clear(); needDraw=true; if(JuliaAlbumMarkers.linksPin(cfg))writeHash(); return; } }
   const project=(re,im)=>{const [x,y]=toScreen(re,im);return [{x:x/DPR,y:y/DPR,x0:0,y0:0,w:Wd/DPR,h:Hd/DPR}];};
   const snapped=JuliaAlbumMarkers.snap(px/DPR,py/DPR,cfg,project,16*(cmp()?2:1));
   const geometric=snapped?null:window.ParameterRays?.pickFirst(()=>window.ParameterRays.pick(px/DPR,py/DPR,cfg,project),()=>pickGreenContour(px,py));
@@ -406,7 +407,7 @@ function placePin(px,py){
   const axis=snapped||geometric?null:JuliaAlbumMarkers.snapAxes(world[0],world[1],cfg,1/pix);
   const hit=snapped||geometric||axis;
   const [re,im]=hit?[hit.re,hit.im]:world;
-  pin={re,im,d:snapped||axis?15:digitsFor(pix),r:classify(re,im,eng),overlayLabel:geometric?.label};if(geometric)toast(geometric.label,3200); window.JuliaLens?.picked(pin); needDraw=true; if(cfg.fractal==='mandelbrot'||FamilyKernels.SPACES[cfg.fractal]?.pinLink)writeHash();
+  pin={re,im,d:snapped||axis?15:digitsFor(pix),exact:!!snapped?.record,r:classify(re,im,eng),overlayLabel:geometric?.label};if(geometric)toast(geometric.label,3200); window.JuliaLens?.picked(pin); needDraw=true; if(JuliaAlbumMarkers.linksPin(cfg))writeHash();
 }
 function orbitText(r){
   if(r.kind==='family')return r.text;
@@ -470,7 +471,7 @@ function drawOffscreen(x,y){
   ctx.fillStyle='#fff'; ctx.strokeStyle='rgba(0,0,0,.6)'; ctx.lineWidth=3; ctx.stroke(); ctx.fill(); ctx.restore();
 }
 function copyText(s,msg){ const ok=()=>toast(msg); if(navigator.clipboard) navigator.clipboard.writeText(s).then(ok,()=>toast(s)); else toast(s); }
-function copyPin(){ copyText(pin.re.toFixed(pin.d)+' '+(pin.im<0?'-':'+')+' '+Math.abs(pin.im).toFixed(pin.d)+'i','Copied  '+cFixed(pin.re,pin.im,pin.d)); }
+function copyPin(){ if(pin.exact){const z=pin.re+' '+(pin.im<0?'-':'+')+' '+Math.abs(pin.im)+'i';copyText(z,'Copied  '+z);return;} copyText(pin.re.toFixed(pin.d)+' '+(pin.im<0?'-':'+')+' '+Math.abs(pin.im).toFixed(pin.d)+'i','Copied  '+cFixed(pin.re,pin.im,pin.d)); }
 let toastT=0;
 function toast(t,ms=1900){ const el=$('toast'); el.textContent=t; el.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>el.classList.remove('on'),ms); }
 

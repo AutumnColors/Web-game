@@ -2,7 +2,7 @@ name: Birth controls regression
 on:
   pull_request:
     branches: [main]
-    paths: ['explore/birth-of-structure-lab/**', 'shared/universality/**', 'explore/renormalization-atlas/**', 'explore/julia-album/**', '.github/workflows/birth-controls-regression.yml', 'scripts/regression-scope.py', 'site-chrome.js', 'explore/field-viewer/**', 'shared/field-raster.js', 'shared/studio/**', 'shared/progress.js']
+    paths: ['explore/birth-of-structure-lab/**', 'shared/universality/**', 'shared/parameters/**', 'explore/renormalization-atlas/**', 'explore/julia-album/**', '.github/workflows/birth-controls-regression.yml', 'scripts/regression-scope.py', 'site-chrome.js', 'explore/field-viewer/**', 'shared/field-raster.js', 'shared/studio/**', 'shared/progress.js']
   workflow_dispatch:
   workflow_call:
 concurrency:
@@ -40,7 +40,7 @@ jobs:
           echo "ufp=$(grep -Eq 'birth-of-structure-lab/(family-kernels|family-landing|family-ui|system-picker|universal-fixed-points|pin-orbit|lab\.js$|lab-addons\.js$|overlays\.js$|index\.html$|universality-view)|shared/universality/fixed-points' /tmp/changed-regression-files && echo true || echo false)" >> "$GITHUB_OUTPUT"
       - name: JavaScript syntax
         run: |
-          find explore/birth-of-structure-lab explore/field-viewer shared/universality -name '*.js' -print0 | xargs -0 -n1 node --check
+          find explore/birth-of-structure-lab explore/field-viewer shared/universality shared/parameters -name '*.js' -print0 | xargs -0 -n1 node --check
       - name: Shared field renderer syntax
         run: node --check shared/field-raster.js
       - name: Inline JavaScript syntax
@@ -74,6 +74,8 @@ jobs:
         run: node --test explore/birth-of-structure-lab/universal-fixed-points.test.cjs
       - name: Renormalization circle mathematics
         run: node --test explore/birth-of-structure-lab/renormalization-math.test.cjs explore/birth-of-structure-lab/renormalization-adapters.test.cjs
+      - name: Important parameters (registry validation)
+        run: node --test shared/parameters/parameters.test.cjs
       - name: Pin orbit (every plane) mathematics
         run: node --test explore/birth-of-structure-lab/pin-orbit.test.cjs
       - name: Kernel family thumbnails follow the mathematics

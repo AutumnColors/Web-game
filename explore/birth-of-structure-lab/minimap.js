@@ -26,14 +26,14 @@ function cartesian(){return coordOf(cfg)==='cartesian'&&!cfg.polar&&!cfg.bottche
 function parameterPlane(){
   if(cfg.fractal==='julia'){
     const d=cfg.juliaPower;if(!(d===2||[3,4,5,6,7,8].includes(d)))return null;
-    return {key:'poly:'+d,title:d===2?'Mandelbrot':'Multibrot d = '+d,name:'c',view:d===2?{cx:-.75,cy:0,w:3.1}:{cx:0,cy:0,w:3},point:{re:cfg.seed.re,im:cfg.seed.im},
+    return {key:'poly:'+d,degree:d,title:d===2?'Mandelbrot':'Multibrot d = '+d,name:'c',view:d===2?{cx:-.75,cy:0,w:3.1}:{cx:0,cy:0,w:3},point:{re:cfg.seed.re,im:cfg.seed.im},
       render:v=>polynomialPlane(d,v),apply:p=>window.FractalLab.apply({...clone(cfg),seed:{re:p.re,im:p.im}},{...view})};
   }
   const s=SPACE_REGISTRY[cfg.fractal]?.kernel?FK.SPACES[cfg.fractal]:null;
   if(!s||s.kind!=='dynamical'||!FK.otherSpace(s.id))return null;
   const pc=FK.parameterConfig(cfg);if(!pc)return null;
   const fam=s.family,k=FK.paramKey(fam),home=FK.homeView(pc.fractal,pc.fk),rest=FK.cloneParams(pc.fk);if(rest[fam])delete rest[fam][k];
-  return {key:'fk:'+pc.fractal+':'+JSON.stringify(rest),title:FK.SPACES[pc.fractal].title,name:k==='c'?'c':'λ',view:{cx:home.cx,cy:home.cy,w:home.w},point:{re:pc.probe.re,im:pc.probe.im},
+  return {plane:{fractal:pc.fractal,fk:pc.fk},key:'fk:'+pc.fractal+':'+JSON.stringify(rest),title:FK.SPACES[pc.fractal].title,name:k==='c'?'c':'λ',view:{cx:home.cx,cy:home.cy,w:home.w},point:{re:pc.probe.re,im:pc.probe.im},
     render:v=>{const r=FK.renderTile(pc.fractal,pc.fk,{...v,a:0},PS,PS,FK.SPACES[pc.fractal].defaultLayer);const c=document.createElement('canvas');c.width=PS;c.height=PS;const img=c.getContext('2d').createImageData(PS,PS);new Uint32Array(img.data.buffer).set(r.colors.o);c.getContext('2d').putImageData(img,0,0);return c;},
     apply:p=>{const d=FK.dynamicalConfig({...clone(cfg),fractal:pc.fractal,fk:pc.fk},p);window.FractalLab.apply({...clone(cfg),fk:d.fk},{...view});}};
 }
@@ -57,13 +57,14 @@ function fromMap(win,mx,my){return {re:win.cx+(mx-S)/(2*S)*win.w,im:win.cy-(my-S
 function drawMarker(x,y,color){const inside=x>=0&&y>=0&&x<=2*S&&y<=2*S,cx=Math.max(6,Math.min(2*S-6,x)),cy=Math.max(6,Math.min(2*S-6,y));
   g.lineWidth=3;g.strokeStyle='#000';g.beginPath();g.arc(cx,cy,inside?7:9,0,2*Math.PI);g.stroke();g.lineWidth=2;g.strokeStyle=color;g.beginPath();g.arc(cx,cy,inside?7:9,0,2*Math.PI);g.stroke();
   if(inside){g.beginPath();g.moveTo(cx-12,cy);g.lineTo(cx-4,cy);g.moveTo(cx+4,cy);g.lineTo(cx+12,cy);g.moveTo(cx,cy-12);g.lineTo(cx,cy-4);g.moveTo(cx,cy+4);g.lineTo(cx,cy+12);g.stroke();}}
-function miniConfig(pp){return pp?.key==='poly:2'?{...cfg,fractal:'mandelbrot',polar:false,logPolar:false,bottcher:false,expCoord:false}:null;}
+function miniConfig(pp){const c={...cfg,polar:false,logPolar:false,bottcher:false,expCoord:false,renorm:null,returnMap:null};return !pp?null:pp.degree===2?{...c,fractal:'mandelbrot'}:pp.degree?{...c,fractal:'multibrot',power:pp.degree}:{...c,...pp.plane};}
 function drawLandmarks(win,c){
   if(!c||!JuliaAlbumMarkers.axesEnabled(c))return;
   const [x,y]=toMap(win,0,0),limit=2*S;g.save();g.lineWidth=1.25;
   if(y>=0&&y<=limit){g.strokeStyle='#67e8f9';g.beginPath();g.moveTo(0,y);g.lineTo(limit,y);g.stroke();}
   if(x>=0&&x<=limit){g.strokeStyle='#c4b5fd';g.beginPath();g.moveTo(x,0);g.lineTo(x,limit);g.stroke();}
-  for(const p of JuliaAlbumMarkers.overviewItems(c)){const [mx,my]=toMap(win,p.re,p.im);if(mx<0||mx>limit||my<0||my>limit)continue;
+  const dots=[],crowd=JuliaAlbumMarkers.plane(c);   // the first of several unresolved points stands for them, accumulation points first
+  for(const p of JuliaAlbumMarkers.overviewItems(c)){const [mx,my]=toMap(win,p.re,p.im);if(mx<0||mx>limit||my<0||my>limit||crowd&&dots.some(d=>Math.hypot(d[0]-mx,d[1]-my)<7))continue;dots.push([mx,my]);
     g.fillStyle=p.cycle?'#4ade80':p.accumulation?'#ff9f43':p.personal?'#66e0ff':'#ffe5a3';g.beginPath();g.arc(mx,my,2.8,0,2*Math.PI);g.fill();}
   g.restore();
 }

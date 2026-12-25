@@ -583,7 +583,7 @@ function currentLinkHash(){
     if(cfg.fractal==='exponential')Object.assign(q,expoHashParts(cfg),cfg.expCoord?{xc:1}:{});
     if(cfg.fractal==='expparam'){q.ec=cfg.expParamCoord==='additive'?'add':'mul';q.eb=+cfg.expBoundary;}
     if(SPACE_REGISTRY[cfg.fractal]?.kernel)Object.assign(q,FamilyKernels.hashParts(cfg));
-    if(cfg.fractal==='mandelbrot'){Object.assign(q,mandelSelections(cfg));if(pin)q.pc=pin.re+','+pin.im;}else if(pin&&FamilyKernels.SPACES[cfg.fractal]?.pinLink)q.pc=pin.re+','+pin.im;if(cmp()) q.ps=cfg.panels.join('.'); if(cfg.clean) q.clean=1;
+    if(cfg.fractal==='mandelbrot'){Object.assign(q,mandelSelections(cfg));if(pin)q.pc=pin.re+','+pin.im;}else if(pin&&JuliaAlbumMarkers.linksPin(cfg))q.pc=pin.re+','+pin.im;if(cmp()) q.ps=cfg.panels.join('.'); if(cfg.clean) q.clean=1;
   if(cfg.fractal==='henon'){
     const z=cfg.henonZ||{re:0,im:0};q.khz=z.re+','+z.im;q.khv=cfg.henonView||'both';q.kht=cfg.henonTime||0;
   }
@@ -639,7 +639,7 @@ function readHash(hash=location.hash){
   if(['white','black','colored','green'].includes(q.cc))c.contourColor=q.cc;
   c.clean=q.clean==='1';
   const cam= isFinite(+q.x)&&isFinite(+q.y)&&+q.w>0 ? {cx:+q.x, cy:+q.y, w:+q.w, a:(+q.r||0)*Math.PI/180} : null;
-  return {c,cam,selected:(c.fractal==='mandelbrot'||FamilyKernels.SPACES[c.fractal]?.pinLink)&&q.pc?parseC(q.pc,c.fractal==='moonparam'?1e18:10):null};
+  return {c,cam,selected:JuliaAlbumMarkers.linksPin(c)&&q.pc?parseC(q.pc,c.fractal==='moonparam'?1e18:c.fractal==='mandelbrot'?10:1e6):null};
 }
 
 /* ---------- capture: the picture with labels, the picture alone, and the configuration inside both files ---------- */

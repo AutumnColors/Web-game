@@ -813,7 +813,23 @@ test('PR smoke: sine renormalizes its own return map about π/2 and restores it 
  await page.waitForFunction(()=>/rk=4&/.test(location.hash)&&/rl=t~2~1~2~auto/.test(location.hash));
  await page.reload({waitUntil:'load'});await page.waitForFunction(()=>window.RenormalizationPanel?.state().n===2);
  assert.deepEqual(await read(),[2,4,Math.PI/2,4,5]);
-},URL+'#f=sine&kp=2.719297467757,0&x=1&y=0&w=5&m=waves&it=30'));
+},URL+'#f=sine&kp=2.7192974720202567,0&x=1&y=0&w=5&m=waves&it=30'));
+
+test('PR smoke: sine parameter plane → accumulation point → dynamical plane → renormalization',()=>phone(async page=>{
+ await page.getByRole('button',{name:'Layers',exact:true}).click();assert.equal(await page.locator('#juliaAlbumMarkers').isChecked(),true);
+ await page.getByRole('button',{name:'Layers',exact:true}).click();
+ const [x,y]=await page.evaluate(()=>{const [x,y]=toScreen(2.7192974720202567,0);const r=ctx.canvas.getBoundingClientRect();return [r.left+x/DPR+4,r.top+y/DPR+3];});
+ await page.touchscreen.tap(x,y);
+ await page.waitForFunction(()=>pin?.re===2.7192974720202567&&pin.im===0);
+ await page.getByRole('button',{name:'Navigation',exact:true}).click();
+ await page.getByRole('button',{name:'Open dynamical plane of the pin',exact:true}).click();
+ await page.waitForFunction(()=>cfg.fractal==='sine'&&cfg.fk.sine.lambda.re===2.7192974720202567);
+ await page.getByRole('button',{name:'Renormalization',exact:true}).click();
+ await page.waitForFunction(()=>RenormalizationPanel.state().known==='sine-doubling'&&RenormalizationPanel.state().source==='class:quadratic-doubling');
+ assert.deepEqual(await page.evaluate(()=>{const s=RenormalizationPanel.state();return [s.n,s.p,s.m,s.center.re,cfg.renorm??null];}),[0,1,2,Math.PI/2,null]);
+ await page.locator('#renorm-step').click();
+ assert.deepEqual(await page.evaluate(()=>[RenormalizationPanel.state().n,cfg.renorm.period,cfg.fk.sine.lambda.re]),[1,2,2.7192974720202567]);
+},URL+'#f=sineparam&x=2.6&y=0&w=1.2&it=30'));
 
 journey('Modular Worlds opens and edits a lattice inside the Lab',()=>phone(async page=>{
  const rows=page.locator('#familyLanding [data-family]')

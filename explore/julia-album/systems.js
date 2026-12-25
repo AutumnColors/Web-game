@@ -120,7 +120,7 @@ function verifySpecial(e){
 }
 
 /* ---------- the catalog of systems from the dictionaries ---------- */
-function systems({combinatorial=[],accumulation=[],exponential=[],period8=[],special=true,dictionary=null,bridgeDegrees=[2,4,8,16,64,512],familyPresets=[]}={}){
+function systems({combinatorial=[],accumulation=[],exponential=[],period8=[],special=true,dictionary=null,bridgeDegrees=[2,4,8,16,64,512],familyPresets=[],library=null}={}){
   const out=[];
   if(special) for(const e of SPECIAL){ const v=verifySpecial(e), rec={...e,period:null,view:{cx:0,cy:0,w:3.6,a:0},iterations:e.kind==='Siegel'?4000:1200};
     out.push({ref:'special:'+e.id,name:e.title,family:'polynomial',degree:2,group:'Special points · '+e.kind,image:null,record:{...rec,verification:v},
@@ -141,8 +141,12 @@ function systems({combinatorial=[],accumulation=[],exponential=[],period8=[],spe
       classification:'polynomial of degree '+n+'; fixed point 0 with multiplier i',reps:expoRepresentations(e),defaultRep:'global'});
   }
   // Kernel families (sine, McMullen, tangent, Newton, elliptic): family-presets.json is the single source of named configurations.
-  const FKS=root.FamilyKernels;
-  if(FKS) for(const e of familyPresets){
+  // Known accumulation points come from the shared library shared/parameters (rotated copies of one system are listed once).
+  const FKS=root.FamilyKernels, known=FKS&&library?library.records.filter(r=>r.kind==='accumulation'&&FKS.FAMILIES[r.family]&&!library.isCopy(r)).map(r=>({
+    id:'accumulation-'+r.id,family:r.family,name:r.name+(r.counterpart&&!r.name.includes(r.counterpart)?' · '+r.counterpart:'')+(r.fixed?.n?' · n = '+r.fixed.n+(r.fixed.m?', m = '+r.fixed.m:''):''),tags:['accumulation'],period:null,
+    params:{...FKS.normalized(r.family,{}),...r.fixed,...r.set,[FKS.paramKey(r.family)]:{...r.value}},
+    classification:{label:'Accumulation of '+(r.repetition===3?'period tripling':'period doubling')+', base period '+r.base+'; '+r.status,status:'numerical'},library:r.id})):[];
+  if(FKS) for(const e of [...familyPresets,...known]){
     const fam=FKS.FAMILIES[e.family]; if(!fam) continue;
     const dyn=fam.spaces.dynamical.id, par=fam.spaces.parameter.id, k=FKS.paramKey(e.family), p=FKS.normalized(e.family,e.params);
     const v=FKS.verifyPreset(e), home=FKS.homeView(par,{[e.family]:p});
@@ -159,7 +163,7 @@ function systems({combinatorial=[],accumulation=[],exponential=[],period8=[],spe
 async function loadCatalog(base='../julia-album/'){
   const get=async u=>{try{const r=await fetch(base+u);return r.ok?await r.json():null;}catch(e){return null;}};
   const [comb,acc,p8,dictionary,fam]=await Promise.all([get('combinatorial.json'),get('records.json'),get('period8.json'),get('../../shared/universality/classes.json'),get('family-presets.json')]);
-  return systems({combinatorial:comb?.records||[],accumulation:acc?.records||[],period8:p8?.records||[],dictionary,exponential:root.ExponentialMath?.catalog()||[],familyPresets:fam?.entries||[]});
+  return systems({combinatorial:comb?.records||[],accumulation:acc?.records||[],period8:p8?.records||[],dictionary,exponential:root.ExponentialMath?.catalog()||[],familyPresets:fam?.entries||[],library:root.ImportantParameters||null});
 }
 const reprDefault=s=>s.reps.renormalized&&!s.reps.renormalized.unavailable?'renormalized':s.defaultRep;
 

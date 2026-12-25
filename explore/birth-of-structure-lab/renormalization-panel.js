@@ -20,7 +20,8 @@ function loadRegistry(){
   if(!loading)loading=fetch(dictionaryURL).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json();}).then(d=>ready().then(()=>{loadError='';registry=window.UniversalityReturnField.buildRegistry(d);saved=d;choice={key:''};return registry;})).catch(e=>{loadError=e.message;loading=null;throw e;});
   return loading;
 }
-const fresh=()=>({n:0,p:1,m:2,ownM:false,source:'auto',center:null,A:C(1),map:'',layer:null});
+const fresh=()=>({n:0,p:1,raw:false,preset:null,m:2,ownM:false,source:'auto',center:null,A:C(1),map:'',layer:null});
+// raw: a base return p is selected but level 0 still shows f itself, so opening the panel at a known cascade changes nothing
 const state={...fresh(),key:'',system:'',mode:'time',manual:null,countSteps:false,rings:false,diagnostics:false};
 let refresh=null,playing=0,picking=null;   // refresh redraws the open panel when the viewer changes underneath it
 const el=(tag,text)=>{const x=document.createElement(tag);if(text!==undefined)x.textContent=text;return x;};
@@ -40,7 +41,7 @@ function adapter(){
 function supported(){if(!['julia','exponential'].includes(cfg?.fractal)&&FK.SPACES[cfg?.fractal]?.kind!=='dynamical')return false;return !!adapter();}
 const center=()=>adapter()?.center(state.center)||null;
 const mode=()=>adapter()?.modes.includes(state.mode)?state.mode:'space';
-const composed=(n=state.n,p=state.p,how=mode())=>how==='time'&&(n>0||p>1);
+const composed=(n=state.n,p=state.p,how=mode())=>how==='time'&&(n>0||p>1&&!state.raw);
 const activeMap=()=>cfg.fractal==='julia'?cfg.returnMap:FK.returnOf(cfg);
 
 /* ---------- scale ---------- */
@@ -66,18 +67,21 @@ function scaleAt(n,o={}){
 }
 function periodAt(n,p=state.p,m=state.m){return T.period(p,m,n,R.MAX_RETURN);}
 
+const stepsNow=()=>state.raw&&!state.n?1:periodAt(state.n);
+
 function blocked(){
   if(window.birthExpeditionActive?.()||window.birthRecordingActive?.()||window.MandelbrotSpatial?.locked?.()||window.labTime?.state?.()){FL.toast('Stop the current journey or time playback first.');return true;}
   return false;
 }
 function setTimeScale(){
-  let ts=1;if(state.countSteps&&supported()&&!activeMap()&&mode()==='space'&&(state.n||state.p>1))try{ts=periodAt(state.n);}catch(e){}   // a return map already counts returns: never divided again
+  let ts=1;if(state.countSteps&&supported()&&!activeMap()&&mode()==='space'&&(state.n||state.p>1&&!state.raw))try{ts=periodAt(state.n);}catch(e){}   // a return map already counts returns: never divided again
   if(window.labEscapeTimeScale!==ts){window.labEscapeTimeScale=ts;if(typeof repaint==='function'&&typeof base!=='undefined'&&base)repaint();needDraw=true;}
 }
 
 /* ---------- link: rl = mode~n~p~m~source~centre~α ---------- */
 function writeLink(){
-  const on=supported()&&(state.n||state.p!==1||state.ownM||state.source!=='auto'||state.center||state.mode!=='time');
+  const k=supported()&&!state.n&&state.preset?recognised():null,own=k?.id===state.preset&&k?k:null;   // the parameter itself selects these again
+  const on=supported()&&(state.n||(own?state.p!==own.p||state.raw!==own.p>1||state.m!==own.m||state.center!==centreFor(own):state.p!==1||state.ownM||state.center)||state.source!=='auto'||state.mode!=='time');
   const text=on?[state.mode==='time'?'t':'s',state.n,state.p,state.m,state.source,state.center||'',state.source==='manual'?state.manual.re+','+state.manual.im:''].join('~'):'';
   if((FL.hashParts.rl||'')!==text){FL.hashParts.rl=text;FL.writeHash();}
 }
@@ -88,11 +92,21 @@ function parseLink(text){
   return {mode:v[0]==='t'?'time':'space',n,p,m,ownM:true,source:v[4],center:v[5]||null,...(z?{manual:C(z.re,z.im)}:{})};
 }
 let initial=parseLink(decodeURIComponent((location.hash.match(/(?:^#|&)rl=([^&]*)/)||[])[1]||''));
+/* ---------- known accumulation points: exactly at one of them, q, p, m (and with them the class) are already selected ---------- */
+let found={key:null,value:null};
+function recognised(){const a=adapter(),key=a?a.system+!!registry:null;if(found.key!==key)found={key,value:T.recognised(a,registry,saved)};return found.value;}
+const centreFor=k=>{const a=adapter();return !k.center||a.center(null)?.id===k.center?null:k.center;};
+function applyPreset(){
+  const k=recognised();
+  if((k?.id||null)===state.preset||state.n||activeMap()||state.p>1&&!state.raw)return;
+  if(k)Object.assign(state,{preset:k.id,p:k.p,raw:k.p>1,m:k.m,ownM:false,center:centreFor(k),source:'auto'});
+  else Object.assign(state,{preset:null,p:1,raw:false,m:2,ownM:false,center:null,suggested:null});
+}
 const mapKey=r=>r?JSON.stringify([r.period,r.scale.re,r.scale.im,r.q?.re||0,r.q?.im||0]):'';
 const near=(a,b)=>R.finite(a)&&R.abs(R.sub(a,b))<=1e-9*R.abs(b);
 function adoptLink(l){
   const before={...state},r=activeMap();
-  Object.assign(state,l);
+  Object.assign(state,l,{raw:!l.n&&l.p>1&&!r,preset:recognised()?.id||null});
   const a=adapter();
   try{
     if(l.center&&!a?.centers.some(q=>q.id===l.center))throw Error();
@@ -106,7 +120,7 @@ function adoptLink(l){
 function adoptMap(r){
   const N=r.period,A=R.div(C(1),r.scale),q=r.q||C(0);
   const a0=adapter(),at=a0?.centers.find(x=>R.abs(R.sub(x,q))<1e-9*Math.max(1,R.abs(q)));
-  Object.assign(state,{mode:'time',center:at&&at!==a0.center()?at.id:!at&&a0?.rule?.regular?'p'+q.re+','+q.im:null});
+  Object.assign(state,{mode:'time',raw:false,preset:recognised()?.id||null,center:at&&at!==a0.center()?at.id:!at&&a0?.rule?.regular?'p'+q.re+','+q.im:null});
   for(let p=1;p<=Math.min(64,N);p++)if(N%p===0)for(let m=2;m<=9;m++){
     let n=0,k=p;while(k<N){k*=m;n++;}if(k!==N||!n)continue;
     for(const source of ['auto','measured'])try{if(near(scaleAt(n,{source,p,m}),A))return Object.assign(state,{p,m,n,source,A});}catch(e){}
@@ -124,7 +138,8 @@ function sync(){
   const r=activeMap(),known=registry||loadError;
   if(initial&&known){const l=initial;initial=null;if(!adoptLink(l)&&r){adoptMap(r);state.map=mapKey(r);}}
   if(!initial){
-    if(known&&!state.ownM&&!state.n&&state.p===1&&!r&&state.suggested!==a.system+state.center){state.suggested=a.system+state.center;const q=center();state.m=q&&a.run?T.multiplier(a,q,registry):2;}
+    if(known)applyPreset();
+    if(known&&!state.preset&&!state.ownM&&!state.n&&state.p===1&&!r&&state.suggested!==a.system+state.center){state.suggested=a.system+state.center;const q=center();state.m=q&&a.run?T.multiplier(a,q,registry):2;}
     if(composed()&&!r&&state.map){state.n=0;state.p=1;state.A=C(1);stopPlaying();}   // the return map was dropped with its system
     if(a.system!==state.system){
       state.system=a.system;if(state.center&&!a.centers.some(q=>q.id===state.center))state.center=null;
@@ -157,12 +172,12 @@ function change(patch){
   if(blocked())return 'blocked';
   sync();
   const a=adapter();if(!a)return 'No dynamics to renormalize in this plane.';
-  const next={n:state.n,p:state.p,m:state.m,source:state.source,center:state.center,mode:state.mode,manual:state.manual,...patch,ownM:state.ownM||'m' in patch},keep={...state};
+  const next={n:state.n,p:state.p,m:state.m,source:state.source,center:state.center,mode:state.mode,manual:state.manual,...patch,ownM:state.ownM||'m' in patch,raw:'raw' in patch?patch.raw:!('n' in patch||'p' in patch)&&state.raw},keep={...state};
   const from=frame(),f0=!from.map&&!state.n;
   Object.assign(state,{center:next.center,manual:next.manual});   // the adapter and the typed α are read from the state below
   const fail=t=>{Object.assign(state,keep);return t;};
   const now=adapter(),q=center(),how=now.modes.includes(next.mode)?next.mode:'space';
-  const active=next.n>0||how==='time'&&next.p>1;
+  const active=next.n>0||how==='time'&&next.p>1&&!next.raw;
   let B,N;
   try{
     if(active&&!q)throw Error(now.reason||'Choose a centre first.');
@@ -267,7 +282,7 @@ function rows(){
    |w| ≤ 2r for 24 returns, the finite numerical restriction near q. r = 1 for polynomials, the size |D₀| of the critical value
    elsewhere. Work is sliced into short chunks and abandoned as soon as the state changes. */
 function pictures(phase,small,active,done){
-  const a=adapter(),q=center(),A=state.n?state.A:C(1),N=periodAt(state.n),steps=mode()==='time'?N:1,D=rows()[0]?.D,r=a.family==='polynomial'||!D||R.abs(D)<1e-9?1:R.abs(D);
+  const a=adapter(),q=center(),A=state.n?state.A:C(1),N=stepsNow(),steps=mode()==='time'?N:1,D=rows()[0]?.D,r=a.family==='polynomial'||!D||R.abs(D)<1e-9?1:R.abs(D);
   const S=Math.max(28,Math.min(112,Math.floor(1400/Math.sqrt(N)))),s=R.div(C(1),A),out=new Float64Array(4),limit=4*r*r;
   const [pg,sg]=[phase,small].map(c=>{c.width=c.height=S;const g=c.getContext('2d');g.fillStyle='#101624';g.fillRect(0,0,S,S);return g;}),pi=pg.createImageData(S,S),si=sg.createImageData(S,S);
   let i=0;
@@ -312,6 +327,7 @@ function mount(root,{close,alphaGrid}={}){
   const say=r=>{if(r!=='blocked')status.textContent=r||'';render();},run=patch=>say(change(patch));
 
   const head=add('small','renorm-map');
+  const at=add('small','renorm-at-known');at.hidden=true;
   // mode
   const modeBox=add('div');modeBox.className='renorm-row';const title=add('span','renorm-mode-title','Renormalization mode',modeBox),modeRow=add('div','renorm-mode','',modeBox);modeRow.setAttribute('role','group');modeRow.setAttribute('aria-labelledby',title.id);
   const modeHelp=add('small','renorm-mode-help','',modeBox),reason=add('small','renorm-reason','',modeBox);
@@ -322,7 +338,7 @@ function mount(root,{close,alphaGrid}={}){
   // levels
   const controls=add('div','renorm-controls');
   const back=button('← Previous','renorm-undo',()=>{stopPlaying();run({n:state.n-1});},controls),fwd=button('Next level →','renorm-step',()=>{stopPlaying();run({n:state.n+1});},controls,'pill main');
-  const playB=button('Play','renorm-play',()=>play(say),controls),reset=button('Reset to f','renorm-reset',()=>{stopPlaying();run({n:0,p:1});},controls);
+  const playB=button('Play','renorm-play',()=>play(say),controls),reset=button('Reset to f','renorm-reset',()=>{stopPlaying();const k=state.preset&&recognised();run(k?{n:0,p:k.p,raw:k.p>1}:{n:0,p:1});},controls);
   back.setAttribute('aria-label','Previous level');fwd.setAttribute('aria-label','Next level');
   box.append(status);
   // centre and scale
@@ -369,17 +385,18 @@ function mount(root,{close,alphaGrid}={}){
     opt('auto','Automatic · '+(!registry&&!a.model?(loadError?'dictionary unavailable, measured':'loading classes…'):auto?auto.name:'no matching class, measured'));
     for(const k of list)opt('class:'+k.id,k.name+' · α = '+fmt(k.alpha,7)+(k.group>1?' (α'+sup(k.group)+' for '+k.group+' levels)':''));
     opt('measured','Measured from this orbit',!a.run);opt('manual','Typed α');src.value=state.source;if(src.value!==state.source)src.value='auto';
-    const known=T.accumulations(a,registry,saved);knownFold.d.hidden=!known.length;
+    const here=recognised();at.hidden=!here;if(here)at.textContent='◆ Known accumulation point: '+here.label+'. Its critical centre, base return and multiplier are selected.';
+    const known=T.accumulations(a,registry,saved).filter(k=>!k.copy);knownFold.d.hidden=!known.length;
     knownFold.body.replaceChildren(...known.map(k=>{const b=el('button',k.label);b.type='button';b.className='opt';b.id=k.id.replace(/[^\w-]/g,'-');b.onclick=()=>{stopPlaying();say(openKnown(k));};return b;}));
   }
   function render(){
     if(!box.isConnected)return;
     options();
-    const a=adapter(),q=center(),time=mode()==='time',n=state.n,A=n?state.A:C(1),id=resolve(),k=classOf(),N=(()=>{try{return periodAt(n);}catch(e){return NaN;}})(),maps=!!activeMap();
+    const a=adapter(),q=center(),time=mode()==='time',n=state.n,A=n?state.A:C(1),id=resolve(),k=classOf(),N=(()=>{try{return stepsNow();}catch(e){return NaN;}})(),maps=!!activeMap();
     head.textContent=a.title+' · f(z): '+(cfg.fractal==='julia'?'z'+sup(cfg.juliaPower)+' + c, c = '+fmt(cfg.seed,12):eng.ret?FK.ruleText(cfg.fractal,cfg.fk):eng.rule);
     for(const {b,value,help} of modes){const on=value===mode();b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));b.disabled=!a.modes.includes(value);if(on)modeHelp.textContent=help;}
     reason.textContent=[a.status==='experimental'?'Experimental: no classical critical-point renormalization.':a.status==='spatial'?'Classical renormalization and return maps are unavailable.':'',a.reason||''].filter(Boolean).join(' ');reason.hidden=!reason.textContent;
-    cells.level.textContent=n+(state.p>1?' · of f^'+state.p:'');cells.time.textContent=String(N);cells.steps.textContent=time?String(N):'1';
+    cells.level.textContent=n+(state.p>1&&!state.raw?' · of f^'+state.p:'');cells.time.textContent=String(N);cells.steps.textContent=time?String(N):'1';
     cells.scale.textContent=(n?(id==='measured'?'D₀/D'+sub(n):'α'+(n>1?sup(n):''))+' = ':'')+fmt(A,6);
     cells.order.textContent=!q?'—':q.regular?'none (regular point)':String(q.order);
     const table0=rows(),am=T.measuredAlpha(table0,Math.max(1,n));
@@ -387,8 +404,8 @@ function mount(root,{close,alphaGrid}={}){
     cells.measured.textContent=am?fmt(am,8)+' (level '+Math.max(1,n)+')':a.run?'undefined at level '+Math.max(1,n):'not available';
     source.textContent=k?T.EVIDENCE[k.evidence].replace(/^./,x=>x.toUpperCase())+'.'+(k.error!=null?' Largest deviation '+(100*k.error).toPrecision(2)+' %.':'')+(k.specimen?' This parameter is the class specimen.':'')+(k.readiness==='browse-only'?' Dictionary estimate.':'')+' Source: '+k.source+'.':id==='measured'?(state.source==='auto'?'No stored class fits the critical order, multiplier and symmetry here, so the scale is measured: ':'')+'Aₙ = D₀/Dₙ with Dₙ = f^N(q) − q. A measurement at this parameter, not a universal constant.':'Typed constant with |α| > 1: Aₙ = αⁿ. An experimental assignment.';
     manualRow.hidden=state.source!=='manual';manual.value=state.manual?fmt(state.manual,17).replace(/−/g,'-').replace(/\s/g,''):'';pIn.value=String(state.p);mIn.value=String(state.m);
-    timeNote.textContent='N = p·mⁿ = '+N+(state.p>1?'. Level 0 is the base return f^'+state.p+', not f itself.':'.')+hint();
-    const ready=!!q&&(a.run||a.modes[0]==='space');fwd.disabled=playB.disabled=!ready;back.disabled=n===0;reset.disabled=n===0&&state.p===1&&!maps;playB.textContent=playing?'Pause':'Play';playB.setAttribute('aria-pressed',String(!!playing));
+    timeNote.textContent=state.raw?'Level 0 shows f itself. Level 1 composes N = p·m = '+state.p*state.m+' iterations.':'N = p·mⁿ = '+N+(state.p>1?'. Level 0 is the base return f^'+state.p+', not f itself.':'.')+hint();
+    const ready=!!q&&(a.run||a.modes[0]==='space');fwd.disabled=playB.disabled=!ready;back.disabled=n===0;reset.disabled=n===0&&(state.p===1||state.raw)&&!maps;playB.textContent=playing?'Pause':'Play';playB.setAttribute('aria-pressed',String(!!playing));
     count.l.hidden=time||cfg.fractal!=='julia';rings.l.hidden=!a.run;
     phaseLabel.textContent=(time?'G':'H')+sub(n)+' · phase';
     pics.hidden=!a.run||!q;const mine=++revision;
@@ -403,7 +420,7 @@ function mount(root,{close,alphaGrid}={}){
   }
   function diagnose(){
     const a=adapter(),q=center(),n=state.n,A=n?state.A:C(1),key=JSON.stringify([a.system,q?.id,n,state.p,state.m,A]);if(diagnosed===key)return;diagnosed=key;
-    const time=mode()==='time';let N;try{N=periodAt(n);}catch(e){return;}
+    const time=mode()==='time';let N;try{N=stepsNow();}catch(e){return;}
     const about=q&&(q.re||q.im);
     formula.textContent=(time?'G'+sub(n)+'(w) = A·'+(about?'[f^'+N+'(q + w/A) − q]':'f^'+N+'(w/A)'):'H'+sub(n)+'(w) = A·'+(about?'[f(q + w/A) − q]':'f(w/A)'))+(about?'\nq = '+fmt(q,14):'')+'\nA = '+fmt(A,10)+(activeMap()?'\nscreen: w':'\nscreen: z = q + w/A');
     table.replaceChildren();plot.hidden=plotNote.hidden=true;evidence.textContent='';
@@ -434,7 +451,7 @@ function mount(root,{close,alphaGrid}={}){
 function tick(){try{sync();}catch(e){console.warn('Renormalization:',e);}birthSchedulePassiveUI(tick);}
 loadRegistry().catch(()=>{});tick();
 window.RenormalizationPanel={supported,mount,draw,nativePoint,load:loadRegistry,
-  state:()=>({n:state.n,p:state.p,m:state.m,mode:mode(),automatic:state.source==='auto',source:supported()?resolve():null,center:center()?{...center()}:null,A:{...state.A},playing:!!playing,timeScale:window.labEscapeTimeScale||1}),
-  snapshot:()=>{if(!supported()||!(state.n||state.p>1))return null;const q=center(),r=activeMap();return {mode:mode(),level:state.n,basePeriod:state.p,multiplier:state.m,returnTime:periodAt(state.n),scale:{...state.A},source:resolve(),center:q?{re:q.re,im:q.im,order:q.order}:null,map:r?'w ↦ A·[f^N(q + w/A) − q]':null};},
+  state:()=>({n:state.n,p:state.p,m:state.m,known:supported()?recognised()?.id||null:null,armed:state.raw,mode:mode(),automatic:state.source==='auto',source:supported()?resolve():null,center:center()?{...center()}:null,A:{...state.A},playing:!!playing,timeScale:window.labEscapeTimeScale||1}),
+  snapshot:()=>{if(!supported()||!(state.n||state.p>1&&!state.raw))return null;const q=center(),r=activeMap();return {mode:mode(),level:state.n,basePeriod:state.p,multiplier:state.m,returnTime:periodAt(state.n),scale:{...state.A},source:resolve(),center:q?{re:q.re,im:q.im,order:q.order}:null,map:r?'w ↦ A·[f^N(q + w/A) − q]':null};},
   step:n=>change({n}),set:patch=>change(patch),setMode:v=>['time','space'].includes(v)?change({mode:v}):'Unknown mode',play,open:k=>{const x=T.accumulations(adapter(),registry,saved).find(q=>q.id===k);return x?openKnown(x):'Unknown accumulation point';}};
 })();
