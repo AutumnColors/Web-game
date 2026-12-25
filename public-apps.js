@@ -4,6 +4,7 @@
 // To move an app by hand, give it "order": N and it takes number N; the others close up around it.
 // "pin": 1, 2, 3... lifts an app into the Pinned section; it keeps its number. Rules: app-order.js.
 window.PUBLIC_APPS = [
+  {"added": "2026-12-25T13:30:00+07:00", "path": "explore/research-journal/", "title": "Research Journal", "badge": "✎", "status": "core", "pin": 2},
   {"added": "2026-12-24T19:07:51+07:00", "path": "explore/lattice-gardens/", "title": "Lattice Gardens", "badge": "✺", "status": "core"},
   {"added": "2026-12-23T21:58:25+07:00", "path": "explore/inward-pressure/", "title": "Inward Pressure", "badge": "◎", "status": "core"},
   {"added": "2026-12-22T16:51:29+07:00", "path": "explore/ideals/", "title": "Ideals, Rank & Class Numbers", "badge": "ℤ", "status": "core"},
@@ -26,7 +27,7 @@ window.PUBLIC_APPS = [
   {"added": "2026-12-02T13:46:05+07:00", "path": "explore/periodic-universality/", "title": "Periodic Table of Universality", "badge": "𝒰", "status": "core"},
   {"added": "2026-11-29T18:26:08+07:00", "path": "explore/fractal-dictionary/", "title": "Fractal Dictionary", "badge": "Sⱼ", "status": "core"},
   {"added": "2026-11-29T17:33:54+07:00", "path": "explore/renormalization-atlas/decoder.html", "title": "Universality Decoder", "badge": "αδ", "status": "core"},
-  {"added": "2026-11-25T14:54:22+07:00", "path": "explore/birth-of-structure-lab/", "title": "Fractal Universe Lab · Birth of Structure", "badge": "f(z)", "status": "core", "pin": 2},
+  {"added": "2026-11-25T14:54:22+07:00", "path": "explore/birth-of-structure-lab/", "title": "Fractal Universe Lab · Birth of Structure", "badge": "f(z)", "status": "core", "pin": 3},
   {"added": "2026-11-24T22:57:47+07:00", "path": "explore/julia-field-invariance-lab/", "title": "Julia Field Invariance", "badge": "D/z", "status": "incubator"},
   {"added": "2026-11-22T15:43:06+07:00", "path": "explore/wind-farm-3d/", "title": "3D Wind Farm Lab", "badge": "W", "status": "core"},
   {"added": "2026-11-21T17:05:05+07:00", "path": "music/studio/", "title": "Music Studio", "badge": "♫", "status": "core"},
@@ -55,7 +56,7 @@ window.PUBLIC_APPS = [
   {"added": "2026-10-26T19:09:27+07:00", "path": "explore/constants/", "title": "Scale of Constants", "badge": "1/α", "status": "incubator"},
   {"added": "2026-10-25T22:26:40+07:00", "path": "levels/04-counting-strokes/", "title": "Counting Strokes", "badge": "✎", "status": "core"},
   {"added": "2026-10-25T12:39:03+07:00", "path": "explore/rainbow/", "title": "Rainbow Vectors", "badge": "RGB", "status": "incubator"},
-  {"added": "2026-10-24T18:42:51+07:00", "path": "explore/simple-groups/", "title": "Periodic Table of Finite Simple Groups", "badge": "FSG", "status": "core", "pin": 3},
+  {"added": "2026-10-24T18:42:51+07:00", "path": "explore/simple-groups/", "title": "Periodic Table of Finite Simple Groups", "badge": "FSG", "status": "core", "pin": 4},
   {"added": "2026-10-21T22:59:25+07:00", "path": "levels/03-path-to-zero/", "title": "Path to Zero", "badge": "→0", "status": "core"},
   {"added": "2026-10-21T22:55:21+07:00", "path": "levels/02-vector-pairs/", "title": "Vector Pairs", "badge": "v·w", "status": "core"},
   {"added": "2026-10-21T22:55:21+07:00", "path": "levels/01-smiley-paths/", "title": "Smiley Paths", "badge": "☺", "status": "core"}
