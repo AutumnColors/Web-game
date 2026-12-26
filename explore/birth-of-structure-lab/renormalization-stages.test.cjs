@@ -112,3 +112,33 @@ test('H, g* + εH and custom polynomial share the existing staged worker; H requ
  assert.deepEqual(sample(1,3,{system:p}).values,sample(2,0,{system:p}).values);
  ctx.onmessage({data:{...opts,system:{...system,normalization:'return'},n:0,k:0}});assert.match(result.error,/zero.*fixed spatial/);
 });
+
+test('Album polynomial dictionary resolves exact finite specimens and uses the shared return engine',async()=>{
+ const G=await import('../../shared/universality/polynomial-gallery.mjs');
+ const F=require('../../shared/universality/return-family.js'),U=require('../../shared/universality/return-field.js'),K=require('./family-kernels.js');
+ const g=F.denseEven(require('../../shared/universality/classes.json').classes.find(x=>x.id==='real-doubling-2').function.coefficients.map(c=>c.value));
+ const h=F.denseEven(K.normalized('universality',{model:'unstable-h'}).imported.b);
+ const g24=F.denseEven(K.ufpModel('feigenbaumfp').series.coefficients.slice(0,13));
+ const data=require('../julia-album/polynomial-gallery.json'),entries=G.resolveEntries(data,{g,h,g24});
+ assert.equal(new Set(entries.map(e=>e.id)).size,entries.length);
+ const e=id=>entries.find(x=>x.id===id),coef=(id,n)=>e(id).coefficients[n][0];
+ assert.deepEqual(e('h').coefficients,h);assert.deepEqual(e('g-star').coefficients,g);assert.deepEqual(e('g-star-24').coefficients,g24);
+ assert.equal(coef('sin-13',3),-1/6);assert.equal(coef('exp-12',4),1/24);assert.equal(coef('cos-12',6),-1/720);
+ assert.equal(coef('bessel-j0-12',4),1/64);assert.equal(coef('atan-9',7),-1/7);
+ assert.equal(coef('e4-q8',1),.24);assert.equal(coef('e4-q8',2),2160/1e6);
+ assert.equal(coef('e6-q8',2),-16632/1e6);
+ assert.equal(coef('delta-q8',1),1);assert.ok(Math.abs(coef('delta-q8',2)+.024)<1e-15);
+ assert.equal(coef('monster-qj8',2),196884/1e6);assert.equal(coef('monster-qj8',3),21493760/1e9);
+ for(const entry of entries){
+  const s=G.replaySystem(entry),f=F.make(s);assert.ok(F.valid(s),entry.id);
+  assert.ok(U.complex.isFinite(f.step(U.C(.3,.2)).v),entry.id);
+  assert.ok(!F.stageScales(s,0,3,f.iterate).error,entry.id);
+  // Native Julia plane and staged replay use the same unmodified coefficients.
+  const params=K.normalized('general',{coeff:s.coefficients,active:entry.active});
+  assert.deepEqual(params.coeff,s.coefficients,entry.id);
+  const hash=K.hashFor('general',params,{layer:'escape'});
+  assert.ok(hash.includes('kpoly='));
+  s.coefficients[0][0]+=1;assert.notDeepEqual(s.coefficients,entry.coefficients);
+ }
+ assert.throws(()=>G.resolveEntries({...data,entries:[data.entries[0],data.entries[0]]},{g,h,g24}),/duplicate/);
+});

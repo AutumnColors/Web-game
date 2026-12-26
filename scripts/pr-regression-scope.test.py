@@ -50,6 +50,13 @@ class Scope(unittest.TestCase):
         self.assertEqual(chosen([L+'renormalization-modes.browser.test.cjs', L+'return-map.test.cjs']), {'returns'})
         self.assertEqual(chosen(['explore/universality-machine/index.html']), {'stages'})
 
+    def test_gallery_data_and_both_editors_select_gallery_browser_journey(self):
+        old = '<script src="polynomial-editor.js?v=1"></script>'
+        new = old.replace('v=1', 'v=2')
+        for path in ('explore/julia-album/polynomial-gallery.json', 'explore/julia-album/polynomials.html', 'explore/julia-album/polynomials.mjs', 'shared/universality/polynomial-gallery.mjs', L+'polynomial-editor.js'):
+            self.assertEqual(chosen([path]), {'stages'})
+        self.assertEqual(chosen([scope.INDEX], {scope.INDEX:(old,new)}), {'stages'})
+
     def test_combined_scope_is_union_not_intersection(self):
         self.assertEqual(chosen([L+'renormalization-stages-worker.js', L+'return-map.test.cjs']), {'stages','returns'})
 

@@ -1,0 +1,632 @@
+{
+  "schemaVersion": 1,
+  "entries": [
+    {
+      "id": "g-star",
+      "group": "Universality & dynamics",
+      "title": "g* · return-fit approximation",
+      "formula": "g*(z) ≈ finite even series",
+      "description": "Quadratic period-doubling reference from the lab’s universality dictionary.",
+      "normalization": "return",
+      "width": 3,
+      "source": "g-star"
+    },
+    {
+      "id": "g-star-24",
+      "group": "Universality & dynamics",
+      "title": "g* · degree 24",
+      "formula": "g*(z) ≈ degree-24 even series",
+      "description": "Higher-degree finite series from the existing Feigenbaum fixed-point viewer.",
+      "normalization": "return",
+      "width": 3,
+      "source": "g-star-24",
+      "active": 2
+    },
+    {
+      "id": "h",
+      "group": "Universality & dynamics",
+      "title": "H · unstable eigenfunction",
+      "formula": "H(z) ≈ finite even series",
+      "description": "The lab’s degree-12 unstable eigenfunction; H(0)=0. Iterating H as a map is a separate experiment from linearized renormalization.",
+      "normalization": "fixed",
+      "width": 3,
+      "source": "h",
+      "active": 12
+    },
+    {
+      "id": "feigenbaum-quadratic",
+      "group": "Universality & dynamics",
+      "title": "Feigenbaum quadratic",
+      "formula": "z² − 1.4011551890920506",
+      "description": "Quadratic accumulation parameter (numerical estimate).",
+      "normalization": "return",
+      "width": 4,
+      "coefficients": [
+        -1.4011551890920506,
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "id": "quadratic",
+      "group": "Universality & dynamics",
+      "title": "Quadratic",
+      "formula": "z²",
+      "description": "Pure quadratic comparison; the origin is a superattracting fixed point.",
+      "normalization": "fixed",
+      "width": 4,
+      "coefficients": [
+        0,
+        0,
+        1
+      ]
+    },
+    {
+      "id": "power-12",
+      "group": "Universality & dynamics",
+      "title": "Pure power · degree 12",
+      "formula": "z¹²",
+      "description": "Pure higher-degree power with rotational symmetry.",
+      "normalization": "fixed",
+      "width": 3,
+      "coefficients": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        1
+      ],
+      "active": 2
+    },
+    {
+      "id": "basilica",
+      "group": "Universality & dynamics",
+      "title": "Basilica",
+      "formula": "z² − 1",
+      "description": "Period-two superattracting center. Measured returns can vanish.",
+      "normalization": "fixed",
+      "width": 4,
+      "coefficients": [
+        -1.0,
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "id": "logistic",
+      "group": "Universality & dynamics",
+      "title": "Logistic at accumulation",
+      "formula": "r z(1−z), r ≈ 3.569945672",
+      "description": "Original logistic coordinates; the critical point is 1/2, not 0.",
+      "normalization": "fixed",
+      "width": 2,
+      "coefficients": [
+        0.0,
+        3.569945672,
+        -3.569945672
+      ]
+    },
+    {
+      "id": "cubic-satellites",
+      "group": "Universality & dynamics",
+      "title": "Cubic satellites",
+      "formula": "z² − 0.1z³",
+      "description": "An exploratory deformation of a quadratic.",
+      "normalization": "fixed",
+      "width": 8,
+      "coefficients": [
+        0.0,
+        0.0,
+        1.0,
+        -0.1
+      ],
+      "active": 3
+    },
+    {
+      "id": "outer-zeros",
+      "group": "Universality & dynamics",
+      "title": "Ten outer zeros",
+      "formula": "z²[1 − (z/1.9)¹⁰]",
+      "description": "A double zero at the origin and ten equally spaced outer zeros.",
+      "normalization": "fixed",
+      "width": 5,
+      "coefficients": [
+        0.0,
+        0.0,
+        1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        -0.0016310376661280211
+      ],
+      "active": 12
+    },
+    {
+      "id": "exp-6",
+      "group": "Taylor polynomials",
+      "title": "Exponential · degree 6",
+      "formula": "T6(eᶻ)",
+      "description": "Maclaurin truncation of the exponential.",
+      "normalization": "fixed",
+      "width": 4,
+      "coefficients": [
+        1.0,
+        1.0,
+        0.5,
+        0.16666666666666666,
+        0.041666666666666664,
+        0.008333333333333333,
+        0.001388888888888889
+      ]
+    },
+    {
+      "id": "exp-12",
+      "group": "Taylor polynomials",
+      "title": "Exponential · degree 12",
+      "formula": "T12(eᶻ)",
+      "description": "Maclaurin truncation of the exponential.",
+      "normalization": "fixed",
+      "width": 4,
+      "coefficients": [
+        1.0,
+        1.0,
+        0.5,
+        0.16666666666666666,
+        0.041666666666666664,
+        0.008333333333333333,
+        0.001388888888888889,
+        0.0001984126984126984,
+        2.48015873015873e-05,
+        2.7557319223985893e-06,
+        2.755731922398589e-07,
+        2.505210838544172e-08,
+        2.08767569878681e-09
+      ]
+    },
+    {
+      "id": "sin-7",
+      "group": "Taylor polynomials",
+      "title": "Sine · degree 7",
+      "formula": "T7(sin z)",
+      "description": "Odd Maclaurin truncation.",
+      "normalization": "fixed",
+      "width": 4,
+      "coefficients": [
+        0.0,
+        1.0,
+        0.0,
+        -0.16666666666666666,
+        0.0,
+        0.008333333333333333,
+        0.0,
+        -0.0001984126984126984
+      ]
+    },
+    {
+      "id": "sin-13",
+      "group": "Taylor polynomials",
+      "title": "Sine · degree 13",
+      "formula": "T13(sin z)",
+      "description": "Odd Maclaurin truncation.",
+      "normalization": "fixed",
+      "width": 4,
+      "coefficients": [
+        0.0,
+        1.0,
+        0.0,
+        -0.16666666666666666,
+        0.0,
+        0.008333333333333333,
+        0.0,
+        -0.0001984126984126984,
+        0.0,
+        2.7557319223985893e-06,
+        0.0,
+        -2.505210838544172e-08,
+        0.0,
+        1.6059043836821613e-10
+      ]
+    },
+    {
+      "id": "cos-6",
+      "group": "Taylor polynomials",
+      "title": "Cosine · degree 6",
+      "formula": "T6(cos z)",
+      "description": "Even Maclaurin truncation.",
+      "normalization": "fixed",
+      "width": 4,
+      "coefficients": [
+        1.0,
+        0.0,
+        -0.5,
+        0.0,
+        0.041666666666666664,
+        0.0,
+        -0.001388888888888889
+      ]
+    },
+    {
+      "id": "cos-12",
+      "group": "Taylor polynomials",
+      "title": "Cosine · degree 12",
+      "formula": "T12(cos z)",
+      "description": "Even Maclaurin truncation.",
+      "normalization": "fixed",
+      "width": 4,
+      "coefficients": [
+        1.0,
+        0.0,
+        -0.5,
+        0.0,
+        0.041666666666666664,
+        0.0,
+        -0.001388888888888889,
+        0.0,
+        2.48015873015873e-05,
+        0.0,
+        -2.755731922398589e-07,
+        0.0,
+        2.08767569878681e-09
+      ]
+    },
+    {
+      "id": "sinh-9",
+      "group": "Taylor polynomials",
+      "title": "Hyperbolic sine · degree 9",
+      "formula": "T9(sinh z)",
+      "description": "Odd Maclaurin truncation.",
+      "normalization": "fixed",
+      "width": 4,
+      "coefficients": [
+        0.0,
+        1.0,
+        0.0,
+        0.16666666666666666,
+        0.0,
+        0.008333333333333333,
+        0.0,
+        0.0001984126984126984,
+        0.0,
+        2.7557319223985893e-06
+      ]
+    },
+    {
+      "id": "cosh-10",
+      "group": "Taylor polynomials",
+      "title": "Hyperbolic cosine · degree 10",
+      "formula": "T10(cosh z)",
+      "description": "Even Maclaurin truncation.",
+      "normalization": "fixed",
+      "width": 4,
+      "coefficients": [
+        1.0,
+        0.0,
+        0.5,
+        0.0,
+        0.041666666666666664,
+        0.0,
+        0.001388888888888889,
+        0.0,
+        2.48015873015873e-05,
+        0.0,
+        2.755731922398589e-07
+      ]
+    },
+    {
+      "id": "log-8",
+      "group": "Taylor polynomials",
+      "title": "Logarithm · degree 8",
+      "formula": "T8(log(1+z))",
+      "description": "Maclaurin truncation; the infinite series converges for |z|<1.",
+      "normalization": "fixed",
+      "width": 2,
+      "coefficients": [
+        0.0,
+        1.0,
+        -0.5,
+        0.3333333333333333,
+        -0.25,
+        0.2,
+        -0.16666666666666666,
+        0.14285714285714285,
+        -0.125
+      ]
+    },
+    {
+      "id": "atan-9",
+      "group": "Taylor polynomials",
+      "title": "Arctangent · degree 9",
+      "formula": "T9(arctan z)",
+      "description": "Maclaurin truncation; the infinite series converges for |z|<1.",
+      "normalization": "fixed",
+      "width": 2,
+      "coefficients": [
+        0.0,
+        1.0,
+        0.0,
+        -0.3333333333333333,
+        0.0,
+        0.2,
+        0.0,
+        -0.14285714285714285,
+        0.0,
+        0.1111111111111111
+      ]
+    },
+    {
+      "id": "bessel-j0-12",
+      "group": "Taylor polynomials",
+      "title": "Bessel J₀ · degree 12",
+      "formula": "T12(J₀(z))",
+      "description": "Even Maclaurin truncation of the Bessel function.",
+      "normalization": "fixed",
+      "width": 8,
+      "coefficients": [
+        1.0,
+        0.0,
+        -0.25,
+        0.0,
+        0.015625,
+        0.0,
+        -0.00043402777777777775,
+        0.0,
+        6.781684027777777e-06,
+        0.0,
+        -6.781684027777778e-08,
+        0.0,
+        4.709502797067901e-10
+      ]
+    },
+    {
+      "id": "erf-9",
+      "group": "Taylor polynomials",
+      "title": "Error function · degree 9",
+      "formula": "T9(erf z)",
+      "description": "Maclaurin truncation of the Gaussian error function.",
+      "normalization": "fixed",
+      "width": 4,
+      "coefficients": [
+        0.0,
+        1.1283791670955126,
+        0.0,
+        -0.37612638903183754,
+        0.0,
+        0.11283791670955126,
+        0.0,
+        -0.026866170645131252,
+        0.0,
+        0.005223977625442188
+      ]
+    },
+    {
+      "id": "golden",
+      "group": "Algebra & symmetry",
+      "title": "Golden ratio polynomial",
+      "formula": "z² − z − 1",
+      "description": "Its two zeros are φ and −1/φ.",
+      "normalization": "fixed",
+      "width": 4,
+      "coefficients": [
+        -1.0,
+        -1.0,
+        1.0
+      ]
+    },
+    {
+      "id": "roots-of-unity",
+      "group": "Algebra & symmetry",
+      "title": "Sixth roots of unity",
+      "formula": "z⁶ − 1",
+      "description": "Six equally spaced zeros.",
+      "normalization": "fixed",
+      "width": 4,
+      "coefficients": [
+        -1.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "id": "cyclotomic-5",
+      "group": "Algebra & symmetry",
+      "title": "Cyclotomic Φ₅",
+      "formula": "1 + z + z² + z³ + z⁴",
+      "description": "Primitive fifth roots of unity.",
+      "normalization": "fixed",
+      "width": 4,
+      "coefficients": [
+        1.0,
+        1.0,
+        1.0,
+        1.0,
+        1.0
+      ]
+    },
+    {
+      "id": "cyclotomic-12",
+      "group": "Algebra & symmetry",
+      "title": "Cyclotomic Φ₁₂",
+      "formula": "z⁴ − z² + 1",
+      "description": "Primitive twelfth roots of unity.",
+      "normalization": "fixed",
+      "width": 4,
+      "coefficients": [
+        1.0,
+        0.0,
+        -1.0,
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "id": "chebyshev-6",
+      "group": "Algebra & symmetry",
+      "title": "Chebyshev T₆",
+      "formula": "32z⁶ − 48z⁴ + 18z² − 1",
+      "description": "T₆(cos θ)=cos(6θ).",
+      "normalization": "fixed",
+      "width": 2.5,
+      "coefficients": [
+        -1.0,
+        0.0,
+        18.0,
+        0.0,
+        -48.0,
+        0.0,
+        32.0
+      ]
+    },
+    {
+      "id": "legendre-6",
+      "group": "Algebra & symmetry",
+      "title": "Legendre P₆",
+      "formula": "(231z⁶ − 315z⁴ + 105z² − 5)/16",
+      "description": "Legendre polynomial with P₆(1)=1.",
+      "normalization": "fixed",
+      "width": 2.5,
+      "coefficients": [
+        -0.3125,
+        0.0,
+        6.5625,
+        0.0,
+        -19.6875,
+        0.0,
+        14.4375
+      ]
+    },
+    {
+      "id": "hermite-6",
+      "group": "Algebra & symmetry",
+      "title": "Hermite H₆ (monic)",
+      "formula": "z⁶ − (15/2)z⁴ + (45/4)z² − 15/8",
+      "description": "Physicists’ Hermite H₆ divided by 64; not the Feigenbaum eigenfunction H.",
+      "normalization": "fixed",
+      "width": 5,
+      "coefficients": [
+        -1.875,
+        0.0,
+        11.25,
+        0.0,
+        -7.5,
+        0.0,
+        1.0
+      ]
+    },
+    {
+      "id": "complex-perturbation",
+      "group": "Algebra & symmetry",
+      "title": "Complex cubic perturbation",
+      "formula": "z² − 1 + 0.1i z³",
+      "description": "Asymmetric comparison polynomial.",
+      "normalization": "fixed",
+      "width": 4,
+      "coefficients": [
+        -1.0,
+        0.0,
+        1.0,
+        [
+          0,
+          0.1
+        ]
+      ]
+    },
+    {
+      "id": "e4-q8",
+      "group": "Modular & moonshine",
+      "title": "E₄ · q-series degree 8",
+      "formula": "T8(E₄(q)), q=z/1000",
+      "description": "E₄(q)=1+240 Σ σ₃(n)qⁿ. Rescaled input keeps coefficients visible.",
+      "normalization": "fixed",
+      "width": 4,
+      "coefficients": [
+        1.0,
+        0.24,
+        0.00216,
+        6.72e-06,
+        1.752e-08,
+        3.024e-11,
+        6.048e-14,
+        8.256e-17,
+        1.404e-19
+      ]
+    },
+    {
+      "id": "e6-q8",
+      "group": "Modular & moonshine",
+      "title": "E₆ · q-series degree 8",
+      "formula": "T8(E₆(q)), q=z/1000",
+      "description": "E₆(q)=1−504 Σ σ₅(n)qⁿ. Rescaled input keeps coefficients visible.",
+      "normalization": "fixed",
+      "width": 4,
+      "coefficients": [
+        1.0,
+        -0.504,
+        -0.016632,
+        -0.000122976,
+        -5.32728e-07,
+        -1.575504e-09,
+        -4.058208e-12,
+        -8.471232e-15,
+        -1.70478e-17
+      ]
+    },
+    {
+      "id": "delta-q8",
+      "group": "Modular & moonshine",
+      "title": "Ramanujan Δ · q-series degree 8",
+      "formula": "1000 T8(Δ(q)), q=z/1000",
+      "description": "Δ=q∏(1−qⁿ)²⁴; output multiplied by 1000 to keep the linear term equal to z.",
+      "normalization": "fixed",
+      "width": 4,
+      "coefficients": [
+        0.0,
+        1.0,
+        -0.024,
+        0.000252,
+        -1.472e-06,
+        4.83e-09,
+        -6.048e-12,
+        -1.6744e-14,
+        8.448e-17
+      ]
+    },
+    {
+      "id": "monster-qj8",
+      "group": "Modular & moonshine",
+      "title": "Monster · regularized j series",
+      "formula": "T8(q j(q)), q=z/1000",
+      "description": "qj(q)=1+744q+196884q²+… . Multiplication by q removes the pole; this is not j(τ) itself.",
+      "normalization": "fixed",
+      "width": 4,
+      "coefficients": [
+        1.0,
+        0.744,
+        0.196884,
+        0.02149376,
+        0.00086429997,
+        2.0245856256e-05,
+        3.332026406e-07,
+        4.252023300096e-09,
+        4.4656994071935e-11
+      ]
+    }
+  ]
+}
