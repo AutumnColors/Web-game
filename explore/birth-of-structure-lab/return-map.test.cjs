@@ -117,3 +117,17 @@ test('degree defaults to 2 in the evaluator and the kernel; invalid degrees are 
   for(const u of grid){ assert.deepEqual(RM.create(c,3,s).step(u),RM.create(c,3,s,2).step(u)); assert.equal(JSON.stringify(kernel(u.re,u.im,100,{c,period:3,scale:s})),JSON.stringify(kernel(u.re,u.im,100,{c,period:3,scale:s,degree:2}))); }
   for(const d of [1,0,-2,2.5,NaN,'4']) assert.throws(()=>RM.create(c,2,s,d));
 });
+
+// Exercise the actual worker transfer, not a duplicate of the new rendering path.
+test('return Green potential is independent of return time and uses complex native scale',()=>{
+ const worker=src.match(/const WORKER_SRC=`([\s\S]*?)`;/)[1];
+ let result;const ctx=vm.createContext({postMessage:m=>result=m});
+ vm.runInContext(src.slice(src.indexOf('function sampleReturnMap('),src.indexOf('function engineOf('))+'\n'+worker,ctx);
+ const run=(returnMap,needReturnGreen,z)=>{ctx.onmessage({data:{W:1,rows:1,y0row:0,or:z.re,oi:z.im,exr:0,exi:0,eyr:0,eyi:0,maxIt:32,kind:1,pw:returnMap.degree,kr:returnMap.c.re,ki:returnMap.c.im,R2:4,stopMode:'outward',needReturnGreen,returnMap}});return result;};
+ for(const d of [2,4,6,16])for(const period of [1,2,9])for(const scale of [{re:-.5,im:0},{re:.3,im:.4}]){
+  const map={c:{re:0,im:0},period,scale,degree:d},z={re:3.4,im:-.7},r=Math.hypot(mul(scale,z).re,mul(scale,z).im);
+  const q=run(map,true,z);assert.ok(Math.abs(q.G[0]-Math.log(Math.log(r)))<1e-10);
+  assert.ok(Number.isNaN(run(map,true,{re:.2,im:.1}).G[0]));
+  assert.equal(run(map,false,z).G,null);
+ }
+});

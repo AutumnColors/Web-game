@@ -11,7 +11,7 @@ const cText=z=>(+z.re.toPrecision(12))+(z.im<0?' − ':' + ')+Math.abs(+z.im.toP
 /* ---------- optional markers: off by default, one switch per kind and space ---------- */
 let chosenCycle=null;
 const enabled=new Map();   // space id → Set of marker kinds
-const COLORS={'critical-points':'#ffe08a','critical-values':'#ff9f5a','asymptotic-values':'#9fe6ff',poles:'#ff5fb4',roots:'#ffffff','escape-circle':'#7fb2ff',cell:'#d7e3ff',lattice:'#ff5fb4','half-periods':'#ffe08a',orbit:'#ffffff',symmetry:'#d7e3ff',exceptional:'#ffe08a'};
+const COLORS={preimages:'#65dfff',attractors:'#7ff597','fixed-points':'#e4acff','critical-points':'#ffe08a','critical-values':'#ff9f5a','asymptotic-values':'#9fe6ff',poles:'#ff5fb4',roots:'#ffffff','escape-circle':'#7fb2ff',cell:'#d7e3ff',lattice:'#ff5fb4','half-periods':'#ffe08a',orbit:'#ffffff',symmetry:'#d7e3ff',exceptional:'#ffe08a'};
 function on(kind){ return !!enabled.get(cfg.fractal)?.has(kind); }
 function mountMarkers(root){
   const s=space(); if(!s||!s.markers?.length) return;
@@ -43,7 +43,7 @@ function draw(g,project){
   for(const kind of set){
     const color=COLORS[kind]||'#fff';
     if(kind==='orbit') continue;   // the pin orbit is drawn by pin-orbit.js
-    const items=FK.markers(cfg,kind,box);
+    const items=kind==='preimages'?FK.markers(cfg,kind,{...box,target:pin}):FK.markers(cfg,kind,box);
     g.strokeStyle=color; g.fillStyle=color; g.lineWidth=1.25;
     for(const m of items){
       if(m.segment){ const a=project(m.x,m.y), b=project(m.x2,m.y2); g.setLineDash(['symmetry','zeta-lines'].includes(kind)?[5,5]:[]); for(let k=0;k<a.length;k++){ g.save(); g.beginPath(); g.rect(a[k].x0,a[k].y0,a[k].w,a[k].h); g.clip(); g.beginPath(); g.moveTo(a[k].x,a[k].y); g.lineTo(b[k].x,b[k].y); g.stroke(); g.restore(); } g.setLineDash([]); continue; }

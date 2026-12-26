@@ -539,7 +539,7 @@ onmessage=e=>{
   const m=e.data, {W,y0row,rows,or,oi,exr,exi,eyr,eyi,maxIt,kind,pw,kr,ki,R2,stopMode,needD,needDLD,dldIterations,polar,polarCx,polarCy,polarRadius,polarH,polarAngle,logPolar,logAngleSpan,logOuter,logSpan,bottcher,bottcherGMin,bottcherGMax,bottcherCritical}=m;
   const escapeR2=stopMode==='outward'&&!m.coherence?certifiedEscapeR2(R2,kind,pw,kr,ki):R2;
   const N=W*rows, T=new Uint16Array(N), F=new Float32Array(N), S=needD?new Float64Array(N):null, DLD=needDLD?new Float32Array(N):null, A=needD?new Float64Array(N):null, C=m.coherence?new Float64Array(N):null;
-  const G=bottcher||m.needCoordinate?new Float64Array(N).fill(NaN):null;
+  const G=bottcher||m.needCoordinate||m.needReturnGreen?new Float64Array(N).fill(NaN):null;
   const CQ=m.needCoordinate?new Float64Array(N).fill(NaN):null,CA=m.needCoordinate?new Float64Array(N).fill(NaN):null;
   const M=m.mandel?new Float32Array(N*4).fill(NaN):null;
   if(m.expo) m.expo.maxIt=maxIt;
@@ -568,7 +568,7 @@ onmessage=e=>{
         if(Number.isFinite(pr)&&Number.isFinite(pq)){const measured=kind===1?bottcherPotential(pr,pq,kr,ki,pw):bottcherPotential(pr,pq,pr,pq,2);if(measured>0&&Number.isFinite(measured))G[i]=Math.log(measured);}
       } else if(polar){ const theta=polarAngle+(logPolar?(logAngleSpan||2*Math.PI):2*Math.PI)*((x+0.5)/W-0.5), radius=logPolar?Math.exp(logOuter-logSpan*(Rw+0.5)/polarH):polarRadius*(Rw+0.5)/polarH; pr=polarCx+radius*Math.cos(theta); pq=polarCy+radius*Math.sin(theta); }
       if(!Number.isFinite(pr)||!Number.isFinite(pq)){T[i]=65535;F[i]=NaN;if(S)S[i]=NaN;if(A)A[i]=NaN;if(DLD)DLD[i]=NaN;continue;}
-      if(m.returnMap){const q=sampleReturnMap(pr,pq,maxIt,m.returnMap);T[i]=q.esc?q.n:65535;F[i]=0;if(S){S[i]=q.S;A[i]=q.angle;}if(C)C[i]=NaN;if(DLD)DLD[i]=NaN;if(q.esc)minN=Math.min(minN,q.n);continue;}
+      if(m.returnMap){if(m.needReturnGreen&&G){const {scale:s,c,degree=2}=m.returnMap;const g=bottcherPotential(s.re*pr-s.im*pq,s.re*pq+s.im*pr,c.re,c.im,degree);if(g>0&&Number.isFinite(g))G[i]=Math.log(g);}const q=sampleReturnMap(pr,pq,maxIt,m.returnMap);T[i]=q.esc?q.n:65535;F[i]=0;if(S){S[i]=q.S;A[i]=q.angle;}if(C)C[i]=NaN;if(DLD)DLD[i]=NaN;if(q.esc)minN=Math.min(minN,q.n);continue;}
       if(M){const q=mandelProbe(pr,pq,maxIt,m.mandel.mandelInterior,m.mandel.mandelExterior,m.mandel.mandelCommon);M.set(q.slice(0,4),4*i);T[i]=q[0]===1?q[4]:65535;if(q[0]===1)minN=Math.min(minN,q[4]);continue;}
       if(m.fam){const q=sampleFamily(pr,pq,m.fam,FQ);T[i]=q[0];F[i]=q[1];if(S){S[i]=q[2];A[i]=q[3];}if(C)C[i]=NaN;if(DLD)DLD[i]=NaN;K[i]=q[4];Pd[i]=q[5];X[2*i]=q[6];X[2*i+1]=q[7];const b=i*nch;for(let k=0;k<6;k++)Y[b+k]=q[8+k];if(nch>6)for(let k=0;k<6;k++)Y[b+6+k]=q[14+k];if(q[0]!==65535&&q[0]<minN)minN=q[0];continue;}
       if(m.expparam){const q=sampleExponentialParameter(pr,pq,m.expparam);T[i]=q[0];F[i]=0;if(S){S[i]=q[1];A[i]=q[2];}if(C)C[i]=NaN;if(DLD)DLD[i]=NaN;K[i]=q[3];Pd[i]=q[4];X[2*i]=q[5];X[2*i+1]=q[6];if(q[0]!==65535&&q[0]<minN)minN=q[0];continue;}
@@ -960,7 +960,8 @@ function newLayer(v,W,H,maxIt,withS){
 function fill(L,m){ if(L.M&&m.M)L.M.set(m.M,4*m.y0row*L.W); L.T.set(m.T,m.y0row*L.W); L.F.set(m.F,m.y0row*L.W);if(L.G&&m.G)L.G.set(m.G,m.y0row*L.W);if(L.CQ&&m.CQ){L.CQ.set(m.CQ,m.y0row*L.W);L.CA.set(m.CA,m.y0row*L.W);} if(L.S&&m.S) L.S.set(m.S,m.y0row*L.W);if(L.A&&m.A)L.A.set(m.A,m.y0row*L.W);if(L.C&&m.C)L.C.set(m.C,m.y0row*L.W);if(L.DLD&&m.DLD)L.DLD.set(m.DLD,m.y0row*L.W); if(m.K){ if(!L.K){L.K=new Uint8Array(L.W*L.H);L.Pd=new Uint16Array(L.W*L.H);L.X=new Float64Array(2*L.W*L.H);} L.K.set(m.K,m.y0row*L.W);L.Pd.set(m.Pd,m.y0row*L.W);L.X.set(m.X,2*m.y0row*L.W); } if(m.Y){ if(!L.Y)L.Y=new Float32Array(L.W*L.H*L.nch); L.Y.set(m.Y,m.y0row*L.W*L.nch); } L.left-=m.rows; if(m.minN<L.minN) L.minN=m.minN; }
 function strips(L,v,tag,extra,e,front){
   const g=gridFor(v,L.W,L.H,L.sx), polarExtra=(tag==='main'&&(cfg.polar||cfg.bottcher))?{bottcher:!!cfg.bottcher,bottcherGMin:cfg.bottcherGMin,bottcherGMax:cfg.bottcherGMax,bottcherCritical:cfg.bottcher?bottcherCriticalPotential():0,polar:true,polarCx:v.cx,polarCy:v.cy,polarRadius:v.w/2,polarH:L.H,polarAngle:v.a||0,logPolar:!!cfg.logPolar,logAngleSpan:cfg.logAngleSpan||TAU,logOuter:cfg.logOuter,logSpan:cfg.logSpan}:{}, rows=cfg.bottcher&&tag==='main'?Math.max(8,Math.ceil(L.H/(NW*2))):Math.max(1,Math.floor(12000/L.W)), items=[]; L.pw=e.pw;L.kind=e.kind;L.kr=e.kr;L.ki=e.ki;L.juliaRays=!e.angle&&!e.even&&e.kind===1&&!e.returnMap&&!e.fam&&!e.expo&&!e.geometry&&Number.isInteger(e.pw)&&e.pw>=2&&e.pw<=10;L.mandel=cfg.fractal==='mandelbrot'&&cfg.mode==='mandelLayers'&&e.kind===0&&e.pw===2&&!e.geometry?mandelSelections(cfg):null;L.M=L.mandel?new Float32Array(L.W*L.H*4).fill(NaN):null;L.stopMode=engMsg(e).stopMode;L.geometry=e.geometry;L.geometryDepth=e.geometryDepth;L.expo=!!e.expo;L.expparam=!!e.expparam;L.fam=e.fam||null;L.nch=e.fam?FamilyKernels.nchOf(e.famSpace):0;
-  for(let y=0;y<L.H;y+=rows) items.push({tag,W:L.W,y0row:y,rows:Math.min(rows,L.H-y),...g,...polarExtra,maxIt:L.maxIt,needD:!!L.S,needDLD:!!L.DLD,needCoordinate:!!L.CQ,coordinateOnly:coordinateMode(cfg.mode),dldIterations:cfg.dldIterations,...engMsg(e),mandel:L.mandel,...extra});
+  L.returnMap=!!e.returnMap;if(L.returnMap&&cfg.mode==='potential')L.G=new Float64Array(L.W*L.H).fill(NaN);
+  for(let y=0;y<L.H;y+=rows) items.push({tag,W:L.W,y0row:y,rows:Math.min(rows,L.H-y),...g,...polarExtra,maxIt:L.maxIt,needD:!!L.S,needDLD:!!L.DLD,needCoordinate:!!L.CQ,needReturnGreen:!!e.returnMap&&!!L.G,coordinateOnly:coordinateMode(cfg.mode),dldIterations:cfg.dldIterations,...engMsg(e),mandel:L.mandel,...extra});
   if(front) queue.unshift(...items); else queue.push(...items);
 }
 // one-shot renders (backdrop, thumbnails)
@@ -1104,7 +1105,8 @@ function complexDifferential(L,mode){const {W,H,S,A,sx}=L,V=new Float64Array(W*H
 function complexFieldStats(L,mode){const V=complexDifferential(L,mode);let n=0,sum=0,max=0;for(let i=0;i<V.length;i++){const v=V[i];if(!Number.isFinite(v))continue;const x=i%L.W,y=Math.floor(i/L.W);if(x===0||y===0||x===L.W-1||y===L.H-1)continue;if(L.T[i]!==L.T[i-1]||L.T[i]!==L.T[i+1]||L.T[i]!==L.T[i-L.W]||L.T[i]!==L.T[i+L.W])continue;n++;sum+=v*v;max=Math.max(max,Math.abs(v));}return {n,rms:n?Math.sqrt(sum/n):NaN,max:n?max:NaN};}
 // Use the independently evaluated exterior potential, not the experimental stopping orbit.
 function greenLogAt(L,i){
-  if((L.bottcher||L.CQ)&&L.G)return L.G[i];
+  if((L.bottcher||L.CQ||L.returnMap)&&L.G)return L.G[i];
+  if(L.returnMap)return NaN; // Return counts cannot stand in for native escape time.
   if(L.T[i]===NO||L.stopMode!=='outward'||L.geometry||L.pw<=1)return NaN;
   // Parameter-plane normalization starts at z1=c, not z0=0.
   return Math.log(Math.LN2)+(1-L.F[i]-L.T[i]+(L.kind===0?1:0))*Math.log(L.pw);

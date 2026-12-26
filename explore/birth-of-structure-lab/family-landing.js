@@ -103,6 +103,25 @@
  const other=document.createElement('div');other.className='family-pair';
  for(const f of FRACTALS.filter(f=>!SPACE_REGISTRY[f.v])){other.append(card(f.t,f.v));}
  root.append(other);
+ const process=document.createElement('details');
+ process.id='landing-renormalization';
+ process.className='landing-section';
+ const summary=document.createElement('summary');
+ summary.textContent='The Renormalization Process';
+ process.append(summary);
+ function processCard(id,label,detail,hash){
+   const b=button('',()=>launch(id,null,hash));
+   const title=document.createElement('b'),note=document.createElement('small');
+   title.textContent=label;note.textContent=detail;
+   b.style.cssText='display:grid;text-align:left;width:100%;margin-top:8px';
+   b.append(title,note);process.append(b);
+ }
+ const FK=window.FamilyKernels;
+ processCard('feigenbaumfp','g* · Universal function','Degree 2 · period doubling',
+   FK.hashFor('feigenbaumfp',{mode:'native'}));
+ processCard('universality','H · Unstable eigenfunction','Degree-12 H(1) = 1 · Blue → 0 · Orange → 1.24581 · Black escapes · Gray undecided',
+   FK.hashFor('universality',{model:'unstable-h'},{layer:'hbasin',iterations:64,view:{cx:0,cy:0,w:4.6}}));
+ root.before(process);
  // Keep preparation separate from ordinary launcher navigation.
  $('entryChoices').addEventListener('click',e=>{const b=e.target.closest('[data-expedition]');if(b){setup(true);if(b.dataset.expedition!=="birth")advanced.open=true;}});
  const originalOpen=openCfg;

@@ -73,3 +73,72 @@ test('fundamental sector masks only symmetry copies, with complex rotation-only 
  ctx.onmessage({data:{...opts,system:{...opts.system,c:[-.1,.7],d:2},fundamental:true}});
  assert.equal(result.landmarks.sector,Math.PI);
 });
+
+test('editable complex polynomials evaluate exact compositions, derivatives, scales and actual degree',()=>{
+ const F=require('../../shared/universality/return-family.js'),U=require('../../shared/universality/return-field.js'),X=U.complex,C=U.C;
+ const coefficients=F.parseCoefficients('1:0.5, 2, 0, -1:0.25, 0');
+ assert.deepEqual(coefficients,[[1,.5],[2,0],[0,0],[-1,.25]]);
+ assert.throws(()=>F.parseCoefficients('1,,2'));assert.throws(()=>F.parseCoefficients('NaN'));assert.throws(()=>F.parseCoefficients('1:'));assert.throws(()=>F.parseCoefficients(Array(34).fill('1').join(',')));
+ const system={family:'editable',d:3,m:3,p:1,levels:3,c:[0,0],coefficients,normalization:'fixed',scale:-.4};
+ assert.ok(F.valid(system));assert.ok(!F.valid({...system,d:2}));assert.ok(!F.valid({...system,scale:0}));assert.equal(F.localOrder(system),1);assert.deepEqual(F.symmetry(system),{order:1,real:false});
+ const f=F.make(system),z=C(.35,-.2),a=C(1,.5),b=C(2),c=C(-1,.25);
+ const evalDirect=z=>X.add(a,X.add(X.mul(b,z),X.mul(c,X.powInt(z,3))));
+ const q=f.step(z,true);assert.ok(X.abs(X.sub(q.v,evalDirect(z)))<1e-14);
+ assert.ok(X.abs(X.sub(q.d,X.add(b,X.scale(X.mul(c,X.powInt(z,2)),3))))<1e-14);
+ assert.ok(X.abs(X.sub(q.dd,X.scale(X.mul(c,z),6)))<1e-14);
+ assert.ok(X.abs(X.sub(f.iterate(3,z),evalDirect(evalDirect(evalDirect(z)))))<1e-12);
+ const scales=F.stageScales(system,0,3,f.iterate);assert.equal(scales.iterations,3);assert.deepEqual(scales.input,C(-.4));assert.deepEqual(scales.output,C(-.4));
+ const next=F.stageScales(system,1,0,f.iterate);assert.deepEqual(scales.input,next.input);assert.deepEqual(scales.output,next.output);
+});
+
+test('H, g* + εH and custom polynomial share the existing staged worker; H requires explicit scale',()=>{
+ const F=require('../../shared/universality/return-family.js'),U=require('../../shared/universality/return-field.js');
+ const hk=require('./family-kernels.js').normalized('universality',{model:'unstable-h'}).imported.b;
+ const h=F.denseEven(hk),g=F.denseEven(require('../../shared/universality/classes.json').classes.find(x=>x.id==='real-doubling-2').function.coefficients.map(q=>q.value));
+ const mix=h.map((c,i)=>[(g[i]?.[0]||0)+.001*c[0],0]);
+ const system={family:'editable',d:h.length-1,m:2,p:1,levels:5,c:[0,0],coefficients:h,normalization:'fixed',scale:-.39953528};
+ const model=F.make(system);assert.deepEqual(model.iterate(1),U.C(0));assert.ok(Math.abs(model.iterate(1,U.C(1)).re-1)<1e-12);
+ assert.equal(model.iterate(32,U.C(.01)),null); // unresolved underflow, not an invented zero contour
+ assert.match(F.stageScales({...system,normalization:'return'},0,0,model.iterate).error,/zero.*fixed spatial/);
+ const ctx=vm.createContext({});ctx.self=ctx;ctx.importScripts=(...files)=>files.forEach(file=>vm.runInContext(fs.readFileSync(path.join(__dirname,file),'utf8'),ctx));let result;ctx.postMessage=x=>result=x;
+ vm.runInContext(fs.readFileSync(path.join(__dirname,'renormalization-stages-worker.js'),'utf8'),ctx);
+ const opts={system,camera:{cx:0,cy:0,w:3.2},W:48,H:48,component:'combined',layer:'signed'};
+ function sample(n,k,extra={}){ctx.onmessage({data:{...opts,n,k,...extra}});assert.ok(result.values,result.error);return result;}
+ const a=sample(0,0);assert.ok(a.values.includes(1)&&a.values.includes(2));
+ const b=sample(0,3);assert.notDeepEqual(a.values,b.values);assert.deepEqual(b.values,sample(1,0).values);
+ const masked=sample(5,0);assert.ok(masked.masked>0);
+ const mixSystem={...system,coefficients:mix,normalization:'return'};assert.deepEqual(sample(0,3,{system:mixSystem}).values,sample(1,0,{system:mixSystem}).values);
+ const p={...system,coefficients:[[-1.4,.1],[.1,0],[1,0]],d:2};
+ assert.deepEqual(sample(1,3,{system:p}).values,sample(2,0,{system:p}).values);
+ ctx.onmessage({data:{...opts,system:{...system,normalization:'return'},n:0,k:0}});assert.match(result.error,/zero.*fixed spatial/);
+});
+
+test('Album polynomial dictionary resolves exact finite specimens and uses the shared return engine',async()=>{
+ const G=await import('../../shared/universality/polynomial-gallery.mjs');
+ const F=require('../../shared/universality/return-family.js'),U=require('../../shared/universality/return-field.js'),K=require('./family-kernels.js');
+ const g=F.denseEven(require('../../shared/universality/classes.json').classes.find(x=>x.id==='real-doubling-2').function.coefficients.map(c=>c.value));
+ const h=F.denseEven(K.normalized('universality',{model:'unstable-h'}).imported.b);
+ const g24=F.denseEven(K.ufpModel('feigenbaumfp').series.coefficients.slice(0,13));
+ const data=require('../julia-album/polynomial-gallery.json'),entries=G.resolveEntries(data,{g,h,g24});
+ assert.equal(new Set(entries.map(e=>e.id)).size,entries.length);
+ const e=id=>entries.find(x=>x.id===id),coef=(id,n)=>e(id).coefficients[n][0];
+ assert.deepEqual(e('h').coefficients,h);assert.deepEqual(e('g-star').coefficients,g);assert.deepEqual(e('g-star-24').coefficients,g24);
+ assert.equal(coef('sin-13',3),-1/6);assert.equal(coef('exp-12',4),1/24);assert.equal(coef('cos-12',6),-1/720);
+ assert.equal(coef('bessel-j0-12',4),1/64);assert.equal(coef('atan-9',7),-1/7);
+ assert.equal(coef('e4-q8',1),.24);assert.equal(coef('e4-q8',2),2160/1e6);
+ assert.equal(coef('e6-q8',2),-16632/1e6);
+ assert.equal(coef('delta-q8',1),1);assert.ok(Math.abs(coef('delta-q8',2)+.024)<1e-15);
+ assert.equal(coef('monster-qj8',2),196884/1e6);assert.equal(coef('monster-qj8',3),21493760/1e9);
+ for(const entry of entries){
+  const s=G.replaySystem(entry),f=F.make(s);assert.ok(F.valid(s),entry.id);
+  assert.ok(U.complex.isFinite(f.step(U.C(.3,.2)).v),entry.id);
+  assert.ok(!F.stageScales(s,0,3,f.iterate).error,entry.id);
+  // Native Julia plane and staged replay use the same unmodified coefficients.
+  const params=K.normalized('general',{coeff:s.coefficients,active:entry.active});
+  assert.deepEqual(params.coeff,s.coefficients,entry.id);
+  const hash=K.hashFor('general',params,{layer:'escape'});
+  assert.ok(hash.includes('kpoly='));
+  s.coefficients[0][0]+=1;assert.notDeepEqual(s.coefficients,entry.coefficients);
+ }
+ assert.throws(()=>G.resolveEntries({...data,entries:[data.entries[0],data.entries[0]]},{g,h,g24}),/duplicate/);
+});

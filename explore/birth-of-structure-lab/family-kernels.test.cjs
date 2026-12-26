@@ -578,3 +578,57 @@ test('Feigenbaum Newton solves the continued quadratic fixed point and respects 
   assert.equal(FK.classifyPoint({fractal:'feignewtonparam'},0,0).state,9);
   assert.notEqual(FK.classifyPoint({fractal:'feignewtonparam'},1e-12,0).state,3);
 });
+
+test('H polynomial basins, escape, fixed-time derivatives and first arrival agree with probes',()=>{
+ const c=FK.fromHash({ku:'unstable-h'},{fractal:'universality',fk:FK.defaults()});
+ assert.equal(c.mode,'hbasin');
+ const P=FK.workerParams(c.fractal,c.fk,{maxIt:64});
+ const p=1.2458097762426086;
+ const fp=K.familyEval(P,p,0);
+ assert.ok(Math.abs(fp.f[0]-p)<1e-14 && Math.abs(fp.d[0]-.5357712607894427)<1e-13);
+ const a=P.coefficients.filter((_,i)=>!(i%2));
+ assert.ok(Math.abs(a.at(-1))*5**12-a.slice(0,-1).reduce((s,b,i)=>s+Math.abs(b)*5**(2*i),0)>10);
+ const tile=(cx,m)=>FK.renderTile(c.fractal,c.fk,{cx,cy:0,w:1,a:0},1,1,m,64);
+ const colors=new Set();
+ for(const [x,state,dest,n] of [[0,2,1,0],[1.1,2,2,30],[-1.1,2,2,30],[1,7,0,64],[3,1,0,1]]){
+   const {L,colors:q}=tile(x,'hbasin'),r=FK.classifyPoint(c,x,0,64);
+   assert.equal(L.K[0],state);assert.equal(r.state,state);assert.equal(r.n,n);
+   assert.equal(L.Y[2],dest);colors.add(q.o[0]);
+   if(x===1)assert.ok(L.S[0]>18);
+ }
+ assert.equal(colors.size,4);
+ assert.notEqual(tile(p,'htime').colors.o[0],tile(1.1,'htime').colors.o[0]);
+ assert.equal(FK.classifyPoint(c,1.1,0,29).state,7);
+ assert.equal(FK.classifyPoint(c,1.1,0,30).state,2);
+ assert.equal(FK.classifyPoint(c,3,0,1).state,1);
+});
+
+test('general polynomial: complex coefficient, derivatives, entry links and critical portrait',()=>{
+ const fk=FK.defaults(),P=FK.workerParams('general',fk);
+ const e=K.familyEval(P,2,1);
+ close(e.f,[2.8,2.9],1e-13,'z² − 0.1z³');
+ close(e.g,[2,11],1e-13,'parameter derivative');
+ close(e.d,[3.1,.8],1e-13,'spatial derivative');
+ const cfg={fractal:'generalparam',mode:'fcriticalset',fk};
+ assert.equal(FK.classifyPoint(cfg,-.1,0,150).state,7);
+ assert.equal(FK.classifyPoint(cfg,0,0,150).state,2);
+ const p=FK.dynamicalConfig(cfg,C(0,.2));
+ close(K.familyEval(FK.workerParams('general',p.fk),2,1).f,[.8,4.4],1e-12,'complex slice');
+ assert.equal(FK.markers({...cfg,fractal:'general'},'roots').length,2);
+ const hash=FK.hashParts(p),copy=FK.fromHash(hash,{fractal:'general',fk:FK.defaults()});
+ assert.deepEqual(copy.fk.general.coeff[3],[0,.2]);
+ for(const row of require('../julia-album/family-presets.json').entries.filter(e=>e.family==='general')){
+   const w=FK.workerParams('general',{general:row.params});
+   const expected=row.params.coeff.reduce((sum,[r],i)=>sum+r*.7**i,0);
+   close(K.familyEval(w,.7,0).f,[expected,0],1e-12,row.name);
+ }
+});
+
+test('general cubic satellite chain, fixed points and critical cycles',()=>{
+ const c={fractal:'general',fk:FK.defaults(),mode:'escape'};
+ const pre=FK.markers(c,'preimages',{target:{re:10,im:0}});
+ assert.equal(pre.length,3);
+ assert.ok(pre.some(q=>Math.abs(q.x-8.66951317596)<1e-8));
+ assert.equal(FK.markers(c,'fixed-points').length,3);
+ assert.ok(FK.markers(c,'attractors').some(q=>q.x===0&&q.y===0));
+});

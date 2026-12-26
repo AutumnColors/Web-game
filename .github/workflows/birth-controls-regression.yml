@@ -2,7 +2,7 @@ name: Birth controls regression
 on:
   pull_request:
     branches: [main]
-    paths: ['explore/birth-of-structure-lab/**', 'shared/universality/**', 'shared/parameters/**', 'explore/renormalization-atlas/**', 'explore/julia-album/**', '.github/workflows/birth-controls-regression.yml', 'scripts/regression-scope.py', 'site-chrome.js', 'explore/field-viewer/**', 'shared/field-raster.js', 'shared/studio/**', 'shared/progress.js']
+    paths: ['explore/birth-of-structure-lab/**', 'shared/universality/**', 'shared/parameters/**', 'explore/renormalization-atlas/**', 'explore/julia-album/**', '.github/workflows/birth-controls-regression.yml', 'scripts/regression-scope.py', 'scripts/pr-regression-scope*.py', 'explore/universality-machine/**', 'site-chrome.js', 'explore/field-viewer/**', 'shared/field-raster.js', 'shared/studio/**', 'shared/progress.js']
   workflow_dispatch:
   workflow_call:
 concurrency:
@@ -26,20 +26,9 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
-          if [ -n "$BASE" ] && [ -n "$HEAD" ]; then
-            git diff --name-only "$BASE...$HEAD" > /tmp/changed-regression-files
-          else
-            : > /tmp/changed-regression-files
-          fi
-          echo "corn=$(grep -Eq 'birth-of-structure-lab/corn-' /tmp/changed-regression-files && echo true || echo false)" >> "$GITHUB_OUTPUT"
-          echo "time=$(grep -Eq 'birth-of-structure-lab/(time-|engine\.js$|birth\.js$|lab\.js$|overlays\.js$|index\.html$|controls\.browser\.test\.cjs$)' /tmp/changed-regression-files && echo true || echo false)" >> "$GITHUB_OUTPUT"
-          echo "infinite=$(grep -Eq 'birth-of-structure-lab/(infinite-|course-catalog)' /tmp/changed-regression-files && echo true || echo false)" >> "$GITHUB_OUTPUT"
-          echo "golden=$(grep -Eq 'birth-of-structure-lab/golden-bridge' /tmp/changed-regression-files && echo true || echo false)" >> "$GITHUB_OUTPUT"
-          echo "physics=$(grep -Eq 'birth-of-structure-lab/(physics-dynamics|family-landing|henon-memory|family-kernels)' /tmp/changed-regression-files && echo true || echo false)" >> "$GITHUB_OUTPUT"
-          echo "parameters=$(grep -Eq '^shared/parameters/|birth-of-structure-lab/(important-parameters|julia-album-markers|renormalization-|newton-renormalization|family-ui|exponential-ui|minimap|lab\.js$|overlays\.js$|index\.html$)' /tmp/changed-regression-files && echo true || echo false)" >> "$GITHUB_OUTPUT"
-          echo "attachments=$(grep -Eq '^shared/universality/(attachment-|return-field)|birth-of-structure-lab/(attachment-|cascade-path|path-viewer|julia-album-markers)' /tmp/changed-regression-files && echo true || echo false)" >> "$GITHUB_OUTPUT"
-          echo "thumbs=$(grep -Eq 'family-kernels|family-thumbs|family-presets' /tmp/changed-regression-files && echo true || echo false)" >> "$GITHUB_OUTPUT"
-          echo "ufp=$(grep -Eq 'birth-of-structure-lab/(family-kernels|family-landing|family-ui|system-picker|universal-fixed-points|pin-orbit|lab\.js$|lab-addons\.js$|overlays\.js$|index\.html$|universality-view)|shared/universality/fixed-points' /tmp/changed-regression-files && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          python3 scripts/pr-regression-scope.py --base "$BASE" --head "$HEAD" >> "$GITHUB_OUTPUT"
+      - name: PR regression routing contracts
+        run: python3 scripts/pr-regression-scope.test.py
       - name: JavaScript syntax
         run: |
           find explore/birth-of-structure-lab explore/field-viewer shared/universality shared/parameters -name '*.js' -print0 | xargs -0 -n1 node --check
@@ -173,14 +162,33 @@ jobs:
           for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
           timeout 150s node --test --test-concurrency=1 explore/birth-of-structure-lab/universal-fixed-points.browser.test.cjs explore/birth-of-structure-lab/pin-orbit.browser.test.cjs
 
-      - name: Targeted important parameters and renormalization mobile regression
+      - name: Targeted important parameters mobile regression
         if: github.event_name == 'pull_request' && steps.changes.outputs.parameters == 'true'
         run: |
           python3 -m http.server 8765 >/tmp/parameters-http.log 2>&1 &
           server=$!
           trap 'kill "$server"' EXIT
           for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
-          timeout 480s node --test --test-concurrency=1 explore/birth-of-structure-lab/important-parameters.browser.test.cjs explore/birth-of-structure-lab/renormalization-modes.browser.test.cjs
+          timeout 480s node --test --test-concurrency=1 explore/birth-of-structure-lab/important-parameters.browser.test.cjs
+
+      - name: Targeted return-map modes and layer contracts
+        if: github.event_name == 'pull_request' && steps.changes.outputs.returns == 'true'
+        run: |
+          python3 -m http.server 8765 >/tmp/return-modes-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
+          timeout 150s node --test --test-concurrency=1 explore/birth-of-structure-lab/renormalization-modes.browser.test.cjs
+          timeout 90s node --test --test-concurrency=1 --test-name-pattern='renormalized: renderer|^Green potential of normalized return' explore/birth-of-structure-lab/return-map.browser.test.cjs
+
+      - name: Targeted four-stage renormalization mobile regression
+        if: github.event_name == 'pull_request' && steps.changes.outputs.stages == 'true'
+        run: |
+          python3 -m http.server 8765 >/tmp/stages-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
+          timeout 90s node --test --test-concurrency=1 explore/birth-of-structure-lab/renormalization-stages.browser.test.cjs
 
       - name: Targeted Attachment Finder and Path Finder mobile regression
         if: github.event_name == 'pull_request' && steps.changes.outputs.attachments == 'true'
