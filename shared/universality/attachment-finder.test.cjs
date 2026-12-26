@@ -235,3 +235,49 @@ test('Measured α needs two successive ratios that agree; a path without a class
   const few=P.fromDiscovery(A.discoverCascade({degree:2,center:C(0),period:1,multiplier:60}));
   assert.deepEqual([few.constants.alpha.source,few.constants.delta.source,few.limit],['unavailable','unavailable',null]);
 });
+
+test('Fibonacci finds primitive centers and matches the independently saved real route',()=>{
+ const ref=saved.mandelbrotPoints.find(x=>x.id==='fibonacci');
+ const input=(p,c)=>({period:p,center:C(c)});
+ const r=A.discoverFibonacci({degree:2,a:input(1,0),b:input(2,-1)});
+ assert.deepEqual(r.periods,[1,2,3,5,8,13,21,34,55,89]);
+ assert.ok(r.accumulation&&Math.abs(r.accumulation.limit.re-ref.center.re)<r.accumulation.uncertainty);
+ for(let i=0;i<r.centers.length;i++){
+  assert.ok(exactPeriod(r.centers[i],2,r.periods[i]),'primitive period '+r.periods[i]);
+  if(i>=2)close(r.centers[i],C(Number(ref.action.parameters[i-2])),1e-14);
+ }
+ const path=P.fromFibonacci(r,ref);
+ assert.equal(path.fibonacci.limitSource,'library');
+ assert.equal(path.fibonacci.maxLevel,9);
+ assert.equal(path.limit,path.points.length-1);
+ assert.equal(path.stop,path.limit);
+ assert.deepEqual(path.points.at(-1).c,ref.center);
+ assert.equal(path.constants.alpha.value,null);
+ assert.deepEqual(A.fibonacciLevels(ref.center.re,1,2),r.periods);
+ const later=A.discoverFibonacci({degree:2,a:input(3,Number(ref.action.parameters[0])),b:input(5,Number(ref.action.parameters[1]))});
+ assert.deepEqual(later.periods,r.periods.slice(2));
+ assert.equal(P.fromFibonacci(later,ref).fibonacci.limitSource,'library');
+});
+
+test('Fibonacci genuinely searches from two non-main centers and rejects incompatible pairs',()=>{
+ const seed=(period,re,im=0)=>({period,center:C(re,im)});
+ const a=seed(2,-1),b=seed(4,-1.310702641336833);
+ const r=A.discoverFibonacci({degree:2,a,b});
+ assert.deepEqual(r.periods,[2,4,6,10,16,26,42,68,110,178]);
+ for(let i=0;i<r.periods.length;i++){
+  const c=r.centers[i],N=r.periods[i],z=orbit(c,2,N);
+  // At the largest return, direct residuals are amplified by the parameter
+  // derivative. Check both parameter precision and separation from every earlier return.
+  let slope=0;for(let k=0;k<N;k++)slope=2*z[k].re*slope+1;
+  assert.ok(X.abs(z[N])<=8*Number.EPSILON*Math.max(1,Math.abs(c.re))*Math.abs(slope),'center precision '+N);
+  assert.ok(X.abs(z[N])<1e-3*Math.min(...z.slice(1,N).map(X.abs)),'primitive period '+N);
+ }
+ const path=P.fromFibonacci(r,saved.mandelbrotPoints.find(x=>x.id==='fibonacci'));
+ assert.equal(path.fibonacci.limitSource,'estimated');
+ assert.ok(Math.abs(path.points.at(-1).c.re+1.50428716580803)<1e-12);
+ assert.equal(path.fibonacci.maxLevel,8);
+ for(const [aa,bb,d] of [[seed(1,0),seed(3,-1.754877666246693),2],[b,a,2],[a,seed(4,-1.31,.01),2],[a,b,3]]){
+  const bad=A.discoverFibonacci({degree:d,a:aa,b:bb});
+  assert.equal(bad.centers.length,0);assert.equal(bad.accumulation,null);
+ }
+});

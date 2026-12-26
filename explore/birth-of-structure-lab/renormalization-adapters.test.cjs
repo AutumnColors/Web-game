@@ -205,3 +205,20 @@ test('Quadratic period-four tripling follows the critical orbit through level si
   assert.throws(()=>A.period(4,3,7,a.maxPeriod));
   assert.equal(A.period(128,100,0,a.maxPeriod),128);
 });
+
+test('Fibonacci clock uses additive return times and measured critical scales',()=>{
+ const ref=saved.mandelbrotPoints.find(x=>x.id==='fibonacci');
+ const a=A.adapter(poly(2,ref.center.re));
+ const clock={rule:'fibonacci',p:1,q:2,maxLevel:9};
+ const center={re:0,im:0};
+ const rows=A.displacements(a,center,1,2,9,clock);
+ assert.deepEqual(rows.map(r=>r.N),[1,2,3,5,8,13,21,34,55,89]);
+ let z=0;const orbits=[0];for(let i=1;i<=89;i++){z=z*z+ref.center.re;orbits.push(z);}
+ for(const row of rows){
+  near(row.D,C(orbits[row.N]),1e-13);
+  near(A.measuredScale(a,center,1,2,row.k,clock),C(orbits[1]/orbits[row.N]),1e-6*Math.abs(orbits[1]/orbits[row.N]));
+ }
+ assert.throws(()=>A.period(1,2,10,16384,clock),/precision limit/);
+ assert.deepEqual([0,1,2,3].map(n=>A.period(2,2,n,16384,{rule:'fibonacci',p:2,q:4,maxLevel:8})),[2,4,6,10]);
+ assert.deepEqual([0,1,2,3].map(n=>A.period(2,3,n,16384)),[2,6,18,54]);
+});

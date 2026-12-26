@@ -379,9 +379,13 @@ $('chip').onclick=()=>openInfo(); $('bInfo').onclick=()=>{ closePop(); openInfo(
 /* ---------- applying a configuration ---------- */
 function pathClockFor(c){
   const k=c.pathClock;
-  return k&&c.fractal==='julia'&&k.degree===c.juliaPower&&k.re===c.seed.re&&k.im===c.seed.im&&
-    Number.isSafeInteger(k.p)&&k.p>=1&&Number.isInteger(k.m)&&k.m>=2&&k.m<=4096&&
-    Array.isArray(k.rotations)&&k.rotations.every(x=>Number.isInteger(x)&&x>0&&x<k.m)?k:null;
+  if(!k||c.fractal!=='julia'||k.degree!==c.juliaPower||k.re!==c.seed.re||k.im!==c.seed.im||!Number.isSafeInteger(k.p)||k.p<1)return null;
+  if(k.rule==='fibonacci'){
+    if(k.degree!==2||k.im!==0||!Number.isSafeInteger(k.q)||k.q<=k.p||!Number.isInteger(k.maxLevel)||k.maxLevel<1||k.maxLevel>14)return null;
+    let a=k.p,b=k.q;for(let i=0;i<k.maxLevel;i++)[a,b]=[b,a+b];
+    return a<=512?k:null;
+  }
+  return !k.rule&&Number.isInteger(k.m)&&k.m>=2&&k.m<=4096&&Array.isArray(k.rotations)&&k.rotations.every(x=>Number.isInteger(x)&&x>0&&x<k.m)?k:null;
 }
 function applyConfig(next,cam){
   if(next.pathClock&&!pathClockFor(next))next={...next,pathClock:null};
@@ -589,7 +593,7 @@ let hashT=0;
 function currentLinkHash(){
   const q={f:cfg.fractal, m:cfg.mode, sf:cfg.scalarSource, pal:cfg.palette, it:cfg.iter, R:cfg.radius, sm:cfg.stopMode, d:cfg.depth, x:view.cx, y:view.cy, w:view.w, r:+(view.a*180/Math.PI).toFixed(4), polar:+cfg.polar, bt:+cfg.bottcher, bg0:cfg.bottcherGMin, bg1:cfg.bottcherGMax, lp:+cfg.logPolar, lo:+cfg.logOuter.toFixed(9), ls:+cfg.logSpan.toFixed(9),la:+(cfg.logAngleSpan||TAU).toFixed(9),ld:cfg.logDomain, co:+cfg.contours, go:+cfg.contourOverlay, er:+cfg.rayOverlay, en:cfg.rayCount, cn:cfg.contourLevels, ca:cfg.contourOpacity, cc:cfg.contourColor};
     const clock=pathClockFor(cfg);
-    if(clock)q.pathClock=[clock.p,clock.m,...clock.rotations].join(',');
+    if(clock)q.pathClock=clock.rule==='fibonacci'?['fib',clock.p,clock.q,clock.maxLevel].join(','):[clock.p,clock.m,...clock.rotations].join(',');
     if(cfg.mode==='coordBalance'||cfg.panels.includes('coordBalance')||cfg.balanceAngle)q.cba=normalizeBalanceAngle(cfg.balanceAngle);
     if(eng.geometry){q.gd=cfg.geometryDepth||0;Object.assign(q,geometryParameters(cfg));} if(cfg.fractal==='multibrot') q.n=cfg.power; if(cfg.fractal==='julia'){q.c=juliaSeedParts(cfg.seed).join(',');q.jp=cfg.juliaPower;if(cfg.degreeMode){q.degree=cfg.degreeMode;q.lens=cfg.degreeLens;if(cfg.degreeMode==='grid'){q.axes=cfg.degreeGrid.join(',');if(cfg.gridFollow)q.gridFollow=1;}}if(cfg.returnMap){q.rk=cfg.returnMap.period;q.rs=cfg.returnMap.scale.re+','+cfg.returnMap.scale.im;}}
     if(cfg.fractal==='exponential')Object.assign(q,expoHashParts(cfg),cfg.expCoord?{xc:1}:{});
@@ -633,8 +637,12 @@ function readHash(hash=location.hash){
   }
   if(q.jp!==undefined && (JULIA_EXPONENTS.includes(+q.jp)||isReturnDegree(+q.jp)))c.juliaPower=+q.jp;
   if(q.pathClock&&c.fractal==='julia'){
-    const [p,m,...rotations]=q.pathClock.split(',').map(Number);
-    c.pathClock=pathClockFor({...c,pathClock:{p,m,rotations,degree:c.juliaPower,re:c.seed.re,im:c.seed.im}});
+    const parts=q.pathClock.split(','),binding={degree:c.juliaPower,re:c.seed.re,im:c.seed.im};
+    if(parts[0]==='fib'&&parts.length===4){
+      const [p,q,maxLevel]=parts.slice(1).map(Number);c.pathClock=pathClockFor({...c,pathClock:{...binding,rule:'fibonacci',p,q,maxLevel}});
+    }else{
+      const [p,m,...rotations]=parts.map(Number);c.pathClock=pathClockFor({...c,pathClock:{...binding,p,m,rotations}});
+    }
   }
   if(q.rk&&q.rs&&(q.jp===undefined||+q.jp===c.juliaPower)){c.returnMap=restoredReturnMap(c,+q.rk,parseC(q.rs));if(c.returnMap){if(!RETURN_MAP_LAYERS.includes(c.mode))c.mode='escape';c.stopMode='outward';c.bottcher=false;c.polar=false;c.logPolar=false;}}
   if(c.fractal==='exponential'){Object.assign(c,expoFromHash(q));if(!q.m)c.mode='xexplore';c.expCoord=q.xc==='1'&&supportsExpCoord(c);}

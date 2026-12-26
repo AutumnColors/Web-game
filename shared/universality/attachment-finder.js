@@ -571,7 +571,90 @@ function discoverCascade(input,options={}){
     accumulation:estimateAccumulation(centers,input.degree,components[0].period,input.multiplier),milliseconds:Date.now()-started};
 }
 
+/* Real quadratic additive paths. Two centers specify the direction and the
+   kneading prefix; unlike a satellite cascade, no multiplier ray attaches
+   period p to p+q. We keep the previous critical itinerary and check the
+   new itinerary block, primitive period and closest returns. Finite binary64
+   search/estimates, not a proof of uniqueness for arbitrary starting pairs. */
+function realOrbit(c,N){
+  let z=0,v=0;const values=[],derivatives=[];
+  for(let i=0;i<N;i++){v=2*z*v+1;z=z*z+c;if(!Number.isFinite(v)||!(Math.abs(z)<1e6))return null;values.push(z);derivatives.push(v);}
+  return {z,v,values,derivatives};
+}
+const record=(o,p)=>p===1||Math.abs(o.values[p-1])<Math.min(...o.values.slice(0,p-1).map(Math.abs));
+const signs=o=>o.values.slice(0,-1).map(Math.sign);
+const prefix=(o,word)=>!!o&&word.every((v,i)=>v===Math.sign(o.values[i]));
+function fibSeed(a){
+  if(!a||!Number.isInteger(a.period)||a.period<1||a.period>512||!finite(a.center)||Math.abs(a.center.im)>1e-12)throw new Stop('unsupported','Choose two real quadratic bulb centers (period ≤ 512).');
+  const root=solveCenter(C(a.center.re),2,a.period,1e-7);
+  if(!root||Math.abs(root.c.re-a.center.re)>1e-8)throw new Stop('unresolved','A starting center could not be verified.');
+  const c=root.c.re,o=realOrbit(c,a.period);
+  return {c,period:a.period,o};
+}
+function fibNext(a,b,options){
+  const p=a.period,q=b.period,N=p+q,gap=Math.abs(b.c-a.c),dir=Math.sign(b.c-a.c);
+  const floor=512*EPS*Math.max(1,Math.abs(b.c));
+  if(N>512||gap<=floor)throw new Stop('precision','Reached the finite return/parameter precision limit.');
+  const word=signs(b.o).concat(Math.sign(b.o.v*dir),signs(a.o));
+  let prev=b.c,op=realOrbit(prev,N);
+  for(let t=Math.max(gap*2**-35,8*EPS*Math.max(1,Math.abs(b.c)));t<=gap*2;t*=1.12){
+    check(options);const x=b.c+dir*t;if(x<-2||x>.25)break;
+    const o=realOrbit(x,N);if(!o||!op)break;
+    if(o.z*op.z<=0){
+      let lo=prev,hi=x,ol=op,oh=o;
+      for(let i=0;i<70;i++){const mid=(lo+hi)/2;if(mid===lo||mid===hi)break;const om=realOrbit(mid,N);if(!om)break;if(om.z*ol.z>0){lo=mid;ol=om;}else{hi=mid;oh=om;}}
+      const [c,r]=Math.abs(ol.z)<Math.abs(oh.z)?[lo,ol]:[hi,oh];
+      if(Math.abs(c-b.c)<=floor)throw new Stop('precision','Next center is too close to resolve reliably in binary64.');
+      const root=solveCenter(C(c),2,N,Math.abs(x-prev)+floor);
+      if(!root||Math.abs(root.c.re-c)>floor||!prefix(r,word)||![p,q,N].every(k=>record(r,k)))throw new Stop('unresolved','The candidate does not satisfy the primitive-period, kneading and closest-return tests.');
+      const refined=realOrbit(root.c.re,N);
+      if(!prefix(refined,word)||![p,q,N].every(k=>record(refined,k)))throw new Stop('unresolved','The refined center lost the requested itinerary.');
+      return {c:root.c.re,period:N,o:refined};
+    }
+    if(!prefix(o,word))throw new Stop('unresolved','The search left the prescribed kneading branch before reaching the next center.');
+    prev=x;op=o;
+  }
+  throw new Stop('unresolved','No next center was resolved in the bounded outward search.');
+}
+function fibEstimate(rows){
+  if(rows.length<5)return null;
+  const gaps=rows.slice(1).map((r,i)=>Math.abs(r.c-rows[i].c)),g=gaps.at(-1),r=g/gaps.at(-2),old=gaps.at(-2)/gaps.at(-3);
+  if(!(r>0&&r<.25&&r<old&&old<.5))return null;
+  const last=rows.at(-1),dir=Math.sign(last.c-rows.at(-2).c),tail=g*r/(1-r),limit=last.c+dir*tail;
+  if(limit===last.c||limit<-2||limit>.25)return null;
+  // The variable ratios decrease, so this is only an extrapolation. The
+  // whole tail estimate is retained as an uncertainty, not a certified bound.
+  return {limit:C(limit),uncertainty:Math.max(tail,8*EPS*Math.max(1,Math.abs(limit))),status:'estimated'};
+}
+function fibonacciLevels(c,p,q,uncertainty=0){
+  const times=[];let a=p,b=q;
+  for(let k=0;k<15&&a<=512;k++){
+    const o=realOrbit(c,a),err=Math.max(uncertainty,8*EPS*Math.max(1,Math.abs(c)));
+    if(!o||!record(o,a)||Math.abs(o.z)<=8*err*(Math.abs(o.v)+1))break;
+    times.push(a);[a,b]=[b,a+b];
+  }
+  return times;
+}
+function discoverFibonacci(input,options={}){
+  const rows=[];let stop;
+  options={...options,deadline:Date.now()+Math.min(options.maxMilliseconds||8000,8000)};
+  try{
+    if(input.degree!==2)throw new Stop('unsupported','Fibonacci discovery currently supports the real quadratic family only.');
+    let a=fibSeed(input.a),b=fibSeed(input.b);
+    if(!(a.period<b.period&&a.c!==b.c&&prefix(b.o,signs(a.o))&&record(b.o,a.period)))throw new Stop('unresolved','Choose A then B with increasing periods, matching kneading prefix and A as a closest return of B.');
+    // At B, A must be the previous record, not merely any earlier return.
+    for(let k=a.period+1;k<b.period;k++)if(record(b.o,k))throw new Stop('unresolved','A must be the previous closest return before B.');
+    rows.push(a,b);
+    for(let i=0;i<10;i++){
+      const next=fibNext(a,b,options);rows.push(next);[a,b]=[b,next];
+      options.onProgress?.({stage:'generation',generation:i+1,period:next.period});
+    }
+    stop={status:'budget',reason:'Generation limit reached.'};
+  }catch(e){stop=failure(e,{});}
+  return {status:rows.length>2?'partial':stop.status,stop,degree:2,periods:rows.map(r=>r.period),centers:rows.map(r=>C(r.c)),accumulation:stop.status==='precision'||stop.status==='budget'?fibEstimate(rows):null};
+}
+
 return {LIMITS,jet,solveMultiplier,solveCenter,continueCoordinate,attractingCycle,resolveParentComponent,resolveRoot,incoming,orientation,firstBranch,mirror,SAVED_LIFTS,
   enumerateAttachmentCandidates,continueInternalRay,solveAttachment,resolveExternalAddress,traceAttachmentAngles,componentWords,findChildCenter,validateChildComponent,selectCandidate,
-  computeAttachment,findNextAttachment,findAttachments,discoverCascade,estimateAccumulation,traceOutward,clearCache:()=>cache.clear()};
+  computeAttachment,findNextAttachment,findAttachments,discoverCascade,discoverFibonacci,fibonacciLevels,estimateAccumulation,traceOutward,clearCache:()=>cache.clear()};
 });

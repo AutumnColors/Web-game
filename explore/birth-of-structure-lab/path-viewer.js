@@ -71,7 +71,11 @@ window.PathViewer=(()=>{
   if(finder){window.AttachmentViewer.mount(root,s.d,()=>{window.AttachmentViewer.stop();mount(root);});return;}
   root.innerHTML=`
    <small data-start-info role="status"></small>
-   <label>Period multiplication<input data-multiplier type="number" inputmode="numeric" min="2" max="4096" step="1" value="2"></label>
+   <label>Path rule<select data-rule aria-label="Path rule"><option value="multiply">Period multiplication</option><option value="fibonacci">Fibonacci · additive returns</option></select></label>
+   <div data-fib-seeds hidden><small>Pick two real quadratic bulbs in order. The finder verifies their critical itineraries.</small>
+   <div class="path-row"><button data-fib-a>Use selection as A</button><button data-fib-b>Use selection as B</button></div>
+   <small data-fib-pair></small><button data-fib-default>Use main → Basilica (1, 2)</button></div>
+   <label data-multiplier-row>Period multiplication<input data-multiplier type="number" inputmode="numeric" min="2" max="4096" step="1" value="2"></label>
    <div class="path-row" data-presets></div>
    <div class="path-row"><button data-find disabled>Find path</button><button data-cancel hidden>Cancel</button></div>
    <small data-status role="status"></small>
@@ -80,15 +84,47 @@ window.PathViewer=(()=>{
   const input=q('multiplier'),status=t=>{q('status').textContent=t;};
   input.value=PathViewer.multiplier;
   for(const m of [2,3,4,5,6]){const b=document.createElement('button');b.type='button';b.textContent='×'+m;b.onclick=()=>{if(!input.disabled)input.value=m;};q('presets').append(b);}
-  let options=[];
-  const refresh=()=>{q('find').disabled=!current(s);},showStart=t=>{q('start-info').textContent=t;refresh();};
+  let options=[],fibReference=null;
+  const isFib=()=>q('rule').value==='fibonacci';
+  const pair=[null,null];
+  const refresh=()=>{
+   const valid=current(s);
+   q('find').disabled=s.searching||!(isFib()?pair.every(Boolean):valid);
+   for(const k of ['fib-a','fib-b'])q(k).disabled=s.searching||!valid;
+   q('fib-pair').textContent=pair.map((k,i)=>(i?'B':'A')+': '+(k?'period '+k.period+' · '+coordinate(k.center):'not selected')).join(' | ');
+  },showStart=t=>{q('start-info').textContent=t;refresh();};
   // Follow a new selection while this form is open, replacing a reading still in progress. A running search keeps its start.
+  q('rule').querySelector('[value=fibonacci]').disabled=s.d!==2;q('rule').parentElement.hidden=s.d!==2;
+  q('rule').onchange=()=>{
+   q('fib-seeds').hidden=!isFib();q('multiplier-row').hidden=q('presets').hidden=isFib();q('saved').hidden=isFib()||!options.length;
+   status('');refresh();
+  };
+  const defaultPair=()=>{pair[0]={degree:2,period:1,center:{re:0,im:0}};pair[1]={degree:2,period:2,center:{re:-1,im:0}};refresh();};
+  q('fib-default').onclick=defaultPair;
+  for(const [i,k] of ['fib-a','fib-b'].entries())q(k).onclick=()=>{if(current(s)){pair[i]={...s.component};refresh();}};
+  defaultPair();
   s.sync=()=>{if(s.searching||degree()!==s.d)return;resolveStart(s,showStart);refresh();};
   s.sync();
-  function searching(on){s.searching=on;q('find').hidden=on;q('cancel').hidden=!on;input.disabled=on;if(!on)s.sync();}
+  function searching(on){s.searching=on;q('find').hidden=on;q('cancel').hidden=!on;input.disabled=q('rule').disabled=q('fib-default').disabled=q('fib-a').disabled=q('fib-b').disabled=on;if(!on)s.sync();}
   q('attachments').onclick=()=>{const m=parseMultiplier(input.value);if(m)PathViewer.multiplier=m;stop();mount(root,{finder:true});};
   q('cancel').onclick=()=>AttachmentClient.cancel();
   q('find').onclick=async()=>{
+   if(isFib()){
+    if(!pair.every(Boolean))return;
+    searching(true);status('Checking the two starting centers…');
+    const seen=pair.map(k=>k.period);
+    const result=await AttachmentClient.run('fibonacci',{degree:s.d,a:pair[0],b:pair[1]},{onProgress:p=>{
+     if(session===s){seen.push(p.period);status('Checking '+seen.join(' → '));}
+    }});
+    if(session!==s)return;
+    if(degree()!==s.d){s.searching=false;window.closeViewerPanel();return;}
+    if(result.centers?.length>2){
+     if(!fibReference&&library)try{const [data]=await library;fibReference=data.mandelbrotPoints?.find(x=>x.id==='fibonacci');}catch(e){}
+     if(session!==s)return;
+     viewPath(root,s,P.fromFibonacci(result,fibReference),q);return;
+    }
+    searching(false);status(result.status==='cancelled'?'Cancelled.':result.stop?.reason||result.reason||'No continuation resolved.');return;
+   }
    const m=parseMultiplier(input.value);
    if(!m){status('Enter a whole number from 2 to 4096.');return;}
    if(!current(s)){s.sync();status('The selection changed. Reading it first.');return;}
@@ -113,9 +149,9 @@ window.PathViewer=(()=>{
     fetch('../../shared/universality/'+name+'.json').then(r=>r.json())));
    const [saved,extra]=await library;
    if(session!==s||!q('saved'))return;
-   options=P.choices(saved,s.d,extra.paths);
+   options=P.choices(saved,s.d,extra.paths);fibReference=saved.mandelbrotPoints?.find(x=>x.id==='fibonacci');
   }catch(e){library=null;if(session===s&&q('saved-body'))q('saved-body').textContent='Could not load the saved cascades. Reopen to retry.';return;}
-  if(!options.length){q('saved').hidden=true;return;}
+  if(!options.length){q('saved').hidden=true;return;}if(isFib())q('saved').hidden=true;
   q('saved-body').innerHTML=`
     <label>Cascade<select data-route></select></label>
     <label>Start<select data-start></select></label>
@@ -137,6 +173,7 @@ window.PathViewer=(()=>{
   };
  }
  function summary(path){
+  if(path.source==='fibonacci')return 'Fibonacci · '+path.result.periods.join(' → ')+'. '+path.result.stop.reason+' '+(path.limit===null?'No accumulation estimate.':path.fibonacci.limitSource==='library'?'Matched the saved Fibonacci accumulation point.':'Accumulation is a numerical extrapolation (uncertainty ≈ '+path.fibonacci.uncertainty.toExponential(1)+', not certified).')+' No constant α or δ. Segments connect centers, not attachment rays.';
   if(path.source==='library')return 'Saved cascade · α and δ from the library.';
   const {alpha,delta}=path.constants,say=(name,x)=>name+' '+(x.source==='library'?'from the library':x.source);
   const constants=alpha.source===delta.source?'α and δ '+(alpha.source==='library'?'from the library':alpha.source):say('α',alpha)+(alpha.reason?' ('+alpha.reason+')':'')+', '+say('δ',delta);
@@ -150,7 +187,7 @@ window.PathViewer=(()=>{
   const baseWidth=path.width||3.2,unitScale=path.juliaUnit||{re:1,im:0};
   root.innerHTML=`
    <div class="path-row"><button data-back>‹ Paths</button><button data-jump>Accumulation</button></div>
-   <small data-summary></small>
+   <small data-summary></small><button data-renormalize hidden>Renormalize accumulation</button>
    <div class="path-row"><button data-plane>Open Julia player</button><button data-fold hidden>Expand</button></div>
    <select aria-label="Path landmark" data-landmark></select>
    <button data-copy title="Copy complex coordinate"></button>
@@ -163,15 +200,16 @@ window.PathViewer=(()=>{
    <small><span style="color:#66ebbf">Centers</span> · <span style="color:#ffb464">Bifurcations</span> · <span style="color:#ce98ff">Limit</span></small>`;
   q('summary').textContent=summary(path);
   if(limit===null){q('jump').disabled=true;q('jump').title='No reliable accumulation estimate';}
+  q('renormalize').hidden=!path.fibonacci||limit===null||path.fibonacci.maxLevel<1;
   q('alpha').disabled=!path.constants.alpha.value;q('alpha').parentElement.title=path.constants.alpha.value?'α '+path.constants.alpha.source:'α unavailable';
-  JuliaAlbumMarkers.setComputed(path.source==='discovered'?points.filter(p=>p.kind==='center'||p.kind==='fork').map(p=>({...p.c,kind:p.kind==='fork'?'bifurcation':'superstable',label:p.kind==='fork'?p.label.split(' attach')[0]:'P'+path.rows[p.n].N})):null);
+  JuliaAlbumMarkers.setComputed((path.source==='discovered'||path.source==='fibonacci')?points.filter(p=>p.kind==='center'||p.kind==='fork').map(p=>({...p.c,kind:p.kind==='fork'?'bifurcation':'superstable',label:p.kind==='fork'?p.label.split(' attach')[0]:'P'+path.rows[p.n].N})):null);
   const parameter=clone(cfg);
   // Saved paths retain earlier rows even when the first visible center is a child.
-  const p=path.rows[points[0].n].N,m=cls.repetition;
-  const rotations=path.result?.steps.map(step=>step.rotation.k)||[];
+  const p=path.rows[points[0].n].N,m=cls.repetition,fib=path.fibonacci;
+  const rotations=path.result?.steps?.map(step=>step.rotation.k)||[];
   function juliaFrame(base,c){
    return {...clone(base),fractal:'julia',juliaPower:s.d,seed:{...c},returnMap:null,
-    pathClock:{p,m,rotations,degree:s.d,re:c.re,im:c.im}};
+    pathClock:fib?(limit!==null&&fib.maxLevel>=1&&c.re===points[limit].c.re&&c.im===points[limit].c.im?{rule:'fibonacci',p:fib.p,q:fib.q,maxLevel:fib.maxLevel,degree:s.d,re:c.re,im:c.im}:null):{p,m,rotations,degree:s.d,re:c.re,im:c.im}};
   }
   let camera={...view},juliaCamera={cx:0,cy:0,w:3.4,a:0};
   function compact(on){
@@ -198,9 +236,13 @@ window.PathViewer=(()=>{
   landmark.add(new Option('Between landmarks','moving'));landmark.lastChild.disabled=true;
   global.max=end;
   let direction=1,t=0,mag=1,width,range;
+  function gapAt(n){
+   const i=Math.max(0,Math.min(points.length-2,Math.floor(n)));
+   return Math.max(1e-14,points[i+1].length-points[i].length);
+  }
   function resetFine(){
    width=view.w;
-   const local=total/Z.abs(cls.delta.value)**(Math.min(s.current.n,points[end].n)-points[0].n);
+   const local=fib?gapAt(s.current.n):total/Z.abs(cls.delta.value)**(Math.min(s.current.n,points[end].n)-points[0].n);
    range=fineWindow(s.current.length,Math.max(1e-13,Math.min(width/3,local)/mag),0,total);
    fine.value=10000*(s.current.length-range.start)/range.span;
    q('span').textContent='Δc '+range.span.toPrecision(3);
@@ -216,7 +258,7 @@ window.PathViewer=(()=>{
    for(const el of [global,fine])el.setAttribute('aria-valuetext',a.label+' '+label);
    if(!s.julia&&q('follow').checked){
     cancelSpatialCameraMotion();view.cx=c.re;view.cy=c.im;
-    view.w=baseWidth/Z.abs(cls.delta.value)**Math.min(a.n,points[end].n);
+    view.w=fib?Math.min(3.2,6*gapAt(a.n)):baseWidth/Z.abs(cls.delta.value)**Math.min(a.n,points[end].n);
     clampView();dirty=true;
    }
    if(!keep)resetFine();
@@ -235,6 +277,12 @@ window.PathViewer=(()=>{
   q('back').onclick=()=>{if(s.julia)plane();stop();mount(root);};
   q('copy').onclick=()=>copyText(s.current.c.re+' '+s.current.c.im,'Copied parameter');
   q('jump').onclick=()=>seek(limit);
+  q('renormalize').onclick=()=>{
+   if(limit===null||fib.maxLevel<1)return;
+   seek(limit);if(!s.julia)plane();move(limit);
+   window.closeViewerPanel();
+   document.querySelector('#tools [aria-label="Renormalization"]')?.click();
+  };
   landmark.onchange=()=>seek(+landmark.value);
   q('prev').onclick=()=>seek(Math.ceil(t)-1);
   q('next').onclick=()=>seek(Math.floor(t)+1);
