@@ -31,7 +31,7 @@ for(const [name,ref] of [['Basilica','comb:p2-1-2'],['Airplane','comb:p3-3-4'],[
       // only compatible layers are offered and accepted
       const offered=await page.evaluate(()=>[...document.getElementById('qMode').children].filter(b=>!b.hidden).map(b=>b._v));
       assert.deepEqual(offered.slice().sort(),ALLOWED.slice().sort());
-      for(const m of ['flat','coherence','normphase','stablephase','dld','distance','scalar','sgrad','compare']){ await page.evaluate(m=>setMode(m),m); assert.equal(await page.evaluate(()=>cfg.mode),'escape','refused '+m); }
+      for(const m of ['flat','coherence','normphase','stablephase','dld','distance','scalar','sgrad','compare','firstReturn']){ await page.evaluate(m=>setMode(m),m); assert.equal(await page.evaluate(()=>cfg.mode),'escape','refused '+m); }
       assert.equal(await page.evaluate(()=>setCoord(cfg,'polar')),false); assert.equal(await page.evaluate(()=>setCoord(cfg,'bottcher')),false);
       assert.equal(await page.evaluate(()=>supportsBottcher(cfg)),false);
       // point inspection reports returns at a tapped point

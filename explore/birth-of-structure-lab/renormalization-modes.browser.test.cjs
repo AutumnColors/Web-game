@@ -123,3 +123,41 @@ for(const viewport of [{width:320,height:568},{width:844,height:390}])test('mode
   for(const id of ['#renorm-mode-time','#renorm-mode-space','#renorm-step']){const b=panel.locator(id);await b.scrollIntoViewIfNeeded();const r=await b.boundingBox();assert.ok(r.x>=0&&r.x+r.width<=viewport.width&&r.height>=40,id+JSON.stringify(r));}
   assert.equal(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1),true);
 },viewport));
+
+test('Fibonacci: first-return layer renders the inherited native clock, survives links and changes level',()=>{
+ const c=-1.8705286321646448;let d=0;for(let n=0;n<34;n++)d=d*d+c;
+ const s=d/c;
+ return phone('#f=julia&jp=2&c='+c+',0&pathClock=fib,1,2,9&rk=34&rs='+s+',0&x=0&y=0&w=11&m=firstReturn&it=60',async page=>{
+   await page.waitForFunction(()=>RenormalizationPanel.state().n===7);
+   const check=await page.evaluate(()=>{
+     const L=base,S=L.firstReturn,g=gridFor(L,L.W,L.H,L.sx),bad=[];
+     const rgb=L.imgs[0].getContext('2d').getImageData(0,0,L.W,L.H).data;
+     for(let y=3;y<L.H;y+=31)for(let x=3;x<L.W;x+=23){
+       const i=y*L.W+x,a=g.or+x*g.exr+y*g.eyr,b=g.oi+x*g.exi+y*g.eyi;
+       const expected=FibonacciReturn.sample(a,b,S),color=FibonacciReturn.colors[FibonacciReturn.kind(expected,S)];
+       const actual='#'+[rgb[4*i],rgb[4*i+1],rgb[4*i+2]].map(v=>v.toString(16).padStart(2,'0')).join('');
+       if(L.F[i]!==expected||L.T[i]!==65535||actual!==color)bad.push([x,y,expected,L.F[i],actual,color]);
+     }
+     return {mode:cfg.mode,pair:[S.p,S.q],both:L.F.includes(S.p)&&L.F.includes(S.q),bad:bad.slice(0,5),pin:classify(0,0,eng)};
+   });
+   assert.deepEqual([check.mode,check.pair,check.both],['firstReturn',[21,34],true]);assert.deepEqual(check.bad,[]);
+   assert.equal(check.pin.n,34);assert.match(check.pin.text,/34 native steps/);
+   assert.equal(await page.locator('#firstReturnLegend').isVisible(),true);
+   assert.match(await page.locator('#firstReturnLegend').innerText(),/21 steps.*34 steps/s);
+   const panel=await open(page);
+   assert.equal(await panel.locator('#renorm-first-return-open').textContent(),'Fit first-return disk');
+   const pair=()=>page.evaluate(()=>[cfg.mode,eng.firstReturn?.p??null,eng.firstReturn?.q??null]);
+   await panel.locator('#renorm-step').click();assert.deepEqual(await pair(),['firstReturn',34,55]);
+   await panel.locator('#renorm-undo').click();assert.deepEqual(await pair(),['firstReturn',21,34]);
+   await panel.locator('#renorm-first-return-open').click();await settle(page);
+   await page.evaluate(()=>setMode('sens'));await settle(page);
+   assert.equal(await page.evaluate(()=>base.firstReturn),null);
+   await page.evaluate(()=>setMode('firstReturn'));await settle(page);
+   assert.deepEqual(await pair(),['firstReturn',21,34]);
+   await page.waitForFunction(()=>new URLSearchParams(location.hash.slice(1)).get('m')==='firstReturn');
+   await page.reload({waitUntil:'load'});await settle(page);assert.deepEqual(await pair(),['firstReturn',21,34]);
+   await open(page);await panel.locator('#renorm-reset').click();
+   assert.deepEqual(await pair(),['escape',null,null]);
+   assert.equal(await panel.locator('#renorm-first-return-open').isVisible(),false);
+ });
+});
