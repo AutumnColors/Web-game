@@ -195,3 +195,13 @@ test('links, orbits and markers live in the plane of the return map',()=>{
   for(const f of Object.values(FK.FAMILIES))if(!['henon'].includes(f.id))assert.ok(FK.returnLayer(f.spaces.dynamical.id),f.id+' has a layer for return maps');
   assert.ok(FK.iterations('sine',1,12,FK.defaults(),{period:4096})<=300);assert.ok(FK.iterations('zeta',1,12,FK.defaults(),{period:1024})<=24);
 });
+
+test('Quadratic period-four tripling follows the critical orbit through level six',()=>{
+  const a=A.adapter(poly(2,-.153148130778,1.03751487124)),q=a.center();
+  const rows=A.displacements(a,q,4,3,6);
+  assert.deepEqual(rows.map(r=>r.N),[4,12,36,108,324,972,2916]);
+  [.06355228,.01974322,.00626450,.00198503,.00062902,.00019933,.00006318].forEach((r,i)=>assert.ok(Math.abs(R.abs(rows[i].D)-r)<1e-8));
+  near(A.measuredAlpha(rows,6),C(-2.097087,-2.356927),1e-6);
+  assert.throws(()=>A.period(4,3,7,a.maxPeriod));
+  assert.equal(A.period(128,100,0,a.maxPeriod),128);
+});

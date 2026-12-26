@@ -166,6 +166,13 @@ window.PathViewer=(()=>{
   q('alpha').disabled=!path.constants.alpha.value;q('alpha').parentElement.title=path.constants.alpha.value?'α '+path.constants.alpha.source:'α unavailable';
   JuliaAlbumMarkers.setComputed(path.source==='discovered'?points.filter(p=>p.kind==='center'||p.kind==='fork').map(p=>({...p.c,kind:p.kind==='fork'?'bifurcation':'superstable',label:p.kind==='fork'?p.label.split(' attach')[0]:'P'+path.rows[p.n].N})):null);
   const parameter=clone(cfg);
+  // Saved paths retain earlier rows even when the first visible center is a child.
+  const p=path.rows[points[0].n].N,m=cls.repetition;
+  const rotations=path.result?.steps.map(step=>step.rotation.k)||[];
+  function juliaFrame(base,c){
+   return {...clone(base),fractal:'julia',juliaPower:s.d,seed:{...c},returnMap:null,
+    pathClock:{p,m,rotations,degree:s.d,re:c.re,im:c.im}};
+  }
   let camera={...view},juliaCamera={cx:0,cy:0,w:3.4,a:0};
   function compact(on){
    for(const child of [q('back').parentElement,q('summary'),landmark,q('copy'),q('alpha').parentElement.parentElement,root.querySelector('small')])child.hidden=on;
@@ -175,7 +182,7 @@ window.PathViewer=(()=>{
   function plane(){
    if(!s.julia){
     camera={...view};s.julia=true;JuliaLens.clear();
-    applyConfig({...clone(parameter),fractal:'julia',mode:'escape',juliaPower:s.d,seed:{...s.current.c}},juliaCamera);
+    applyConfig({...juliaFrame(parameter,s.current.c),mode:'escape'},juliaCamera);
    }else{
     juliaCamera={...view};s.julia=false;
     applyConfig(clone(parameter),camera);
@@ -216,7 +223,7 @@ window.PathViewer=(()=>{
    if(s.julia){
     const level=Math.min(a.n,cls.levels.max);
     const cam=q('alpha').checked?{cx:0,cy:0,w:3.4*Z.abs(unitScale)/Z.abs(cls.alpha.value)**level,a:-level*Z.arg(cls.alpha.value)+Z.arg(unitScale)}:{...view};
-    applyConfig({...clone(cfg),seed:{...c}},cam);
+    applyConfig(juliaFrame(cfg,c),cam);
     return;
    }
    s.preview=true;
