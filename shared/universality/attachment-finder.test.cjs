@@ -281,3 +281,62 @@ test('Fibonacci genuinely searches from two non-main centers and rejects incompa
   assert.equal(bad.centers.length,0);assert.equal(bad.accumulation,null);
  }
 });
+
+test('One Fibonacci seed plus an interval resolves the second center instead of inventing it',()=>{
+ const seed=(period,re,im=0)=>({period,center:C(re,im)});
+ const ref=saved.mandelbrotPoints.find(x=>x.id==='fibonacci');
+ for(const [start,gap,periods,source] of [
+   [seed(1,0),1,[1,2,3,5,8,13],'library'],
+   [seed(2,-1),2,[2,4,6,10,16,26],'estimated'],
+   [seed(3,Number(ref.action.parameters[0])),2,[3,5,8,13,21,34],'library'],
+   [seed(3,Number(ref.action.parameters[0])),3,[3,6,9,15,24,39],'estimated'],
+ ]){
+   const progress=[],r=A.discoverFibonacci({degree:2,start,gap},{onProgress:p=>progress.push(p)});
+   assert.deepEqual(r.periods.slice(0,6),periods);
+   assert.deepEqual(progress[0],{stage:'seeds',periods:periods.slice(0,2)});
+   assert.equal(P.fromFibonacci(r,ref).fibonacci.limitSource,source);
+   const explicit=A.discoverFibonacci({degree:2,a:start,b:{period:periods[1],center:r.centers[1]}});
+   assert.deepEqual(r.centers,explicit.centers);
+ }
+ for(const [start,gap] of [[seed(1,0),2],[seed(1,0),0],[seed(1,0),512],[seed(3,-.122561166876654,-.744861766619744),3]]){
+   const r=A.discoverFibonacci({degree:2,start,gap});
+   assert.equal(r.centers.length,0);assert.equal(r.accumulation,null);
+ }
+});
+
+test('Attachment client retries a stale worker once, then reports a version mismatch',async()=>{
+ const vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');
+ const source=fs.readFileSync(path.join(__dirname,'../../explore/birth-of-structure-lab/attachment-client.js'),'utf8');
+ for(const recover of [true,false]){
+   const workers=[];
+   class Worker{
+    constructor(url){this.url=String(url);workers.push(this);}
+    terminate(){this.terminated=true;}
+    postMessage(message){
+     const protocol=recover&&workers.length===2?2:undefined;
+     queueMicrotask(()=>this.onmessage({data:{id:message.id,protocol,result:protocol?{status:'verified'}:{status:'unresolved',reason:'Calculation failed: OPS[op] is not a function'}}}));
+    }
+   }
+   const context={window:{},Worker,URL,document:{currentScript:{src:'https://example.com/explore/birth-of-structure-lab/attachment-client.js'}}};
+   vm.runInNewContext(source,context);
+   const result=await context.window.AttachmentClient.run('fibonacci',{degree:2});
+   assert.equal(workers.length,2);assert.ok(workers[0].terminated);
+   assert.match(workers[1].url,/fresh=/);
+   if(recover)assert.equal(result.status,'verified');
+   else{assert.equal(result.status,'unresolved');assert.match(result.reason,/Reload the page/);}
+ }
+});
+
+test('The worker rejects a mixed-version engine and propagates the fresh URL to its import',()=>{
+ const vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');
+ const source=fs.readFileSync(path.join(__dirname,'attachment-worker.js'),'utf8');
+ for(const protocol of [undefined,2]){
+  const replies=[],imports=[],self={location:{href:'https://example.com/shared/universality/attachment-worker.js?v=fibonacci-start-2&fresh=42'},postMessage:x=>replies.push(x)};
+  const engine={workerProtocol:protocol,discoverFibonacci:()=>({status:'verified'})};
+  vm.runInNewContext(source,{self,URL,AttachmentFinder:engine,importScripts:(...args)=>imports.push(...args)});
+  self.onmessage({data:{id:1,op:'fibonacci',input:{},options:{}}});
+  assert.match(imports[1],/fresh=42/);
+  assert.equal(replies[0].protocol,protocol===2?2:0);
+  assert.equal(replies[0].result.status,protocol===2?'verified':'unresolved');
+ }
+});
