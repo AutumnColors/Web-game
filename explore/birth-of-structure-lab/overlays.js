@@ -302,6 +302,7 @@ function juliaAttractingCycle(pw,cr,ci){
   return cacheProbeCycle(key,result.kind==='inside'?result.cycle:null);
 }
 function classify(pr,pq,e){
+  if(e.firstReturn){const q=FibonacciReturn.sample(pr,pq,e.firstReturn);return {kind:'first-return',n:q,text:FibonacciReturn.text(q,e.firstReturn)};}
   if(e.even||e.angle){const q=orbit(pr,pq,itFor(view.w),e);return {kind:q.esc?'escape':'open',n:q.n};}
   if(e.fam) return FamilyKernels.classifyPoint(cfg,pr,pq,FamilyKernels.isHMap(cfg)?itFor(view.w):Math.max(4000,itFor(view.w)))||{kind:'open',n:0};
   if(e.expCoord){[pr,pq]=ExponentialMath.exponentialLift(pr,pq);if(!Number.isFinite(pr))return {kind:'exp-origin'};}
@@ -410,6 +411,7 @@ function placePin(px,py){
   pin={re,im,d:snapped||axis?15:digitsFor(pix),stored:!!snapped?.record,r:classify(re,im,eng),overlayLabel:geometric?.label};if(geometric)toast(geometric.label,3200); window.JuliaLens?.picked(pin); needDraw=true; if(JuliaAlbumMarkers.linksPin(cfg))writeHash();
 }
 function orbitText(r){
+  if(r.kind==='first-return')return r.text;
   if(r.kind==='family')return r.text;
   if(r.kind==='exp-origin')return 'u = 0: no finite logarithm';
   if(r.kind==='expparam') return r.state===3?'attracting period '+r.period+' · |μ| '+Math.hypot(r.mu.re,r.mu.im).toFixed(Math.hypot(r.mu.re,r.mu.im)<0.995?3:5):r.state===2?'numerical overflow after '+num(r.n)+' steps (not proven escape)':r.state===7?'precision lost':'unresolved after '+num(r.n)+' steps';

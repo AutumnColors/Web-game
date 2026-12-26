@@ -109,3 +109,46 @@ test('switching the picture between w and z = w/Aₙ twice restores the camera (
     assert.ok(Math.abs(back.w-cam.w)<1e-14&&Math.abs(back.cx-cam.cx)<1e-14&&Math.abs(back.cy-cam.cy)<1e-14&&Math.abs(Math.sin(back.a-cam.a))<1e-12);
   }
 });
+
+test('Fibonacci first-return disk: consecutive closest returns and actual native orbit times',()=>{
+ const F=require('./return-map-fibonacci.js'),c={re:-1.8705286321646448,im:0};
+ const clock={rule:'fibonacci',degree:2,p:1,q:2,maxLevel:9,...c};
+ const d=n=>{let x=0;while(n--)x=x*x+c.re;return x;};
+ const config=q=>({fractal:'julia',juliaPower:2,seed:c,pathClock:clock,
+   returnMap:{c,degree:2,period:q,scale:{re:d(q)/d(1),im:0}}});
+ const native=(x,y,s)=>{let z={re:x*s.sr,im:y*s.sr};
+   if(Math.hypot(z.re,z.im)>=s.radius)return 0;
+   for(let n=1;n<=s.limit;n++){z={re:z.re*z.re-z.im*z.im+c.re,im:2*z.re*z.im};
+     const r=Math.hypot(z.re,z.im);if(r<s.radius)return n;if(r>2)return -2;}
+   return -1;
+ };
+ for(const [p,q] of [[13,21],[21,34],[34,55],[55,89]]){
+   const s=F.spec(config(q));assert.ok(s);assert.deepEqual([s.p,s.q],[p,q]);
+   assert.ok(Math.abs(d(q))<s.radius&&s.radius<Math.abs(d(p)));
+   assert.equal(F.sample(0,0,s),q);
+   const actual=new Set();
+   for(let i=-40;i<=40;i++)for(let j=-40;j<=40;j++){
+     const x=i*s.uRadius/38,y=j*s.uRadius/38,count=F.sample(x,y,s);
+     assert.equal(count,native(x,y,s));actual.add(count);
+   }
+   assert.ok(actual.has(p)&&actual.has(q)&&actual.has(0),'both return times and outside disk');
+   assert.ok([...actual].some(t=>t>0&&t!==p&&t!==q),'other native returns must not be forced into Fibonacci classes');
+ }
+ assert.equal(F.kind(-1,F.spec(config(34))),'unresolved');
+ assert.equal(F.kind(-2,F.spec(config(34))),'escaped');
+ assert.equal(F.spec(config(35)),null);
+ assert.equal(F.spec({...config(34),pathClock:null}),null);
+ assert.equal(F.spec({...config(34),juliaPower:3}),null);
+ assert.equal(F.spec({...config(34),seed:{re:-1,im:0}}),null);
+ const wrong={re:-1.4,im:0};
+ assert.equal(F.spec({...config(34),seed:wrong,pathClock:{...clock,...wrong},returnMap:{...config(34).returnMap,c:wrong}}),null);
+});
+
+test('Fibonacci first-return disk works for the inherited Basilica starting interval',()=>{
+ const F=require('./return-map-fibonacci.js'),c={re:-1.5042871658080292,im:0};
+ const d=n=>{let x=0;while(n--)x=x*x+c.re;return x;};
+ for(const [p,q] of [[2,4],[4,6],[6,10]]){
+   const s=F.spec({fractal:'julia',juliaPower:2,seed:c,pathClock:{rule:'fibonacci',degree:2,p:2,q:4,maxLevel:8,...c},returnMap:{c,degree:2,period:q,scale:{re:d(q)/d(2),im:0}}});
+   assert.ok(s);assert.deepEqual([s.p,s.q,F.sample(0,0,s)],[p,q,q]);
+ }
+});

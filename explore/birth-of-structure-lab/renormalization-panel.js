@@ -232,7 +232,8 @@ function change(patch){
   // Layers with no return-map definition (distance, coherence, …) fall back, then restore when returning to f.
   let note='',layer=state.layer;
   const allowed=v=>cfg.fractal==='julia'?RETURN_MAP_LAYERS.includes(v):FK.RETURN_LAYERS.has(v);
-  if(maps&&!allowed(cfg.mode)){layer=cfg.mode;c.mode=cfg.fractal==='julia'?'escape':FK.returnLayer(cfg.fractal);note='The '+modeOf(cfg.mode).t+' layer describes f itself, not its return map; showing '+modeOf(c.mode).t+'.';}
+  if(cfg.mode==='firstReturn'&&!FibonacciReturn.spec(c)){c.mode='escape';layer=null;}
+  else if(maps&&cfg.mode!=='firstReturn'&&!allowed(cfg.mode)){layer=cfg.mode;c.mode=cfg.fractal==='julia'?'escape':FK.returnLayer(cfg.fractal);note='The '+modeOf(cfg.mode).t+' layer describes f itself, not its return map; showing '+modeOf(c.mode).t+'.';}
   else if(!maps&&layer){if(from.map)c.mode=layer;layer=null;}
   const point=pin?nativeOf(from,pin):null,digits=pin?.d;
   cancelSpatialCameraMotion();
@@ -378,6 +379,11 @@ function mount(root,{close,alphaGrid}={}){
   },controls);
   back.setAttribute('aria-label','Previous level');fwd.setAttribute('aria-label','Next level');
   box.append(status);
+  const firstBox=add('div','renorm-first-return'),firstButton=button('First return · show domains','renorm-first-return-open',()=>{
+    stopPlaying();const d=FibonacciReturn.spec(cfg);if(!d)return;
+    applyConfig({...cfg,mode:'firstReturn'},{cx:0,cy:0,w:2.12*d.uRadius*Math.max(1,Wd/Hd),a:0});close?.();
+  },firstBox),firstLegend=add('small','renorm-first-return-legend','',firstBox);
+  firstBox.style.cssText='gap:5px';firstBox.hidden=true;
   // centre and scale
   const centreRow=add('label');centreRow.className='renorm-row';centreRow.append('Critical centre q');const centre=add('select','renorm-center','',centreRow);centre.setAttribute('aria-label','Critical centre');
   const pickB=button('Choose on the picture','renorm-pick',()=>startPick(close));
@@ -438,6 +444,12 @@ function mount(root,{close,alphaGrid}={}){
     const times=[];
     if(fib){for(let i=0;i<=Math.min(fib.maxLevel,5);i++)times.push(periodAt(i));}
     else for(let t=state.p;times.length<5&&Number.isSafeInteger(t);t*=state.m)times.push(t);
+    const firstSpec=FibonacciReturn.spec(cfg);firstBox.hidden=!firstSpec;firstBox.style.display=firstSpec?'grid':'none';
+    if(firstSpec){firstButton.textContent=cfg.mode==='firstReturn'?'Fit first-return disk':'First return · show domains';firstLegend.replaceChildren();
+      for(const [kind,name] of [['previous',firstSpec.p+' steps'],['current',firstSpec.q+' steps'],['other','Other return'],['escaped','Escaped'],['unresolved','No return observed'],['outside','Outside disk']]){
+        const span=el('span','● '+name+'  ');span.style.color=FibonacciReturn.colors[kind];if(kind==='outside')span.style.color='#a4aebc';firstLegend.append(span);
+      }firstLegend.append(el('span',' · Native steps; disk between successive critical returns (numerical, not a certified puzzle piece).'));
+    }
     sequence.textContent=fib?'Path Finder · Fibonacci · '+times.join(' → ')+(fib.maxLevel>=times.length?' → …':'') :origin+' · p = '+state.p+' · ×'+state.m+' · '+times.join(' → ')+' → …';
     pIn.disabled=mIn.disabled=src.disabled=!!fib;cascade.hidden=!!fib;srcRow.firstChild.textContent=fib?'Scale from successive Fibonacci returns':'Universality class / α';
     baseReturn.hidden=!path||!time||state.p===1||!!n||!state.raw;
