@@ -48,7 +48,7 @@ function restoredReturnMap(c,period,scale){
   const m=Math.hypot(scale.re,scale.im);
   return m>0&&Number.isFinite(1/m)?{c:{...c.seed},degree:c.juliaPower,period,scale:{re:scale.re,im:scale.im}}:null;
 }
-function allowedFor(c,m){return (!['even','angle','split'].includes(c.degreeLens)||m==='escape')&&(!coordinateMode(m)||coordinateSpaceSupported(c))&&layerAllowed(c.fractal,m)&&(!isReturnMap(c)||RETURN_MAP_LAYERS.includes(m))&&(!FamilyKernels.returnOf(c)||FamilyKernels.RETURN_LAYERS.has(m));}
+function allowedFor(c,m){if((m==='hbasin'||m==='htime')&&!FamilyKernels.isHMap(c))return false;return (!['even','angle','split'].includes(c.degreeLens)||m==='escape')&&(!coordinateMode(m)||coordinateSpaceSupported(c))&&layerAllowed(c.fractal,m)&&(!isReturnMap(c)||RETURN_MAP_LAYERS.includes(m))&&(!FamilyKernels.returnOf(c)||FamilyKernels.RETURN_LAYERS.has(m));}
 function bottcherLayerAllowed(c=cfg,m=c.mode){return !diffMode(m)&&!['mandelLayers','externalRays','distance','vdiv','vcurl','jointmag','jointphase','gradt','gradmu','compare'].includes(m)&&!(m==='scalar'&&scalarSourceFor(c.fractal,c.scalarSource)==='distance');}
 function supportsBottcher(c=cfg){return !['even','angle','split'].includes(c.degreeLens)&&!isReturnMap(c)&&(c.fractal==='mandelbrot'||c.fractal==='julia'&&Number.isInteger(c.juliaPower)&&c.juliaPower>=2);}
 let bottcherCriticalKey='',bottcherCriticalValue=0;

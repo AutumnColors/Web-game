@@ -303,7 +303,7 @@ function juliaAttractingCycle(pw,cr,ci){
 }
 function classify(pr,pq,e){
   if(e.even||e.angle){const q=orbit(pr,pq,itFor(view.w),e);return {kind:q.esc?'escape':'open',n:q.n};}
-  if(e.fam) return FamilyKernels.classifyPoint(cfg,pr,pq,Math.max(4000,itFor(view.w)))||{kind:'open',n:0};
+  if(e.fam) return FamilyKernels.classifyPoint(cfg,pr,pq,FamilyKernels.isHMap(cfg)?itFor(view.w):Math.max(4000,itFor(view.w)))||{kind:'open',n:0};
   if(e.expCoord){[pr,pq]=ExponentialMath.exponentialLift(pr,pq);if(!Number.isFinite(pr))return {kind:'exp-origin'};}
   if(e.expparam){ const P={...ExponentialMath.parameterParams({coord:e.expparam.coord}),maxIt:16384}, q=ExponentialMath.sampleExponentialParameter(pr,pq,P);
     return {kind:'expparam',state:q[3],n:q[0]===65535?P.maxIt:q[0],period:q[4]||null,mu:q[3]===3?{re:q[5],im:q[6]}:null}; }

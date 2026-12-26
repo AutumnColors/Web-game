@@ -578,3 +578,27 @@ test('Feigenbaum Newton solves the continued quadratic fixed point and respects 
   assert.equal(FK.classifyPoint({fractal:'feignewtonparam'},0,0).state,9);
   assert.notEqual(FK.classifyPoint({fractal:'feignewtonparam'},1e-12,0).state,3);
 });
+
+test('H polynomial basins, escape, fixed-time derivatives and first arrival agree with probes',()=>{
+ const c=FK.fromHash({ku:'unstable-h'},{fractal:'universality',fk:FK.defaults()});
+ assert.equal(c.mode,'hbasin');
+ const P=FK.workerParams(c.fractal,c.fk,{maxIt:64});
+ const p=1.2458097762426086;
+ const fp=K.familyEval(P,p,0);
+ assert.ok(Math.abs(fp.f[0]-p)<1e-14 && Math.abs(fp.d[0]-.5357712607894427)<1e-13);
+ const a=P.coefficients.filter((_,i)=>!(i%2));
+ assert.ok(Math.abs(a.at(-1))*5**12-a.slice(0,-1).reduce((s,b,i)=>s+Math.abs(b)*5**(2*i),0)>10);
+ const tile=(cx,m)=>FK.renderTile(c.fractal,c.fk,{cx,cy:0,w:1,a:0},1,1,m,64);
+ const colors=new Set();
+ for(const [x,state,dest,n] of [[0,2,1,0],[1.1,2,2,30],[-1.1,2,2,30],[1,7,0,64],[3,1,0,1]]){
+   const {L,colors:q}=tile(x,'hbasin'),r=FK.classifyPoint(c,x,0,64);
+   assert.equal(L.K[0],state);assert.equal(r.state,state);assert.equal(r.n,n);
+   assert.equal(L.Y[2],dest);colors.add(q.o[0]);
+   if(x===1)assert.ok(L.S[0]>18);
+ }
+ assert.equal(colors.size,4);
+ assert.notEqual(tile(p,'htime').colors.o[0],tile(1.1,'htime').colors.o[0]);
+ assert.equal(FK.classifyPoint(c,1.1,0,29).state,7);
+ assert.equal(FK.classifyPoint(c,1.1,0,30).state,2);
+ assert.equal(FK.classifyPoint(c,3,0,1).state,1);
+});
