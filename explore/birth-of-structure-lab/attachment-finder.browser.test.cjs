@@ -188,3 +188,29 @@ test('Invalid input, outside points, cancellation and stale replies',()=>phone(M
  await panel.locator('[data-multiplier]').fill('2');await panel.locator('[data-find]').click();
  await page.evaluate(()=>closeViewerPanel());await page.waitForTimeout(500);assert.equal(await panel.isVisible(),false);
 }));
+
+test('Path Finder passes the selected tripling clock into Julia and shared links',()=>phone(M,async(page,panel)=>{
+ await openPath(page);await select(page,-.15652016683375508,1.0322471089228318);
+ await panel.locator('[data-start-info]').filter({hasText:'period 4 '}).waitFor();
+ await panel.locator('[data-multiplier]').fill('3');await panel.locator('[data-find]').click();
+ await panel.locator('[data-plane]').click();await panel.locator('[data-fold]').click();await panel.locator('[data-jump]').click();
+ await page.waitForFunction(()=>RenormalizationPanel.state().p===4);
+ const clock=()=>page.evaluate(()=>{const s=RenormalizationPanel.state();return [s.p,s.m,s.n,cfg.returnMap?.period??1];});
+ assert.deepEqual(await clock(),[4,3,0,1]);
+ await page.evaluate(()=>window.closeViewerPanel());
+ await page.getByRole('button',{name:'Renormalization',exact:true}).click();
+ await page.locator('#renorm-base').click();assert.deepEqual(await clock(),[4,3,0,4]);
+ await page.locator('#renorm-step').click();assert.deepEqual(await clock(),[4,3,1,12]);
+ await page.waitForFunction(()=>location.hash.includes('pathClock=')&&location.hash.includes('rk=12'));
+ await page.reload();await page.waitForFunction(()=>RenormalizationPanel.state().n===1);
+ assert.deepEqual(await clock(),[4,3,1,12]);
+ await page.getByRole('button',{name:'Renormalization',exact:true}).click();
+ await page.locator('#renorm-reset').click();assert.deepEqual(await clock(),[4,3,0,1]);
+ assert.match(await page.locator('#renorm-sequence').innerText(),/Path Finder.*4 → 12 → 36/);
+ assert.deepEqual(await page.evaluate(()=>{
+   const result=RenormalizationPanel.step(6);
+   const values=[result,cfg.returnMap?.period,eng.returnMap?.period];
+   RenormalizationPanel.step(0);
+   return values;
+ }),['',2916,2916]);
+}));

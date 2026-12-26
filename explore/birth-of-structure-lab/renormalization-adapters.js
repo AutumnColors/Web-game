@@ -178,8 +178,8 @@ function resolveCenter(c,id,options={}){
 
 /* ---------- the operator ---------- */
 function period(p,m,n,max){
-  if(!Number.isInteger(p)||p<1||p>64) throw new RangeError('The base return time p must be an integer from 1 to 64.');
-  if(!Number.isInteger(m)||m<2||m>64) throw new RangeError('The multiplier m must be an integer from 2 to 64.');
+  if(!Number.isInteger(p)||p<1||p>R.MAX_RETURN) throw new RangeError('The base return time p must be an integer from 1 to '+R.MAX_RETURN+'.');
+  if(!Number.isInteger(m)||m<2||m>4096) throw new RangeError('The multiplier m must be an integer from 2 to 4096.');
   if(!Number.isInteger(n)||n<0) throw new RangeError('Level n must be a non-negative integer');
   const N=p*m**n; if(N>max) throw new RangeError('This level needs '+N+' iterations per step; the limit here is '+max+'.'); return N;
 }

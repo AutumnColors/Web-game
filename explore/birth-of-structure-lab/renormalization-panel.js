@@ -20,7 +20,7 @@ function loadRegistry(){
   if(!loading)loading=fetch(dictionaryURL).then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json();}).then(d=>ready().then(()=>{loadError='';registry=window.UniversalityReturnField.buildRegistry(d);saved=d;choice={key:''};return registry;})).catch(e=>{loadError=e.message;loading=null;throw e;});
   return loading;
 }
-const fresh=()=>({n:0,p:1,raw:false,preset:null,m:2,ownM:false,source:'auto',center:null,A:C(1),map:'',layer:null});
+const fresh=()=>({n:0,p:1,path:null,raw:false,preset:null,m:2,ownM:false,source:'auto',center:null,A:C(1),map:'',layer:null});
 // raw: level 0 is f itself although a base return p > 1 is selected (known cascades). It holds at every level, so Previous leads
 // back to f; only choosing p explicitly turns it off, and level 0 is then the base return f^p.
 const state={...fresh(),key:'',system:'',mode:'time',manual:null,countSteps:false,rings:false,diagnostics:false};
@@ -48,8 +48,8 @@ const activeMap=()=>cfg.fractal==='julia'?cfg.returnMap:FK.returnOf(cfg);
 /* ---------- scale ---------- */
 let choice={key:''};
 function choices(p=state.p,m=state.m){
-  const a=adapter(),q=center(),key=JSON.stringify([a?.system,q?.id,p,m,!!registry]);
-  if(choice.key!==key){const list=a&&q&&(registry||a.model)?T.match(a,q,p,m,registry):[];choice={key,list,auto:T.automatic(list)};}
+  const a=adapter(),q=center(),key=JSON.stringify([a?.system,q?.id,p,m,!!registry,!!state.path]);
+  if(choice.key!==key){const list=a&&q&&(registry||a.model)?T.match(a,q,p,m,registry):[];choice={key,list,auto:T.automatic(state.path?list.filter(k=>k.evidence!=='provisional'):list)};}
   return choice;
 }
 // the source actually used: 'class:id', 'measured' or 'manual'
@@ -89,7 +89,7 @@ function writeLink(){
 function parseLink(text){
   const v=String(text||'').split('~');if(!(v.length===7||v.length===8&&v[7]==='f')||!['t','s'].includes(v[0]))return null;
   const [n,p,m]=v.slice(1,4).map(Number),z=v[6]?FK.parseComplex(v[6]):null;
-  if(![n,p,m].every(Number.isInteger)||n<0||p<1||p>64||m<2||m>64||!/^(auto|measured|manual|class:[a-z0-9:-]+)$/.test(v[4])||v[4]==='manual'&&!(z&&R.abs(z)>1)||!/^[\w.,+-]*$/.test(v[5]))return null;
+  if(![n,p,m].every(Number.isInteger)||n<0||p<1||p>R.MAX_RETURN||m<2||m>4096||!/^(auto|measured|manual|class:[a-z0-9:-]+)$/.test(v[4])||v[4]==='manual'&&!(z&&R.abs(z)>1)||!/^[\w.,+-]*$/.test(v[5]))return null;
   return {mode:v[0]==='t'?'time':'space',n,p,m,raw:v.length===8&&p>1,ownM:true,source:v[4],center:v[5]||null,...(z?{manual:C(z.re,z.im)}:{})};
 }
 let initial=parseLink(decodeURIComponent((location.hash.match(/(?:^#|&)rl=([^&]*)/)||[])[1]||''));
@@ -98,6 +98,7 @@ let found={key:null,value:null};
 function recognised(){const a=adapter(),key=a?a.system+!!registry:null;if(found.key!==key)found={key,value:T.recognised(a,registry,saved)};return found.value;}
 const centreFor=k=>{const a=adapter();return !k.center||a.center(null)?.id===k.center?null:k.center;};
 function applyPreset(){
+  if(state.path)return;
   const k=recognised();
   if((k?.id||null)===state.preset||state.n||activeMap()||state.p>1&&!state.raw)return;
   if(k)Object.assign(state,{preset:k.id,p:k.p,raw:k.p>1,m:k.m,ownM:false,center:centreFor(k),source:'auto'});
@@ -122,6 +123,16 @@ function adoptMap(r){
   const N=r.period,A=R.div(C(1),r.scale),q=r.q||C(0);
   const a0=adapter(),at=a0?.centers.find(x=>R.abs(R.sub(x,q))<1e-9*Math.max(1,R.abs(q)));
   Object.assign(state,{mode:'time',raw:false,preset:recognised()?.id||null,center:at&&at!==a0.center()?at.id:!at&&a0?.rule?.regular?'p'+q.re+','+q.im:null});
+  // A history entry or capture may have a return map without the panel's rl link.
+  const path=pathClockFor(cfg);
+  if(path){
+    const {p,m}=path;
+    for(let n=0,t=p;t<=N;n++,t*=m)if(t===N){
+      for(const source of ['auto','measured'])try{
+        if(near(scaleAt(n,{source,p,m}),A))return Object.assign(state,{p,m,n,source,A,ownM:true});
+      }catch(e){ /* A measurement may be unavailable at a center. */ }
+    }
+  }
   for(let p=1;p<=Math.min(64,N);p++)if(N%p===0)for(let m=2;m<=9;m++){
     let n=0,k=p;while(k<N){k*=m;n++;}if(k!==N||!n)continue;
     for(const source of ['auto','measured'])try{if(near(scaleAt(n,{source,p,m}),A))return Object.assign(state,{p,m,n,source,A,raw:p>1&&recognised()?.p===p});}catch(e){}
@@ -133,9 +144,15 @@ function adoptMap(r){
 
 /* Keep the module consistent with the viewer: another system resets to f. */
 function sync(){
-  const a=supported()?adapter():null,before=JSON.stringify([state.key,state.system,state.n,state.p,state.source,state.mode,state.A,state.center]);
+  const a=supported()?adapter():null,before=JSON.stringify([state.key,state.system,state.path,state.n,state.p,state.m,state.source,state.mode,state.A,state.center]);
   if(!a){if(state.key){Object.assign(state,fresh(),{key:'',system:''});stopPlaying();writeLink();}setTimeScale();return;}
   if(a.key!==state.key){const linked=initial&&state.key===''; Object.assign(state,fresh(),{key:a.key,system:a.system});if(!linked)initial=null;stopPlaying();}
+  const path=pathClockFor(cfg),pathKey=path?JSON.stringify(path):null;
+  if(pathKey!==state.path){
+    stopPlaying();
+    Object.assign(state,fresh(),{system:a.system,path:pathKey});
+    if(path)Object.assign(state,{p:path.p,m:path.m,ownM:true,raw:path.p>1,mode:'time'});
+  }
   const r=activeMap(),known=registry||loadError;
   if(initial&&known){const l=initial;initial=null;if(!adoptLink(l)&&r){adoptMap(r);state.map=mapKey(r);}}
   if(!initial){
@@ -152,7 +169,7 @@ function sync(){
     writeLink();
   }
   setTimeScale();pick();
-  if(JSON.stringify([state.key,state.system,state.n,state.p,state.source,state.mode,state.A,state.center])!==before)refresh?.();
+  if(JSON.stringify([state.key,state.system,state.path,state.n,state.p,state.m,state.source,state.mode,state.A,state.center])!==before)refresh?.();
 }
 
 /* ---------- coordinates ----------
@@ -219,7 +236,7 @@ function change(patch){
 // a documented accumulation point: only on request
 function openKnown(k){
   if(blocked())return 'blocked';
-  const c=clone(cfg);c.returnMap=null;c.renorm=null;c.polar=c.logPolar=c.bottcher=false;c.relativeBranch=0;
+  const c=clone(cfg);c.pathClock=null;c.returnMap=null;c.renorm=null;c.polar=c.logPolar=c.bottcher=false;c.relativeBranch=0;
   if(k.seed)c.seed={re:k.seed.re,im:k.seed.im};
   else{const f=FK.SPACES[cfg.fractal].family;c.fk[f]=FK.normalized(f,{...c.fk[f],...k.params});}
   cancelSpatialCameraMotion();applyConfig(c,{cx:0,cy:0,w:k.w,a:0});
@@ -338,9 +355,14 @@ function mount(root,{close,alphaGrid}={}){
   const readout=add('dl','renorm-readout'),cells={};
   for(const [key,label] of [['level','Level'],['scale','Spatial scale'],['time','Return time'],['steps','Iterations per step'],['order','Critical order'],['alpha','α'],['measured','Measured α']]){add('dt','',label,readout);const v=add('dd','','',readout);v.dataset.readout=key;cells[key]=v;}
   // levels
+  const sequence=add('small','renorm-sequence');
+  const baseReturn=button('Show base return','renorm-base',()=>{stopPlaying();run({n:0,raw:false});});
   const controls=add('div','renorm-controls');
   const back=button('← Previous','renorm-undo',()=>{stopPlaying();run({n:state.n-1});},controls),fwd=button('Next level →','renorm-step',()=>{stopPlaying();run({n:state.n+1});},controls,'pill main');
-  const playB=button('Play','renorm-play',()=>play(say),controls),reset=button('Reset to f','renorm-reset',()=>{stopPlaying();const k=state.preset&&recognised();run(k?{n:0,p:k.p,raw:k.p>1}:{n:0,p:1});},controls);
+  const playB=button('Play','renorm-play',()=>play(say),controls),reset=button('Reset to f','renorm-reset',()=>{stopPlaying();
+    const path=pathClockFor(cfg),k=path||state.preset&&recognised();
+    run(k?{n:0,p:k.p,raw:k.p>1,...(path?{m:path.m,source:'auto'}:{})}:{n:0,p:1});
+  },controls);
   back.setAttribute('aria-label','Previous level');fwd.setAttribute('aria-label','Next level');
   box.append(status);
   // centre and scale
@@ -350,7 +372,7 @@ function mount(root,{close,alphaGrid}={}){
   const manualRow=add('label');manualRow.className='renorm-row';manualRow.append('Typed α');const manual=add('input','','',manualRow);manual.type='text';manual.setAttribute('aria-label','Typed alpha');
   const source=add('small','renorm-source-note');
   const cascade=add('div');cascade.style.cssText='display:grid;grid-template-columns:1fr 1fr;gap:8px';
-  const num=(label,name,min)=>{const l=add('label','','',cascade);l.className='renorm-row';l.append(label);const i=add('input','','',l);i.type='number';i.min=String(min);i.max='64';i.step='1';i.setAttribute('aria-label',name);return i;};
+  const num=(label,name,min)=>{const l=add('label','','',cascade);l.className='renorm-row';l.append(label);const i=add('input','','',l);i.type='number';i.min=String(min);i.max=String(min===1?R.MAX_RETURN:4096);i.step='1';i.setAttribute('aria-label',name);return i;};
   const pIn=num('Base return p','Base return time p',1),mIn=num('Multiplier m','Repetition m',2),timeNote=add('small','renorm-time-note');
   const knownFold=fold('renorm-known','Known accumulation points');
   // pictures
@@ -398,6 +420,12 @@ function mount(root,{close,alphaGrid}={}){
     head.textContent=a.title+' · f(z): '+(cfg.fractal==='julia'?'z'+sup(cfg.juliaPower)+' + c, c = '+fmt(cfg.seed,12):eng.ret?FK.ruleText(cfg.fractal,cfg.fk):eng.rule);
     for(const {b,value,help} of modes){const on=value===mode();b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));b.disabled=!a.modes.includes(value);if(on)modeHelp.textContent=help;}
     reason.textContent=[a.status==='experimental'?'Experimental: no classical critical-point renormalization.':a.status==='spatial'?'Classical renormalization and return maps are unavailable.':'',a.reason||''].filter(Boolean).join(' ');reason.hidden=!reason.textContent;
+    const path=pathClockFor(cfg);
+    const origin=path&&path.p===state.p&&path.m===state.m?'Path Finder':state.preset&&!state.ownM?'Known cascade':state.ownM||state.p>1?'Manual':state.m===2?'Default':'Detected';
+    const times=[];
+    for(let t=state.p;times.length<5&&Number.isSafeInteger(t);t*=state.m)times.push(t);
+    sequence.textContent=origin+' · p = '+state.p+' · ×'+state.m+' · '+times.join(' → ')+' → …';
+    baseReturn.hidden=!path||!time||state.p===1||!!n||!state.raw;
     cells.level.textContent=n+(state.p>1&&(n||!state.raw)?' · of f^'+state.p:'');cells.time.textContent=String(N);cells.steps.textContent=time?String(N):'1';
     cells.scale.textContent=(n?(id==='measured'?'D₀/D'+sub(n):'α'+(n>1?sup(n):''))+' = ':'')+fmt(A,6);
     cells.order.textContent=!q?'—':q.regular?'none (regular point)':String(q.order);
@@ -444,7 +472,7 @@ function mount(root,{close,alphaGrid}={}){
   centre.onchange=()=>{if(centre.value)run({center:centre.value});};
   src.onchange=()=>{if(src.value==='manual'&&!state.manual){manualRow.hidden=false;manual.focus();status.textContent='Type α with |α| > 1, then press Enter.';return;}run({source:src.value});};
   manual.onchange=()=>{const z=parseC(manual.value);if(!z||!(Math.hypot(z.re,z.im)>1)){status.textContent='Typed α must be a complex number with |α| > 1.';return;}run({manual:C(z.re,z.im),source:'manual'});};
-  const integer=(input,key,min)=>{input.onchange=()=>{const v=Number(input.value);if(!Number.isInteger(v)||v<min||v>64){status.textContent=key+' must be an integer from '+min+' to 64.';input.value=String(state[key]);return;}stopPlaying();run({[key]:v});};};integer(pIn,'p',1);integer(mIn,'m',2);
+  const integer=(input,key,min)=>{input.onchange=()=>{const v=Number(input.value);if(!Number.isInteger(v)||v<min||v>+input.max){status.textContent=key+' must be an integer from '+min+' to '+input.max+'.';input.value=String(state[key]);return;}stopPlaying();run({[key]:v});};};integer(pIn,'p',1);integer(mIn,'m',2);
   refresh=()=>{if(!box.isConnected){refresh=null;return;}if(!supported()){box.replaceChildren(el('small','The system changed. Reopen this panel.'));refresh=null;return;}render();};
   render();
   if(!registry)loadRegistry().then(()=>{sync();render();}).catch(()=>render());
