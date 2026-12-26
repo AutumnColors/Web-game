@@ -45,10 +45,9 @@ function build(cls,start=0){
    if(c)push(c,'fork',a.N+' → '+b.N+' bifurcation',a.n+.5);
   }
  }
- const last=points.at(-1),tail=sub(limit,last.c);
+ const last=points.at(-1);
  push(limit,'limit','Accumulation · library estimate',last.n+1);
- push(add(limit,scale(tail,4)),'beyond','Straight extension',last.n+2);
- return {points,cls,rows,limit:points.length-2,stop:points.length-2,source:'library',
+ return {points,cls,rows,limit:points.length-1,stop:points.length-1,source:'library',
   constants:{classId:cls.id,evidence:'route',alpha:{value:cls.alpha.value,source:'library'},delta:{value:cls.delta.value,source:'library'}}};
 }
 // The saved route with multiplier m that starts at this component, if there is one: {cls, start}.
@@ -118,9 +117,7 @@ function fromDiscovery(result,options=[]){
  const path={points,cls,rows:centers.map((c,n)=>({c,n,N:periods[n]})),limit:null,stop:points.length-1,source:'discovered',constants,
   width:g>1?Math.min(3.2,6*abs(sub(centers[1],centers[0]))):3.2,juliaUnit:unit};
  if(stable){
-  const tail=sub(e.limit,centers[g-1]);
   push(e.limit,'limit','Accumulation · numerical estimate',steps.length+1);path.limit=path.stop=points.length-1;
-  push(add(e.limit,scale(tail,4)),'beyond','Straight extension',steps.length+2);
  }
  return path;
 }
@@ -133,7 +130,7 @@ function sample(path,t){
   let k=1;while(k<b.track.length-1&&b.track[k].length<length)k++;
   const q=b.track[k-1],r=b.track[k];c=r.length>q.length?mix(q.c,r.c,(length-q.length)/(r.length-q.length)):r.c;
  }
- return {c,length,n:a.n+f*(b.n-a.n),label:i===path.limit?'Straight extension':'Between landmarks'};
+ return {c,length,n:a.n+f*(b.n-a.n),label:'Between landmarks'};
 }
 function position(path,key,x){
  const pts=path.points,i=pts.findIndex(p=>p[key]>=x);

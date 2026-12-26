@@ -194,6 +194,9 @@ test('Path Finder passes the selected tripling clock into Julia and shared links
  await panel.locator('[data-start-info]').filter({hasText:'period 4 '}).waitFor();
  await panel.locator('[data-multiplier]').fill('3');await panel.locator('[data-find]').click();
  await panel.locator('[data-plane]').click();await panel.locator('[data-fold]').click();await panel.locator('[data-jump]').click();
+ assert.equal(await panel.locator('[data-next]').isDisabled(),true);
+ assert.ok(await panel.locator('[data-global]').evaluate(el=>el.value===el.max));
+ assert.match(await panel.locator('[data-landmark] option:checked').innerText(),/^Accumulation/);
  await page.waitForFunction(()=>RenormalizationPanel.state().p===4);
  const clock=()=>page.evaluate(()=>{const s=RenormalizationPanel.state();return [s.p,s.m,s.n,cfg.returnMap?.period??1];});
  assert.deepEqual(await clock(),[4,3,0,1]);

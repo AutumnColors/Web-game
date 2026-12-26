@@ -176,7 +176,7 @@ test('Paths: saved routes are the fast path, discovered ones follow their intern
   assert.equal(P.savedRoute(options,k(C(-.12256116687665366,-.7448617666197442),3),3).cls.id,'quadratic-tripling-lower');
   assert.equal(P.savedRoute(options,k(C(-1.7548776662466927),3),2),null);assert.equal(P.savedRoute(options,k(C(0),1),7),null);
   const r=A.discoverCascade({degree:2,parameter:C(-1.7548776662466927),multiplier:2}),path=P.fromDiscovery(r,options);
-  assert.deepEqual([path.constants.classId,path.constants.evidence,path.constants.alpha.source,path.constants.delta.source],['quadratic-doubling','measured','library','library']);assert.equal(path.points[path.limit].kind,'limit');assert.equal(path.stop,path.limit);assert.equal(path.points[path.limit+1].kind,'beyond');
+  assert.deepEqual([path.constants.classId,path.constants.evidence,path.constants.alpha.source,path.constants.delta.source],['quadratic-doubling','measured','library','library']);assert.equal(path.points[path.limit].kind,'limit');assert.equal(path.stop,path.limit);assert.equal(path.limit,path.points.length-1);
   for(let i=1;i<path.points.length;i++)assert.ok(path.points[i].length>path.points[i-1].length);
   for(let i=0;i<path.limit;i++){const mid=P.sample(path,i+.5);assert.ok(Math.abs(P.position(path,'length',mid.length)-i-.5)<1e-6);}
   // a halfway point of the first segment really has multiplier modulus < 1 (it is inside the parent)

@@ -171,7 +171,7 @@ test('Library paths use saved pairs, primitive centers and a separate continuati
  for(const path of paths){
   const {cls,points,limit}=path;
   assert.equal(points[limit].c,cls.specimens[0].c.value);
-  assert.equal(points[limit+1].kind,'beyond');
+  assert.equal(limit,points.length-1);assert.equal(path.stop,limit);
   assert.equal(points.filter(p=>p.kind==='fork').length,cls.levels.max);
   assert.ok(path.rows.every(r=>r.valid&&!r.delta));
   assert.equal(P.build(cls,1).points[0].n,1);

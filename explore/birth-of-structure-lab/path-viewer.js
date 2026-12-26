@@ -6,7 +6,7 @@ function fineWindow(value,width,min,max){
 }
 window.PathViewer=(()=>{
  const P=CascadePath,Z=UniversalityReturnField.complex;
- const colors={center:'#66ebbf',fork:'#ffb464',limit:'#ce98ff',beyond:'#bdc8da'};
+ const colors={center:'#66ebbf',fork:'#ffb464',limit:'#ce98ff'};
  let session=null,library;
  function degree(){
   if(!started||window.modularViewer||cfg.polar||cfg.logPolar||cfg.bottcher||cfg.expCoord||cfg.clean||cmp()||
@@ -27,9 +27,9 @@ window.PathViewer=(()=>{
   const dots=path.points.map(p=>project(p.c));
   g.save();g.lineWidth=2;g.shadowColor='#000';g.shadowBlur=3;
   for(let i=1;i<dots.length;i++){
-   const a=dots[i-1],b=dots[i],track=path.points[i].track,beyond=i>path.stop;
-   g.setLineDash(beyond?[5,5]:[]);
-   g.strokeStyle=beyond?colors.beyond:'#94d9e5';
+   const a=dots[i-1],b=dots[i],track=path.points[i].track;
+   g.setLineDash([]);
+   g.strokeStyle='#94d9e5';
    g.beginPath();g.moveTo(a.x,a.y);
    if(track?.length>2&&Math.hypot(a.x-b.x,a.y-b.y)>3)for(const q of track.slice(1,-1)){const p=project(q.c);g.lineTo(p.x,p.y);}
    g.lineTo(b.x,b.y);g.stroke();
@@ -146,7 +146,7 @@ window.PathViewer=(()=>{
  }
  function viewPath(root,s,path,q){
   AttachmentClient.cancel();s.startKey=null;s.path=path;s.searching=false;   // the form is gone: nothing may still write to it
-  const {points,limit,stop:last,cls}=path,end=points.length-1,total=points[end].length;
+  const {points,limit,stop:end,cls}=path,total=points[end].length;
   const baseWidth=path.width||3.2,unitScale=path.juliaUnit||{re:1,im:0};
   root.innerHTML=`
    <div class="path-row"><button data-back>‹ Paths</button><button data-jump>Accumulation</button></div>
@@ -160,7 +160,7 @@ window.PathViewer=(()=>{
    <button data-out aria-label="Widen path range">−</button><button data-in aria-label="Narrow path range">+</button></div>
    <div class="path-row"><label><input type="checkbox" data-follow> Follow</label>
    <label><input type="checkbox" data-alpha> α zoom</label></div>
-   <small><span style="color:#66ebbf">Centers</span> · <span style="color:#ffb464">Bifurcations</span> · <span style="color:#ce98ff">Limit</span> · Dashed extension</small>`;
+   <small><span style="color:#66ebbf">Centers</span> · <span style="color:#ffb464">Bifurcations</span> · <span style="color:#ce98ff">Limit</span></small>`;
   q('summary').textContent=summary(path);
   if(limit===null){q('jump').disabled=true;q('jump').title='No reliable accumulation estimate';}
   q('alpha').disabled=!path.constants.alpha.value;q('alpha').parentElement.title=path.constants.alpha.value?'α '+path.constants.alpha.source:'α unavailable';
@@ -200,7 +200,7 @@ window.PathViewer=(()=>{
   let direction=1,t=0,mag=1,width,range;
   function resetFine(){
    width=view.w;
-   const local=total/Z.abs(cls.delta.value)**(Math.min(s.current.n,points[last].n)-points[0].n);
+   const local=total/Z.abs(cls.delta.value)**(Math.min(s.current.n,points[end].n)-points[0].n);
    range=fineWindow(s.current.length,Math.max(1e-13,Math.min(width/3,local)/mag),0,total);
    fine.value=10000*(s.current.length-range.start)/range.span;
    q('span').textContent='Δc '+range.span.toPrecision(3);
@@ -216,7 +216,7 @@ window.PathViewer=(()=>{
    for(const el of [global,fine])el.setAttribute('aria-valuetext',a.label+' '+label);
    if(!s.julia&&q('follow').checked){
     cancelSpatialCameraMotion();view.cx=c.re;view.cy=c.im;
-    view.w=baseWidth/Z.abs(cls.delta.value)**Math.min(a.n,points[last].n);
+    view.w=baseWidth/Z.abs(cls.delta.value)**Math.min(a.n,points[end].n);
     clampView();dirty=true;
    }
    if(!keep)resetFine();
@@ -265,13 +265,13 @@ window.PathViewer=(()=>{
   q('play').onclick=()=>{
    if(s.timer)return pause();
    if(!s.julia){plane();move(t);}
-   if(direction>0&&t>=last)move(0);
+   if(direction>0&&t>=end)move(0);
    if(direction<0&&!t)move(end);
    q('play').textContent='Pause';
    s.timer=setInterval(()=>{
     const next=Math.round((t+direction*.04)*100)/100;
-    move(direction>0?Math.min(last,next):Math.max(0,next));
-    if(direction>0?t>=last:t<=0)pause();
+    move(direction>0?Math.min(end,next):Math.max(0,next));
+    if(direction>0?t>=end:t<=0)pause();
    },60);
   };
   s.sync=()=>{if(!s.timer&&view.w!==width&&!fine.matches(':active'))resetFine();};
