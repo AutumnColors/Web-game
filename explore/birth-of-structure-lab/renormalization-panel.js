@@ -43,17 +43,25 @@ function supported(){if(!['julia','exponential'].includes(cfg?.fractal)&&FK.SPAC
 const center=()=>adapter()?.center(state.center)||null;
 const mode=()=>adapter()?.modes.includes(state.mode)?state.mode:'space';
 const composed=(n=state.n,p=state.p,how=mode())=>how==='time'&&(n>0||p>1&&!state.raw);
+const fibClock=()=>{
+  const k=pathClockFor(cfg);if(k)return k.rule==='fibonacci'?k:null;
+  const f=saved?.mandelbrotPoints?.find(e=>e.id==='fibonacci');
+  return f&&cfg.fractal==='julia'&&cfg.juliaPower===2&&cfg.seed.re===f.center.re&&cfg.seed.im===0?
+    {rule:'fibonacci',p:1,q:2,maxLevel:f.action.periods.length+1,degree:2,re:cfg.seed.re,im:0}:null;
+};
 const activeMap=()=>cfg.fractal==='julia'?cfg.returnMap:FK.returnOf(cfg);
 
 /* ---------- scale ---------- */
 let choice={key:''};
 function choices(p=state.p,m=state.m){
+  if(fibClock())return {list:[],auto:null};
   const a=adapter(),q=center(),key=JSON.stringify([a?.system,q?.id,p,m,!!registry,!!state.path]);
   if(choice.key!==key){const list=a&&q&&(registry||a.model)?T.match(a,q,p,m,registry):[];choice={key,list,auto:T.automatic(state.path?list.filter(k=>k.evidence!=='provisional'):list)};}
   return choice;
 }
 // the source actually used: 'class:id', 'measured' or 'manual'
 function resolve(source=state.source,p=state.p,m=state.m){
+  if(fibClock())return 'measured';
   if(source!=='auto')return source;
   const k=choices(p,m).auto;return k?'class:'+k.id:'measured';
 }
@@ -61,12 +69,12 @@ const classOf=(source,p,m)=>{const id=resolve(source,p,m);return id.startsWith('
 function scaleAt(n,o={}){
   const {source=state.source,p=state.p,m=state.m}=o;if(!n)return C(1);
   const id=resolve(source,p,m),k=classOf(source,p,m);
-  if(id==='measured'){const a=adapter();if(!a?.run)throw Error('Nothing can be measured in this viewer. Choose Typed α and enter a value.');return T.measuredScale(a,center(),p,m,n);}
+  if(id==='measured'){const a=adapter();if(!a?.run)throw Error('Nothing can be measured in this viewer. Choose Typed α and enter a value.');return T.measuredScale(a,center(),p,m,n,fibClock());}
   if(id.startsWith('class:')&&!k)throw Error('This class does not fit the critical order, multiplier or symmetry here.');
   if(!k&&!state.manual)throw Error('Type α first.');
   return R.scale('constant',{n,alpha:k?k.alpha:state.manual});
 }
-function periodAt(n,p=state.p,m=state.m){return T.period(p,m,n,R.MAX_RETURN);}
+function periodAt(n,p=state.p,m=state.m){return T.period(p,m,n,R.MAX_RETURN,fibClock());}
 
 const stepsNow=()=>state.raw&&!state.n?1:periodAt(state.n);
 
@@ -108,6 +116,7 @@ const mapKey=r=>r?JSON.stringify([r.period,r.scale.re,r.scale.im,r.q?.re||0,r.q?
 const near=(a,b)=>R.finite(a)&&R.abs(R.sub(a,b))<=1e-9*R.abs(b);
 function adoptLink(l){
   const before={...state},r=activeMap();
+  if(fibClock()&&(l.p!==fibClock().p||l.m!==2||l.source!=='measured'&&l.source!=='auto'))return false;
   Object.assign(state,l,{preset:recognised()?.id||null});
   const a=adapter();
   try{
@@ -124,15 +133,17 @@ function adoptMap(r){
   const a0=adapter(),at=a0?.centers.find(x=>R.abs(R.sub(x,q))<1e-9*Math.max(1,R.abs(q)));
   Object.assign(state,{mode:'time',raw:false,preset:recognised()?.id||null,center:at&&at!==a0.center()?at.id:!at&&a0?.rule?.regular?'p'+q.re+','+q.im:null});
   // A history entry or capture may have a return map without the panel's rl link.
-  const path=pathClockFor(cfg);
+  const path=fibClock()||pathClockFor(cfg);
   if(path){
-    const {p,m}=path;
-    for(let n=0,t=p;t<=N;n++,t*=m)if(t===N){
+    const {p}=path,m=path.rule==='fibonacci'?2:path.m;
+    for(let n=0;n<=(path.maxLevel??14);n++){
+      let t;try{t=periodAt(n,p,m);}catch(e){break;}if(t>N)break;if(t!==N)continue;
       for(const source of ['auto','measured'])try{
         if(near(scaleAt(n,{source,p,m}),A))return Object.assign(state,{p,m,n,source,A,ownM:true});
       }catch(e){ /* A measurement may be unavailable at a center. */ }
     }
   }
+  if(fibClock())return Object.assign(state,{p:fibClock().p,m:2,raw:fibClock().p>1,n:0,source:'measured',A:C(1)});
   for(let p=1;p<=Math.min(64,N);p++)if(N%p===0)for(let m=2;m<=9;m++){
     let n=0,k=p;while(k<N){k*=m;n++;}if(k!==N||!n)continue;
     for(const source of ['auto','measured'])try{if(near(scaleAt(n,{source,p,m}),A))return Object.assign(state,{p,m,n,source,A,raw:p>1&&recognised()?.p===p});}catch(e){}
@@ -147,18 +158,18 @@ function sync(){
   const a=supported()?adapter():null,before=JSON.stringify([state.key,state.system,state.path,state.n,state.p,state.m,state.source,state.mode,state.A,state.center]);
   if(!a){if(state.key){Object.assign(state,fresh(),{key:'',system:''});stopPlaying();writeLink();}setTimeScale();return;}
   if(a.key!==state.key){const linked=initial&&state.key===''; Object.assign(state,fresh(),{key:a.key,system:a.system});if(!linked)initial=null;stopPlaying();}
-  const path=pathClockFor(cfg),pathKey=path?JSON.stringify(path):null;
+  const path=fibClock()||pathClockFor(cfg),pathKey=path?JSON.stringify(path):null;
   if(pathKey!==state.path){
     stopPlaying();
     Object.assign(state,fresh(),{system:a.system,path:pathKey});
-    if(path)Object.assign(state,{p:path.p,m:path.m,ownM:true,raw:path.p>1,mode:'time'});
+    if(path)Object.assign(state,{p:path.p,m:path.rule==='fibonacci'?2:path.m,ownM:true,raw:path.p>1,mode:'time',...(path.rule==='fibonacci'?{source:'measured'}:{})});
   }
   const r=activeMap(),known=registry||loadError;
   if(initial&&known){const l=initial;initial=null;if(!adoptLink(l)&&r){adoptMap(r);state.map=mapKey(r);}}
   if(!initial){
     if(known)applyPreset();
     if(known&&!state.preset&&!state.ownM&&!state.n&&state.p===1&&!r&&state.suggested!==a.system+state.center){state.suggested=a.system+state.center;const q=center();state.m=q&&a.run?T.multiplier(a,q,registry):2;}
-    if(composed()&&!r&&state.map){state.n=0;state.p=1;state.raw=false;if(state.preset!==null)state.preset='';   // '': select again for the system now on screen
+    if(composed()&&!r&&state.map){state.n=0;state.p=fibClock()?.p||1;state.raw=state.p>1&&!!fibClock();if(state.preset!==null)state.preset='';   // '': select again for the system now on screen
       state.A=C(1);stopPlaying();}   // the return map was dropped with its system
     if(a.system!==state.system){
       state.system=a.system;if(state.center&&!a.centers.some(q=>q.id===state.center))state.center=null;
@@ -191,6 +202,8 @@ function change(patch){
   if(blocked())return 'blocked';
   sync();
   const a=adapter();if(!a)return 'No dynamics to renormalize in this plane.';
+  const fib=fibClock();
+  if(fib&&(('p' in patch&&patch.p!==fib.p)||('m' in patch&&patch.m!==2)||('source' in patch&&!['auto','measured'].includes(patch.source))))return 'This Julia set carries the Fibonacci clock from Path Finder; scaling is measured.';
   const next={n:state.n,p:state.p,m:state.m,source:state.source,center:state.center,mode:state.mode,manual:state.manual,...patch,ownM:state.ownM||'m' in patch,raw:'raw' in patch?patch.raw:!('p' in patch)&&state.raw},keep={...state};
   const from=frame(),f0=!from.map&&!state.n;
   Object.assign(state,{center:next.center,manual:next.manual});   // the adapter and the typed α are read from the state below
@@ -210,7 +223,7 @@ function change(patch){
   const cam=!cartesian?{cx:0,cy:0,w:3.6,a:0}:f0&&!maps&&!next.n?{...view}:cameraBetween(view,from,to);
   if(!(cam.w>0)||!Number.isFinite(cam.cx+cam.cy+cam.w))return fail('The renormalized camera is not finite.');
   if(!maps&&active&&cam.w<precisionWidth(cam))return fail('Space only would magnify f beyond double precision here.');
-  const c=clone(cfg);c.returnMap=null;c.renorm=null;
+  const c=clone(cfg);if(fib)c.pathClock=fib;c.returnMap=null;c.renorm=null;
   if(maps&&cfg.fractal==='julia')c.returnMap={c:{...cfg.seed},degree:cfg.juliaPower,period:N,scale:R.div(C(1),B)};
   else if(maps)c.renorm={key:FK.returnKey(cfg),period:N,q:C(q.re,q.im),scale:R.div(C(1),B)};
   // refuse a window the target plane cannot hold: clamping it would lose the position
@@ -291,8 +304,8 @@ function draw(){
 let measured={key:''};
 function rows(){
   const a=adapter(),q=center();if(!a?.run||!q)return [];
-  const key=JSON.stringify([a.system,q.id,state.p,state.m]);
-  if(measured.key!==key){const top=Math.floor(Math.log(Math.min(R.MAX_RETURN,4*a.maxPeriod)/state.p)/Math.log(state.m)+1e-9);measured={key,rows:T.displacements(a,q,state.p,state.m,Math.max(0,Math.min(14,top)))};}
+  const key=JSON.stringify([a.system,q.id,state.p,state.m,fibClock()]);
+  if(measured.key!==key){const fib=fibClock(),top=fib?fib.maxLevel:Math.floor(Math.log(Math.min(R.MAX_RETURN,4*a.maxPeriod)/state.p)/Math.log(state.m)+1e-9);measured={key,rows:T.displacements(a,q,state.p,state.m,Math.max(0,Math.min(14,top)),fib)};}
   return measured.rows;
 }
 
@@ -360,8 +373,8 @@ function mount(root,{close,alphaGrid}={}){
   const controls=add('div','renorm-controls');
   const back=button('← Previous','renorm-undo',()=>{stopPlaying();run({n:state.n-1});},controls),fwd=button('Next level →','renorm-step',()=>{stopPlaying();run({n:state.n+1});},controls,'pill main');
   const playB=button('Play','renorm-play',()=>play(say),controls),reset=button('Reset to f','renorm-reset',()=>{stopPlaying();
-    const path=pathClockFor(cfg),k=path||state.preset&&recognised();
-    run(k?{n:0,p:k.p,raw:k.p>1,...(path?{m:path.m,source:'auto'}:{})}:{n:0,p:1});
+    const path=fibClock()||pathClockFor(cfg),k=path||state.preset&&recognised();
+    run(k?{n:0,p:k.p,raw:k.p>1,...(path?{m:path.rule==='fibonacci'?2:path.m,source:path.rule==='fibonacci'?'measured':'auto'}:{})}:{n:0,p:1});
   },controls);
   back.setAttribute('aria-label','Previous level');fwd.setAttribute('aria-label','Next level');
   box.append(status);
@@ -394,7 +407,7 @@ function mount(root,{close,alphaGrid}={}){
   let revision=0,diagnosed='';
   const hints=new Map();
   function hint(){   // a cascade inside a periodic window: say so, never switch by itself
-    const a=adapter(),q=center();if(!registry||!a.run||!q||q.regular||a.model||state.p!==1||a.maxPeriod<4096||choices().auto?.evidence==='confirmed')return '';
+    const a=adapter(),q=center();if(fibClock()||!registry||!a.run||!q||q.regular||a.model||state.p!==1||a.maxPeriod<4096||choices().auto?.evidence==='confirmed')return '';
     const key=a.system+q.id+state.m;if(!hints.has(key))hints.set(key,T.baseReturn(a,q,state.m,registry));const p=hints.get(key);
     return p?' With p = '+p+' this orbit confirms a stored class.':'';
   }
@@ -409,7 +422,7 @@ function mount(root,{close,alphaGrid}={}){
     opt('auto','Automatic · '+(!registry&&!a.model?(loadError?'dictionary unavailable, measured':'loading classes…'):auto?auto.name:'no matching class, measured'));
     for(const k of list)opt('class:'+k.id,k.name+' · α = '+fmt(k.alpha,7)+(k.group>1?' (α'+sup(k.group)+' for '+k.group+' levels)':''));
     opt('measured','Measured from this orbit',!a.run);opt('manual','Typed α');src.value=state.source;if(src.value!==state.source)src.value='auto';
-    const here=recognised();at.hidden=!here;if(here){at.textContent='◆ '+here.label+'. The parameter equals the stored coordinate; '+(here.record?window.ImportantParameters.precision(here.record).text:'that coordinate is a numerical estimate')+'. Critical centre, base return and multiplier are selected.';at.title=here.record?.source||'';}
+    const here=recognised();at.hidden=!here;if(here){at.textContent='◆ '+here.label+'. The parameter equals the stored coordinate; '+(here.record?window.ImportantParameters.precision(here.record).text:'that coordinate is a numerical estimate')+'. Critical centre and return rule are selected.';at.title=here.record?.source||'';}
     const known=T.accumulations(a,registry,saved).filter(k=>!k.copy);knownFold.d.hidden=!known.length;
     knownFold.body.replaceChildren(...known.map(k=>{const b=el('button',k.label);b.type='button';b.className='opt';b.id=k.id.replace(/[^\w-]/g,'-');b.onclick=()=>{stopPlaying();say(openKnown(k));};return b;}));
   }
@@ -420,22 +433,24 @@ function mount(root,{close,alphaGrid}={}){
     head.textContent=a.title+' · f(z): '+(cfg.fractal==='julia'?'z'+sup(cfg.juliaPower)+' + c, c = '+fmt(cfg.seed,12):eng.ret?FK.ruleText(cfg.fractal,cfg.fk):eng.rule);
     for(const {b,value,help} of modes){const on=value===mode();b.classList.toggle('on',on);b.setAttribute('aria-pressed',String(on));b.disabled=!a.modes.includes(value);if(on)modeHelp.textContent=help;}
     reason.textContent=[a.status==='experimental'?'Experimental: no classical critical-point renormalization.':a.status==='spatial'?'Classical renormalization and return maps are unavailable.':'',a.reason||''].filter(Boolean).join(' ');reason.hidden=!reason.textContent;
-    const path=pathClockFor(cfg);
+    const path=fibClock()||pathClockFor(cfg),fib=fibClock();
     const origin=path&&path.p===state.p&&path.m===state.m?'Path Finder':state.preset&&!state.ownM?'Known cascade':state.ownM||state.p>1?'Manual':state.m===2?'Default':'Detected';
     const times=[];
-    for(let t=state.p;times.length<5&&Number.isSafeInteger(t);t*=state.m)times.push(t);
-    sequence.textContent=origin+' · p = '+state.p+' · ×'+state.m+' · '+times.join(' → ')+' → …';
+    if(fib){for(let i=0;i<=Math.min(fib.maxLevel,5);i++)times.push(periodAt(i));}
+    else for(let t=state.p;times.length<5&&Number.isSafeInteger(t);t*=state.m)times.push(t);
+    sequence.textContent=fib?'Path Finder · Fibonacci · '+times.join(' → ')+(fib.maxLevel>=times.length?' → …':'') :origin+' · p = '+state.p+' · ×'+state.m+' · '+times.join(' → ')+' → …';
+    pIn.disabled=mIn.disabled=src.disabled=!!fib;cascade.hidden=!!fib;srcRow.firstChild.textContent=fib?'Scale from successive Fibonacci returns':'Universality class / α';
     baseReturn.hidden=!path||!time||state.p===1||!!n||!state.raw;
     cells.level.textContent=n+(state.p>1&&(n||!state.raw)?' · of f^'+state.p:'');cells.time.textContent=String(N);cells.steps.textContent=time?String(N):'1';
     cells.scale.textContent=(n?(id==='measured'?'D₀/D'+sub(n):'α'+(n>1?sup(n):''))+' = ':'')+fmt(A,6);
     cells.order.textContent=!q?'—':q.regular?'none (regular point)':String(q.order);
     const table0=rows(),am=T.measuredAlpha(table0,Math.max(1,n));
-    cells.alpha.textContent=k?fmt(k.alpha,k.alpha.im?7:10):id==='manual'&&state.manual?fmt(state.manual,10):am?fmt(am,7):'undefined here';
+    cells.alpha.textContent=fib?'Variable · no fixed α':k?fmt(k.alpha,k.alpha.im?7:10):id==='manual'&&state.manual?fmt(state.manual,10):am?fmt(am,7):'undefined here';
     cells.measured.textContent=am?fmt(am,8)+' (level '+Math.max(1,n)+')':a.run?'undefined at level '+Math.max(1,n):'not available';
-    source.textContent=k?T.EVIDENCE[k.evidence].replace(/^./,x=>x.toUpperCase())+'.'+(k.error!=null?' Largest deviation '+(100*k.error).toPrecision(2)+' %.':'')+(k.specimen?' This parameter is the class specimen.':'')+(k.readiness==='browse-only'?' Dictionary estimate.':'')+' Source: '+k.source+'.':id==='measured'?(state.source==='auto'?'No stored class fits the critical order, multiplier and symmetry here, so the scale is measured: ':'')+'Aₙ = D₀/Dₙ with Dₙ = f^N(q) − q. A measurement at this parameter, not a universal constant.':'Typed constant with |α| > 1: Aₙ = αⁿ. An experimental assignment.';
+    source.textContent=fib?'Measured Aₙ = D₀/Dₙ using inherited Fibonacci times; finite orbit precision sets the depth limit.':k?T.EVIDENCE[k.evidence].replace(/^./,x=>x.toUpperCase())+'.'+(k.error!=null?' Largest deviation '+(100*k.error).toPrecision(2)+' %.':'')+(k.specimen?' This parameter is the class specimen.':'')+(k.readiness==='browse-only'?' Dictionary estimate.':'')+' Source: '+k.source+'.':id==='measured'?(state.source==='auto'?'No stored class fits the critical order, multiplier and symmetry here, so the scale is measured: ':'')+'Aₙ = D₀/Dₙ with Dₙ = f^N(q) − q. A measurement at this parameter, not a universal constant.':'Typed constant with |α| > 1: Aₙ = αⁿ. An experimental assignment.';
     manualRow.hidden=state.source!=='manual';manual.value=state.manual?fmt(state.manual,17).replace(/−/g,'-').replace(/\s/g,''):'';pIn.value=String(state.p);mIn.value=String(state.m);
-    timeNote.textContent=state.raw&&!n?'Level 0 shows f itself. Level 1 composes N = p·m = '+state.p*state.m+' iterations.':'N = p·mⁿ = '+N+(state.p>1?state.raw?'. Level 0 is f itself.':'. Level 0 is the base return f^'+state.p+', not f itself.':'.')+hint();
-    const ready=!!q&&(a.run||a.modes[0]==='space');fwd.disabled=playB.disabled=!ready;back.disabled=n===0;reset.disabled=n===0&&(state.p===1||state.raw)&&!maps;playB.textContent=playing?'Pause':'Play';playB.setAttribute('aria-pressed',String(!!playing));
+    timeNote.textContent=fib?'N = '+N+' · next time = sum of previous two returns. '+(n===fib.maxLevel?'Precision limit.':'')+(state.raw&&!n?' Base return '+state.p+' can be shown first.':''):state.raw&&!n?'Level 0 shows f itself. Level 1 composes N = p·m = '+state.p*state.m+' iterations.':'N = p·mⁿ = '+N+(state.p>1?state.raw?'. Level 0 is f itself.':'. Level 0 is the base return f^'+state.p+', not f itself.':'.')+hint();
+    const ready=!!q&&(a.run||a.modes[0]==='space');fwd.disabled=playB.disabled=!ready||!!fib&&n>=fib.maxLevel;back.disabled=n===0;reset.disabled=n===0&&(state.p===1||state.raw)&&!maps;playB.textContent=playing?'Pause':'Play';playB.setAttribute('aria-pressed',String(!!playing));
     count.l.hidden=time||cfg.fractal!=='julia';rings.l.hidden=!a.run;
     phaseLabel.textContent=(time?'G':'H')+sub(n)+' · phase';
     pics.hidden=!a.run||!q;const mine=++revision;
@@ -459,14 +474,14 @@ function mount(root,{close,alphaGrid}={}){
     tr(['k','N','Dₖ = f^N(q) − q','αₖ = Dₖ₋₁/Dₖ'],'th');for(const r of list.slice(0,Math.max(6,n+2)))tr([String(r.k),String(r.N),r.D?fmt(r.D,5):'—',r.k?(x=>x?fmt(x,7):'—')(T.measuredAlpha(list,r.k)):'']);
     const text=[],prec=T.precision(q,list,n,A,view.w/Math.max(1,Wd));
     try{
-      const prev=n?scaleAt(n-1):null,e=T.consecutive(a,q,state.p,state.m,n,A,prev);
+      const prev=n?scaleAt(n-1):null,e=T.consecutive(a,q,state.p,state.m,n,A,prev,fibClock());
       if(n)text.push('Change from level '+(n-1)+' on |w| ≤ '+(+e.radius.toPrecision(4))+': '+(e.max===null?'no common valid sample':'max '+e.max.toExponential(3)+', rms '+e.rms.toExponential(3)+' (in units of |D₀|)')+'. Valid samples: '+Math.round(100*e.fraction)+' % of '+e.samples+'.');
       else text.push('Valid samples: '+Math.round(100*e.fraction)+' % of '+e.samples+'.');
     }catch(e){text.push(e.message);}
     const u=k&&registry?.get(k.id),model=u?.model;
     if(model){const g=T.universalDistance(a,q,N,model,Math.abs(u.alpha.value.im)>1e-12);if(g){text.push('Distance of the normalized return from the stored universal function: '+g.max.toExponential(4)+' (max |Ĝ − g| over '+g.valid+' samples, no α used).');if(g.points.length){graph(plot,g);plot.hidden=plotNote.hidden=false;}}}
     text.push('Precision: '+prec.status+(prec.status==='undefined'?' (the critical return is not finite).':', '+prec.digits.toFixed(1)+' digits left in D'+sub(n)+'.'));
-    const x=T.measuredAlpha(list,n);if(n>1&&x&&R.abs(x)<1.05)text.push('αₖ ≈ 1: the returns settle on an attracting cycle, so small changes here do not indicate a universal limit.');
+    const x=T.measuredAlpha(list,n);if(!fibClock()&&n>1&&x&&R.abs(x)<1.05)text.push('αₖ ≈ 1: the returns settle on an attracting cycle, so small changes here do not indicate a universal limit.');
     evidence.textContent=text.join(' ');
   }
   centre.onchange=()=>{if(centre.value)run({center:centre.value});};
@@ -481,7 +496,7 @@ function mount(root,{close,alphaGrid}={}){
 function tick(){try{sync();}catch(e){console.warn('Renormalization:',e);}birthSchedulePassiveUI(tick);}
 loadRegistry().catch(()=>{});tick();
 window.RenormalizationPanel={supported,mount,draw,nativePoint,load:loadRegistry,
-  state:()=>({n:state.n,p:state.p,m:state.m,known:supported()?recognised()?.id||null:null,armed:state.raw,mode:mode(),automatic:state.source==='auto',source:supported()?resolve():null,center:center()?{...center()}:null,A:{...state.A},playing:!!playing,timeScale:window.labEscapeTimeScale||1}),
-  snapshot:()=>{if(!supported()||!(state.n||state.p>1&&!state.raw))return null;const q=center(),r=activeMap();return {mode:mode(),level:state.n,basePeriod:state.p,multiplier:state.m,returnTime:periodAt(state.n),scale:{...state.A},source:resolve(),center:q?{re:q.re,im:q.im,order:q.order}:null,map:r?'w ↦ A·[f^N(q + w/A) − q]':null};},
+  state:()=>({n:state.n,p:state.p,m:fibClock()?null:state.m,clock:fibClock(),known:supported()?recognised()?.id||null:null,armed:state.raw,mode:mode(),automatic:state.source==='auto',source:supported()?resolve():null,center:center()?{...center()}:null,A:{...state.A},playing:!!playing,timeScale:window.labEscapeTimeScale||1}),
+  snapshot:()=>{if(!supported()||!(state.n||state.p>1&&!state.raw))return null;const q=center(),r=activeMap();return {mode:mode(),level:state.n,basePeriod:state.p,multiplier:fibClock()?null:state.m,clock:fibClock(),returnTime:periodAt(state.n),scale:{...state.A},source:resolve(),center:q?{re:q.re,im:q.im,order:q.order}:null,map:r?'w ↦ A·[f^N(q + w/A) − q]':null};},
   step:n=>change({n}),set:patch=>change(patch),setMode:v=>['time','space'].includes(v)?change({mode:v}):'Unknown mode',play,open:k=>{const x=T.accumulations(adapter(),registry,saved).find(q=>q.id===k);return x?openKnown(x):'Unknown accumulation point';}};
 })();

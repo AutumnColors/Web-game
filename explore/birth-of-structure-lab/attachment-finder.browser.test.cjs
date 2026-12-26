@@ -217,3 +217,30 @@ test('Path Finder passes the selected tripling clock into Julia and shared links
    return values;
  }),['',2916,2916]);
 }));
+
+test('Fibonacci from two selected centers hands the measured additive clock to Renormalization',()=>phone(M,async(page,panel)=>{
+ await openPath(page);
+ await panel.locator('[data-rule]').selectOption('fibonacci');
+ await select(page,-1,0);await panel.locator('[data-start-info]').filter({hasText:'period 2 '}).waitFor();
+ await panel.locator('[data-fib-a]').click();
+ await select(page,-1.310702641336833,0);await panel.locator('[data-start-info]').filter({hasText:'period 4 '}).waitFor();
+ await panel.locator('[data-fib-b]').click();
+ assert.match(await panel.locator('[data-fib-pair]').innerText(),/A: period 2.*B: period 4/);
+ await panel.locator('[data-find]').click();
+ await panel.locator('[data-summary]').filter({hasText:'2 → 4 → 6 → 10'}).waitFor();
+ await panel.locator('[data-renormalize]').click();
+ await page.waitForFunction(()=>cfg.fractal==='julia'&&RenormalizationPanel.state().clock?.rule==='fibonacci');
+ const clock=()=>page.evaluate(()=>{const s=RenormalizationPanel.state();return [s.p,s.clock.q,s.n,cfg.returnMap?.period??1];});
+ assert.deepEqual(await clock(),[2,4,0,1]);
+ assert.ok(Math.abs(await page.evaluate(()=>cfg.seed.re)+1.50428716580803)<1e-12);
+ assert.match(await page.locator('#renorm-sequence').innerText(),/Fibonacci.*2 → 4 → 6/);
+ await page.locator('#renorm-base').click();assert.deepEqual(await clock(),[2,4,0,2]);
+ await page.locator('#renorm-step').click();assert.deepEqual(await clock(),[2,4,1,4]);
+ await page.locator('#renorm-step').click();assert.deepEqual(await clock(),[2,4,2,6]);
+ await page.waitForFunction(()=>new URLSearchParams(location.hash.slice(1)).get('pathClock')?.startsWith('fib,2,4,')&&location.hash.includes('rk=6'));
+ await page.reload();await page.waitForFunction(()=>RenormalizationPanel.state().n===2);
+ assert.deepEqual(await clock(),[2,4,2,6]);
+ await page.getByRole('button',{name:'Renormalization',exact:true}).click();
+ await page.locator('#renorm-step').click();assert.deepEqual(await clock(),[2,4,3,10]);
+ await page.locator('#renorm-undo').click();assert.deepEqual(await clock(),[2,4,2,6]);
+}));

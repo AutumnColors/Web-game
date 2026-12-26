@@ -178,11 +178,16 @@ function resolveCenter(c,id,options={}){
 }
 
 /* ---------- the operator ---------- */
-function period(p,m,n,max){
+function period(p,m,n,max,clock){
   if(!Number.isInteger(p)||p<1||p>R.MAX_RETURN) throw new RangeError('The base return time p must be an integer from 1 to '+R.MAX_RETURN+'.');
   if(!Number.isInteger(m)||m<2||m>4096) throw new RangeError('The multiplier m must be an integer from 2 to 4096.');
   if(!Number.isInteger(n)||n<0) throw new RangeError('Level n must be a non-negative integer');
-  const N=p*m**n; if(N>max) throw new RangeError('This level needs '+N+' iterations per step; the limit here is '+max+'.'); return N;
+  let N=p*m**n;
+  if(clock?.rule==='fibonacci'){
+    if(!Number.isInteger(clock.q)||clock.q<=p||n>clock.maxLevel)throw new RangeError('Fibonacci return precision limit reached.');
+    let a=p,b=clock.q;for(let i=0;i<n;i++)[a,b]=[b,a+b];N=a;
+  }
+  if(N>max) throw new RangeError('This level needs '+N+' iterations per step; the limit here is '+max+'.'); return N;
 }
 // one step of G at w: {value} or {status}; A = 1/s
 function step(a,q,N,A,w){
@@ -190,10 +195,10 @@ function step(a,q,N,A,w){
   return status?{status}:{status:0,value:mul(A,C(out[0]-q.re,out[1]-q.im)),derivative:C(out[2],out[3])};
 }
 /* Critical displacements Dₖ = f^(p mᵏ)(q) − q for k = 0…n. digits: decimal digits left in Dₖ after subtracting q. */
-function displacements(a,q,p,m,n){
+function displacements(a,q,p,m,n,clock){
   const rows=[], out=new Float64Array(4);
   for(let k=0;k<=n;k++){
-    let N; try{ N=period(p,m,k,R.MAX_RETURN); }catch(e){ break; }
+    let N; try{ N=period(p,m,k,R.MAX_RETURN,clock); }catch(e){ break; }
     const status=a.run(N,q.re,q.im,out), D=status?null:C(out[0]-q.re,out[1]-q.im), size=D?abs(D):0;
     const unit=EPS*Math.max(abs(q),rows[0]?.D?abs(rows[0].D):size,1e-300);
     rows.push({k,N,status,D,digits:size>0?Math.max(0,Math.log10(size/unit)):0});
@@ -203,13 +208,13 @@ function displacements(a,q,p,m,n){
 const STATUS=['','reaches a pole','overflows','cannot be evaluated reliably'];
 const usable=r=>r?.D&&r.digits>=3;
 // Aₙ = D₀/Dₙ; throws with a readable reason when it is undefined
-function measuredScale(a,q,p,m,n){
+function measuredScale(a,q,p,m,n,clock){
   if(!n) return C(1);
-  const rows=displacements(a,q,p,m,n), first=rows[0], last=rows[n];
+  const rows=displacements(a,q,p,m,n,clock), first=rows[0], last=rows[n];
   if(!last) throw new Error('The return time of level '+n+' is too large to measure.');
   for(const r of [first,last]){
     if(r.status) throw new Error('The orbit of the centre '+STATUS[r.status]+' within '+r.N+' iterations: no measured scale at level '+n+'.');
-    if(!usable(r)) throw new Error('f^'+r.N+'(q) = q to working precision (a superstable cycle, or a displacement below rounding): the measured scale is undefined.');
+    if(!usable(r)||clock?.rule==='fibonacci'&&abs(r.D)<1e-13) throw new Error('f^'+r.N+'(q) = q to working precision (a superstable cycle, or a displacement below rounding): the measured scale is undefined.');
   }
   return div(first.D,last.D);
 }
@@ -265,10 +270,10 @@ const EVIDENCE={stored:'constant of the stored model',confirmed:'measured αₖ 
 /* ---------- diagnostics ---------- */
 // |u| ≤ 1, w = r·u with r = |D₀| (the size of the critical value of Gₙ, the same at every level)
 const DISK=(()=>{ const pts=[C(0)]; for(let i=1;i<=6;i++) for(let j=0;j<8+4*i;j++){ const t=2*PI*(j+.5*(i%2))/(8+4*i); pts.push(C(i/6*Math.cos(t),i/6*Math.sin(t))); } return pts; })();
-function consecutive(a,q,p,m,n,A,prev){
-  const D0=displacements(a,q,p,m,0)[0], r=D0?.D&&abs(D0.D)>1e-12?abs(D0.D):1, N=period(p,m,n,R.MAX_RETURN);
+function consecutive(a,q,p,m,n,A,prev,clock){
+  const D0=displacements(a,q,p,m,0,clock)[0], r=D0?.D&&abs(D0.D)>1e-12?abs(D0.D):1, N=period(p,m,n,R.MAX_RETURN,clock);
   let max=0,sum=0,valid=0;
-  const M=n?period(p,m,n-1,R.MAX_RETURN):0;
+  const M=n?period(p,m,n-1,R.MAX_RETURN,clock):0;
   for(const u of DISK){
     const w=C(r*u.re,r*u.im), x=step(a,q,N,A,w); if(x.status||!(abs(x.value)<1e3*r)) continue;
     if(n){ const y=step(a,q,M,prev,w); if(y.status||!(abs(y.value)<1e3*r)) continue; const e=abs(sub(x.value,y.value))/r; max=Math.max(max,e); sum+=e*e; }
@@ -303,6 +308,7 @@ function accumulations(a,registry,saved){
     const list=[];
     for(const k of registry?.classes||[]) if(k.criticalDegree===2) for(const s of k.specimens) if(finite(s.c?.value)) list.push({id:k.id+':'+s.id,label:k.name,p:1,m:k.repetition,seed:s.c.value,center:'c0',w:3.6});
     const window3=saved?.mandelbrotPoints?.find(x=>x.id==='doubling-3'); if(window3) list.push({id:'doubling-3',label:window3.name,p:3,m:2,seed:C(window3.center.re,window3.center.im),center:'c0',w:3.6});
+    const fib=saved?.mandelbrotPoints?.find(x=>x.id==='fibonacci');if(fib)list.push({id:'fibonacci-real',label:'Fibonacci · closest returns',p:1,m:2,seed:C(fib.center.re,0),center:'c0',w:3.6});
     return list;
   }
   const polynomial=a.family==='polynomial', key=polynomial?'c':FK.FAMILIES[a.family]&&FK.paramKey(a.family);
