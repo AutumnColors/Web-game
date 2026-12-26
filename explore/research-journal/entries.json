@@ -1,6 +1,67 @@
 {
   "entries": [
     {
+      "date": "2026-12-26",
+      "title": "Return combinatorics and the geometry that survives",
+      "sections": [
+        {
+          "heading": "Established mathematics",
+          "paragraphs": [
+            "Renormalization of a polynomial uses a return map on a selected restrictive domain, followed by a coordinate change. For a pure period-p multiplication cascade starting with period q, the natural return lengths are q p^n; tripling therefore uses powers of three rather than two. Fibonacci combinatorics instead uses successive return lengths satisfying a recurrence. The recurrence alone does not specify a valid restrictive domain or a renormalization operator."
+          ],
+          "formulas": [
+            "F_n=A_n^{-1}\\circ f^{\\circ q_n}\\circ A_n",
+            "q_n=q_0p^n",
+            "q_{n+1}=q_n+q_{n-1}"
+          ]
+        },
+        {
+          "heading": "Geometric observations",
+          "paragraphs": [
+            "Visual explorations of normalized quadratic dynamics revealed apparent satellite-like copies of the central geometry, including regions that looked detached in the displayed scalar field. This is a visual observation, not proof of disconnected filled Julia components or exact self-similarity. Different bulbs also appeared to have different orientations of their dominant geometric axes.",
+            "Escape-time images appeared pale in some Fibonacci experiments, whereas Green potential and orbit sensitivity exposed richer structure. No quantitative comparison or validated Fibonacci fixed-point convergence was established."
+          ]
+        },
+        {
+          "heading": "Established tools for testing geometry",
+          "paragraphs": [
+            "For a monic polynomial of degree d, the escape-rate Green function satisfies a functional equation. In the basin of infinity of a quadratic polynomial with connected filled Julia set, the normalized Böttcher coordinate gives equipotentials and external rays. These can be transported through the affine normalization without replacing the original polynomial by a truncated approximation.",
+            "Orbit sensitivity with respect to the initial condition is given by the product of derivatives along the orbit. Its ridges need not coincide with external rays or equipotentials."
+          ],
+          "formulas": [
+            "G_f(z)=\\lim_{m\\to\\infty}d^{-m}\\log^+|f^{\\circ m}(z)|",
+            "G_f(f(z))=dG_f(z)",
+            "\\phi_f(f(z))=\\phi_f(z)^d",
+            "\\phi_f(z)=e^{t+2\\pi i\\theta}",
+            "(f^{\\circ m})'(z)=\\prod_{k=0}^{m-1}f'(f^{\\circ k}(z))"
+          ]
+        },
+        {
+          "heading": "Conjectures and proposed experiments",
+          "paragraphs": [
+            "The visually repeated satellite-like regions may encode information lost under normalization. Test this by comparing two successive levels using measured affine scale, orientation and normalized field profiles; distinguish preimages, restrictive domains and plotting artifacts before assigning a dynamical identity.",
+            "At the quadratic Feigenbaum point, overlay genuine external rays and Green equipotentials on fourth-level normalized orbit sensitivity. Investigate whether ray pairs isolate visible leaves and whether their approximate real-axis intersections converge as potential decreases. A one-to-one correspondence between leaves and rays is not assumed.",
+            "Explore a general coefficient-controlled polynomial family to determine which visual structures persist under coefficient perturbations."
+          ],
+          "formulas": [
+            "P(z)=\\sum_{k=0}^{d}a_kz^k"
+          ]
+        },
+        {
+          "heading": "Open questions",
+          "paragraphs": [
+            "What invariant distinguishes the apparent satellites from the central structure? Can spatial scaling alpha or the unstable eigenvalue delta be recovered from calibrated geometry rather than visual resemblance alone? Which domains and return maps correctly implement Fibonacci renormalization? Which visible leaves admit a robust combinatorial label? No new numerical estimates of these quantities were verified in the available conversations."
+          ]
+        },
+        {
+          "heading": "Bottom line",
+          "paragraphs": [
+            "Return combinatorics specifies which iterates to examine; normalization specifies how to compare them. A repeated image becomes mathematical evidence only when its domains, scaling and dynamical observables are identified and tested."
+          ]
+        }
+      ]
+    },
+    {
       "date": "2026-12-25",
       "title": "Universality as forgetting: fixed points, eigenfunctions and return routes",
       "sections": [
