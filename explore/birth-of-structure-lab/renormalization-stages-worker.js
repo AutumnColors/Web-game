@@ -2,16 +2,15 @@
 importScripts('../../shared/universality/return-field.js','../../shared/field-raster.js','../../shared/universality/return-family.js');
 const U=UniversalityReturnField;
 self.onmessage=({data:{system,n,k,camera,W,H,component,layer,angle=0,coordinates="cartesian",intrinsic=false,fundamental=false}})=>{
- const X=U.complex,C=U.C,degree=system.d,N=UniversalityReturnFamily.returnTime(system,n),nextN=UniversalityReturnFamily.returnTime(system,n+1),parameter=C(...system.c);
+ const F=UniversalityReturnFamily,custom=system.family==='editable',X=U.complex,C=U.C,degree=F.localOrder(system),N=UniversalityReturnFamily.returnTime(system,n),nextN=UniversalityReturnFamily.returnTime(system,n+1),parameter=C(...system.c);
  const family=UniversalityReturnFamily.make(system),iterate=(N,z=C(0))=>family?family.iterate(N,z):U.iterateNative(parameter,degree,N,z);
- const s=iterate(N),sn=k?iterate(nextN):s;
- if(!s||!sn){self.postMessage({error:'Return unavailable for this family'});return;}
- const a=k?X.div(sn,s):C(1),input=k?sn:s,output=k===3?sn:s,iterations=k>=2?nextN:N;
+ const scales=F.stageScales(system,n,k,iterate);
+ if(scales.error){self.postMessage(scales);return;}
+ const {a,input,output,iterations}=scales;
  const finite=z=>Number.isFinite(z.re)&&Number.isFinite(z.im)&&X.abs(z)>1e-14;
- if(!finite(input)||!finite(output)){self.postMessage({error:'Return scale below precision limit'});return;}
  const theta=angle*Math.PI/180,cos=Math.cos(theta),sin=Math.sin(theta);
  const canonical=!intrinsic&&coordinates==='canonical';
- let base,b,valid=0,deformation=0;
+ let base,b,valid=0,deformation=0,masked=0;
  function evaluate(z){
   if(family){const q=family.jet(iterations,X.mul(input,z),input);return q?{value:X.div(q.v,output),derivative:X.div(q.d,output)}:null;}
   const q=U.sampleNative(parameter,degree,iterations,input,z,1e150,true);
@@ -23,11 +22,13 @@ self.onmessage=({data:{system,n,k,camera,W,H,component,layer,angle=0,coordinates
  // Search the actual normalized return map from the critical center outward.
  // A bounded inverse beam in physical coordinates can discard the core branch.
  const coreMask=intrinsic;
- const sector=fundamental?(system.c[1]===0||family?Math.PI:2*Math.PI)/degree:null;
+ const sym=custom?F.symmetry(system):{order:degree,real:system.c[1]===0||!!family};
+ if((intrinsic&&custom&&system.normalization==='fixed')||(fundamental&&custom&&!sym.real&&sym.order===1)){self.postMessage({error:'This view requires a resolved return scale and verified symmetry.'});return;}
+ const sector=fundamental?(sym.real?Math.PI:2*Math.PI)/sym.order:null;
  const inSector=z=>sector===null||X.abs(z)<1e-12||(X.arg(z)>=-1e-10&&X.arg(z)<=sector+1e-10);
  let landmarks=null;
  if(intrinsic){
-  const roots=[],critical=[C(0)],normalizer=iterate(iterations);
+  const roots=[],critical=degree>1?[C(0)]:[],normalizer=iterate(iterations);
   function jet(z){
    if(family){const q=family.jet(iterations,X.mul(input,z),input);return q?{v:X.div(q.v,normalizer),d:X.div(q.d,normalizer),dd:X.div(q.dd,normalizer)}:null;}
    let q=X.mul(input,z),d=input,dd=C(0);
@@ -45,7 +46,7 @@ self.onmessage=({data:{system,n,k,camera,W,H,component,layer,angle=0,coordinates
     const q=jet(z);if(!q)return;
     const v=crit?q.d:q.v,d=crit?q.dd:q.d,step=X.div(v,d);
     if(X.abs(v)<1e-8&&X.isFinite(step)&&X.abs(step)<1e-6*Math.max(1,X.abs(z))){
-     for(let k=0;k<degree;k++){const t=2*Math.PI*k/degree,w=X.mul(z,C(Math.cos(t),Math.sin(t))),check=jet(w);if(check&&X.abs(crit?check.d:check.v)<1e-7)record(crit?critical:roots,w);}return;
+     for(let k=0;k<sym.order;k++){const t=2*Math.PI*k/sym.order,w=X.mul(z,C(Math.cos(t),Math.sin(t))),check=jet(w);if(check&&X.abs(crit?check.d:check.v)<1e-7)record(crit?critical:roots,w);}return;
     }
     if(!X.isFinite(step))return;
     z=X.sub(z,X.scale(step,Math.min(1,limit/Math.max(X.abs(step),1e-30))));
@@ -106,8 +107,9 @@ self.onmessage=({data:{system,n,k,camera,W,H,component,layer,angle=0,coordinates
   if(fundamental)Object.assign(landmarks,{sector,cx:camera.cx/r1,cy:camera.cy/r1,roots:core.filter(inSector),critical:landmarks.critical.filter(inSector)});
  }
  if(canonical){
+  if(custom&&degree!==1&&degree!==2){self.postMessage({error:'Local inverse coordinates require linear or quadratic leading order for editable polynomials.'});return;}
   // Coefficient of z^D from the critical orbit, not a fitted contour.
-  if(family){const q=family.jet(iterations,C(0),input);if(!q){self.postMessage({error:'Canonical coefficient unavailable'});return;}base=X.div(q.v,output);b=X.scale(X.div(q.dd,output),.5);}else{let z=parameter;b=X.div(X.powInt(input,degree),output);
+  if(family){const q=family.jet(iterations,C(0),input);if(!q){self.postMessage({error:'Canonical coefficient unavailable'});return;}base=X.div(q.v,output);b=custom&&degree===1?X.div(q.d,output):X.scale(X.div(q.dd,output),.5);}else{let z=parameter;b=X.div(X.powInt(input,degree),output);
   for(let j=1;j<iterations;j++){b=X.mul(b,X.scale(X.powInt(z,degree-1),degree));z=X.add(X.powInt(z,degree),parameter);}
   base=X.div(z,output);}
   if(!finite(b)||!X.isFinite(base)){self.postMessage({error:'Canonical coefficient unavailable'});return;}
@@ -142,6 +144,7 @@ self.onmessage=({data:{system,n,k,camera,W,H,component,layer,angle=0,coordinates
   else if(family){const q=iterate(iterations,X.mul(input,w));z=q?X.div(q,output):null;}
   else {const q=U.sampleNative(parameter,degree,iterations,input,w,1e150,true);z=q.z?X.div(q.z,output):null;}
   if(z&&angle!==0)z=C(z.re*cos+z.im*sin,z.im*cos-z.re*sin);
+  if(!z||!X.isFinite(z))masked++;
   raw[y*W+x]=z?z[imag?"re":component]:NaN;
   if(imag)imag[y*W+x]=z?z.im:NaN;
  }
@@ -157,5 +160,5 @@ self.onmessage=({data:{system,n,k,camera,W,H,component,layer,angle=0,coordinates
   const w=C(...FieldRaster.coordinates(camera,W,H,x,y));
   if(!inSector(w))values[y*W+x]=NaN;
  }
- self.postMessage({a,values,N,iterations,landmarks,coverage:canonical?valid/raw.length:null,deformation:valid?deformation/valid:null},[values.buffer]);
+ self.postMessage({a,values,N,iterations,landmarks,masked:masked/raw.length,coverage:canonical?valid/raw.length:null,deformation:valid?deformation/valid:null},[values.buffer]);
 };

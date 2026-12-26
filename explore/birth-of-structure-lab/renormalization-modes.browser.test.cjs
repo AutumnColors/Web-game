@@ -71,10 +71,11 @@ test('complex tripling: complex α, m = 3 and camera rotation survive both modes
   });
 });
 
-test('another degree or parameter drops the return map, a layer of f comes back, and links restore',()=>phone('#f=julia&jp=4&c='+member(4)+',0'+VIEW.replace('escape','potential'),async page=>{
+test('another degree or parameter drops the return map, a layer of f comes back, and links restore',()=>phone('#f=julia&jp=4&c='+member(4)+',0'+VIEW.replace('escape','distance'),async page=>{
   const panel=await open(page);
+  assert.equal((await read(page)).layer,'distance');
   await panel.locator('#renorm-step').click();assert.equal((await read(page)).layer,'escape');
-  await panel.locator('#renorm-mode-space').click();assert.equal((await read(page)).layer,'potential');
+  await panel.locator('#renorm-mode-space').click();assert.equal((await read(page)).layer,'distance');
   await panel.locator('#renorm-mode-time').click();await panel.locator('#renorm-step').click();
   // link: rk, rs and the degree from jp; the panel finds its level again
   await page.waitForFunction(()=>/rk=4&rs=/.test(location.hash)&&/jp=4/.test(location.hash));const before=await read(page);
@@ -88,6 +89,16 @@ test('another degree or parameter drops the return map, a layer of f comes back,
   await page.evaluate(()=>RenormalizationPanel.step(1));assert.equal((await read(page)).degree,6);
   await page.evaluate(()=>{const F=FractalLab;F.apply({...F.clone(cfg),seed:{re:-1,im:.1}},{...view});});
   assert.equal((await read(page)).period,null);await page.waitForFunction(()=>RenormalizationPanel.state().n===0&&labEscapeTimeScale===1);
+}));
+
+test('Green potential remains selected in both renormalization modes',()=>phone('#f=julia&jp=4&c='+member(4)+',0'+VIEW.replace('escape','potential'),async page=>{
+  const panel=await open(page);
+  await panel.locator('#renorm-step').click();
+  assert.deepEqual([(await read(page)).layer,(await read(page)).period],['potential',2]);
+  await panel.locator('#renorm-mode-space').click();
+  assert.deepEqual([(await read(page)).layer,(await read(page)).period],['potential',null]);
+  await panel.locator('#renorm-mode-time').click();
+  assert.deepEqual([(await read(page)).layer,(await read(page)).period],['potential',2]);
 }));
 
 test('links: degree 12 and old quadratic links restore; a return map never lands on another degree',()=>phone('#f=julia&jp=12&c=-1.05,0&rk=8&rs=0.5,0&x=0&y=0&w=3',async page=>{
