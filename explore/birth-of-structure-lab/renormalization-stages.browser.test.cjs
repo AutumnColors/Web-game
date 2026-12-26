@@ -63,3 +63,48 @@ require('node:test').test('Fibonacci machine launches the same contour replay wi
  assert.match(await page.locator('#rsAddress').textContent(),/return 3$/);assert.deepEqual(errors,[]);
  }finally{await browser.close();}
 });
+
+expeditionTest(["renormalization-stages-entry"],'Editable polynomial replay: H, mixed preset, complex coefficients and share link',async()=>{
+ const browser=await chromium.launch({headless:true});try{
+ const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+ const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ const URL='http://127.0.0.1:8765/explore/';
+ // The machine's H link uses the same replay, not a different viewer.
+ await page.goto(URL+'universality-machine/',{waitUntil:'load'});
+ await page.getByRole('link',{name:/Start with H/}).click();
+ await page.waitForFunction(()=>{const s=RenormalizationStages.status();return s.ready&&s.system.family==='editable'&&s.system.normalization==='fixed';});
+ const h=await page.evaluate(()=>RenormalizationStages.status().system);
+ assert.equal(h.d,12);assert.deepEqual(h.coefficients[0],[0,0]);
+ assert.match(await page.locator('#rsAddress').textContent(),/degree 12/);
+ assert.match(await page.locator('#rsFormula').textContent(),/fixed a =/);
+ assert.ok(await page.locator('#rsView option[value=intrinsic]').isDisabled());
+ await page.locator('#rsNext').click();await page.waitForFunction(()=>RenormalizationStages.status().ready&&RenormalizationStages.status().t===1);
+ await page.locator('#rsPrev').click();await page.waitForFunction(()=>RenormalizationStages.status().ready&&RenormalizationStages.status().t===0);
+
+ await page.locator('#rsEditor summary').click();
+ await page.locator('#rsPreset').selectOption('mix');
+ await page.locator('#rsEpsilon').fill('0.01');await page.locator('#rsLoadPreset').click();
+ await page.waitForFunction(()=>document.querySelector('#rsCoefficients').value.startsWith('1,'));
+ await page.locator('#rsApply').click();await page.waitForFunction(()=>{const s=RenormalizationStages.status();return s.ready&&s.system.normalization==='return'&&s.system.coefficients[0][0]===1;});
+ assert.equal(await page.evaluate(()=>RenormalizationStages.status().system.d),12);
+ await page.locator('#rsEditor summary').click();await page.locator('#rsCoefficients').fill('1,,2');
+ await page.locator('#rsApply').click();assert.match(await page.locator('#rsEditError').textContent(),/comma-separated/);
+ assert.equal(await page.evaluate(()=>RenormalizationStages.status().system.d),12);
+ await page.locator('#rsCoefficients').fill('0:0.25, 0.1, -1, 0.02');
+ await page.locator('#rsNormalization').selectOption('fixed');await page.locator('#rsScale').fill('1');
+ await page.locator('#rsEditM').fill('3');await page.locator('#rsEditLevels').fill('3');
+ await page.locator('#rsApply').click();await page.waitForFunction(()=>{const s=RenormalizationStages.status();return s.ready&&s.system.d===3&&s.system.m===3;});
+ await page.locator('#rsTime').evaluate(el=>{el.value='4';el.dispatchEvent(new Event('input',{bubbles:true}));});
+ await page.waitForFunction(()=>RenormalizationStages.status().ready&&RenormalizationStages.status().t===4);
+ assert.match(await page.locator('#rsAddress').textContent(),/degree 3\^3 = 27/);
+ await page.locator('#rsEditor summary').click();
+ const address=await page.locator('#rsReplayLink').evaluate(el=>el.href);
+ await page.goto(address,{waitUntil:'load'});
+ await page.waitForFunction(()=>RenormalizationStages.status().ready&&RenormalizationStages.status().system.d===3);
+ const saved=await page.evaluate(()=>RenormalizationStages.status());
+ assert.equal(saved.t,0);assert.deepEqual(saved.system.coefficients,[[0,.25],[.1,0],[-1,0],[.02,0]]);
+ await page.locator('#rsNext').click();await page.waitForFunction(()=>RenormalizationStages.status().ready&&RenormalizationStages.status().t===1);
+ await page.locator('#rsPrev').click();await page.waitForFunction(()=>RenormalizationStages.status().ready&&RenormalizationStages.status().t===0);
+ assert.deepEqual(errors,[]);
+ }finally{await browser.close();}
+});

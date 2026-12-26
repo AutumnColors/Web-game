@@ -37,6 +37,7 @@ jobs:
           echo "golden=$(grep -Eq 'birth-of-structure-lab/golden-bridge' /tmp/changed-regression-files && echo true || echo false)" >> "$GITHUB_OUTPUT"
           echo "physics=$(grep -Eq 'birth-of-structure-lab/(physics-dynamics|family-landing|henon-memory|family-kernels)' /tmp/changed-regression-files && echo true || echo false)" >> "$GITHUB_OUTPUT"
           echo "parameters=$(grep -Eq '^shared/parameters/|birth-of-structure-lab/(important-parameters|julia-album-markers|renormalization-|newton-renormalization|family-ui|exponential-ui|minimap|lab\.js$|overlays\.js$|index\.html$)' /tmp/changed-regression-files && echo true || echo false)" >> "$GITHUB_OUTPUT"
+          echo "stages=$(grep -Eq '^shared/universality/return-family\.js$|birth-of-structure-lab/renormalization-stages|universality-machine/index\.html' /tmp/changed-regression-files && echo true || echo false)" >> "$GITHUB_OUTPUT"
           echo "attachments=$(grep -Eq '^shared/universality/(attachment-|return-field)|birth-of-structure-lab/(attachment-|cascade-path|path-viewer|julia-album-markers)' /tmp/changed-regression-files && echo true || echo false)" >> "$GITHUB_OUTPUT"
           echo "thumbs=$(grep -Eq 'family-kernels|family-thumbs|family-presets' /tmp/changed-regression-files && echo true || echo false)" >> "$GITHUB_OUTPUT"
           echo "ufp=$(grep -Eq 'birth-of-structure-lab/(family-kernels|family-landing|family-ui|system-picker|universal-fixed-points|pin-orbit|lab\.js$|lab-addons\.js$|overlays\.js$|index\.html$|universality-view)|shared/universality/fixed-points' /tmp/changed-regression-files && echo true || echo false)" >> "$GITHUB_OUTPUT"
@@ -181,6 +182,15 @@ jobs:
           trap 'kill "$server"' EXIT
           for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
           timeout 480s node --test --test-concurrency=1 explore/birth-of-structure-lab/important-parameters.browser.test.cjs explore/birth-of-structure-lab/renormalization-modes.browser.test.cjs
+
+      - name: Targeted four-stage renormalization mobile regression
+        if: github.event_name == 'pull_request' && steps.changes.outputs.stages == 'true'
+        run: |
+          python3 -m http.server 8765 >/tmp/stages-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
+          timeout 90s node --test --test-concurrency=1 explore/birth-of-structure-lab/renormalization-stages.browser.test.cjs
 
       - name: Targeted Attachment Finder and Path Finder mobile regression
         if: github.event_name == 'pull_request' && steps.changes.outputs.attachments == 'true'
