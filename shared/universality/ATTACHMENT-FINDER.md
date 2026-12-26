@@ -57,3 +57,7 @@ Agreement in δ alone never assigns α. An established class does not create an 
 - Rays can be drawn for z² + c only: the Lab has no parameter-ray tracer for higher degrees.
 - Satellites of z^d + c only. Primitive components inside a wake are not attachments and are not searched.
 - Checks are numerical, not interval proofs.
+
+## Fibonacci return paths
+
+For real quadratic centers, start with a bulb of period p and a positive initial return interval Δ. The second period is q=p+Δ. The default Δ=p uses the existing, verified period-doubling attachment to find q=2p; a different interval uses a bounded outward real-axis root search and must verify the second center's primitive period, kneading prefix and previous closest return p. The advanced mode instead takes two explicitly selected centers. Subsequent periods are p+q, q+(p+q), and so on, with itinerary and closest-return checks. A period sequence alone does not fix a component. Complex tuning is not yet supported. The path stops at finite precision; only a matched saved reference or an explicitly estimated accumulation point can seed the additive native return-map preview.

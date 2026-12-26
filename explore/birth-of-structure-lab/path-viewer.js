@@ -72,9 +72,13 @@ window.PathViewer=(()=>{
   root.innerHTML=`
    <small data-start-info role="status"></small>
    <label>Path rule<select data-rule aria-label="Path rule"><option value="multiply">Period multiplication</option><option value="fibonacci">Fibonacci · additive returns</option></select></label>
-   <div data-fib-seeds hidden><small>Pick two real quadratic bulbs in order. The finder verifies their critical itineraries.</small>
+   <div data-fib-seeds hidden><small>Tap one bulb on the real axis. Choose the first return-time interval Δ; the finder locates the next bulb.</small>
+   <label data-fib-gap-row>Initial interval Δ<input data-fib-gap aria-label="Initial interval" type="number" inputmode="numeric" min="1" max="511" step="1"></label>
+   <small data-fib-preview role="status"></small>
+   <button data-fib-default>Start from main cardioid (1 → 2)</button>
+   <details data-fib-advanced><summary>Choose both centers manually</summary>
    <div class="path-row"><button data-fib-a>Use selection as A</button><button data-fib-b>Use selection as B</button></div>
-   <small data-fib-pair></small><button data-fib-default>Use main → Basilica (1, 2)</button></div>
+   <small data-fib-pair></small></details></div>
    <label data-multiplier-row>Period multiplication<input data-multiplier type="number" inputmode="numeric" min="2" max="4096" step="1" value="2"></label>
    <div class="path-row" data-presets></div>
    <div class="path-row"><button data-find disabled>Find path</button><button data-cancel hidden>Cancel</button></div>
@@ -86,12 +90,22 @@ window.PathViewer=(()=>{
   for(const m of [2,3,4,5,6]){const b=document.createElement('button');b.type='button';b.textContent='×'+m;b.onclick=()=>{if(!input.disabled)input.value=m;};q('presets').append(b);}
   let options=[],fibReference=null;
   const isFib=()=>q('rule').value==='fibonacci';
-  const pair=[null,null];
+  const pair=[null,null],gap=q('fib-gap'),advanced=q('fib-advanced');
+  const isReal=k=>!!k&&Math.abs(k.center.im)<=1e-12;
+  const validGap=p=>Number.isInteger(+gap.value)&&+gap.value>=1&&p+ +gap.value<=512;
+  const pairValid=()=>pair.every(isReal)&&pair[0].period<pair[1].period;
+  let gapKey=null;
   const refresh=()=>{
-   const valid=current(s);
-   q('find').disabled=s.searching||!(isFib()?pair.every(Boolean):valid);
-   for(const k of ['fib-a','fib-b'])q(k).disabled=s.searching||!valid;
-   q('fib-pair').textContent=pair.map((k,i)=>(i?'B':'A')+': '+(k?'period '+k.period+' · '+coordinate(k.center):'not selected')).join(' | ');
+   const valid=current(s),k=valid?s.component:null,real=isReal(k),manual=advanced.open;
+   if(real&&k.key!==gapKey){gapKey=k.key;gap.value=String(k.period);gap.max=String(512-k.period);}
+   q('find').disabled=s.searching||!(isFib()?(manual?pairValid():real&&validGap(k.period)):valid);
+   gap.disabled=s.searching||!real||manual;advanced.querySelector('summary').setAttribute('aria-disabled',String(s.searching));
+   for(const name of ['fib-a','fib-b'])q(name).disabled=s.searching||!real;
+   q('fib-gap-row').hidden=manual;q('fib-preview').hidden=manual;
+   const p=k?.period,d=+gap.value;
+   q('fib-preview').textContent=!valid?'Select a bulb to begin.':!real?'This is a non-real bulb. Complex Fibonacci tuning is not supported yet. Select a real-axis bulb.':!validGap(p)?'Enter a positive interval with p + Δ ≤ 512.':[
+    p,p+d,2*p+d,3*p+2*d,5*p+3*d].join(' → ')+' → …'+(p===d?' · first step: doubling attachment.':' · search for a compatible second center.');
+   q('fib-pair').textContent=pair.map((v,i)=>(i?'B':'A')+': '+(v?'period '+v.period+' · '+coordinate(v.center):'not selected')).join(' | ')+(pair.every(Boolean)&&!pairValid()?' · B must have a larger period.':'');
   },showStart=t=>{q('start-info').textContent=t;refresh();};
   // Follow a new selection while this form is open, replacing a reading still in progress. A running search keeps its start.
   q('rule').querySelector('[value=fibonacci]').disabled=s.d!==2;q('rule').parentElement.hidden=s.d!==2;
@@ -99,22 +113,28 @@ window.PathViewer=(()=>{
    q('fib-seeds').hidden=!isFib();q('multiplier-row').hidden=q('presets').hidden=isFib();q('saved').hidden=isFib()||!options.length;
    status('');refresh();
   };
-  const defaultPair=()=>{pair[0]={degree:2,period:1,center:{re:0,im:0}};pair[1]={degree:2,period:2,center:{re:-1,im:0}};refresh();};
-  q('fib-default').onclick=defaultPair;
-  for(const [i,k] of ['fib-a','fib-b'].entries())q(k).onclick=()=>{if(current(s)){pair[i]={...s.component};refresh();}};
-  defaultPair();
+  gap.oninput=()=>{status('');refresh();};
+  advanced.ontoggle=()=>{if(session===s&&advanced.isConnected&&!s.searching)refresh();};
+  advanced.querySelector('summary').onclick=e=>{if(s.searching)e.preventDefault();};
+  q('fib-default').onclick=()=>{advanced.open=false;gapKey=null;setMandelbrotPin({re:0,im:0});s.sync();};
+  for(const [i,name] of ['fib-a','fib-b'].entries())q(name).onclick=()=>{if(current(s)&&isReal(s.component)){pair[i]={...s.component};refresh();}};
   s.sync=()=>{if(s.searching||degree()!==s.d)return;resolveStart(s,showStart);refresh();};
   s.sync();
-  function searching(on){s.searching=on;q('find').hidden=on;q('cancel').hidden=!on;input.disabled=q('rule').disabled=q('fib-default').disabled=q('fib-a').disabled=q('fib-b').disabled=on;if(!on)s.sync();}
+  function searching(on){s.searching=on;gap.disabled=on;q('find').hidden=on;q('cancel').hidden=!on;input.disabled=q('rule').disabled=q('fib-default').disabled=q('fib-a').disabled=q('fib-b').disabled=on;if(!on)s.sync();}
   q('attachments').onclick=()=>{const m=parseMultiplier(input.value);if(m)PathViewer.multiplier=m;stop();mount(root,{finder:true});};
   q('cancel').onclick=()=>AttachmentClient.cancel();
   q('find').onclick=async()=>{
    if(isFib()){
-    if(!pair.every(Boolean))return;
-    searching(true);status('Checking the two starting centers…');
-    const seen=pair.map(k=>k.period);
-    const result=await AttachmentClient.run('fibonacci',{degree:s.d,a:pair[0],b:pair[1]},{onProgress:p=>{
-     if(session===s){seen.push(p.period);status('Checking '+seen.join(' → '));}
+    const manual=advanced.open,k=s.component;
+    if(manual?!pairValid():!current(s)||!isReal(k)||!validGap(k.period))return;
+    const request=manual?{a:pair[0],b:pair[1]}:{start:k,gap:+gap.value};
+    searching(true);status(manual?'Checking the two starting centers…':'Finding the next compatible center…');
+    let seen=[];
+    const result=await AttachmentClient.run('fibonacci',{degree:s.d,...request},{onProgress:p=>{
+     if(session!==s)return;
+     if(p.stage==='seeds')seen=p.periods.slice();
+     else if(p.stage==='generation')seen.push(p.period);
+     status('Checking '+seen.join(' → '));
     }});
     if(session!==s)return;
     if(degree()!==s.d){s.searching=false;window.closeViewerPanel();return;}

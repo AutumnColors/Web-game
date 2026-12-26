@@ -218,14 +218,13 @@ test('Path Finder passes the selected tripling clock into Julia and shared links
  }),['',2916,2916]);
 }));
 
-test('Fibonacci from two selected centers hands the measured additive clock to Renormalization',()=>phone(M,async(page,panel)=>{
+test('Fibonacci from one selected bulb and its interval hands the measured additive clock to Renormalization',()=>phone(M,async(page,panel)=>{
  await openPath(page);
  await panel.locator('[data-rule]').selectOption('fibonacci');
  await select(page,-1,0);await panel.locator('[data-start-info]').filter({hasText:'period 2 '}).waitFor();
- await panel.locator('[data-fib-a]').click();
- await select(page,-1.310702641336833,0);await panel.locator('[data-start-info]').filter({hasText:'period 4 '}).waitFor();
- await panel.locator('[data-fib-b]').click();
- assert.match(await panel.locator('[data-fib-pair]').innerText(),/A: period 2.*B: period 4/);
+ assert.equal(await panel.locator('[data-fib-gap]').inputValue(),'2');
+ assert.match(await panel.locator('[data-fib-preview]').innerText(),/2 → 4 → 6 → 10/);
+ assert.equal(await panel.locator('[data-fib-a]').isVisible(),false);
  await panel.locator('[data-find]').click();
  await panel.locator('[data-summary]').filter({hasText:'2 → 4 → 6 → 10'}).waitFor();
  await panel.locator('[data-renormalize]').click();
@@ -243,4 +242,27 @@ test('Fibonacci from two selected centers hands the measured additive clock to R
  await page.getByRole('button',{name:'Renormalization',exact:true}).click();
  await page.locator('#renorm-step').click();assert.deepEqual(await clock(),[2,4,3,10]);
  await page.locator('#renorm-undo').click();assert.deepEqual(await clock(),[2,4,2,6]);
+}));
+
+
+test('Fibonacci displays a custom interval, real-axis support and explicit advanced seeds',()=>phone(M,async(page,panel)=>{
+ await openPath(page);await panel.locator('[data-rule]').selectOption('fibonacci');
+ await select(page,-.122561166876654,-.744861766619744);await panel.locator('[data-start-info]').filter({hasText:'period 3 '}).waitFor();
+ assert.match(await panel.locator('[data-fib-preview]').innerText(),/non-real bulb/);
+ assert.equal(await panel.locator('[data-find]').isDisabled(),true);
+ await panel.locator('[data-fib-default]').click();await panel.locator('[data-start-info]').filter({hasText:'period 1 '}).waitFor();
+ assert.equal(await panel.locator('[data-fib-gap]').inputValue(),'1');
+ assert.match(await panel.locator('[data-fib-preview]').innerText(),/1 → 2 → 3 → 5/);
+ await panel.locator('[data-fib-advanced] > summary').click();
+ await panel.locator('[data-fib-a]').click();await panel.locator('[data-fib-b]').click();
+ assert.equal(await panel.locator('[data-find]').isDisabled(),true);
+ assert.match(await panel.locator('[data-fib-pair]').innerText(),/B must have a larger period/);
+ await select(page,-1,0);await panel.locator('[data-start-info]').filter({hasText:'period 2 '}).waitFor();
+ await panel.locator('[data-fib-b]').click();assert.equal(await panel.locator('[data-find]').isEnabled(),true);
+ await panel.locator('[data-fib-advanced] > summary').click();
+ await select(page,-1.754877666246693,0);await panel.locator('[data-start-info]').filter({hasText:'period 3 '}).waitFor();
+ await panel.locator('[data-fib-gap]').fill('2');
+ assert.match(await panel.locator('[data-fib-preview]').innerText(),/3 → 5 → 8 → 13/);
+ await panel.locator('[data-find]').click();
+ await panel.locator('[data-summary]').filter({hasText:'3 → 5 → 8 → 13'}).waitFor();
 }));

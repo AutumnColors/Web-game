@@ -585,11 +585,53 @@ const record=(o,p)=>p===1||Math.abs(o.values[p-1])<Math.min(...o.values.slice(0,
 const signs=o=>o.values.slice(0,-1).map(Math.sign);
 const prefix=(o,word)=>!!o&&word.every((v,i)=>v===Math.sign(o.values[i]));
 function fibSeed(a){
-  if(!a||!Number.isInteger(a.period)||a.period<1||a.period>512||!finite(a.center)||Math.abs(a.center.im)>1e-12)throw new Stop('unsupported','Choose two real quadratic bulb centers (period ≤ 512).');
+  if(!a||!Number.isInteger(a.period)||a.period<1||a.period>512||!finite(a.center)||Math.abs(a.center.im)>1e-12)throw new Stop('unsupported','Choose a real quadratic bulb center (period ≤ 512). Complex-bulb Fibonacci tuning is not supported yet.');
   const root=solveCenter(C(a.center.re),2,a.period,1e-7);
   if(!root||Math.abs(root.c.re-a.center.re)>1e-8)throw new Stop('unresolved','A starting center could not be verified.');
   const c=root.c.re,o=realOrbit(c,a.period);
   return {c,period:a.period,o};
+}
+// A numerical return interval Δ gives the next period q=p+Δ, not a
+// parameter coordinate. Use the unique doubling attachment as the outward
+// direction. For Δ=p that attachment supplies the second seed directly;
+// other intervals use a bounded real-root search with the same itinerary tests.
+function compatibleFibSeeds(a,b){
+  return a.period<b.period&&a.c!==b.c&&prefix(b.o,signs(a.o))&&record(b.o,a.period)&&
+    !Array.from({length:b.period-a.period-1},(_,i)=>a.period+i+1).some(k=>record(b.o,k));
+}
+function fibInitial(a,gap,options){
+  const p=a.period,q=p+gap;
+  if(!Number.isInteger(gap)||gap<1||q>512)throw new Stop('unsupported','The initial return interval must be a positive integer, with p + Δ ≤ 512.');
+  const parent=resolveParentComponent({degree:2,period:p,center:C(a.c)},options);
+  const child=findNextAttachment(parent,2,null,{...options,address:false});
+  if(child.status!=='verified')throw new Stop(child.status,child.reason||'Could not resolve the first doubling attachment.');
+  const first=fibSeed({period:2*p,center:child.childCenter});
+  if(gap===p)return first;
+  const dir=Math.sign(first.c-a.c),reach=Math.abs(first.c-a.c),floor=512*EPS*Math.max(1,Math.abs(a.c)),word=signs(a.o);
+  const boundary=dir<0?-2:.25,maxDistance=Math.abs(boundary-a.c);
+  let x=a.c+dir*floor,old=realOrbit(x,q);
+  // As periods grow, roots may be unresolved between samples. Do not
+  // claim a complete enumeration or accept a root without branch checks.
+  for(let t=floor,i=0;i<12000&&t<maxDistance;i++){
+    check(options);
+    const next=Math.min(maxDistance,t+Math.min(Math.max(floor,t*.04),reach/32,1/(16*q*q)));
+    if(next===t)break;
+    const y=a.c+dir*next,o=realOrbit(y,q);
+    if(!old||!o||!prefix(o,word))break;
+    if(old.z*o.z<=0){
+      let lo=x,hi=y,ol=old,oh=o;
+      for(let j=0;j<70;j++){const m=(lo+hi)/2;if(m===lo||m===hi)break;const om=realOrbit(m,q);if(!om)break;
+        if(ol.z*om.z>0){lo=m;ol=om;}else{hi=m;oh=om;}
+      }
+      const seed=Math.abs(ol.z)<Math.abs(oh.z)?lo:hi,root=solveCenter(C(seed),2,q,Math.abs(y-x)+floor);
+      if(root&&Math.abs(root.c.re-a.c)>floor&&Math.abs(root.c.re-seed)<=floor){
+        const b={c:root.c.re,period:q,o:realOrbit(root.c.re,q)};
+        if(compatibleFibSeeds(a,b))return b;
+      }
+    }
+    x=y;old=o;t=next;
+  }
+  throw new Stop('unresolved','No compatible second center of period '+q+' was resolved on the outward branch. Try the automatic doubling interval or choose the second center manually.');
 }
 function fibNext(a,b,options){
   const p=a.period,q=b.period,N=p+q,gap=Math.abs(b.c-a.c),dir=Math.sign(b.c-a.c);
@@ -640,11 +682,10 @@ function discoverFibonacci(input,options={}){
   options={...options,deadline:Date.now()+Math.min(options.maxMilliseconds||8000,8000)};
   try{
     if(input.degree!==2)throw new Stop('unsupported','Fibonacci discovery currently supports the real quadratic family only.');
-    let a=fibSeed(input.a),b=fibSeed(input.b);
-    if(!(a.period<b.period&&a.c!==b.c&&prefix(b.o,signs(a.o))&&record(b.o,a.period)))throw new Stop('unresolved','Choose A then B with increasing periods, matching kneading prefix and A as a closest return of B.');
-    // At B, A must be the previous record, not merely any earlier return.
-    for(let k=a.period+1;k<b.period;k++)if(record(b.o,k))throw new Stop('unresolved','A must be the previous closest return before B.');
+    let a=fibSeed(input.start||input.a),b=input.start?fibInitial(a,input.gap,options):fibSeed(input.b);
+    if(!compatibleFibSeeds(a,b))throw new Stop('unresolved','The second center must have a larger period, a matching kneading prefix, and the first period as its previous closest return.');
     rows.push(a,b);
+    options.onProgress?.({stage:'seeds',periods:[a.period,b.period]});
     for(let i=0;i<10;i++){
       const next=fibNext(a,b,options);rows.push(next);[a,b]=[b,next];
       options.onProgress?.({stage:'generation',generation:i+1,period:next.period});
@@ -654,7 +695,7 @@ function discoverFibonacci(input,options={}){
   return {status:rows.length>2?'partial':stop.status,stop,degree:2,periods:rows.map(r=>r.period),centers:rows.map(r=>C(r.c)),accumulation:stop.status==='precision'||stop.status==='budget'?fibEstimate(rows):null};
 }
 
-return {LIMITS,jet,solveMultiplier,solveCenter,continueCoordinate,attractingCycle,resolveParentComponent,resolveRoot,incoming,orientation,firstBranch,mirror,SAVED_LIFTS,
+return {workerProtocol:2,LIMITS,jet,solveMultiplier,solveCenter,continueCoordinate,attractingCycle,resolveParentComponent,resolveRoot,incoming,orientation,firstBranch,mirror,SAVED_LIFTS,
   enumerateAttachmentCandidates,continueInternalRay,solveAttachment,resolveExternalAddress,traceAttachmentAngles,componentWords,findChildCenter,validateChildComponent,selectCandidate,
   computeAttachment,findNextAttachment,findAttachments,discoverCascade,discoverFibonacci,fibonacciLevels,estimateAccumulation,traceOutward,clearCache:()=>cache.clear()};
 });
