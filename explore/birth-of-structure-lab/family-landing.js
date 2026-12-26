@@ -119,8 +119,8 @@
  const FK=window.FamilyKernels;
  processCard('feigenbaumfp','g* · Universal function','Degree 2 · period doubling',
    FK.hashFor('feigenbaumfp',{mode:'native'}));
- processCard('universality','H · Unstable eigenfunction','Iterate z → H(z) · degree-12 approximation · H(1) = 1',
-   FK.hashFor('universality',{model:'unstable-h'},{iterations:64,view:{cx:0,cy:0,w:3.2}}));
+ processCard('universality','H · Unstable eigenfunction','Degree-12 H(1) = 1 · Blue → 0 · Orange → 1.24581 · Black escapes · Gray undecided',
+   FK.hashFor('universality',{model:'unstable-h'},{layer:'hbasin',iterations:64,view:{cx:0,cy:0,w:4.6}}));
  root.before(process);
  // Keep preparation separate from ordinary launcher navigation.
  $('entryChoices').addEventListener('click',e=>{const b=e.target.closest('[data-expedition]');if(b){setup(true);if(b.dataset.expedition!=="birth")advanced.open=true;}});
