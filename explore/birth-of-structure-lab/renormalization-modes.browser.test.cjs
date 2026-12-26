@@ -71,11 +71,18 @@ test('complex tripling: complex α, m = 3 and camera rotation survive both modes
   });
 });
 
-test('another degree or parameter drops the return map, a layer of f comes back, and links restore',()=>phone('#f=julia&jp=4&c='+member(4)+',0'+VIEW.replace('escape','distance'),async page=>{
+test('another degree or parameter drops the return map, a layer of f comes back, and links restore',()=>phone('#f=julia&jp=4&c='+member(4)+',0'+VIEW,async page=>{
+  // This is a fallback/lifecycle test, not the compatibility contract.
+  // The independent return-map suite explicitly verifies supported/refused
+  // layers. Select a presently native-only layer so enabling another correct
+  // measurement cannot break unrelated camera/link assertions.
+  const fallback=await page.evaluate(()=>['distance','coherence','dld','flat'].find(m=>allowedFor(cfg,m)&&!RETURN_MAP_LAYERS.includes(m)));
+  assert.ok(fallback,'expected a native-only layer for testing fallback');
+  await page.evaluate(m=>setMode(m),fallback);await settle(page);
   const panel=await open(page);
-  assert.equal((await read(page)).layer,'distance');
+  assert.equal((await read(page)).layer,fallback);
   await panel.locator('#renorm-step').click();assert.equal((await read(page)).layer,'escape');
-  await panel.locator('#renorm-mode-space').click();assert.equal((await read(page)).layer,'distance');
+  await panel.locator('#renorm-mode-space').click();assert.equal((await read(page)).layer,fallback);
   await panel.locator('#renorm-mode-time').click();await panel.locator('#renorm-step').click();
   // link: rk, rs and the degree from jp; the panel finds its level again
   await page.waitForFunction(()=>/rk=4&rs=/.test(location.hash)&&/jp=4/.test(location.hash));const before=await read(page);
