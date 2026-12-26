@@ -1155,6 +1155,10 @@
     }
    }
   },
+  {"id": "general-satellites", "family": "general", "name": "Cubic satellites", "params": {"lambda": {"re": -0.1, "im": 0}, "active": 3, "coeff": [[0, 0], [0, 0], [1, 0], [-0.1, 0]]}, "tags": ["polynomial"], "layer": "escape"},
+  {"id": "general-quadratic", "family": "general", "name": "Quadratic disk", "params": {"lambda": {"re": 0, "im": 0}, "active": 0, "coeff": [[0, 0], [0, 0], [1, 0]]}, "tags": ["polynomial"], "layer": "escape"},
+  {"id": "general-pure", "family": "general", "name": "Pure degree twelve", "params": {"lambda": {"re": 0, "im": 0}, "active": 2, "coeff": [[0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [1, 0]]}, "tags": ["polynomial"], "layer": "escape"},
+  {"id": "general-ten", "family": "general", "name": "Ten outer zeros", "params": {"lambda": {"re": -0.0016310376661280211, "im": 0}, "active": 12, "coeff": [[0, 0], [0, 0], [1, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [0, 0], [-0.0016310376661280211, 0]]}, "tags": ["polynomial"], "layer": "escape"},
   {
    "id": "cubic-zero",
    "family": "cubic",

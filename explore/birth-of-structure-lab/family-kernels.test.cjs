@@ -602,3 +602,33 @@ test('H polynomial basins, escape, fixed-time derivatives and first arrival agre
  assert.equal(FK.classifyPoint(c,1.1,0,30).state,2);
  assert.equal(FK.classifyPoint(c,3,0,1).state,1);
 });
+
+test('general polynomial: complex coefficient, derivatives, entry links and critical portrait',()=>{
+ const fk=FK.defaults(),P=FK.workerParams('general',fk);
+ const e=K.familyEval(P,2,1);
+ close(e.f,[2.8,2.9],1e-13,'z² − 0.1z³');
+ close(e.g,[2,11],1e-13,'parameter derivative');
+ close(e.d,[3.1,.8],1e-13,'spatial derivative');
+ const cfg={fractal:'generalparam',mode:'fcriticalset',fk};
+ assert.equal(FK.classifyPoint(cfg,-.1,0,150).state,7);
+ assert.equal(FK.classifyPoint(cfg,0,0,150).state,2);
+ const p=FK.dynamicalConfig(cfg,C(0,.2));
+ close(K.familyEval(FK.workerParams('general',p.fk),2,1).f,[.8,4.4],1e-12,'complex slice');
+ assert.equal(FK.markers({...cfg,fractal:'general'},'roots').length,2);
+ const hash=FK.hashParts(p),copy=FK.fromHash(hash,{fractal:'general',fk:FK.defaults()});
+ assert.deepEqual(copy.fk.general.coeff[3],[0,.2]);
+ for(const row of require('../julia-album/family-presets.json').entries.filter(e=>e.family==='general')){
+   const w=FK.workerParams('general',{general:row.params});
+   const expected=row.params.coeff.reduce((sum,[r],i)=>sum+r*.7**i,0);
+   close(K.familyEval(w,.7,0).f,[expected,0],1e-12,row.name);
+ }
+});
+
+test('general cubic satellite chain, fixed points and critical cycles',()=>{
+ const c={fractal:'general',fk:FK.defaults(),mode:'escape'};
+ const pre=FK.markers(c,'preimages',{target:{re:10,im:0}});
+ assert.equal(pre.length,3);
+ assert.ok(pre.some(q=>Math.abs(q.x-8.66951317596)<1e-8));
+ assert.equal(FK.markers(c,'fixed-points').length,3);
+ assert.ok(FK.markers(c,'attractors').some(q=>q.x===0&&q.y===0));
+});

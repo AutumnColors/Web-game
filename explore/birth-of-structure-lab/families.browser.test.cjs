@@ -159,3 +159,21 @@ test('rational radiation preset opens at its fixed native time and scaled camera
     assert.deepEqual(errors,[]);
   }finally{await browser.close();}
 });
+
+test('General Polynomial: live sweep, reload and switch planes on mobile',async()=>{
+ const browser=await chromium.launch({headless:true,...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{})});
+ try{
+  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+  await page.goto(BASE+'birth-of-structure-lab/#f=general&m=escape&x=5&y=0&w=15');
+  await page.click('#poly-editor summary');
+  await page.locator('#poly-sweep').fill('100');
+  await page.waitForFunction(()=>Math.abs(cfg.fk.general.lambda.re+.09)<1e-10);
+  await page.waitForFunction(()=>location.hash.includes('kpoly=')&&Math.abs(parseFloat(location.hash.split('kp=')[1])+.09)<1e-10);
+  await page.reload();
+  await page.waitForFunction(()=>Math.abs(cfg.fk.general.lambda.re+.09)<1e-10);
+  await page.click('#poly-editor summary');
+  await page.click('#poly-switch');
+  await page.waitForFunction(()=>cfg.fractal==='generalparam'&&cfg.mode==='fcriticalset');
+  await settle(page);
+ }finally{await browser.close()}
+});
