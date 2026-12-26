@@ -91,7 +91,7 @@ def select(paths, read=lambda path: (None, None)):
             selected.add('attachments')
         if path.startswith('shared/universality/fixed-points'):
             selected.add('ufp')
-        if path.startswith(('shared/universality/return-family', 'explore/universality-machine/', 'shared/field-raster.js')):
+        if path.startswith(('shared/universality/polynomial-gallery', 'explore/julia-album/polynomial-gallery', 'explore/julia-album/polynomials.', 'shared/universality/return-family', 'explore/universality-machine/', 'shared/field-raster.js')):
             selected.add('stages')
         if path == 'shared/universality/classes.json':
             selected.update(('stages', 'parameters', 'returns'))
@@ -123,7 +123,7 @@ def select(paths, read=lambda path: (None, None)):
             selected.add('ufp')
         if name.startswith(('attachment-', 'cascade-path', 'path-viewer', 'julia-album-markers')):
             selected.add('attachments')
-        if name.startswith('renormalization-stages') or name in ('tutorial-shell.js', 'index.html'):
+        if name.startswith('renormalization-stages') or name in ('tutorial-shell.js', 'index.html', 'polynomial-editor.js'):
             selected.add('stages')
         # Important-parameter journeys rely on the interactive panel/adapters,
         # but not on the separate four-stage polynomial renderer or its editor.

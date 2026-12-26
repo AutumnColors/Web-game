@@ -115,3 +115,45 @@ expeditionTest(["renormalization-stages-entry"],'Editable polynomial replay: H, 
  assert.deepEqual(errors,[]);
  }finally{await browser.close();}
 });
+
+require('node:test').test('Julia Album polynomial gallery: mobile portraits, replay, edit and native Julia preset',async()=>{
+ const browser=await chromium.launch({headless:true});try{
+  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  const base='http://127.0.0.1:8765/explore/';
+  const entries=require('../julia-album/polynomial-gallery.json').entries;
+  await page.goto(base+'julia-album/',{waitUntil:'load'});
+  await Promise.all([page.waitForURL('**/julia-album/polynomials.html',{waitUntil:'load'}),page.getByRole('link',{name:'Polynomial Gallery ↗'}).click()]);
+  await page.waitForFunction(n=>document.querySelectorAll('article[data-polynomial]').length===n,entries.length);
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await page.locator('#collection').selectOption('Taylor polynomials');
+  await page.locator('#search').fill('Sine · degree 7');
+  const card=page.locator('[data-polynomial="sin-7"]');
+  assert.equal(await page.locator('article[data-polynomial]:visible').count(),1);
+  assert.ok(await card.locator('canvas').evaluate(cv=>new Set(cv.getContext('2d').getImageData(0,0,cv.width,cv.height).data).size>10));
+  await Promise.all([page.waitForURL('**/birth-of-structure-lab/?renorm=*',{waitUntil:'load'}),card.getByRole('link',{name:/Renormalize/}).click()]);
+  await page.waitForFunction(()=>window.RenormalizationStages?.status().ready);
+  let s=await page.evaluate(()=>RenormalizationStages.status().system);
+  assert.equal(s.d,7);assert.equal(s.normalization,'fixed');assert.equal(s.title,'Sine · degree 7');assert.equal(s.coefficients[3][0],-1/6);
+  await page.locator('#rsNext').click();await page.waitForFunction(()=>RenormalizationStages.status().ready&&RenormalizationStages.status().t===1);
+  await page.locator('#rsPrev').click();await page.waitForFunction(()=>RenormalizationStages.status().ready&&RenormalizationStages.status().t===0);
+  await page.locator('#rsEditor summary').click();
+  await page.waitForSelector('#rsPreset option[value="gallery:e4-q8"]',{state:'attached'});
+  await page.locator('#rsPreset').selectOption('gallery:e4-q8');await page.locator('#rsLoadPreset').click();
+  await page.waitForFunction(()=>document.querySelector('#rsCoefficients').value.startsWith('1, 0.24,'));
+  await page.locator('#rsApply').click();await page.waitForFunction(()=>RenormalizationStages.status().ready&&RenormalizationStages.status().system.title?.startsWith('E₄'));
+  await page.locator('#rsEditor summary').click();await page.locator('#rsCoefficients').fill('1, 0, -1');await page.locator('#rsApply').click();
+  await page.waitForFunction(()=>RenormalizationStages.status().ready&&RenormalizationStages.status().system.d===2);
+  assert.equal(await page.evaluate(()=>RenormalizationStages.status().system.title),undefined);
+  // A direct native Julia link uses the same saved coefficients, not a screenshot.
+  await page.goto(base+'julia-album/polynomials.html',{waitUntil:'load'});
+  await page.locator('[data-polynomial="golden"] a.secondary').click();
+  await page.waitForFunction(()=>window.FractalLab?.cfg?.fractal==='general'&&FractalLab.cfg.fk.general.coeff[1][0]===-1);
+  await page.locator('#poly-editor > summary').click();
+  await page.waitForSelector('#poly-model option[value="gallery:complex-perturbation"]',{state:'attached'});
+  await page.locator('#poly-model').selectOption('gallery:complex-perturbation');
+  await page.waitForFunction(()=>FractalLab.cfg.fk.general.coeff[3]?.[1]===.1);
+  assert.deepEqual(await page.evaluate(()=>FractalLab.cfg.fk.general.coeff),[[-1,0],[0,0],[1,0],[0,.1]]);
+  assert.deepEqual(errors,[]);
+ }finally{await browser.close();}
+});

@@ -46,3 +46,9 @@ Cards show "[verified]" only when that recomputation succeeds. Names describe co
 established terminology unless a reference is given. The album shows one tab per family; the Lab's configuration screen
 derives its named sets, cycle-length filter and parameter-plane presets (e.g. McMullen n = m = 3 and n = m = 2) from the
 same file. Tests: `node --test explore/birth-of-structure-lab/family-kernels.test.cjs` (album presets test).
+
+## Polynomial Gallery
+
+`polynomial-gallery.json` stores named finite polynomials (dense ascending coefficient order; real numbers or [real, imaginary] pairs), formulas, mathematical context and suggested view/scale. The reference entries g* (return-fit and degree 24) and H resolve to the existing universality class dictionary and kernel rather than copying coefficients. The standalone [gallery](polynomials.html) renders raw signed real fields of each polynomial and links to both the live general-polynomial Julia space and the four-stage renormalization expedition. Both editors load the same registry, and edits operate on copies. The replay link embeds coefficients, so it is reproducible even if the gallery is later extended.
+
+Modular entries use q=z/1000, with the input and any output scaling explicitly shown. The j entry truncates qj(q), not the meromorphic j itself. Fixed scaling (default approximately 1/α) is an experimental comparison, not evidence of convergence; arbitrary maps need not possess a critical orbit at 0. All coefficients describe finite polynomials, including truncated Taylor or q-series.

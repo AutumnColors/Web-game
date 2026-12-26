@@ -7,6 +7,7 @@ box.id='poly-editor';box.hidden=true;
 box.innerHTML=`<summary>Coefficients</summary>
 <div class="poly-body">
 <select aria-label="Polynomial preset" id="poly-model"></select>
+<a href="../julia-album/polynomials.html" target="_blank" rel="noopener" style="color:#82ead4">Polynomial Gallery ↗</a><output id="poly-gallery-status"></output>
 <details><summary>Blend two polynomials</summary>
 <button id="poly-store">Store current as A</button>
 <div>Load or edit B, then sweep A → B.</div>
@@ -40,16 +41,13 @@ body.clean #poly-editor,body:has(#cfg.on) #poly-editor{display:none}
 `;
 document.head.append(css);document.body.append(box);
 const get=id=>box.querySelector('#poly-'+id), model=get('model'), rows=get('rows'), slide=get('sweep'),part=get('part'),jump=get('jump');
-const even=values=>values.flatMap(v=>[v,0]).slice(0,-1);
-const presets=[
- ['Cubic satellites',[0,0,1,-.1],3],
- ['H · degree 12',even(F.normalized('universality',{model:'unstable-h'}).imported.b.map(z=>z[0])),12],
- ['g* · degree 24',even(F.ufpModel('feigenbaumfp').series.coefficients.slice(0,13)),2],
- ['Quadratic',[0,0,1],0],['Pure power',[...Array(12).fill(0),1],2],
- ['Ten outer zeros',[0,0,1,...Array(9).fill(0),-1/1.9**10],12]
-];
 model.add(new Option('Load a polynomial…',''));
-presets.forEach(([name],i)=>model.add(new Option(name,i)));
+let galleryEntries=[],galleryReady;
+function prepareGallery(){
+ if(!galleryReady)galleryReady=import('../../shared/universality/polynomial-gallery.mjs').then(async G=>{
+  galleryEntries=await G.loadGallery();G.addOptions(model,galleryEntries);get('gallery-status').textContent='';
+ }).catch(e=>{galleryReady=null;get('gallery-status').textContent='Gallery unavailable: '+e.message;});
+}
 let p,center,width,fine=false,busy=false,delay;
 const fmt=x=>Number(x.toPrecision(6));
 const dyn=()=>L.cfg.fractal==='general';
@@ -112,12 +110,15 @@ function sync(){
  clearTimeout(delay);delay=null;
  box.hidden=F.SPACES[L.cfg.fractal]?.family!=='general';
  if(box.hidden)return;
+ if(document.readyState==='complete')prepareGallery();
  p=F.normalized('general',L.cfg.fk?.general);draw();
 }
 model.onchange=()=>{
  if(!model.value)return;
- const [,v,active]=presets[model.value];model.value='';
- p={coeff:v.map(t=>[t,0]),active};apply(true);draw();
+ const id=model.value;model.value='';
+ const e=galleryEntries.find(x=>'gallery:'+x.id===id);if(!e)return;
+ p={coeff:e.coefficients.map(c=>[...c]),active:e.active};
+ apply(true);draw();
 };
 get('fine').onclick=()=>{fine=!fine;get('fine').setAttribute('aria-pressed',fine);reset()};
 get('center').onclick=part.onchange=reset;
@@ -158,5 +159,6 @@ get('blend').onchange=()=>{apply();draw()};
 box.addEventListener('change',e=>{
  if(e.target!==get('blend')&&e.target!==jump){target=null;get('blend').value=1000;get('percent').textContent=''}
 });
+window.addEventListener('load',()=>{if(!box.hidden)prepareGallery();},{once:true});
 L.onConfig.push(sync);sync();
 })();
