@@ -261,6 +261,7 @@ $('balanceHorizontal').onclick=()=>setBalanceAngle(0);
 $('balanceVertical').onclick=()=>setBalanceAngle(90);
 const logDerivativeAllowed=(c,m=c.mode)=>diffMode(m)&&c.fractal==='julia'&&c.polar&&c.logPolar&&!c.bottcher&&['sensitivity','escape'].includes(scalarSourceFor(c.fractal,c.scalarSource));
 function setMode(m){
+  if(cfg.fractal==='generalparam'&&m!==cfg.mode&&allowedFor(cfg,m)&&(m==='fcriticalset'||cfg.mode==='fcriticalset')){applyConfig({...cfg,mode:m},{...view});return;}
   if(['even','angle','split'].includes(cfg.degreeLens)&&m!=='escape'){toast('This lens supports escape time only');return;}
   if(m!=='potential'&&cfg.mode==='potential'&&coordinateSpaceSupported(cfg)&&cfg.contours&&allowedFor(cfg,m))cfg.contourOverlay=true;
   if(cfg.expCoord&&expoField(m)){applyConfig({...cfg,expCoord:false,mode:m});return;}

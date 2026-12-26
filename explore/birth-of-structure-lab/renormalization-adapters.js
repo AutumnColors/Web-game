@@ -96,6 +96,7 @@ const RULES={
     centers:(p,t)=>{ if(!abs(p.lambda)) return []; const at=t.near?Math.round((t.near.re-PI/2)/PI):0, ks=[...new Set([0,-1,1,-2,2,at])].filter(k=>Math.abs(k)<1e6);
       return ks.map(k=>({id:'k'+k,re:PI/2+k*PI,im:0,order:2,label:'π/2'+(k?(k>0?' + ':' − ')+(Math.abs(k)>1?Math.abs(k):'')+'π':''),free:true})); },
     byId:id=>{ const k=/^k(-?\d{1,6})$/.exec(id); return k?{re:PI/2+k[1]*PI,im:0}:null; }},
+  general:{status:'experimental',search:true,reason:'Editable polynomial. Critical multiplicities can change when coefficients vary. Check the local order before interpreting a rescaled return.'},
   cubic:{status:'classical',note:'Critical points ±√(−a/3), order 2; at a = 0 they merge into one of order 3.',
     centers:p=>{ if(!abs(p.lambda)) return single(3,'merged critical point 0'); const q=sqrtC(C(-p.lambda.re/3,-p.lambda.im/3));
       return [{id:'c0',re:q.re,im:q.im,order:2,label:'+√(−a/3)',free:true},{id:'c1',re:-q.re||0,im:-q.im||0,order:2,label:'−√(−a/3)',free:true}]; }},
