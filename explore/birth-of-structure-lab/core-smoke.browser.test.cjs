@@ -1187,3 +1187,23 @@ test('PR smoke: library cascade path and Julia preview',()=>phone(async page=>{
  await panel.getByRole('button',{name:'Close panel'}).click();
  assert.ok(await page.locator('#julia-lens').isHidden());
 },URL+'#f=mandelbrot&x=-0.65&y=0&w=3.8&m=escape'));
+
+test('PR smoke: renormalization process opens native g* and independent H',()=>phone(async page=>{
+ const section=page.locator('#landing-renormalization');
+ await section.locator('summary').click();
+ await section.getByRole('button',{name:/g\* · Universal/}).click();
+ assert.deepEqual(await page.evaluate(()=>[cfg.fractal,cfg.fk.feigenbaumfp.mode]),['feigenbaumfp','native']);
+ await page.evaluate(()=>openFamilyLanding());
+ await section.locator('summary').click();
+ await section.getByRole('button',{name:/H · Unstable/}).click();
+ const check=async()=>page.evaluate(()=>{
+   const F=FamilyKernels,P=F.workerParams(cfg.fractal,cfg.fk,{maxIt:64});
+   return [cfg.fractal,cfg.mode,...[0,1,-1,.5].map(x=>F.kernel.familyEval(P,x,0).f[0])];
+ });
+ const result=await check();
+ assert.deepEqual(result.slice(0,3),['universality','ugeometry',0]);
+ assert.ok(Math.abs(result[3]-1)<1e-12 && result[4]===result[3]);
+ assert.ok(result[5]>.30 && result[5]<.31);
+ await page.goto(URL+'#f=universality&ku=unstable-h&m=ugeometry&x=0&y=0&w=3.2');
+ assert.deepEqual(await check(),result);
+}));

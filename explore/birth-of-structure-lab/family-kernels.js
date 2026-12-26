@@ -1251,6 +1251,14 @@ function defaults(){ const out={}; for(const f of Object.values(FAMILIES)) out[f
 function cloneParams(fk){ const d=defaults(); if(!fk) return d; for(const k of Object.keys(d)) if(fk[k]) d[k]=JSON.parse(JSON.stringify({...d[k],...fk[k]})); return d; }
 const spaceOf=id=>SPACES[id]||null;
 const familyOf=id=>SPACES[id]?FAMILIES[SPACES[id].family]:null;
+// Even degree-12 collocation of the unstable eigenvector of normalized
+// doubling (finite-difference Jacobian, H(0)=0, H(1)=1). Iterate the
+// polynomial itself. Radius 4 is an excursion cutoff, not an accuracy claim.
+const unstableH={kind:'series',d:2,b:[
+  0,1.2641916488893934,-0.18000651562159928,-0.10104461022311921,
+  0.017524949897166568,-0.000546505468179863,-0.00011896747366459286
+].map(x=>[x,0]),radius:4};
+const isUnstableH=p=>p.imported && JSON.stringify(p.imported)===JSON.stringify(unstableH);
 function normalized(fam,p){
   if(fam==='zeta')return {};
   if(isUfp(fam)){ const m=ufpModel(fam), q={...FAMILIES[fam].defaults,...(p||{})}; return {mode:m.modes.some(x=>x[0]===q.mode)?q.mode:FAMILIES[fam].defaults.mode}; }
@@ -1264,7 +1272,7 @@ function normalized(fam,p){
   if(fam==='mcmullen'){ q.n=Math.round(+q.n); q.m=Math.round(+q.m); if(!(q.n>=2&&q.n<=8)) q.n=d.n; if(!(q.m>=1&&q.m<=8)) q.m=d.m; }
   if(fam==='elliptic'){ if(!LATTICES[q.lattice]) q.lattice='square'; if(!(+q.scale>0)) q.scale=1; q.angle=+q.angle||0; q.tau=q.lattice==='custom'?C(+q.tau.re,+q.tau.im):LATTICES[q.lattice].tau; }
   if(fam==='universality'){
-    const u=q.imported, pair=a=>Array.isArray(a)&&a.length===2&&a.every(Number.isFinite);
+    const u=q.model==='unstable-h'?unstableH:q.imported, pair=a=>Array.isArray(a)&&a.length===2&&a.every(Number.isFinite);
     if(u&&([2,4,6,8].includes(u.d)||(u.d===12&&u.kind==='series'))){
       if(u.kind==='return'&&pair(u.c)&&pair(u.a)&&Math.hypot(...u.a)>1e-14&&Number.isInteger(u.p)&&u.p>=1&&u.p<=1024)return {model:d.model,imported:{kind:'return',d:u.d,c:u.c,a:u.a,p:u.p}};
       if(u.kind==='series'&&Array.isArray(u.b)&&u.b.length>=2&&u.b.length<=49&&u.b.every(pair)&&Number.isFinite(u.radius)&&u.radius>0&&u.radius<=4)return {model:d.model,imported:{kind:'series',d:u.d,b:u.b,radius:u.radius,
@@ -1377,6 +1385,7 @@ function homeView(spaceId,fkAll){
 const cText=z=>(+z.re.toPrecision(10))+(z.im<0?' − ':' + ')+Math.abs(+z.im.toPrecision(10))+'i';
 function ruleText(spaceId,fkAll){
   const s=SPACES[spaceId], fam=s.family, p=normalized(fam,fkAll?.[fam]);
+  if(fam==='universality'&&isUnstableH(p))return 'z → H(z) · degree-12 approximation · H(1) = 1';
   if(fam==='universality')return p.imported?(p.imported.kind==='return'?'Imported exact finite return P'+p.imported.p:'Imported fitted series · degree '+p.imported.d):UNIVERSAL_MODELS.find(m=>m.id===p.model).name+' · finite polynomial';
   if(isUfp(fam)){ const m=ufpModel(fam);
     if(m.evaluation==='unrestricted') return (p.mode==='scaled'?'zₙ₊₁ = g(z/α)':'zₙ₊₁ = g(zₙ)')+' · g(z) = α '+'g('.repeat(m.repetition)+'z/α'+')'.repeat(m.repetition)+', α = '+m.alphaText+' · '+m.label;
@@ -1426,7 +1435,7 @@ const fmt=v=>String(+(+v).toPrecision(17));
 function hashParts(c){
   const s=SPACES[c.fractal]; if(!s) return {};
   const r=returnOf(c); if(r){ const {renorm:_,...rest}=c; return {...hashParts(rest),rk:r.period,rq:fmt(r.q.re)+','+fmt(r.q.im),rs:fmt(r.scale.re)+','+fmt(r.scale.im)}; }
-  const fam=s.family, p=normalized(fam,c.fk?.[fam]), k=paramKey(fam); if(fam==='zeta')return {}; if(isUfp(fam))return {kfm:p.mode}; if(fam==='universality')return p.imported?{ku:p.model,kui:JSON.stringify(p.imported)}:{ku:p.model}; const q={kp:fmt(p[k].re)+','+fmt(p[k].im)};
+  const fam=s.family, p=normalized(fam,c.fk?.[fam]), k=paramKey(fam); if(fam==='zeta')return {}; if(isUfp(fam))return {kfm:p.mode}; if(fam==='universality'&&isUnstableH(p))return {ku:'unstable-h'}; if(fam==='universality')return p.imported?{ku:p.model,kui:JSON.stringify(p.imported)}:{ku:p.model}; const q={kp:fmt(p[k].re)+','+fmt(p[k].im)};
   if(fam==='moonshine'){q.kchart=p.chart;q.kseed=p.seed;q.kstart=fmt(p.start.re)+','+fmt(p.start.im);}
   if(fam==='henon'){q.kha=fmt(p.memory);q.khw=fmt(p.w.re)+','+fmt(p.w.im);}
   if(fam==='ikeda'){q.kir=fmt(p.retention);q.kit=fmt(p.theta);q.kik=fmt(p.kappa);}
