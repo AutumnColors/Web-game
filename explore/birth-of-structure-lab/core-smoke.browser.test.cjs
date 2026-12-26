@@ -1172,10 +1172,16 @@ test('PR smoke: library cascade path and Julia preview',()=>phone(async page=>{
  await panel.locator('[data-next]').click();
  assert.match(await panel.locator('[data-copy]').innerText(),/0.649519/);
  await panel.locator('[data-jump]').click();
- assert.match(await panel.locator('[data-copy]').innerText(),/0.78366065/);
+ const limit=await panel.locator('[data-copy]').innerText();
+ assert.match(limit,/0.78366065/);
  assert.ok(await page.locator('#julia-lens').isVisible());
+ assert.equal(await panel.locator('[data-next]').isDisabled(),true);
  await panel.locator('[data-fine]').press('ArrowRight');
+ assert.equal(await panel.locator('[data-copy]').innerText(),limit);
+ await panel.locator('[data-prev]').click();
+ assert.equal(await panel.locator('[data-next]').isEnabled(),true);
  await panel.locator('[data-next]').click();
+ assert.equal(await panel.locator('[data-copy]').innerText(),limit);
  assert.equal(await panel.locator('[data-next]').isDisabled(),true);
  await panel.locator('[data-alpha]').check();
  await panel.locator('[data-follow]').check();
