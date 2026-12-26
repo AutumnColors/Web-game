@@ -37,7 +37,7 @@ let logPlaying=false,logLastStep=0;
    Only layers whose meaning carries over are allowed: escape step, black/white, the orbit derivative (sensitivity, its
    unmasked field and ridges) and its argument. Green potential, smooth μ, bands-removed, Böttcher, coherence, centre phases,
    DLD, distance and scalar calculus assume z ↦ z^p + c itself and are excluded. */
-const RETURN_MAP_LAYERS=['escape','binary','sens','waves','ridges','ridgephase','ridgemagnitude','phase'];
+const RETURN_MAP_LAYERS=['escape','binary','potential','sens','waves','ridges','ridgephase','ridgemagnitude','phase'];
 const isReturnMap=c=>c.fractal==='julia'&&!!c.returnMap;
 /* A return map {c, degree, period, scale} belongs to one polynomial zᵈ + c: the selected degree and parameter. */
 const isReturnDegree=d=>Number.isInteger(d)&&d>=2&&d<=16;
