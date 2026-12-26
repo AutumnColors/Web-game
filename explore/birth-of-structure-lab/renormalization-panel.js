@@ -216,7 +216,7 @@ function change(patch){
   // refuse a window the target plane cannot hold: clamping it would lose the position
   const e=engineOf(c),wide=Math.max(1,Wd/Hd),most=Math.max(2.2*(e.span||4)*wide,(e.maxW||0)*(maps?wide:1));
   if(active&&(cam.w>most*(1+1e-9)||Math.abs(cam.cx-e.hx)>e.bx||Math.abs(cam.cy-e.hy)>e.by))return fail('This window lies outside the plane of '+(maps?'the return map':'f')+'. Zoom in or move closer to q first.');
-  // layers that describe f itself (potential, |g|, …) are not defined for a return map: show an allowed one, then give the layer back
+  // Layers with no return-map definition (distance, coherence, …) fall back, then restore when returning to f.
   let note='',layer=state.layer;
   const allowed=v=>cfg.fractal==='julia'?RETURN_MAP_LAYERS.includes(v):FK.RETURN_LAYERS.has(v);
   if(maps&&!allowed(cfg.mode)){layer=cfg.mode;c.mode=cfg.fractal==='julia'?'escape':FK.returnLayer(cfg.fractal);note='The '+modeOf(cfg.mode).t+' layer describes f itself, not its return map; showing '+modeOf(c.mode).t+'.';}

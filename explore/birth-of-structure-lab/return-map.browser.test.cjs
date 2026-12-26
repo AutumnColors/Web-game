@@ -11,7 +11,7 @@ const rep=ref=>{
   const s=sys.find(s=>s.ref===ref), k=S.renormalizationPeriod(s.record), R=S.renormalize(s.record.c,k);
   return {hash:s.reps.original.hash+'&rk='+k+'&rs='+R.scale.re+','+R.scale.im,renormalization:R};
 };
-const ALLOWED=['escape','binary','sens','waves','ridges','ridgephase','ridgemagnitude','phase'];
+const ALLOWED=['escape','binary','potential','sens','waves','ridges','ridgephase','ridgemagnitude','phase'];
 
 for(const [name,ref] of [['Basilica','comb:p2-1-2'],['Airplane','comb:p3-3-4'],['complex period-8 center','p8:p8-078']]){
   test(name+' renormalized: renderer, point inspection, layers and link agree',async()=>{
@@ -31,7 +31,7 @@ for(const [name,ref] of [['Basilica','comb:p2-1-2'],['Airplane','comb:p3-3-4'],[
       // only compatible layers are offered and accepted
       const offered=await page.evaluate(()=>[...document.getElementById('qMode').children].filter(b=>!b.hidden).map(b=>b._v));
       assert.deepEqual(offered.slice().sort(),ALLOWED.slice().sort());
-      for(const m of ['potential','flat','coherence','normphase','stablephase','dld','distance','scalar','sgrad','compare']){ await page.evaluate(m=>setMode(m),m); assert.equal(await page.evaluate(()=>cfg.mode),'escape','refused '+m); }
+      for(const m of ['flat','coherence','normphase','stablephase','dld','distance','scalar','sgrad','compare']){ await page.evaluate(m=>setMode(m),m); assert.equal(await page.evaluate(()=>cfg.mode),'escape','refused '+m); }
       assert.equal(await page.evaluate(()=>setCoord(cfg,'polar')),false); assert.equal(await page.evaluate(()=>setCoord(cfg,'bottcher')),false);
       assert.equal(await page.evaluate(()=>supportsBottcher(cfg)),false);
       // point inspection reports returns at a tapped point
@@ -50,6 +50,35 @@ for(const [name,ref] of [['Basilica','comb:p2-1-2'],['Airplane','comb:p3-3-4'],[
     }finally{await browser.close();}
   });
 }
+
+test('Green potential of normalized return is measured in native coordinates, not return counts',async()=>{
+ const browser=await chromium.launch({headless:true});
+ try{
+  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  const hash='#f=julia&jp=4&c=0,0&rk=2&rs=0.4,0.3&x=0&y=0&w=8&m=escape&it=30';
+  await page.goto(BASE+'birth-of-structure-lab/'+hash,{waitUntil:'load'});await settle(page);
+  assert.equal(await page.evaluate(()=>base.G),null);
+  await page.evaluate(()=>setMode('potential'));await settle(page);
+  const check=()=>page.evaluate(()=>{
+   const L=base,g=gridFor(L,L.W,L.H,L.sx),s=cfg.returnMap.scale;
+   let outside=0,inside=0,maxError=0,masks=0;
+   for(let y=3;y<L.H;y+=29)for(let x=3;x<L.W;x+=23){
+    const u=g.or+x*g.exr+y*g.eyr,v=g.oi+x*g.exi+y*g.eyi,r=Math.hypot(s.re*u-s.im*v,s.im*u+s.re*v),i=y*L.W+x;
+    if(r>1.02){outside++;const want=Math.log(Math.log(r));if(!Number.isFinite(L.G[i]))masks++;else maxError=Math.max(maxError,Math.abs(greenLogAt(L,i)-want));}
+    else if(r<.98){inside++;if(!Number.isNaN(L.G[i]))masks++;}
+   }
+   return {outside,inside,maxError,masks,mode:cfg.mode,period:cfg.returnMap.period};
+  });
+  for(const period of [2,4]){
+   if(period===4){await page.evaluate(()=>FractalLab.apply({...FractalLab.clone(cfg),returnMap:{...cfg.returnMap,period:4}},{...view}));await settle(page);}
+   const q=await check();assert.equal(q.period,period);assert.equal(q.mode,'potential');assert.ok(q.outside>20&&q.inside>20,JSON.stringify(q));assert.equal(q.masks,0);assert.ok(q.maxError<1e-9,JSON.stringify(q));
+  }
+  await page.waitForFunction(()=>/m=potential/.test(location.hash)&&/rk=4/.test(location.hash));await page.reload({waitUntil:'load'});await settle(page);
+  assert.equal((await check()).period,4);assert.equal((await check()).masks,0);
+  assert.deepEqual(errors,[]);
+ }finally{await browser.close();}
+});
 
 test('screens switch between original and renormalized Airplane and restore both',async()=>{
   const browser=await chromium.launch({headless:true});
