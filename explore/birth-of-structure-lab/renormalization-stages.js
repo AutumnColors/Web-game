@@ -14,9 +14,9 @@ const stage=document.createElement('section');stage.id='renormalization-stages-v
 stage.style.cssText='position:fixed;inset:var(--viewer-top,0px) 0 0;z-index:2202;background:#080e17;color:white;display:flex;flex-direction:column;gap:5px;padding:8px;overflow:hidden';
 stage.innerHTML='<div style="display:flex;gap:6px;align-items:center"><button id="rsPrev">←</button><strong id="rsLabel" style="flex:1"></strong><button id="rsNext">→</button><button id="rsExit">Exit</button></div><input id="rsTime" aria-label="Renormalization time" type="range" min="0" max="24" value="0"><output id="rsAddress" style="font:12px monospace"></output><output id="rsFormula" style="font:12px monospace"></output><label style="display:flex;gap:8px;align-items:center;font:12px system-ui">Observer <input id="rsAngle" aria-label="Observation angle" type="range" min="-180" max="180" step="1" value="0" style="flex:1;min-width:0"><output id="rsAngleValue">0°</output></label><canvas id="rsCanvas" aria-label="Normalized return field" style="width:100%;min-height:0;flex:1;object-fit:contain;touch-action:none"></canvas>';
 document.body.append(stage);
-const dock=document.createElement('section');dock.id='rsDock';dock.hidden=true;dock.innerHTML='<div style="display:flex;gap:6px;flex-wrap:wrap"><label>View <select id="rsView"><option value="native">Coordinate-dependent</option><option value="mesh">Deformation mesh</option><option value="intrinsic">Intrinsic landmarks</option><option value="fundamental">Fundamental domain</option></select></label><label>Coordinates <select id="rsCoordinates"><option value="cartesian">Cartesian</option><option value="canonical">Canonical · local</option></select></label><label>Component <select id="rsComponent"><option value="re">Real</option><option value="im">Imaginary</option><option value="combined">Combined contours</option></select></label><label>Layer <select id="rsLayer"><option value="signed">Signed field</option><option value="zero">Zero contours</option></select></label><button id="rsMinus">− zoom</button><button id="rsPlus">+ zoom</button><button id="rsReset">Reset</button><button id="rsFit" hidden>Fit first shell</button></div><a href="../universality-machine/" style="color:#79d5c3">Choose D, m, p in Universality Machine ↗</a><details id="rsEditor"><summary>Edit starting polynomial</summary><div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><label>Preset <select id="rsPreset"><option value="current">Current polynomial</option><option value="universal">g* · fixed-point approximation</option><option value="h">H · unstable eigenfunction</option><option value="mix">g* + εH</option><option value="custom">Custom example</option></select></label><label id="rsEpsilonRow" hidden>ε <input id="rsEpsilon" type="number" step="any" value="0.001" style="width:85px"></label><button id="rsLoadPreset">Load preset</button> <a href="../mathematical-atlas/#cat=functions" target="_blank" rel="noopener" style="color:#79d5c3">Functions in the Atlas ↗</a></div><output id="rsPresetNote" style="display:block;font-size:12px"></output><label for="rsCoefficients">Coefficients a₀, a₁, a₂, … (use re:im for complex coefficients; include zeroes)</label><textarea id="rsCoefficients" rows="3" spellcheck="false" style="width:100%;background:#0d1520;color:white;border:1px solid #506176;border-radius:6px;font:13px monospace"></textarea><div style="display:flex;flex-wrap:wrap;gap:6px"><label>Return multiplier m <input id="rsEditM" type="number" min="2" max="9" value="2" style="width:65px"></label><label>Base return p <input id="rsEditP" type="number" min="1" max="1024" value="1" style="width:70px"></label><label>Levels <input id="rsEditLevels" type="number" min="0" max="9" value="5" style="width:65px"></label><label>Normalization <select id="rsNormalization"><option value="return">Orbit of 0 · measured scale</option><option value="fixed">Fixed spatial scale</option></select></label><label id="rsScaleRow" hidden>Scale a <input id="rsScale" type="number" step="any" value="-0.39953528" style="width:110px"></label></div><p id="rsEditorNote">Edit any coefficient, then apply. No convergence is assumed.</p><button id="rsApply">Apply polynomial &amp; restart</button> <a id="rsReplayLink" hidden>Open this polynomial by link</a><output id="rsEditError" role="status"></output></details><output id="rsLegend" hidden><span style="color:#50dfcc">━ Real zero</span> · <span style="color:#f3aa57">━ Imaginary zero</span> · white: sampled overlap</output><output id="rsIntrinsicLegend" hidden><span style="color:#50dfcc">━ Re = 0 · ◆ zero</span> · <span style="color:#f3aa57">━ Im = 0 · + critical</span> · grid: r₁ units · dashed: shell · ring: cutoff</output><output id="rsInfo"></output><output id="rsProbe"></output>';
+const dock=document.createElement('section');dock.id='rsDock';dock.hidden=true;dock.innerHTML='<div style="display:flex;gap:6px;flex-wrap:wrap"><label>View <select id="rsView"><option value="native">Coordinate-dependent</option><option value="mesh">Deformation mesh</option><option value="intrinsic">Intrinsic landmarks</option><option value="fundamental">Fundamental domain</option></select></label><label>Coordinates <select id="rsCoordinates"><option value="cartesian">Cartesian</option><option value="canonical">Canonical · local</option></select></label><label>Component <select id="rsComponent"><option value="re">Real</option><option value="im">Imaginary</option><option value="combined">Combined contours</option></select></label><label>Layer <select id="rsLayer"><option value="signed">Signed field</option><option value="zero">Zero contours</option></select></label><button id="rsMinus">− zoom</button><button id="rsPlus">+ zoom</button><button id="rsReset">Reset</button><button id="rsFit" hidden>Fit first shell</button></div><a href="../universality-machine/" style="color:#79d5c3">Choose D, m, p in Universality Machine ↗</a><a id="rsAtlas" style="color:#79d5c3;display:block">Edit this polynomial in the Atlas →</a><details id="rsEditor"><summary>Renormalization settings</summary><div style="display:flex;flex-wrap:wrap;gap:6px"><label>Return multiplier m <input id="rsEditM" type="number" min="2" max="9" value="2" style="width:65px"></label><label>Base return p <input id="rsEditP" type="number" min="1" max="1024" value="1" style="width:70px"></label><label>Levels <input id="rsEditLevels" type="number" min="0" max="9" value="5" style="width:65px"></label><label>Normalization <select id="rsNormalization"><option value="return">Orbit of 0 · measured scale</option><option value="fixed">Fixed spatial scale</option></select></label><label id="rsScaleRow" hidden>Scale a <input id="rsScale" type="number" step="any" value="-0.39953528" style="width:110px"></label></div><p id="rsEditorNote"></p><button id="rsApply">Apply &amp; restart</button> <a id="rsReplayLink" hidden>Open this polynomial by link</a><output id="rsEditError" role="status"></output></details><output id="rsLegend" hidden><span style="color:#50dfcc">━ Real zero</span> · <span style="color:#f3aa57">━ Imaginary zero</span> · white: sampled overlap</output><output id="rsIntrinsicLegend" hidden><span style="color:#50dfcc">━ Re = 0 · ◆ zero</span> · <span style="color:#f3aa57">━ Im = 0 · + critical</span> · grid: r₁ units · dashed: shell · ring: cutoff</output><output id="rsInfo"></output><output id="rsProbe"></output>';
 document.body.append(dock);Shell.register(ID,dock,stop);
-const style=document.createElement('style');style.textContent='#renormalization-stages-view[hidden]{display:none!important}#renormalization-stages-view button{background:#223047;color:white;border:1px solid #506176;border-radius:7px;padding:7px;min-height:36px}#rsDock label[hidden],#renormalization-stages-view label[hidden],#rsDock button[hidden]{display:none!important}#rsTime{width:100%;accent-color:#5ce2c7}#rsPreset{max-width:100%;min-width:0}';document.head.append(style);
+const style=document.createElement('style');style.textContent='#renormalization-stages-view[hidden]{display:none!important}#renormalization-stages-view button{background:#223047;color:white;border:1px solid #506176;border-radius:7px;padding:7px;min-height:36px}#rsDock label[hidden],#renormalization-stages-view label[hidden],#rsDock button[hidden]{display:none!important}#rsTime{width:100%;accent-color:#5ce2c7}';document.head.append(style);
 const $=id=>document.getElementById(id),cv=$('rsCanvas'),workerURL=new URL('renormalization-stages-worker.js?v=8',document.currentScript.src);
 function denseCurrent(){
  if(system.family==='editable')return system.coefficients;
@@ -24,60 +24,35 @@ function denseCurrent(){
  if(system.family==='sine')return null;
  const a=Array.from({length:system.d+1},()=>[0,0]);a[0]=system.c.slice();a[system.d]=[1,0];return a;
 }
-const formatCoefficients=a=>a.map(([r,i])=>i?r+':'+i:String(r)).join(', ');
 function normalizationUI(){
  const fixed=$('rsNormalization').value==='fixed';
  $('rsScaleRow').hidden=!fixed;
  $('rsEditorNote').textContent=fixed?'sₙ = aⁿ, s₀ = 1. Default a ≈ 1/α; set a = 1 for pure composition. Prescribed scaling is not evidence of universality.':'sₙ = P^N(0). A zero or divergent return cannot be normalized; switch to fixed scaling in that case.';
 }
 function syncEditor(){
- const a=denseCurrent();loadedGallery=system.title&&a?{title:system.title,viewWidth:system.viewWidth,coefficients:a}:null;$('rsPreset').value='current';$('rsEpsilonRow').hidden=true;$('rsPresetNote').textContent='';
- $('rsCoefficients').value=a?formatCoefficients(a):'';
+ const a=denseCurrent();
  $('rsEditM').value=system.m;$('rsEditP').value=system.p;$('rsEditLevels').value=system.levels;
  $('rsNormalization').value=system.normalization||'return';$('rsScale').value=system.scale??-.39953528;
- $('rsEditError').textContent=a?'':'The sine map is not a finite polynomial. Load a polynomial preset to replace it.';
+ $('rsEditError').textContent=a?'':'The sine map is not a finite polynomial, so these settings do not apply to it.';$('rsApply').disabled=!a;
  normalizationUI();syncReplayLink();
 }
 function syncReplayLink(){
+ const a=denseCurrent();$('rsAtlas').hidden=!a;if(a)$('rsAtlas').href=AtlasLinks.editURL(a);
  $('rsReplayLink').hidden=system.family!=='editable';
  if(system.family==='editable')$('rsReplayLink').href='?'+new URLSearchParams({renorm:JSON.stringify(system)});
 }
 function hCoefficients(){return RF.denseEven(window.FamilyKernels.normalized('universality',{model:'unstable-h'}).imported.b);}
-let presetJob=0,galleryEntries=[],galleryReady,loadedGallery=null;
-function prepareGallery(){
- if(!galleryReady)galleryReady=import('../../shared/universality/polynomial-gallery.mjs').then(async G=>{
-  galleryEntries=await G.loadGallery();G.addOptions($('rsPreset'),galleryEntries.filter(e=>!['h','g-star'].includes(e.id)));return G;
- }).catch(e=>{galleryReady=null;$('rsPresetNote').textContent='Gallery unavailable: '+e.message;});
- return galleryReady;
-}
-async function loadPreset(preset){
- const j=++presetJob;$('rsEditError').textContent='';
- try{
-  if(preset==='current'){syncEditor();return true;}
-  let a,normalization='return';loadedGallery=null;$('rsPresetNote').textContent='';
-  if(preset.startsWith('gallery:')){
-   const G=await prepareGallery();if(j!==presetJob||!active)return;
-   const e=galleryEntries.find(x=>'gallery:'+x.id===preset);if(!G||!e)throw Error('Unknown gallery polynomial.');
-   const suggested=G.replaySystem(e);loadedGallery=suggested;a=suggested.coefficients;normalization=suggested.normalization;
-   $('rsEditLevels').value=suggested.levels;$('rsScale').value=suggested.scale??G.scale;
-   $('rsPresetNote').textContent=e.formula+' · '+e.description;
-  }
-  else if(preset==='h'){a=hCoefficients();normalization='fixed';}
-  else if(preset==='custom'){a=[[-1.4,0],[0,0],[1,0],[.03,0]];}
-  else{
-   const response=await fetch('../../shared/universality/classes.json');if(!response.ok)throw Error('Cannot load the universal polynomial dictionary.');
-   const data=await response.json();if(j!==presetJob||!active)return;
-   a=RF.denseEven(data.classes.find(c=>c.id==='real-doubling-2').function.coefficients.map(c=>c.value));
-   if(preset==='mix'){
-    const h=hCoefficients(),epsilon=Number($('rsEpsilon').value);
-    if(!Number.isFinite(epsilon))throw Error('Enter a finite ε.');
-    a=Array.from({length:Math.max(a.length,h.length)},(_,i)=>[(a[i]?.[0]||0)+epsilon*(h[i]?.[0]||0),(a[i]?.[1]||0)+epsilon*(h[i]?.[1]||0)]);
-   }
-  }
-  if(j!==presetJob)return;
-  $('rsCoefficients').value=formatCoefficients(a);$('rsEditM').value=2;$('rsEditP').value=1;
-  $('rsNormalization').value=normalization;normalizationUI();return true;
- }catch(e){if(j===presetJob)$('rsEditError').textContent=e.message;}
+// Named starting polynomials of old and existing links (?renormEdit=h, universal, mix). Everything else comes from the Atlas.
+async function loadNamed(name){
+ let a=hCoefficients(),title='H · unstable eigenfunction',fixed=true;
+ if(name!=='h'){
+  const response=await fetch('../../shared/universality/classes.json');if(!response.ok)throw Error('Cannot load the universal polynomial.');
+  const g=RF.denseEven((await response.json()).classes.find(c=>c.id==='real-doubling-2').function.coefficients.map(c=>c.value));
+  fixed=false;title=name==='mix'?'g* + 0.001 H':'g* · fixed-point approximation';
+  a=name==='mix'?Array.from({length:Math.max(a.length,g.length)},(_,i)=>[(g[i]?.[0]||0)+.001*(a[i]?.[0]||0),0]):g;
+ }
+ if(!active)return;
+ system={family:'editable',title,coefficients:a,d:a.length-1,m:2,p:1,levels:5,c:[0,0],normalization:fixed?'fixed':'return',...(fixed?{scale:-.39953528}:{})};t=0;syncEditor();syncViewAvailability();refresh();
 }
 function syncViewAvailability(){
  const custom=system.family==='editable',fixed=custom&&system.normalization==='fixed';
@@ -93,18 +68,16 @@ function syncViewAvailability(){
 }
 function applyPolynomial(){
  try{
-  const coefficients=RF.parseCoefficients($('rsCoefficients').value);
+  const coefficients=denseCurrent();
   const candidate={family:'editable',coefficients,d:coefficients.length-1,m:Number($('rsEditM').value),p:Number($('rsEditP').value),levels:Number($('rsEditLevels').value),c:[0,0],normalization:$('rsNormalization').value};
-  if(loadedGallery&&JSON.stringify(coefficients)===JSON.stringify(loadedGallery.coefficients)){candidate.title=loadedGallery.title;if(Number.isFinite(loadedGallery.viewWidth))candidate.viewWidth=loadedGallery.viewWidth;}
+  if(system.title)candidate.title=system.title;if(Number.isFinite(system.viewWidth))candidate.viewWidth=system.viewWidth;
   if(candidate.normalization==='fixed')candidate.scale=Number($('rsScale').value);
   else if(coefficients[0][0]===0&&coefficients[0][1]===0)throw Error('P(0) = 0: measured return normalization would divide by zero. Choose fixed spatial scale.');
   if(!RF.valid(candidate)||!Number.isInteger(candidate.levels)||candidate.levels<0||candidate.levels>9||!Number.isFinite(RF.returnTime(candidate,candidate.levels))||RF.returnTime(candidate,candidate.levels)>1024)throw Error('Use m = 2–9, p ≥ 1, 0–9 levels, final return ≤ 1024, and fixed |a| between .05 and 2.');
-  presetJob++;system=candidate;t=0;if(candidate.viewWidth)camera={cx:0,cy:0,w:galleryWidth(candidate)};$('rsEditError').textContent='';$('rsEditor').open=false;
+  system=candidate;t=0;if(candidate.viewWidth)camera={cx:0,cy:0,w:galleryWidth(candidate)};$('rsEditError').textContent='';$('rsEditor').open=false;
   syncReplayLink();syncViewAvailability();refresh();
  }catch(e){$('rsEditError').textContent=e.message;}
 }
-$('rsPreset').onchange=()=>{presetJob++;$('rsEpsilonRow').hidden=$('rsPreset').value!=='mix';};
-$('rsLoadPreset').onclick=()=>loadPreset($('rsPreset').value);
 $('rsNormalization').onchange=normalizationUI;$('rsApply').onclick=applyPolynomial;
 function size(){stage.style.bottom=dock.getBoundingClientRect().height+'px';}
 new ResizeObserver(()=>{if(active)size()}).observe(dock);
@@ -178,15 +151,15 @@ function zoom(f){const cam=currentCamera();if(isIntrinsic())cam.fit=false;cam.w=
 $('rsFit').onclick=()=>{Object.assign(currentCamera(),{cx:0,cy:0,w:4,fit:true});refresh();};
 $('rsPlus').onclick=()=>zoom(.7);$('rsMinus').onclick=()=>zoom(1/.7);$('rsReset').onclick=()=>{if(isIntrinsic())Object.assign(currentCamera(),{cx:0,cy:0,w:4,fit:true});else if(isMesh())meshCamera={cx:0,cy:0,w:1.2};else camera={cx:0,cy:0,w:galleryWidth(system)};refresh();};
 let start=null;cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);start=[e.clientX,e.clientY];};cv.onpointerup=e=>{if(!start)return;let r=cv.getBoundingClientRect();const cam=currentCamera();if(isIntrinsic()&&intrinsicData&&Math.hypot(e.clientX-start[0],e.clientY-start[1])<5){const x=cam.cx+(e.clientX-r.left-r.width/2)*cam.w/r.width,y=cam.cy+(r.height/2-e.clientY+r.top)*cam.w/r.width;let nearest=null,best=14*cam.w/r.width;for(const [points,type] of [[intrinsicData.roots,'Zero'],[intrinsicData.critical,'Critical']])for(const z of points){const dist=Math.hypot(z.re/intrinsicData.radius-x,z.im/intrinsicData.radius-y);if(dist<best){best=dist;nearest={z,type};}}$('rsProbe').textContent=nearest?nearest.type+' · z/r = '+U.complex.format(U.complex.scale(nearest.z,1/intrinsicData.radius),5)+' · z = '+U.complex.format(nearest.z,5):'z/r = '+U.complex.format(U.C(x,y),5);start=null;return;}if(isIntrinsic())cam.fit=false;const dragWidth=isMesh()?Math.min(r.width/2,r.height/2):r.width;cam.cx-=(e.clientX-start[0])*cam.w/dragWidth;cam.cy+=(e.clientY-start[1])*cam.w/dragWidth;start=null;refresh();};cv.onpointercancel=()=>start=null;cv.onwheel=e=>{e.preventDefault();zoom(e.deltaY>0?1.15:1/1.15);};
-function startExperiment(){if(active)return;if(window.birthExpeditionActive?.()||window.birthRecordingActive?.()){F.toast('Stop the current expedition first');return;}Shell.activate(ID);window.birthClearInitialCheckpoint?.();active=true;syncEditor();prepareGallery();stage.hidden=dock.hidden=false;document.getElementById('cfg').classList.remove('on');Shell.sync();refresh();}
-function stop(){if(!active)return;active=false;presetJob++;worker?.terminate();worker=null;stage.hidden=dock.hidden=true;Shell.deactivate(ID);F.redraw();}
+function startExperiment(){if(active)return;if(window.birthExpeditionActive?.()||window.birthRecordingActive?.()){F.toast('Stop the current expedition first');return;}Shell.activate(ID);window.birthClearInitialCheckpoint?.();active=true;syncEditor();stage.hidden=dock.hidden=false;document.getElementById('cfg').classList.remove('on');Shell.sync();refresh();}
+function stop(){if(!active)return;active=false;worker?.terminate();worker=null;stage.hidden=dock.hidden=true;Shell.deactivate(ID);F.redraw();}
 $('rsExit').onclick=()=>{stop();$('cfg').classList.add('on');};
 $('renormalization-stages-entry').onclick=startExperiment;
 const query=new URLSearchParams(location.search);
 if(query.has('renorm')||query.has('renormEdit')||query.has('renormMesh'))window.addEventListener('load',async()=>{
  if(!parseSystem()){F.toast('Invalid renormalization address');return;}
  $('rsComponent').value='combined';if(query.has('renormMesh'))$('rsView').value='mesh';startExperiment();
- if(query.has('renormEdit')){$('rsEditor').open=true;const preset=query.get('renormEdit');if(['h','universal','mix','custom'].includes(preset)){$('rsPreset').value=preset;if(await loadPreset(preset))applyPolynomial();}}
+ const name=query.get('renormEdit');if(['h','universal','mix'].includes(name))await loadNamed(name).catch(e=>F.toast(e.message));
 },{once:true});
 window.RenormalizationStages={status:()=>({active,t,ready,system:{...system},component:$('rsComponent').value,angle:+$('rsAngle').value,coordinates:$('rsCoordinates').value,view:$('rsView').value,intrinsicRadius:intrinsicData?.radius??null,intrinsicBoundary:intrinsicData?.boundary??null,intrinsicChecked:intrinsicData?.checked??false,sector:intrinsicData?.sector??null,camera:{...camera}})};
 })();

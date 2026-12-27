@@ -83,3 +83,20 @@ test('landmarks and tables: nothing overflows, desktop too',async()=>{ for(const
   await open(page,'#space=mcmullen'); assert.ok(await page.getByRole('button',{name:/computed points/}).count()); await page.getByRole('button',{name:/^\+ 3\d\d computed points/}).click(); await page.waitForFunction(()=>parseInt(document.getElementById('count').textContent)>380); await page.locator('#mode').click(); assert.ok(await page.locator('tbody tr').count()===60); assert.ok(await fits(page)); await page.locator('#more').click(); assert.equal(await page.locator('tbody tr').count(),120);
   await page.locator('tbody tr').nth(70).click(); await page.locator('#source summary').first().click(); await page.waitForFunction(()=>/verified|exact/.test(document.getElementById('source').innerText)); assert.ok(await fits(page));
 },{viewport:{width,height:800},isMobile:width<600,hasTouch:width<600}); });
+
+test('polynomial builder: start from g*, sweep, combine with H, and open exactly that polynomial',()=>phone(async page=>{
+  await open(page,'#new=1&space=general'); await page.getByLabel('Start from',{exact:true}).selectOption('polynomial:g-star'); assert.equal(await page.getByLabel('Coefficient a0').inputValue(),'1');
+  const g=await page.evaluate(()=>AtlasApp.atlas.get('poly:g-star').coords.coeff), h=await page.evaluate(()=>AtlasApp.atlas.get('poly:h').coords.coeff);
+  await page.locator('#combine summary').click(); await page.getByLabel('Second polynomial').selectOption('polynomial:h'); await page.getByLabel('Amount').fill('0.01');
+  const opened=()=>page.locator('#explore').evaluate(a=>JSON.parse(new URLSearchParams(a.href.split('#')[1]).get('kpoly'))[1]);
+  let c=await opened(); assert.equal(c.length,Math.max(g.length,h.length)); for(let k=0;k<c.length;k++)assert.ok(Math.abs(c[k][0]-((g[k]?.[0]||0)+.01*(h[k]?.[0]||0)))<1e-15,'a'+k);
+  // changing the amount starts again from the same polynomial; it does not pile up
+  await page.getByLabel('Amount').fill('0'); c=await opened(); assert.deepEqual(c.slice(0,g.length),g);
+  await page.locator('#sweep summary').click(); await page.getByLabel('Varied coefficient').selectOption('2'); await page.getByLabel('Sweep coefficient').evaluate(e=>{ e.value='500'; e.dispatchEvent(new Event('input',{bubbles:true})); });
+  c=await opened(); assert.ok(Math.abs(c[2][0]-(g[2][0]+.5*Math.abs(g[2][0])))<1e-11); assert.ok(await fits(page));
+  assert.match(await page.locator('[data-open=param]').innerText(),/a2/); await page.locator('#explore').click(); await lab(page); assert.equal(await page.evaluate(()=>cfg.fk.general.coeff[2][0]),c[2][0]);
+}));
+
+test('a polynomial page opens its renormalization replay',()=>phone(async page=>{
+  await open(page,'#id=poly:sin-7'); await page.locator('[data-open=renorm]').click(); await page.waitForFunction(()=>window.RenormalizationStages?.status().ready); const s=await page.evaluate(()=>RenormalizationStages.status().system); assert.equal(s.d,7); assert.equal(s.normalization,'fixed'); assert.equal(s.title,'Sine · degree 7');
+}));

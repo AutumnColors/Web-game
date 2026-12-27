@@ -216,6 +216,7 @@ const parseField=(fam,key,value)=>parseC(value,fam==='moonshine'&&key==='c'?1e18
 function mountControls(root,next,msg){
   const s=space(); if(!s) return null;
   const fam=FK.FAMILIES[s.family], p=FK.normalized(s.family,next.fk?.[s.family]), rows=[];
+  if(s.family==='general'){ const a=el('a','Edit this polynomial in the Atlas →');a.href=AtlasLinks.editURL(p.coeff,p.active);a.className='opt';a.style.cssText='display:block;color:inherit;text-decoration:none';root.append(a);return ()=>true; }
   for(const def of fam.params){
     if(s.kind==='parameter'&&!def.family) continue;   // the plane's coordinate is the parameter itself
     const row=el('label',def.label);row.style.cssText='display:grid;gap:5px;font-size:13px';
@@ -263,7 +264,7 @@ function descriptor(famId,kind){
     return {key:'fk.'+famId+'.'+d.key,label:d.label,get,set,format:v=>String(v),parse:v=>{const x=Number(v);return Number.isFinite(x)?(d.type==='int'?Math.round(x):x):null;}};
   });
   const own=fam.params.filter(d=>d.family);
-  return {catalog:kind==='dynamical'&&famId!=='universality'&&!FK.isUfp(famId)?famId:null,filters:[['period','Cycle length']],fields,
+  return {create:famId==='general'?AtlasLinks.editURL(FK.FAMILIES.general.defaults.coeff):null,catalog:kind==='dynamical'&&famId!=='universality'&&!FK.isUfp(famId)?famId:null,filters:[['period','Cycle length']],fields,
     validate:state=>FK.validate(famId,FK.normalized(famId,state.fk?.[famId])),albumLink:fam.album,
     // parameter plane: the distinct family-level settings that album entries use (e.g. n = m = 3 and n = m = 2)
     planePresets:kind==='parameter'&&own.length?all=>{

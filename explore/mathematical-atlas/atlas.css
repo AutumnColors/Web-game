@@ -60,7 +60,7 @@ details details{margin:4px 0;border-radius:8px}details details summary{padding:7
 pre{white-space:pre-wrap;overflow-wrap:anywhere;font:12.5px/1.5 ui-monospace,Menlo,monospace;margin:0;max-height:320px;overflow:auto}
 .pic{width:100%;border-radius:10px;display:block}
 /* create */
-form{display:grid;gap:14px;max-width:620px}
+form{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;max-width:620px}
 form label{display:grid;gap:5px;font-size:14px;color:var(--muted)}form input,form select,form textarea{color:var(--ink);font-size:16px;width:100%}
 .coef{display:grid;grid-template-columns:42px 1fr 44px;gap:8px;align-items:center}.coef+.coef{margin-top:8px}.coef span{color:var(--muted)}
 .live{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;overflow-wrap:anywhere}.err{color:#ffb4a8}
@@ -70,3 +70,9 @@ body.has-tray{padding-bottom:70px}
 #toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:#e8edf5;color:#0b1019;border-radius:10px;padding:10px 16px;max-width:88vw;z-index:9;opacity:0;pointer-events:none;transition:opacity .2s}#toast.on{opacity:1}
 @media(min-width:760px){.hero{grid-template-columns:320px 1fr;gap:24px}}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
+form .row select,form .row input{flex:1;min-width:0;width:auto}form input[type=range]{width:100%;padding:0;accent-color:var(--mint);margin-top:10px}
+form label,form details,form>div>*{min-width:0}form .row{flex-wrap:wrap}form .row>*{flex:1 1 90px}
+/* the polynomial, its picture and the way into the viewer stay in sight while coefficients change */
+.live.poly{position:sticky;top:0;z-index:3;display:grid;grid-template-columns:96px minmax(0,1fr);gap:4px 12px;align-items:center;box-shadow:0 6px 18px #000a}
+.live.poly .pic{grid-column:1;grid-row:1/span 4;width:96px;min-height:96px}.live.poly>:not(.pic){grid-column:2;margin:0}.live.poly>.err:only-child{grid-column:1/-1}
+.live.poly b{max-height:4.5em;overflow:auto}.live.poly #explore{justify-self:start}

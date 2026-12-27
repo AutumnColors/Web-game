@@ -23,7 +23,7 @@ test('every family: capability, one honest step, and back',async t=>{
   for(const f of Object.values(FK.FAMILIES))await t.test(f.id,()=>phone('#f='+f.spaces.dynamical.id+'&it=12'+(f.id==='newton'?'&kp=0.2,0.1':''),async page=>{
     const panel=await open(page),start=await read(page),space=f.id==='henon';
     assert.equal(await panel.locator('#renorm-mode-time').isDisabled(),space);
-    assert.equal(await panel.locator('#renorm-reason').isVisible(),['henon','ikeda','tangent'].includes(f.id));
+    assert.equal(await panel.locator('#renorm-reason').isVisible(),['henon','ikeda','tangent','general'].includes(f.id));
     // a typed α works everywhere, so this step does not depend on a cascade
     await panel.getByLabel('Renormalization scale source').selectOption('manual');assert.equal((await read(page)).source==='manual',false,'no α is assumed');
     await panel.getByLabel('Typed alpha').fill('-1.5+0.2i');await panel.getByLabel('Typed alpha').press('Enter');

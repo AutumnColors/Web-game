@@ -784,7 +784,7 @@ test('clean family launcher opens existing spaces without altering viewer layers
    assert.equal(await page.locator('#gPal').isVisible(),false);
    assert.equal(await page.locator('#advancedSetup').isVisible(),false);   // the launcher hides Advanced setup; the Atlas link sits in the landing
    assert.equal(await page.locator('#atlas-entry').getAttribute('href'),'../mathematical-atlas/');
-   assert.deepEqual(await page.locator('#familyLanding > :visible').evaluateAll(es=>es.map(e=>e.id)),['landingExplore','atlas-entry','all-families']);
+   assert.deepEqual(await page.locator('#familyLanding > :visible').evaluateAll(es=>es.map(e=>e.id)),['landingExplore','multibrot-start','atlas-entry','all-families']);
    assert.equal(await page.locator('#gFractal').isVisible(),false);
    const fixed=mode==='ufpoutcome';
    await openFamilies(page);await page.locator('#familyLanding [data-space="'+(fixed?'universality':id)+'"]').click();

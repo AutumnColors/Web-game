@@ -160,20 +160,22 @@ test('rational radiation preset opens at its fixed native time and scaled camera
   }finally{await browser.close();}
 });
 
-test('General Polynomial: live sweep, reload and switch planes on mobile',async()=>{
+test('General Polynomial: the viewer shows it, the Atlas edits it, and both planes finish',async()=>{
  const browser=await chromium.launch({headless:true,...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{})});
  try{
   const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
-  await page.goto(BASE+'birth-of-structure-lab/#f=general&m=escape&x=5&y=0&w=15');
-  await page.click('#poly-editor summary');
-  await page.locator('#poly-sweep').fill('100');
-  await page.waitForFunction(()=>Math.abs(cfg.fk.general.lambda.re+.09)<1e-10);
-  await page.waitForFunction(()=>location.hash.includes('kpoly=')&&Math.abs(parseFloat(location.hash.split('kp=')[1])+.09)<1e-10);
-  await page.reload();
-  await page.waitForFunction(()=>Math.abs(cfg.fk.general.lambda.re+.09)<1e-10);
-  await page.click('#poly-editor summary');
+  await page.goto(BASE+'birth-of-structure-lab/#f=general&m=escape&kp=-0.09,0&kpoly=[3,[[0,0],[0,0],[1,0],[-0.09,0]]]&x=5&y=0&w=15');
+  await settle(page);
+  await page.click('#poly-panel summary');
+  assert.match(await page.locator('#poly-rule').textContent(),/−0\.09z³ \+ z²/);
+  assert.equal(await page.locator('#poly-panel input,#poly-panel textarea').count(),0,'coefficients are not edited here');
+  assert.ok(await page.locator('#poly-jump option').count()>3);
   await page.click('#poly-switch');
   await page.waitForFunction(()=>cfg.fractal==='generalparam'&&cfg.mode==='fcriticalset');
   await settle(page);
+  await page.click('#poly-switch');await page.waitForFunction(()=>cfg.fractal==='general');
+  await page.click('#poly-edit');await page.waitForFunction(()=>document.querySelector('[aria-label="Coefficient a3"]')?.value==='-0.09');
+  await page.getByLabel('Coefficient a3').fill('0.2i');await page.locator('#explore').click();
+  await page.waitForFunction(()=>typeof cfg!=='undefined'&&cfg.fk?.general?.coeff[3]?.[1]===.2);
  }finally{await browser.close()}
 });
