@@ -19,7 +19,9 @@ function open(){
 }
 async function load(){
   const tx=db.transaction(['objects','views','meta']), [o,v,f]=await Promise.all([wait(tx.objectStore('objects').getAll()),wait(tx.objectStore('views').getAll()),wait(tx.objectStore('meta').get('favorites'))]);
-  mem.objects=new Map(o.map(x=>[x.id,x])); mem.views=new Map(v.map(x=>[x.id,x])); mem.favorites=new Set(f?.list||[]);
+  // V1 records stay on disk unchanged. Fill new defaults/context in memory only;
+  // preserve unreadable records for export/removal instead of silently deleting them.
+  mem.objects=new Map(o.map(x=>{try{return [x.id,cleanObject(x)];}catch(e){return [x.id,{...x,invalid:e.message}];}})); mem.views=new Map(v.map(x=>[x.id,x])); mem.favorites=new Set(f?.list||[]);
 }
 function emit(){ revision++; for(const fn of listeners)try{fn();}catch(e){ console.error(e); } }
 async function write(stores,fn){
@@ -39,29 +41,44 @@ function cleanObject(o){
   const coords=Atlas.normalizeCoords(o.space,o.coords), poly=o.space==='general';
   if(poly&&coords.coeff.length>257)throw Error('Too many coefficients');
   const out={schemaVersion:1,id:o.id,kind:kind==='point'?'point':poly?'polynomial':'system',category:poly&&kind!=='point'?'functions':'systems',space:o.space,title:str(o.title,200,'name')||'Untitled',coords,origin:'user',status:'unclassified',created:str(o.created,40,'date')||now(),updated:str(o.updated,40,'date')||now()};
-  if(kind==='point')out.z={re:fin(o.z?.re,'point'),im:fin(o.z?.im,'point')};
+  if(kind==='point'){
+    if(!['newton','moonshine'].includes(o.space))throw Error('Unsupported dynamical-point space');
+    out.z={re:fin(o.z?.re,'point'),im:fin(o.z?.im,'point')};out.context=Atlas.pointContext(o);
+  }else if(o.space==='moonshine')out.context=Atlas.cleanContext(o.space,o.context);
   if(poly){ out.degree=coords.coeff.length-1; if(o.active!==undefined){ if(!Number.isInteger(o.active)||o.active<0||o.active>256)throw Error('Invalid coefficient index'); out.active=o.active; } }
   else if(coords.d)out.degree=coords.d;
   const notes=str(o.notes,20000,'notes'); if(notes)out.notes=notes;
   if(o.tags!==undefined){ if(!Array.isArray(o.tags)||o.tags.length>50)throw Error('Invalid tags'); const t=o.tags.map(x=>str(x,60,'tag')).filter(Boolean); if(t.length)out.tags=t; }
   // digits exactly as typed, e.g. more than a double can hold, or 1/3
-  if(o.text&&typeof o.text==='object'&&!Array.isArray(o.text)){ const t={}; for(const [k,v] of Object.entries(o.text).slice(0,300)){ if(!/^[\w]{1,20}$/.test(k)||!Array.isArray(v)||v.length!==2||!v.every(x=>typeof x==='string'&&/^[-+\d./e]{1,200}$/i.test(x)))throw Error('Invalid digits'); t[k]=[...v]; } if(Object.keys(t).length)out.text=t; }
+  if(o.text!==undefined){ const t=Atlas.cleanText(o.space,coords,o.text); if(Object.keys(t).length)out.text=t; }
   if(o.from)out.from=str(o.from,200,'origin'); if(o.pins!==undefined){ if(!Array.isArray(o.pins)||o.pins.length>20)throw Error('Invalid pins'); const p=o.pins.map(cleanPin); if(p.length)out.pins=p; }
   return out;
 }
 function cleanView(v){
   if(!/^view:[\w-]{1,80}$/.test(v?.id||''))throw Error('Invalid view id');
   const hash=str(v.hash,60000,'view link'); if(!hash||!/^f=[a-z0-9]+(&|$)/i.test(hash)||/[<>"\s]/.test(hash))throw Error('Invalid view link');
+  try{for(const item of hash.split('&')){const i=item.indexOf('=');if(i<1)throw Error(); decodeURIComponent(item.slice(i+1));}}catch(e){throw Error('Invalid view link encoding');}
   return {schemaVersion:1,id:v.id,object:str(v.object,200,'object')||null,title:str(v.title,200,'name')||'View',hash,layer:str(v.layer,60,'layer'),image:!!v.image,note:str(v.note,2000,'note'),created:str(v.created,40,'date')||now()};
 }
 /* ---------- objects ---------- */
 const list=()=>[...mem.objects.values()].sort((a,b)=>b.created.localeCompare(a.created));
 const get=id=>mem.objects.get(id)||null;
-function find(space,coords,z){ let k; try{ k=Atlas.identity(space,coords); }catch(e){ return null; } return list().find(o=>o.space===space&&(z?o.kind==='point'&&o.z.re===z.re&&o.z.im===z.im:o.kind!=='point')&&Atlas.identity(o.space,o.coords)===k)||null; }
+function find(space,coords,z,options={}){
+  let k;try{k=z?Atlas.pointIdentity({space,coords,z,...options}):Atlas.identity(space,coords,options.text);}catch(e){return null;}
+  return list().find(o=>{try{
+    if(o.invalid||o.space!==space||(!!z)!==(o.kind==='point'))return false;
+    if(z)return Atlas.pointIdentity(o)===k;
+    if(Atlas.recordIdentity(o)!==k)return false;
+    if(space==='general'&&options.active!==undefined&&(o.active??o.coords.coeff.length-1)!==options.active)return false;
+    if(space==='moonshine'&&options.context&&JSON.stringify(Atlas.cleanContext(space,o.context))!==JSON.stringify(Atlas.cleanContext(space,options.context)))return false;
+    return true;
+  }catch(e){return false;}})||null;
+}
+const objectKey=o=>o.kind==='point'?Atlas.pointIdentity(o):Atlas.recordIdentity(o);
 async function save(draft){
   await open();   // the draft may update a saved object: its coordinates then stay as they were
   const old=draft.id?get(draft.id):null, o=cleanObject({...draft,id:draft.id||uid(),created:old?old.created:draft.created,updated:now()});
-  if(old&&Atlas.identity(old.space,old.coords)!==Atlas.identity(o.space,o.coords))throw Error('A saved object keeps its coordinates. Save a new one instead.');
+  if(old&&(old.kind!==o.kind||objectKey(old)!==objectKey(o)))throw Error('A saved object keeps its coordinates. Save a new one instead.');
   await write(['objects'],s=>s('objects').put(o)); return o;
 }
 async function remove(id){ await open(); const views=[...mem.views.values()].filter(v=>v.object===id); await write(['objects','views','images','meta'],s=>{ s('objects').delete(id); for(const v of views){ s('views').delete(v.id); s('images').delete(v.id); } s('meta').put({id:'favorites',list:[...mem.favorites].filter(x=>x!==id)}); }); }
@@ -69,8 +86,11 @@ async function remove(id){ await open(); const views=[...mem.views.values()].fil
 let cacheRev=-1, cache=new Map();
 function pins(plane){ if(cacheRev!==revision){ cacheRev=revision; cache=new Map(); for(const o of mem.objects.values())for(const p of o.pins||[]){ if(!cache.has(p.plane))cache.set(p.plane,[]); cache.get(p.plane).push({re:p.re,im:p.im,object:o.id,title:o.title}); } } return cache.get(plane)||NONE; }
 const NONE=Object.freeze([]);
-async function pin(draft,at){ await open(); const old=find(draft.space,draft.coords,draft.kind==='point'?draft.z:null), base=old||draft; return save({...base,pins:[...(base.pins||[]).filter(p=>p.plane!==at.plane||p.re!==at.re||p.im!==at.im),at]}); }
-async function unpin(at){ await open(); const hits=list().filter(o=>(o.pins||[]).some(p=>p.plane===at.plane&&p.re===at.re&&p.im===at.im)); await write(['objects'],s=>{ for(const o of hits){ const left=o.pins.filter(p=>!(p.plane===at.plane&&p.re===at.re&&p.im===at.im)), {pins:_,...rest}=o; s('objects').put({...rest,...(left.length?{pins:left}:{}),updated:now()}); } }); }
+// Serialize same-tab pin changes so a rapid second tap cannot overwrite the first snapshot.
+let pinQueue=Promise.resolve();
+function queuedPin(fn){const p=pinQueue.then(fn,fn);pinQueue=p.catch(()=>{});return p;}
+function pin(draft,at){return queuedPin(async()=>{ await open(); const old=(draft.id&&get(draft.id))||find(draft.space,draft.coords,draft.kind==='point'?draft.z:null,{text:draft.text,context:draft.context,active:draft.active}), base=old||draft; return save({...base,pins:[...(base.pins||[]).filter(p=>p.plane!==at.plane||p.re!==at.re||p.im!==at.im),at]}); });}
+function unpin(at){return queuedPin(async()=>{ await open(); const hits=list().filter(o=>(o.pins||[]).some(p=>p.plane===at.plane&&p.re===at.re&&p.im===at.im)); await write(['objects'],s=>{ for(const o of hits){ const left=o.pins.filter(p=>!(p.plane===at.plane&&p.re===at.re&&p.im===at.im)), {pins:_,...rest}=o; s('objects').put({...rest,...(left.length?{pins:left}:{}),updated:now()}); } }); });}
 /* ---------- views and images ---------- */
 const views=object=>[...mem.views.values()].filter(v=>object===undefined||v.object===object).sort((a,b)=>b.created.localeCompare(a.created));
 async function saveView(v,image){ const o=cleanView({...v,id:v.id||'view:'+root.crypto.randomUUID(),image:!!image}); if(image&&(!(image instanceof root.Blob)||!/^image\/(png|webp|jpeg)$/.test(image.type)||image.size>MAX_IMAGE))throw Error('Invalid picture'); await write(['views','images'],s=>{ s('views').put(o); if(image)s('images').put({id:o.id,blob:image}); }); return o; }
@@ -88,9 +108,9 @@ async function exportData({images=true}={}){
 /* Checks everything first. With dryRun nothing is written. An object or view that is already here is left as it is. */
 async function importData(data,{dryRun=false}={}){
   await open(); if(data?.format!==FORMAT||data.schemaVersion!==1||!Array.isArray(data.objects)||!Array.isArray(data.views))throw Error('This is not an Atlas backup.');
-  const report={objects:0,views:0,images:0,favorites:0,existing:0,rejected:[]}, objects=[], vs=[], pics=[];
-  for(const o of data.objects)try{ const c=cleanObject(o); if(mem.objects.has(c.id))report.existing++; else objects.push(c); }catch(e){ report.rejected.push({id:String(o?.id).slice(0,90),reason:e.message}); }
-  for(const v of data.views)try{ const c=cleanView(v); if(mem.views.has(c.id)){ report.existing++; continue; } const p=data.images?.[c.id]; if(c.image&&typeof p==='string'){ const m=/^data:(image\/(?:png|webp|jpeg));base64,([A-Za-z0-9+/=]+)$/.exec(p); if(!m||m[2].length>MAX_IMAGE*4/3+4)throw Error('Invalid picture'); pics.push({id:c.id,blob:new root.Blob([Uint8Array.from(root.atob(m[2]),x=>x.charCodeAt(0))],{type:m[1]})}); } else c.image=false; vs.push(c); }catch(e){ report.rejected.push({id:String(v?.id).slice(0,90),reason:e.message}); }
+  const report={objects:0,views:0,images:0,favorites:0,existing:0,rejected:[]}, objects=[], vs=[], pics=[], objectIds=new Set(mem.objects.keys()), viewIds=new Set(mem.views.keys());
+  for(const o of data.objects)try{ const c=cleanObject(o); if(objectIds.has(c.id))report.existing++; else {objectIds.add(c.id);objects.push(c);} }catch(e){ report.rejected.push({id:String(o?.id).slice(0,90),reason:e.message}); }
+  for(const v of data.views)try{ const c=cleanView(v); if(viewIds.has(c.id)){ report.existing++; continue; } const p=data.images?.[c.id]; if(c.image&&typeof p==='string'){ const m=/^data:(image\/(?:png|webp|jpeg));base64,([A-Za-z0-9+/=]+)$/.exec(p); if(!m||m[2].length>MAX_IMAGE*4/3+4)throw Error('Invalid picture'); pics.push({id:c.id,blob:new root.Blob([Uint8Array.from(root.atob(m[2]),x=>x.charCodeAt(0))],{type:m[1]})}); } else c.image=false; viewIds.add(c.id);vs.push(c); }catch(e){ report.rejected.push({id:String(v?.id).slice(0,90),reason:e.message}); }
   const fav=(Array.isArray(data.favorites)?data.favorites:[]).filter(x=>typeof x==='string'&&x.length<200&&!mem.favorites.has(x));
   Object.assign(report,{objects:objects.length,views:vs.length,images:pics.length,favorites:fav.length});
   if(!dryRun&&objects.length+vs.length+fav.length)await write(STORES,s=>{ for(const o of objects)s('objects').put(o); for(const v of vs)s('views').put(v); for(const p of pics)s('images').put(p); s('meta').put({id:'favorites',list:[...mem.favorites,...fav]}); });

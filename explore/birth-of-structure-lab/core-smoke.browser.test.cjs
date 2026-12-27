@@ -1199,7 +1199,7 @@ test('PR smoke: library cascade path and Julia preview',()=>phone(async page=>{
 },URL+'#f=mandelbrot&x=-0.65&y=0&w=3.8&m=escape'));
 
 test('PR smoke: g* and H open from the Atlas in the native viewer',()=>phone(async page=>{
- const open=async(id,index)=>{await page.goto('about:blank');await page.goto(URL+'../mathematical-atlas/#id='+id);await page.locator('[data-open=dyn]').nth(index).click();await page.waitForFunction(()=>typeof cfg!=='undefined'&&typeof classify==='function'&&typeof eng!=='undefined'&&/universality|fp$/.test(cfg.fractal));};
+ const open=async(id,index)=>{await page.goto('about:blank');await page.goto(URL+'../mathematical-atlas/#id='+id);await page.locator(index?'[data-open=model]':'[data-open=dyn]').click();await page.waitForFunction(()=>typeof cfg!=='undefined'&&typeof classify==='function'&&typeof eng!=='undefined'&&/universality|fp$/.test(cfg.fractal));};
  await open('ufp:feigenbaumfp',0);
  assert.deepEqual(await page.evaluate(()=>[cfg.fractal,cfg.fk.feigenbaumfp.mode]),['feigenbaumfp','native']);
  await open('poly:h',1);

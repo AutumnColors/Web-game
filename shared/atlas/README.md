@@ -12,7 +12,7 @@ One catalogue of families, systems, functions, fractals and universality data. T
 | Families: name, group, order, coordinates | `spaces.js` | `node --test shared/atlas/atlas.test.cjs` |
 | Formulas, evaluation, layers, defaults | the engines (`family-kernels.js`, …), never here | |
 
-Generated, never edited: `data/catalog.json`, `data/report.json`, and `combinatorial`, `period8`, `records`, `family-presets`, `polynomial-gallery` `.json` in `explore/julia-album/`. CI fails when they are stale.
+Generated, never edited: `data/catalog.json`, `data/picker.json`, `data/report.json`, and `combinatorial`, `period8`, `records`, `family-presets`, `polynomial-gallery` `.json` in `explore/julia-album/`. CI fails when they are stale.
 
 ## Rules
 
@@ -39,3 +39,10 @@ Two things still sit in the archived Album folder and are only code and pictures
 - view `{id:'view:…', object, title, hash, layer?, image, created}`; `hash` is a complete Lab link.
 
 Pins of the previous version (`universal-lab-*-pins*` in localStorage) are neither read nor deleted. Modular Worlds still keeps its own τ pins.
+
+### Replay and exact input
+
+- `Atlas.ready().then(a => a.picker())` returns the generated named-system projection, with a canonical `objectId` for each old named choice and its instrument representations. The Lab no longer loads or rebuilds the legacy Album catalog. The generator preserves the Album's compatibility choices; neither JSON projection is edited by hand.
+- Exact input decimals and fractions are validated against their numerical projection, reduced to a rational identity, and copied literally. Most viewers still use binary64; native Julia links retain terminating decimals for the adaptive-precision engine. Nonterminating fractions are approximated in viewer links, not in saved identity.
+- Point objects save chart and normalized-return coordinates (period, anchor and scale); the point is in that plane, not necessarily the native z-plane. Coefficient slices retain their selected index even when that coefficient is zero. Exponential polynomial maps save both λ and a.
+- Old V1 records are normalized in memory. Context can be inferred from a unique existing point pin; ambiguous records are preserved for export/deletion but are not replayed as a different map.

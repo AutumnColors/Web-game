@@ -37,6 +37,12 @@ test('pins stay in their own plane: fixed parameters, coefficient planes, additi
   await pin(poly(3,.1),{re:.3,im:0,n:2}); assert.equal(await has(poly(3,.7),{re:.3,im:0}),true,'the varied coefficient is not part of the plane'); assert.equal(await has(poly(1,.1),{re:.3,im:0}),false);
   await pin('#f=expparam&ec=add&x=0&y=0&w=8&r=0',{re:.5,im:1,n:3}); assert.equal(await has('#f=expparam&ec=mul&x=0&y=0&w=8&r=0',{re:.5,im:1}),false); assert.ok(await page.evaluate(()=>AtlasStore.list().some(o=>o.space==='exponential'&&Math.abs(Math.hypot(o.coords.lambda.re,o.coords.lambda.im)-Math.exp(.5))<1e-14)));
   await pin('#f=newton&kp=0,0.8660254037844386&x=0&y=0&w=4&r=0',{re:.2,im:.1,n:4}); assert.equal(await has('#f=newton&kp=0,0.5&x=0&y=0&w=4&r=0',{re:.2,im:.1}),false); assert.equal(await page.evaluate(()=>AtlasStore.list().find(o=>o.kind==='point').z.re),.2);
+  const normalized='#f=newton&kp=0,0.8660254037844386&rk=4&rq=0,0&rs=-0.25,0&x=0&y=0&w=4&r=0';
+  await pin(normalized,{re:.2,im:.1,n:5});
+  const id=await page.evaluate(()=>AtlasStore.list().find(o=>o.context?.returnMap).id);
+  await atlas(page,'#id='+encodeURIComponent(id));await page.locator('[data-open=dyn]').click();
+  await page.waitForFunction(()=>typeof cfg!=='undefined'&&FamilyKernels.returnOf(cfg)?.period===4);
+  assert.deepEqual(await page.evaluate(()=>[pin.re,pin.im,cfg.renorm.scale.re]),[.2,.1,-.25]);
 }));
 
 test('Save to Atlas keeps the picture, the exact view and the object, without copying built-in ones',()=>phone(async page=>{

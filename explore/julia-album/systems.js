@@ -90,7 +90,7 @@ function fibonacciPair(level=0){
 }
 function expoHash(e,rep){
   const X=root.ExponentialMath, sys=e.system, anchor=e.anchorPoint||C(0), q=e.returnPeriod||e.q||1;
-  const base='f=exponential&ef='+sys.family+'&el='+fmt(sys.lambda.re)+','+fmt(sys.lambda.im)+(sys.family==='bridge'?'&en='+sys.n:'')+'&ea='+fmt(anchor.re)+','+fmt(anchor.im)+'&eq='+q;
+  const base='f=exponential&ef='+sys.family+'&el='+fmt(sys.lambda.re)+','+fmt(sys.lambda.im)+(sys.family==='bridge'?'&en='+sys.n:sys.family==='poly'?'&eA='+fmt(sys.a?.re??1)+','+fmt(sys.a?.im??0):'')+'&ea='+fmt(anchor.re)+','+fmt(anchor.im)+'&eq='+q;
   if(rep==='global'){ const cam=e.camera&&e.camera.w<10?{cx:0,cy:0,w:sys.family==='poly'?4:12}:(e.camera||{cx:0,cy:0,w:12}); return base+'&m='+(e.layer==='xdrift'||e.layer==='xnonlin'?'xclass':e.layer)+'&x='+cam.cx+'&y='+cam.cy+'&w='+cam.w+'&r=0'; }
   return base+'&m='+(rep==='nonlinear'?'xnonlin':'xdrift')+'&eR=0.25&eN=normalized&eM=series&eE=auto&x=0&y=0&w=2.6&r=0';
 }

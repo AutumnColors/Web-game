@@ -101,9 +101,8 @@ const JuliaAlbumMarkers=(()=>{
  function load(){
   if(attempted)return inFlight||Promise.resolve(points);
   attempted=true;
-  inFlight=fetch('../../shared/atlas/sources/combinatorial.json').then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json();}).then(data=>{
-   if(!Array.isArray(data.records))throw Error('Invalid center dictionary');
-   const catalog=data.records.filter(r=>r.degree===2&&valid(r.c)).map(r=>({...r.c,period:r.period}));
+  inFlight=Atlas.ready().then(atlas=>{
+   const catalog=atlas.objectsForSpace('unicritical').filter(r=>r.aliases?.some(a=>a.startsWith('comb:'))&&r.coords?.d===2&&valid(r.coords.c)).map(r=>({...r.coords.c,period:r.period}));
    // Use dictionary coordinates when available and retain the deeper real cascade.
    points=[...catalog,...known.filter(p=>p.accumulation||!catalog.some(c=>equals(c,p)))];
    return points;
@@ -116,7 +115,7 @@ const JuliaAlbumMarkers=(()=>{
   const plane=planeOf(cfg),saved=pins(cfg),old=saved.some(q=>equals(q,p)),at={plane,re:p.re,im:p.im},from=AtlasLinks.fromConfig(cfg,p);
   if(!plane||!old&&from.reason){toast(from.reason||'This plane has no pins.');return old;}
   const point=cfg.fractal==='newton'||cfg.fractal==='moonshine',next=old?saved.filter(q=>!equals(q,p)):[...saved,{re:p.re,im:p.im}];
-  const draft={kind:point?'point':from.space==='general'?'polynomial':'system',space:from.space,coords:from.coords,active:from.active,...(point?{z:{re:p.re,im:p.im}}:{}),
+  const draft={kind:point?'point':from.space==='general'?'polynomial':'system',space:from.space,coords:from.coords,active:from.active,text:from.text,context:from.context,...(point?{z:{re:p.re,im:p.im}}:{}),
    title:(point?'Point z = '+Atlas.complexText(p,8)+' · '+Atlas.Spaces.byId[from.space].title:from.coords?Atlas.Spaces.byId[from.space].formula+' · '+Atlas.coordsText(from,8):'').slice(0,200)};
   waiting.set(plane,next);const done=()=>{if(waiting.get(plane)===next)waiting.delete(plane);revision++;needDraw=true;syncSelected();};
   (old?AtlasStore.unpin(at):AtlasStore.pin(draft,at)).then(done,()=>{done();toast('Could not save pin: browser storage unavailable');});

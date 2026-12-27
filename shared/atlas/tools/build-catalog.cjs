@@ -45,7 +45,7 @@ for(const e of src.presets.entries){
   add(o,'fk:'+e.id,from('sources/family-presets.json','entries',e.id));
 }
 /* ---------- exponential catalogue ---------- */
-for(const e of ExponentialMath.catalog())add({id:'system:exponential:'+e.id,kind:'system',category:'systems',space:'exponential',title:e.name,coords:{map:e.system.family,lambda:e.system.lambda,n:e.system.n},status:'exact',classification:e.classification.label+' ('+e.classification.status+')',description:e.description,layer:e.layer,view:e.camera,tags:e.rotation?['rotation']:undefined},'exp:'+e.id,{origin:L+'exponential-math.js catalog()',id:e.id});
+for(const e of ExponentialMath.catalog())add({id:'system:exponential:'+e.id,kind:'system',category:'systems',space:'exponential',title:e.name,coords:{map:e.system.family,lambda:e.system.lambda,n:e.system.n,a:e.system.a},status:'exact',classification:e.classification.label+' ('+e.classification.status+')',description:e.description,layer:e.layer,view:e.camera,tags:e.rotation?['rotation']:undefined},'exp:'+e.id,{origin:L+'exponential-math.js catalog()',id:e.id});
 for(const n of [2,4,8,16,64,512])add({id:'system:exponential:bridge-'+n,kind:'system',category:'systems',space:'exponential',title:'Bridge n = '+n,coords:{map:'bridge',lambda:C(0,1),n},degree:n,status:'exact',classification:'Polynomial of degree '+n+' with fixed point 0 and multiplier i',rel:[{type:'approaches',to:'exp:exp-resonance-4'}],tags:['bridge']},'bridge:'+n,{origin:'explore/julia-album/systems.js bridgeDegrees',id:'bridge-'+n});
 /* ---------- parameter landmarks ---------- */
 for(const r of PARAMS){
@@ -125,8 +125,15 @@ for(const [k,v] of Object.entries(counts))if(v.source!==v.resolved)throw Error(k
 const categories={}; for(const r of records){ const c=categories[r.category]||={total:0,landmarks:0}; c.total++; if(r.minor)c.landmarks++; }
 const report={schemaVersion:1,note:'Generated. Every record of every source, and the object it became.',records:records.length,categories,counts,merged:merged.map(([a,b])=>({legacy:a,object:b})),conflicts:[{objects:['system:unicritical:accumulation-d2-p2'],kept:-1.4011551890920506,rejected:bad,where:U+'classes.json classes[0].members[0].accumulation',reason:'A finite cascade estimate that differs in the 14th decimal, about 100 times the stated uncertainty of the reference value (45-digit computation in the same file). Not imported.'}],nearButDifferent:near.map(([a,b,d])=>({a,b,distance:d})),unresolved:[]};
 const catalog='{"schemaVersion":1,"records":[\n'+records.map(r=>JSON.stringify(r)).join(',\n')+'\n]}\n';
+// Generated compatibility views preserve every named-system choice and alternate representation.
+const picker=S.systems({combinatorial:src.comb.records,accumulation:src.acc.records,period8:src.p8.records,dictionary:src.classes,exponential:ExponentialMath.catalog(),familyPresets:src.presets.entries,library:require(at('shared/parameters/library.js'))}).map(s=>{
+  const objectId=alias.get(s.ref)||alias.get(s.ref.replace(/^fk:accumulation-/,'param:'));
+  if(!objectId)throw Error('Picker has no Atlas object: '+s.ref);
+  const {ref,name,family,degree,period,classification,reps,defaultRep,image}=s;
+  return {ref,objectId,name,family,degree,period,classification,reps,defaultRep,image,...(s.record?.params?{record:{params:s.record.params}}:{})};
+});
 /* The Julia Album keeps its old file addresses: exact copies, never edited. */
-const out={'shared/atlas/data/catalog.json':catalog,'shared/atlas/data/report.json':JSON.stringify(report,null,1)+'\n'};
+const out={'shared/atlas/data/catalog.json':catalog,'shared/atlas/data/picker.json':'{"schemaVersion":1,"rows":[\n'+picker.map(r=>JSON.stringify(r)).join(',\n')+'\n]}\n','shared/atlas/data/report.json':JSON.stringify(report,null,1)+'\n'};
 for(const [a,b] of [['combinatorial','combinatorial'],['period8','period8'],['accumulations','records'],['family-presets','family-presets'],['polynomial-gallery','polynomial-gallery']])out['explore/julia-album/'+b+'.json']=fs.readFileSync(at(SRC+a+'.json'),'utf8');
 let stale=[]; for(const [p,t] of Object.entries(out)){ const old=fs.existsSync(at(p))?fs.readFileSync(at(p),'utf8'):null; if(old!==t){ stale.push(p); if(!process.argv.includes('--check')){ fs.mkdirSync(path.dirname(at(p)),{recursive:true}); fs.writeFileSync(at(p),t); } } }
 if(process.argv.includes('--check')&&stale.length){ console.error('Out of date: '+stale.join(', ')+'\nRun node shared/atlas/tools/build-catalog.cjs'); process.exit(1); }

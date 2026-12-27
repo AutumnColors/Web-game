@@ -14,7 +14,7 @@ const link=q=>'#'+new URLSearchParams(Object.entries(q).filter(([,v])=>v));
 const statusOf=o=>o.kind==='family'?null:el('span',{class:'st '+o.status},o.origin==='user'?'Yours':A.STATUS[o.status]);
 const familyTitle=o=>o.kind==='family'?A.Spaces.byId[o.space].group:o.space==='general'||o.space==='universal'||o.space==='geometry'?o.classification?.split('\n')[0]:A.Spaces.byId[o.space]?.title;
 const valueText=(z,n)=>A.complexText(z,n);
-const lineOf=o=>o.kind==='family'?o.formula:o.kind==='point'?'z = '+valueText(o.z,8):o.kind==='constant'?valueText(o.value,12):o.values?Object.entries(o.values).map(([k,v])=>k+' ≈ '+valueText(v,7)).join(' · '):o.coords&&Object.keys(o.coords).length?(o.space==='general'&&o.formula?o.formula:A.coordsText(o,9)):o.formula||'';
+const lineOf=o=>o.invalid?'Saved record needs repair':o.kind==='family'?o.formula:o.kind==='point'?'z = '+valueText(o.z,8):o.kind==='constant'?valueText(o.value,12):o.values?Object.entries(o.values).map(([k,v])=>k+' ≈ '+valueText(v,7)).join(' · '):o.coords&&Object.keys(o.coords).length?(o.space==='general'&&o.formula?o.formula:A.coordsText(o,9)):o.formula||'';
 
 /* ---------- list ---------- */
 function state(){ const r=route(); return {category:r.get('cat')||'',space:r.get('space')||'',query:r.get('q')||'',status:r.get('status')||''}; }
@@ -35,7 +35,7 @@ function renderList(){
   if(!n&&s.query)$('count').append(button('Clear search',()=>{ $('q').value=''; go({q:''}); }));
   const more=()=>{ const next=items.slice(shown,shown+60); shown+=next.length; const box=$('list').querySelector(table?'tbody':'.grid'); for(const o of next)box.append(table?tableRow(o):card(o)); $('more').hidden=shown>=n; }; $('more').onclick=more; more();
 }
-const card=o=>el('a',{class:'card',href:link({id:o.id}),'data-id':o.id},AtlasPreview.create(o,150),Store.favorite(o.id)?el('span',{class:'star','aria-label':'Favorite'},'★'):null,el('div',{class:'txt'},el('b',{},o.title),el('span',{class:'at'},lineOf(o)),el('span',{class:'fam'},familyTitle(o)),statusOf(o)));
+const card=o=>el('a',{class:'card',href:link({id:o.id}),'data-id':o.id},o.invalid?el('div',{class:'pic'}):AtlasPreview.create(o,150),Store.favorite(o.id)?el('span',{class:'star','aria-label':'Favorite'},'★'):null,el('div',{class:'txt'},el('b',{},o.title),el('span',{class:'at'},lineOf(o)),el('span',{class:'fam'},familyTitle(o)),statusOf(o)));
 const tableRow=o=>el('tr',{'data-id':o.id,onclick:()=>{ location.hash=link({id:o.id}); }},el('td',{},el('a',{href:link({id:o.id})},o.title)),el('td',{},lineOf(o)),el('td',{},familyTitle(o)),el('td',{},o.period?String(o.period):''),el('td',{},statusOf(o)));
 
 /* ---------- my objects ---------- */
@@ -55,11 +55,15 @@ function confirmDelete(name,fn){ const d=el('dialog',{style:'background:var(--pa
 const back=()=>button('← Atlas',()=>{ if(history.state?.fromList)history.back(); else location.hash=lastList; });
 let lastList='#', scroll=0;
 const fact=(k,v,copyText)=>v===undefined||v===null||v===''?null:el('tr',{},el('th',{scope:'row'},k),el('td',{},v,copyText?button('Copy',()=>copy(copyText),'copy'):null));
-const digits=(o,key)=>{ const z=o.coords[key], t=o.text?.[key]||(o.decimal&&key===A.Spaces.byId[o.space]?.vary&&o.decimal); return t?t[0].replace('-','−')+(+t[1]?(t[1].startsWith('-')?' − ':' + ')+t[1].replace('-','')+'i':''):A.complexText(z); };
+const pairText=t=>t[0]+(Number(t[1])||t[1].includes('/')||/[1-9]/.test(t[1].split(/e/i)[0])?(t[1].startsWith('-')?'':'+')+t[1]+'i':'');
+const digits=(o,k)=>pairText(A.coordinatePair(o,k)).replace(/-/g,'−');
 function coordinateRows(o){
   if(!o.coords||!Object.keys(o.coords).length)return [];
-  if(o.space==='general')return [fact('P(z)',A.polynomialText(o.coords.coeff,40),JSON.stringify(o.coords.coeff)),fact('Coefficients',el('details',{},el('summary',{},o.coords.coeff.length+' terms, from a₀'),el('div',{class:'in'},el('table',{},o.coords.coeff.map((z,k)=>el('tr',{},el('th',{},'a'+k),el('td',{},o.text?.['a'+k]?digits({...o,coords:{['a'+k]:{re:z[0],im:z[1]}}},'a'+k):A.complexText({re:z[0],im:z[1]}))))))))];
-  return A.relevant(o.space,o.coords).map(d=>{ const v=o.coords[d.key]; return d.type==='complex'?fact(d.label,digits(o,d.key),v.re+(v.im<0?'':'+')+v.im+'i'):fact(d.label,d.type==='select'?d.options.find(x=>x[0]===v)[1]:String(v)); });
+  if(o.space==='general'){
+    const pairs=o.coords.coeff.map((z,k)=>A.coordinatePair(o,'a'+k));
+    return [fact('P(z)',A.polynomialText(o.coords.coeff,40),JSON.stringify(o.text?pairs:o.coords.coeff)),fact('Coefficients',el('details',{},el('summary',{},pairs.length+' terms, from a₀'),el('div',{class:'in'},el('table',{},pairs.map((t,k)=>fact('a'+k,digits(o,'a'+k),pairText(t))))))),fact('Varied coefficient','a'+(o.active??pairs.length-1))];
+  }
+  return A.relevant(o.space,o.coords).map(d=>{ const v=o.coords[d.key]; return d.type==='complex'?fact(d.label,digits(o,d.key),pairText(A.coordinatePair(o,d.key))):fact(d.label,d.type==='select'?d.options.find(x=>x[0]===v)[1]:String(v)); });
 }
 const MEANING={exact:'Exact by formula',solved:'A numerical solution of an exact equation',estimate:'A numerical estimate, not proven',approximation:'A finite approximation of an infinite object',unclassified:'No property has been checked'};
 function rawView(v){ if(v===null||typeof v!=='object')return String(v); const small=JSON.stringify(v); if(small.length<90)return el('span',{},small.replace(/"/g,'')); return el('details',{},el('summary',{},Array.isArray(v)?v.length+' items':Object.keys(v).length+' fields'),el('div',{class:'in'},el('pre',{},JSON.stringify(v,null,1)))); }
@@ -82,16 +86,17 @@ function renderPage(){
   const r=route(), o=atlas.get(r.get('id')), page=$('page');
   if(!o){ page.replaceChildren(el('div',{class:'top'},back()),el('h1',{},'Not in this Atlas'),el('p',{},'This object may have been saved in another browser, or deleted.')); return; }
   document.title=o.title+' · Mathematical Atlas';
+  if(o.invalid){page.replaceChildren(back(),el('h1',{},o.title||o.id),el('p',{class:'err'},'This older saved record cannot be replayed safely: '+o.invalid),el('p',{},'Export it from Mine to keep the original data.'),button('Delete',()=>confirmDelete(o.title,async()=>{await Store.remove(o.id);location.hash=link({cat:'mine'});})));return;}
   const mineHere=o.origin==='user', fam=A.Spaces.byId[o.space], related=atlas.related(o.id);
   const star=button(Store.favorite(o.id)?'★ Favorite':'☆ Favorite',()=>attempt(()=>Store.setFavorite(o.id,!Store.favorite(o.id)))); star.setAttribute('aria-pressed',String(Store.favorite(o.id)));
-  const at=o.kind!=='point'&&o.coords&&!o.reason?A.planeOf(o.space,o.coords,o.active):null, pinned=mineHere&&at&&(o.pins||[]).some(p=>p.plane===at.plane);
-  const rows=[...coordinateRows(o),o.kind==='point'?fact('Point z',valueText(o.z),valueText(o.z)):null,o.kind==='constant'?fact('Value',o.decimal?o.decimal[0].replace('-','−'):valueText(o.value),o.decimal?o.decimal[0]:valueText(o.value)):null,...Object.entries(o.values||{}).map(([k,v])=>fact(k,valueText(v),valueText(v))),
-    fact('Family',o.kind!=='family'&&fam?el('a',{href:link({id:'space:'+fam.id})},fam.title):null),fact('Cycle length',o.period?String(o.period):null),fact('Hausdorff dimension',o.dimensionExact||(o.dimension!==undefined?String(o.dimension):null)),fact('Property',o.kind==='family'?null:o.classification),(o.more||[]).map(t=>fact('Also',t)),
+  const at=o.kind!=='point'&&o.coords&&!o.reason?A.planeOf(o.space,o.coords,o.active,o.context):null, pinned=mineHere&&at&&(o.pins||[]).some(p=>p.plane===at.plane);
+  const rows=[...coordinateRows(o),o.kind==='point'?fact(o.context?.returnMap?'Normalized point w':o.context?.chart==='disk'?'Disk point':'Point z',valueText(o.z),valueText(o.z)):null,o.kind==='constant'?fact('Value',o.decimal?o.decimal[0].replace('-','−'):valueText(o.value),o.decimal?o.decimal[0]:valueText(o.value)):null,...Object.entries(o.values||{}).map(([k,v])=>fact(k,valueText(v),valueText(v))),
+    fact('Coordinate chart',o.context?.chart),fact('Return period',o.context?.returnMap?.period),fact('Return anchor q',o.context?.returnMap?valueText(o.context.returnMap.q):null),fact('Return scale s',o.context?.returnMap?valueText(o.context.returnMap.scale):null),fact('Family',o.kind!=='family'&&fam?el('a',{href:link({id:'space:'+fam.id})},fam.title):null),fact('Cycle length',o.period?String(o.period):null),fact('Hausdorff dimension',o.dimensionExact||(o.dimension!==undefined?String(o.dimension):null)),fact('Property',o.kind==='family'?null:o.classification),(o.more||[]).map(t=>fact('Also',t)),
     fact('Uncertainty',o.uncertainty?'± '+o.uncertainty:null),(o.alternatives||[]).map(a=>fact('Another estimate',valueText(a.value)+' · '+a.source)),fact('Also called',o.names?.filter(n=>n!==o.title).join(' · ')),fact('Certainty',o.kind==='family'?null:MEANING[o.status]),fact('Tags',mineHere?o.tags?.join(', '):null)].flat().filter(Boolean);
   const text=[o.description,o.kind==='family'?fam.about:null].filter(Boolean);
   page.replaceChildren(...[el('div',{class:'top'},back(),el('span',{class:'grow'}),star),
     el('div',{class:'hero'},AtlasPreview.create(o,o.kind==='family'?260:360),el('div',{},el('h1',{},o.title),el('p',{class:'formula'},o.space==='unicritical'&&o.coords&&o.kind!=='family'?A.polynomialText([[o.coords.c.re,o.coords.c.im],...Array.from({length:o.coords.d},(_,k)=>[+(k===o.coords.d-1),0])]):o.formula||fam?.formula||''),statusOf(o),openButtons(o))),
-    text.map(t=>el('p',{},t)),o.notes?el('p',{style:'white-space:pre-wrap'},o.notes):null,
+    text.map(t=>el('p',{},t)),A.hasExtraPrecision(o)?el('p',{class:'muted'},'Exact saved digits or fractions are kept for identity and copying. Lab views use numerical approximations; native Julia can use adaptive precision for decimal inputs.'):null,o.notes?el('p',{style:'white-space:pre-wrap'},o.notes):null,
     rows.length?el('div',{class:'scroll'},el('table',{class:'facts'},rows)):null,
     o.kind==='family'?familyBlock(o,fam):null,
     related.length?el('div',{},el('h2',{},'Related'),relatedList(related)):null,
@@ -99,6 +104,7 @@ function renderPage(){
     sourceBlock(o),
     el('div',{class:'btns',style:'margin-top:16px'},o.coords&&fam?.coords.length&&o.kind!=='point'&&Object.keys(o.coords).length?button(mineHere?'Change a copy':'Make a variation',()=>{ location.hash=link({new:'1',from:o.id}); }):null,
       mineHere&&at?button(pinned?'Unpin from the map':'Pin on the map',()=>attempt(async()=>{ if(pinned)await Store.unpin(o.pins.find(p=>p.plane===at.plane)); else await Store.pin(o,at); toast(pinned?'Unpinned. The object stays here.':'Pinned in its parameter plane'); })):null,
+      mineHere?(o.pins||[]).filter(p=>!at||p.plane!==at.plane).map(p=>button('Unpin '+(p.plane.includes('additive')?'additive branch':o.kind==='point'?'dynamical point':'saved plane')+' ('+valueText(p)+')',()=>attempt(()=>Store.unpin(p)))):null,
       mineHere?button('Rename or add notes',()=>editDetails(o)):null,mineHere?button('Delete',()=>confirmDelete(o.title,async()=>{ await Store.remove(o.id); location.hash=link({cat:'mine'}); })):null,
       button('Copy link',()=>copy(location.href)))].flat().filter(Boolean));
 }
@@ -113,7 +119,7 @@ function editDetails(o){
 }
 
 /* ---------- create ---------- */
-const DEFAULT={unicritical:{d:2,c:{re:-1,im:0}},exponential:{map:'centered',lambda:{re:0,im:1},n:8}};
+const DEFAULT={unicritical:{d:2,c:{re:-1,im:0}},exponential:{map:'centered',lambda:{re:0,im:1},n:8,a:{re:1,im:0}}};
 function renderCreate(){
   const r=route(), from=atlas.get(r.get('from')), page=$('page'); document.title='Create · Mathematical Atlas';
   let space=from?.space||r.get('space')||'unicritical'; if(!A.Spaces.byId[space]?.coords.length)space='unicritical';
@@ -125,34 +131,37 @@ function renderCreate(){
     for(const k of Object.keys(values))delete values[k];
     if(space==='general'){
       const list=el('div'), paste=el('input',{placeholder:'a₀, a₁, a₂ … e.g. -1, 0, 1, 0.1','aria-label':'Paste coefficients',onchange:()=>{ const p=readList(paste.value); if(!p){ toast('Use numbers separated by commas, starting with a₀.'); return; } rows=p; paste.value=''; draw(); }});
-      rows=(source?.coords||{coeff:init.coeff}).coeff.map((z,k)=>source?.text?.['a'+k]?joinText(source.text['a'+k]):txt({re:z[0],im:z[1]}));
+      rows=(source?.coords||{coeff:init.coeff}).coeff.map((z,k)=>source?pairText(A.coordinatePair(source,'a'+k)):txt({re:z[0],im:z[1]}));
       const draw=()=>{ list.replaceChildren(...rows.map((v,k)=>el('div',{class:'coef'},el('span',{},'a'+k),el('input',{value:v,'aria-label':'Coefficient a'+k,autocapitalize:'off',autocomplete:'off',spellcheck:false,oninput:e=>{ rows[k]=e.target.value; update(); }}),k===rows.length-1&&k>0?el('button',{type:'button','aria-label':'Remove a'+k,onclick:()=>{ rows.pop(); draw(); }},'×'):el('span')))); update(); };
       fields.append(el('div',{},el('p',{class:'muted'},'Coefficients from the constant term up. Complex numbers like 0.5 − 2i work.'),list,el('div',{class:'btns',style:'margin-top:8px'},button('+ Add a power',()=>{ if(rows.length>256)return; rows.push('0'); draw(); }))),el('label',{},'Or paste them all',paste)); draw(); return;
     }
     for(const d of def.coords){
-      const src=init[d.key], v=d.type==='complex'?(source?.text?.[d.key]?joinText(source.text[d.key]):txt(src||{re:0,im:1})):String(src??(d.key==='n'?8:0)); values[d.key]=v;
+      const src=init[d.key], v=d.type==='complex'?(source&&src?pairText(A.coordinatePair(source,d.key)):txt(src||d.default||{re:0,im:1})):String(src??(d.key==='n'?8:0)); values[d.key]=v;
       const input=d.type==='select'?el('select',{},d.options.map(([a,b])=>el('option',{value:a},b))):el('input',{inputMode:d.type==='complex'?'text':'decimal',autocapitalize:'off',autocomplete:'off',spellcheck:false}); input.value=v; input.oninput=()=>{ values[d.key]=input.value; update(); };
       const row=el('label',{'data-key':d.key},d.label+(d.type==='complex'?' (complex)':d.min!==undefined?' ('+d.min+'–'+d.max+')':''),input); row._when=d.when; fields.append(row);
     }
     update();
   }
-  const joinText=t=>t[0]+(t[1]!=='0'?(t[1].startsWith('-')?'':'+')+t[1]+'i':'');
-  const readList=t=>{ let p; try{ const j=JSON.parse(t); if(Array.isArray(j))p=j.map(v=>Array.isArray(v)?txt({re:+v[0],im:+v[1]}):typeof v==='object'?txt({re:+v.re,im:+v.im}):String(v)); }catch(e){} p||=t.split(/[,;\n]+/).map(x=>x.trim()).filter(Boolean); return p.length&&p.length<=257&&p.every(x=>A.parseComplex(x))?p:null; };
+  const joinText=pairText;
+  const readList=t=>{ let p; try{ const j=JSON.parse(t); if(Array.isArray(j))p=j.map(v=>Array.isArray(v)?joinText(v.map(String)):typeof v==='object'?joinText([String(v.re),String(v.im)]):String(v)); }catch(e){} p||=t.split(/[,;\n]+/).map(x=>x.trim()).filter(Boolean); return p.length&&p.length<=257&&p.every(x=>A.parseComplex(x))?p:null; };
   function read(){
     const def=A.Spaces.byId[space], text={}, coords={};
     const complex=(v,label,key)=>{ const z=A.parseComplex(v); if(!z)throw Error(label+': write a number such as −0.8 + 0.156i'); if(String(z.re)!==z.text[0]||String(z.im)!==z.text[1])text[key]=z.text; return z; };
     if(space==='general')coords.coeff=rows.map((v,k)=>{ const z=complex(v,'a'+k,'a'+k); return [z.re,z.im]; });
     else for(const d of def.coords){ if(d.when&&values[d.when[0]]!==d.when[1])continue; const v=values[d.key]; if(d.type==='complex'){ const z=complex(v,d.label,d.key); coords[d.key]={re:z.re,im:z.im}; } else if(d.type==='select')coords[d.key]=v; else { if(!/^[-−]?\d*\.?\d+(e[-+]?\d+)?$/i.test(v.trim()))throw Error(d.label+': write a number'); coords[d.key]=+v.trim().replace('−','-'); } }
-    const c=A.normalizeCoords(space,coords); if(space==='general'&&c.coeff.length<2)throw Error('Add at least one power of z.'); return {kind:space==='general'?'polynomial':'system',space,coords:c,text};
+    const c=A.normalizeCoords(space,coords); if(space==='general'&&c.coeff.length<2)throw Error('Add at least one power of z.'); if(space==='general')for(const k of Object.keys(text))if(+k.slice(1)>=c.coeff.length){
+      if(text[k].some(t=>A.parseComplex(t)?.re!==0||/[1-9]/.test(t.split(/[e/]/i)[0])))throw Error('A nonzero leading coefficient is too small for the numerical engine.');delete text[k];
+    }
+    return {kind:space==='general'?'polynomial':'system',space,coords:c,text,...(space==='general'&&from?.space===space&&from.active!==undefined?{active:from.active}:{}) ,...(space==='moonshine'&&from?.space===space?{context:from.context}:{})};
   }
   let draft=null, pic=null, picT;
   function update(){
     for(const f of fields.children)if(f._when)f.hidden=values[f._when[0]]!==f._when[1];
     actions.replaceChildren(); draft=null;
     try{ draft=read(); }catch(e){ live.replaceChildren(el('span',{class:'err'},e.message)); return; }
-    const twin=atlas.find(draft.space,draft.coords), links=L.links(draft), first=links[0];
+    const twin=atlas.find(draft.space,draft.coords,draft.text), links=L.links(draft), first=links[0];
     live.replaceChildren(el('b',{},space==='general'?'P(z) = '+A.polynomialText(draft.coords.coeff,12):A.coordsText(draft,14)));
-    if(first.reason)live.append(el('p',{class:'muted'},first.reason+' You can still save it.')); else { pic=el('div',{style:'max-width:220px;margin-top:10px'}); live.append(pic); clearTimeout(picT); const d=draft,p=pic; picT=setTimeout(()=>{ const c=AtlasPreview.create({...d,id:'draft:'+A.identity(d.space,d.coords)},180); c.style.cssText='width:100%;border-radius:10px'; p.replaceChildren(c); },250); }
+    if(first.reason)live.append(el('p',{class:'muted'},first.reason+' You can still save it.')); else { pic=el('div',{style:'max-width:220px;margin-top:10px'}); live.append(pic); clearTimeout(picT); const d=draft,p=pic; picT=setTimeout(()=>{ const c=AtlasPreview.create({...d,id:'draft:'+A.identity(d.space,d.coords,d.text)},180); c.style.cssText='width:100%;border-radius:10px'; p.replaceChildren(c); },250); }
     if(twin)live.append(el('p',{},'Already in the Atlas: ',el('a',{href:link({id:twin.id})},twin.title)));
     if(!first.reason)actions.append(el('a',{class:'btn',id:'explore',href:first.url},'Explore without saving'));
     actions.append(el('button',{type:'button',id:'save',class:'primary',disabled:!!storeError,onclick:()=>attempt(async()=>{ const o=await Store.save({...draft,title:name.value.trim()||(space==='general'?'Polynomial · '+A.polynomialText(draft.coords.coeff,3):A.Spaces.byId[space].title+' · '+A.coordsText(draft,6)),notes:notes.value,from:from?.id}); toast('Saved in this browser'); history.replaceState(history.state,'',link({id:o.id})); show(); })},twin?.origin==='user'?'Save another copy':'Save to Atlas'));
@@ -166,7 +175,7 @@ function renderCreate(){
 function toggleCompare(o){ const i=compare.findIndex(x=>x.id===o.id); if(i>=0)compare.splice(i,1); else { if(compare.length>1)compare.shift(); compare.push(o); } tray(); }
 function tray(){
   const t=$('tray'); t.hidden=!compare.length; document.body.classList.toggle('has-tray',!!compare.length); if(!compare.length)return;
-  const slot=o=>{ const hs=L.links(o).filter(l=>l.hash&&l.id!=='dict'), rep=(hs.find(l=>l.id==='dyn')||hs[0]).id; return {ref:o.id,name:o.title,rep,defaultRep:rep,reps:Object.fromEntries(hs.map(l=>[l.id,{label:l.label,hash:l.hash}]))}; };
+  const slot=o=>{ const hs=L.links(o).filter(l=>l.hash&&l.id!=='dict'), rep=(hs.find(l=>l.id==='model')||hs.find(l=>l.id==='dyn')||hs[0]).id; return {ref:o.id,name:o.title,rep,defaultRep:rep,reps:Object.fromEntries(hs.map(l=>[l.id,{label:l.label,hash:l.hash}]))}; };
   t.replaceChildren(el('span',{},compare.map((o,i)=>'AB'[i]+' '+o.title).join('  ·  ')),compare.length>1?el('a',{class:'btn primary',id:'compare-open',href:AlbumSystems.prepareLink(compare.map(slot))},'Open side by side'):el('span',{class:'muted'},'Choose one more'),button('×',()=>{ compare=[]; tray(); if(!$('page').hidden)show(); }));
 }
 
