@@ -142,3 +142,24 @@ test('Album polynomial dictionary resolves exact finite specimens and uses the s
  }
  assert.throws(()=>G.resolveEntries({...data,entries:[data.entries[0],data.entries[0]]},{g,h,g24}),/duplicate/);
 });
+
+test('deformation mesh transports material with the exact staged scaling and exposes complex dust',()=>{
+ const ctx=vm.createContext({});ctx.self=ctx;ctx.importScripts=(...files)=>files.forEach(file=>vm.runInContext(fs.readFileSync(path.join(__dirname,file),'utf8'),ctx));let result;ctx.postMessage=x=>result=x;
+ vm.runInContext(fs.readFileSync(path.join(__dirname,'renormalization-stages-worker.js'),'utf8'),ctx);
+ const F=require('../../shared/universality/return-family.js'),U=require('../../shared/universality/return-field.js'),X=U.complex;
+ const cfg={family:'editable',d:2,m:2,p:1,c:[0,0],coefficients:[[1,0],[0,0],[-1.5,0]],normalization:'return',levels:3};
+ const opts={system:cfg,camera:{cx:0,cy:0,w:1.2},W:320,H:320,mesh:true};
+ function sample(n,k,extra={}){ctx.onmessage({data:{...opts,n,k,...extra}});assert.ok(result.mesh,result.error);return result;}
+ const a=sample(0,0);assert.equal(a.comparison,false);assert.equal(a.valid,a.total);
+ assert.equal(a.lines.length,18);assert.equal(a.lines[4].points[32].value.re,1);
+ const b=sample(0,1),c=sample(0,2),d=sample(0,3),next=sample(1,0);
+ assert.equal(b.comparison,false);assert.equal(c.comparison,false);assert.equal(d.comparison,true);
+ assert.deepEqual(d.lines,next.lines);assert.equal(d.rms,next.rms);assert.ok(d.rms>0);assert.equal(d.alpha.re,-2);
+ const f=F.make(cfg),s=F.stageScales(cfg,0,3,f.iterate),q=d.lines[0].points[21];
+ const expected=X.div(f.iterate(s.iterations,X.mul(s.input,q.z)),s.output);
+ assert.ok(X.abs(X.sub(q.value,expected))<1e-12);
+ assert.ok(X.abs(X.sub(q.dust,X.sub(q.value,q.old)))<1e-15);
+ const rotated=sample(1,0,{angle:90});assert.ok(Math.abs(rotated.rms-d.rms)<1e-13);
+ const native=sample(1,0,{system:{d:2,m:2,p:1,c:[-1.4011551893727354,0],levels:3}});assert.ok(native.pairs>0);assert.ok(native.rms>0);
+ const fixed=sample(1,0,{system:{...cfg,normalization:'fixed',scale:-.4,coefficients:[[.1,.2],[.15,0],[1,0]]}});assert.ok(fixed.valid>0);assert.ok(fixed.rms>0);
+});

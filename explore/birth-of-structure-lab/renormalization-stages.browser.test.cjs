@@ -21,6 +21,13 @@ expeditionTest(["renormalization-stages-entry"],'Renormalization stages mobile: 
  assert.match(await page.locator('#rsInfo').textContent(),/90.0° sector/);assert.ok(await page.locator('#rsFit').isVisible());
  await page.locator('#rsView').selectOption('intrinsic');await page.waitForFunction(()=>RenormalizationStages.status().ready&&RenormalizationStages.status().intrinsicRadius>0);assert.equal(await page.evaluate(()=>RenormalizationStages.status().sector),null);
  await page.locator('#rsView').selectOption('native');await page.waitForFunction(()=>RenormalizationStages.status().ready);assert.equal(await page.locator('#rsCoordinates').inputValue(),'canonical');assert.equal(await page.locator('#rsAngle').inputValue(),'45');
+ await page.locator('#rsView').selectOption('mesh');await page.waitForFunction(()=>RenormalizationStages.status().ready&&RenormalizationStages.status().view==='mesh');
+ assert.match(await page.locator('#rsInfo').textContent(),/Input → output/);assert.ok(!(await page.locator('#rsCoordinates').isVisible()));
+ await page.locator('#rsTime').evaluate(el=>{el.value='4';el.dispatchEvent(new Event('input',{bubbles:true}));});
+ await page.waitForFunction(()=>RenormalizationStages.status().ready&&RenormalizationStages.status().t===4);
+ assert.match(await page.locator('#rsInfo').textContent(),/dust RMS .*measured α/);assert.match(await page.locator('#rsProbe').textContent(),/previous normalized image/);
+ assert.ok(await page.locator('#rsCanvas').evaluate(cv=>{const d=cv.getContext('2d').getImageData(0,0,cv.width,cv.height).data;let teal=0,gold=0;for(let i=0;i<d.length;i+=4){if(d[i+1]>d[i]+45&&d[i+1]>d[i+2]-25)teal++;if(d[i]>d[i+1]+35&&d[i+1]>d[i+2]+30)gold++;}return teal>10&&gold>10;}));
+ await page.locator('#rsView').selectOption('native');await page.waitForFunction(()=>RenormalizationStages.status().ready&&RenormalizationStages.status().view==='native');
  await page.locator('#rsExit').click();assert.equal(await page.locator('#renormalization-stages-view').isVisible(),false);assert.deepEqual(errors,[]);
  const address={d:2,m:3,p:3,c:[-.12,.74],levels:2};
  await page.goto('http://127.0.0.1:8765/explore/birth-of-structure-lab/?'+new URLSearchParams({renorm:JSON.stringify(address)}),{waitUntil:'load'});

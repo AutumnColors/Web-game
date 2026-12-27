@@ -1,7 +1,7 @@
 'use strict';
 importScripts('../../shared/universality/return-field.js','../../shared/field-raster.js','../../shared/universality/return-family.js');
 const U=UniversalityReturnField;
-self.onmessage=({data:{system,n,k,camera,W,H,component,layer,angle=0,coordinates="cartesian",intrinsic=false,fundamental=false}})=>{
+self.onmessage=({data:{system,n,k,camera,W,H,component,layer,angle=0,coordinates="cartesian",intrinsic=false,fundamental=false,mesh=false}})=>{
  const F=UniversalityReturnFamily,custom=system.family==='editable',X=U.complex,C=U.C,degree=F.localOrder(system),N=UniversalityReturnFamily.returnTime(system,n),nextN=UniversalityReturnFamily.returnTime(system,n+1),parameter=C(...system.c);
  const family=UniversalityReturnFamily.make(system),iterate=(N,z=C(0))=>family?family.iterate(N,z):U.iterateNative(parameter,degree,N,z);
  const scales=F.stageScales(system,n,k,iterate);
@@ -18,6 +18,34 @@ self.onmessage=({data:{system,n,k,camera,W,H,component,layer,angle=0,coordinates
   const value=X.div(q.z,output);
   const derivative=q.flag===U.FLAG.CRITICAL?C(0):X.mul(X.div(input,output),C(10**q.v*Math.cos(q.phase),10**q.v*Math.sin(q.phase)));
   return {value,derivative};
+ }
+ // A mesh transports labelled material points, rather than sampling a scalar field.
+ if(mesh){
+  const effective=n+(k===3?1:0),normalized=k===0||k===3;
+  const previous=normalized&&effective>0?F.stageScales(system,effective-1,0,iterate):null;
+  const comparison=previous&&!previous.error?previous:null;
+  const rotate=z=>angle===0?z:C(z.re*cos+z.im*sin,z.im*cos-z.re*sin);
+  function mapped(s,z){
+   const q=family?iterate(s.iterations,X.mul(s.input,z)):U.sampleNative(parameter,degree,s.iterations,s.input,z,1e150,true).z;
+   if(!q)return null;
+   const v=X.div(q,s.output);return X.isFinite(v)?rotate(v):null;
+  }
+  const lines=[],half=camera.w/2,count=9,samples=65;
+  let valid=0,pairs=0,total=0,maxError=0,sum2=0;
+  for(let axis=0;axis<2;axis++)for(let j=0;j<count;j++){
+   const points=[];
+   for(let i=0;i<samples;i++){
+    const a=half*(2*i/(samples-1)-1),b=half*(2*j/(count-1)-1);
+    const z=C(camera.cx+(axis?a:b),camera.cy+(axis?b:a));
+    const value=mapped(scales,z),old=comparison?mapped(comparison,z):null;
+    const dust=value&&old?X.sub(value,old):null;
+    total++;if(value)valid++;if(dust){pairs++;const e=X.abs(dust);maxError=Math.max(maxError,e);sum2+=e*e;}
+    points.push({z,value,old,dust});
+   }
+   lines.push({axis,points});
+  }
+  self.postMessage({mesh:true,lines,a,input,output,iterations,effective,normalized,comparison:!!comparison,alpha:comparison?X.div(comparison.input,input):k?X.div(C(1),a):null,comparisonError:previous?.error||null,valid,pairs,total,maxError,rms:pairs?Math.sqrt(sum2/pairs):null});
+  return;
  }
  // Search the actual normalized return map from the critical center outward.
  // A bounded inverse beam in physical coordinates can discard the core branch.
