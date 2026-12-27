@@ -1,3 +1,3 @@
 'use strict';
-importScripts('return-contour-math.js?v=1');
-self.onmessage=({data})=>{const result=ReturnContourMath.contours(data);self.postMessage(result,[result.real.buffer,result.imag.buffer]);};
+importScripts('family-kernels.js?v=poly-1','return-contour-math.js?v=2');
+self.onmessage=({data})=>{const result=ReturnContourMath.contours(data,FamilyKernels.kernel.familyIterate);self.postMessage(result,[result.real.buffer,result.imag.buffer]);};
