@@ -72,4 +72,14 @@ class CatalogTests(unittest.TestCase):
         self.assertNotIn('fallbackItems',home)
         self.assertIn('orderApps(window.PUBLIC_APPS',home)
         self.assertNotIn('app-catalog.json',home)
+    def test_title_and_deploy_time(self):
+        import datetime,runpy
+        home=(root/'index.html').read_text()
+        self.assertIn("<h1>Roman's Lab</h1>",home)
+        self.assertIn('scripts/stamp-deploy-time.py',json.loads((root/'vercel.json').read_text())['buildCommand'])
+        stamp=runpy.run_path(str(root/'scripts/stamp-deploy-time.py'))['stamp']
+        out=stamp(home,datetime.datetime(2026,12,27,17,30,tzinfo=datetime.timezone.utc))
+        self.assertIn('datetime="2026-12-28T00:30:00+07:00">Updated 28 Dec 2026, 00:30</time>',out)
+        self.assertNotIn('id="deployed" hidden',out)
+        with self.assertRaises(ValueError): stamp(out,datetime.datetime.now(datetime.timezone.utc))
 if __name__=='__main__': unittest.main()

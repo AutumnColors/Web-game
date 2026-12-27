@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Games & Labs</title>
+<title>Roman's Lab</title>
 <style>
 :root{color-scheme:dark;--bg:#0b1220;--card:#141e30;--card2:#1b2840;--line:#2a3a55;--text:#eef3fa;--muted:#93a4bd;--accent:#79d4ff;--done:#81e9a1}
 *{box-sizing:border-box}
@@ -12,9 +12,10 @@ main{max-width:720px;margin:0 auto;padding:32px 16px 56px}
 h1{font-size:clamp(2rem,7vw,3rem);margin:0 0 6px;letter-spacing:.02em}
 .sec{font-size:1.4rem;margin:40px 0 10px;letter-spacing:.02em}
 .sub{color:var(--muted);margin:0 0 28px}
+time.sub:not([hidden]){display:block;margin:0}
 .sec+.sub{margin-bottom:16px}
 .subsec{font-size:1.15rem;margin-top:28px;color:var(--accent)}
-.tags{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
+.tags{display:flex;flex-wrap:wrap;gap:8px;margin:22px 0 18px}
 .chip{display:inline-flex;align-items:center;gap:7px;min-height:42px;padding:0 14px;border-radius:999px;border:2px solid var(--line);background:var(--card);color:var(--text);font:600 .92rem system-ui,-apple-system,sans-serif;cursor:pointer}
 .chip i{width:9px;height:9px;border-radius:50%;background:var(--c,var(--muted))}
 .chip b{color:var(--muted);font-weight:600;font-variant-numeric:tabular-nums}
@@ -49,7 +50,9 @@ html,body{width:100%;max-width:100%;overflow-x:hidden}
 </head>
 <body>
 <main>
-  <h1>Games & Labs</h1><p class="sub" id="status">Newest first. Number 1 is the first app ever added.</p>
+  <h1>Roman's Lab</h1>
+  <!-- Filled in on the deployed copy by scripts/stamp-deploy-time.py. -->
+  <time class="sub" id="deployed" hidden></time>
   <nav class="tags" id="tags" aria-label="Filter by category"></nav>
   <section id="pinned"><h2 class="sec">Pinned</h2><ol class="levels" id="pins"></ol></section>
   <section id="all"><h2 class="sec">By date added</h2><ol class="levels" id="recent"></ol></section>

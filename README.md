@@ -7,7 +7,7 @@ Plain static HTML — no build step. Progress (played / best score / cleared) is
 ## Structure
 
 ```
-index.html            landing page: pinned apps, then every app, newest first
+index.html            landing page: pinned apps, then every app, newest first; the build adds the deployment time under the title
 public-apps.js        what the landing page lists, with the date each app was added
 app-order.js          order and numbers of the apps on the landing page
 levels.js             level registry
