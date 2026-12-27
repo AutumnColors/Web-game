@@ -10,7 +10,10 @@
 const C=(re,im=0)=>({re,im}), add=(a,b)=>C(a.re+b.re,a.im+b.im), mul=(a,b)=>C(a.re*b.re-a.im*b.im,a.re*b.im+a.im*b.re);
 const abs=a=>Math.hypot(a.re,a.im), arg=a=>Math.atan2(a.im,a.re);
 const div=(a,b)=>{const d=b.re*b.re+b.im*b.im;return C((a.re*b.re+a.im*b.im)/d,(a.im*b.re-a.re*b.im)/d);};
-const SYSTEM_KEYS=['f','c','jp','n','ef','el','en','eA','gd','rk','rs','rq','rl','kp','kn','km','kL','kt','ks','ka','krb'];   // what defines the system; everything else in a lab link is the view
+// What defines the system in a lab link; everything else is the view. This is the only list: screens.html reads it from here.
+// Every key written by FamilyKernels.hashParts belongs to it (systems.test.cjs checks this).
+const SYSTEM_KEYS=['f','c','jp','n','ef','el','en','eA','gd','rk','rs','rq','rl','kp','kn','km','kL','kt','ks','ka','krb',
+  'kpoly','kchart','kseed','kstart','kb','ku','kui','kir','kit','kik','kha','khw','kfm'];
 
 /* ---------- renormalization of z → z² + c ---------- */
 // the polynomial f^k(s u)/s up to order 8, as coefficients in u (k ≤ 12)
@@ -168,8 +171,10 @@ async function loadCatalog(base='../julia-album/'){
 const reprDefault=s=>s.reps.renormalized&&!s.reps.renormalized.unavailable?'renormalized':s.defaultRep;
 
 /* ---------- the prepared multi-screen link ---------- */
+// `en` is the degree of the exponential bridge map; in every other link it is the number of drawn external rays, a view setting.
+const isSystemKey=(k,q)=>SYSTEM_KEYS.includes(k)&&(k!=='en'||q.get('ef')==='bridge');
 function splitHash(h){ const q=new URLSearchParams(String(h).replace(/^#/,'')), sys=new URLSearchParams(), view=new URLSearchParams();
-  for(const [k,v] of q) (SYSTEM_KEYS.includes(k)?sys:view).set(k,v); return {system:sys.toString(),view:view.toString()}; }
+  for(const [k,v] of q) (isSystemKey(k,q)?sys:view).set(k,v); return {system:sys.toString(),view:view.toString()}; }
 function prepareState(selection){
   const sys={}, screens=[];
   selection.forEach((s,i)=>{ if(!s) return; const slot='AB'[i], rep=s.reps[s.rep]&&!s.reps[s.rep].unavailable?s.rep:s.defaultRep, h=splitHash(s.reps[rep].hash);

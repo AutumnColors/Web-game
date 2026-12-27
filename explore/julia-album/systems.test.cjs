@@ -82,3 +82,25 @@ test('rational radiation album preset retains slice, exact time and scaled view'
   assert.equal(+q.get('w'),0.11942236439721544);
   assert.equal(new URLSearchParams(S.splitHash(e.reps.global.hash).system).get('krb'),'0.3,0');
 });
+
+test('every defining key of a kernel family belongs to the system, and screens.html shares the list',()=>{
+  const F=require('../birth-of-structure-lab/family-kernels.js'), keys=new Set(S.SYSTEM_KEYS);
+  const variants=[['general',{coeff:[[-1,0],[0,0],[1,0],[0.1,0]],active:3}],['elliptic',{lattice:'custom',tau:{re:.2,im:1.3},scale:1.5,angle:.3}],['universality',{model:'unstable-h'}]];
+  for(const [id,p] of [...Object.keys(F.SPACES).map(id=>[id]),...variants]){
+    const {system,view}=S.splitHash(F.hashFor(id,p)), q=new URLSearchParams(view);
+    const parts=F.hashParts({fractal:id,fk:{[F.SPACES[id].family]:p}});
+    for(const k of Object.keys(parts)){ assert.ok(keys.has(k),id+' '+k); assert.equal(q.get(k),null,id+': view repeats '+k); }
+    assert.ok(system.includes('f='+id));
+  }
+  // two polynomials that differ in a coefficient that is not being varied are two systems
+  const sys=a0=>S.splitHash(F.hashFor('general',{coeff:[[a0,0],[0,0],[1,0],[0.1,0]],active:3})).system;
+  assert.notEqual(sys(-1),sys(0));
+  const html=require('node:fs').readFileSync(require('node:path').join(__dirname,'../birth-of-structure-lab/screens.html'),'utf8');
+  assert.match(html,/AlbumSystems\.splitHash\(h\)/); assert.doesNotMatch(html,/SYSTEM_KEYS=\[/);
+});
+
+test('en is a degree for the exponential bridge and a ray count in every other link',()=>{
+  for(const f of ['exponential&ef=centered&el=0,1','expparam']) assert.equal(new URLSearchParams(S.splitHash('f='+f+'&en=64').system).get('en'),null);
+  assert.equal(S.splitHash('f=julia&jp=2&c=-1,0&en=64').system,'f=julia&jp=2&c=-1%2C0');
+  assert.equal(new URLSearchParams(S.splitHash('f=exponential&ef=bridge&el=0,1&en=64').system).get('en'),'64');
+});
