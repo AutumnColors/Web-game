@@ -1,6 +1,6 @@
 {
   "framework": null,
-  "buildCommand": "python3 scripts/generate-app-catalog.py",
+  "buildCommand": "python3 scripts/generate-app-catalog.py && python3 scripts/stamp-deploy-time.py",
   "outputDirectory": ".",
   "headers": [
     {
