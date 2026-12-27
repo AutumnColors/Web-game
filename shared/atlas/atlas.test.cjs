@@ -88,3 +88,59 @@ test('the store accepts only valid personal objects and views',()=>{
   assert.throws(()=>Store.cleanObject({...o,id:'system:unicritical:p2-1-2'})); assert.throws(()=>Store.cleanObject({...o,coords:{d:2,c:C(Infinity)}})); assert.throws(()=>Store.cleanObject({...o,space:'nope'})); assert.throws(()=>Store.cleanObject({...o,text:{c:['alert(1)','0']}}));
   assert.throws(()=>Store.cleanView({id:'view:a',hash:'javascript:alert(1)'})); assert.throws(()=>Store.cleanView({id:'view:a',hash:'f=julia"><img>'})); assert.equal(Store.cleanView({id:'view:a',hash:'f=julia&c=0,1'}).hash,'f=julia&c=0,1');
 });
+
+test('exact input identity, copy literals and adaptive Julia links',()=>{
+  const coords={d:2,c:C(-1.4011551890920506)}, t1={c:['-1.40115518909205060052','0']},t2={c:['-1.40115518909205060053','0']};
+  const x={id:'user:precise',kind:'system',space:'unicritical',coords,text:t1};
+  assert.notEqual(A.identity(x.space,coords,t1),A.identity(x.space,coords,t2));
+  assert.notEqual(A.identity(x.space,coords,t1),A.identity(x.space,coords));
+  assert.deepEqual(A.coordinatePair(x,'c'),t1.c);
+  const q=hash(Links.links(x)[0].hash);assert.equal(q.get('c'),t1.c.join(','));assert.equal(q.get('fo'),'1');
+  assert.equal(A.identity('unicritical',{d:2,c:C(.25)},{c:['1/4','0']}),A.identity('unicritical',{d:2,c:C(.25)}));
+  assert.throws(()=>Store.cleanObject({...x,text:{c:['0','0']}}));
+  assert.throws(()=>Store.cleanObject({...x,coords:{d:2,c:C(null)}}));
+  assert.throws(()=>A.normalizeCoords('general',{coeff:[]}));
+  const a=A.create(data);a.setPersonal([x]);assert.equal(a.find(x.space,coords,t1),x);assert.notEqual(a.find(x.space,coords,t2),x);
+});
+test('a zero leading coefficient does not change the selected coefficient plane',()=>{
+  const o={kind:'polynomial',space:'general',coords:{coeff:[[-1,0],[0,0],[1,0]]},active:3};
+  const l=Links.links(o).find(l=>l.id==='param'),q=hash(l.hash);
+  assert.deepEqual(JSON.parse(q.get('kpoly')),[3,[[-1,0],[0,0],[1,0],[0,0]]]);
+  const cfg=F.fromHash(Object.fromEntries(q),{fractal:q.get('f'),fk:F.defaults()});
+  assert.equal(cfg.fk.general.active,3);
+  const back=Links.fromConfig(cfg,C(0));assert.equal(back.active,3);assert.deepEqual(back.coords,o.coords);
+  assert.equal(Links.planeKey(cfg),A.planeOf(o.space,o.coords,o.active).plane);
+});
+test('exponential polynomial comparison retains a and saved additive branch',()=>{
+  const x=Links.fromConfig({fractal:'exponential',expFamily:'poly',expLambda:C(.5,1),expA:C(-.2,.3),expN:8});
+  assert.deepEqual(x.coords.a,C(-.2,.3));assert.equal(hash(Links.links(x)[0].hash).get('eA'),'-.2,0.3'.replace('-.','-0.'));
+  assert.notEqual(A.identity(x.space,x.coords),A.identity(x.space,{...x.coords,a:C(1)}));
+  const p={re:.25,im:7},o={...Links.fromConfig({fractal:'expparam',expParamCoord:'additive'},p),pins:[{...p,plane:'exponential|map=classical|additive'}]};
+  const q=hash(Links.links(o).find(l=>l.id.startsWith('param-additive')).hash);assert.equal(q.get('ec'),'add');assert.equal(q.get('pc'),'0.25,7');
+});
+test('selected points replay in their exact coordinate chart and return plane',()=>{
+  const rt={period:4,q:C(.1,.2),scale:C(-.25,.03)};
+  for(const [space,coords,context] of [
+    ['moonshine',{c:C(1728)},{chart:'disk',seed:'lower',start:C(.2,1)}],
+    ['moonshine',{c:C(0)},{chart:'half',returnMap:rt}],
+    ['newton',{lambda:C(0,.8)},{returnMap:rt}]
+  ]){
+    const o=Store.cleanObject({id:'user:point',kind:'point',space,coords,context,z:C(.3,.4)});
+    const q=hash(Links.links(o)[0].hash),cfg=F.fromHash(Object.fromEntries(q),{fractal:q.get('f'),fk:F.defaults()});
+    const back=Links.fromConfig(cfg); assert.deepEqual(back.context,o.context);
+    assert.equal(q.get('pc'),'0.3,0.4');assert.equal(A.pointIdentity({...back,z:o.z}),A.pointIdentity(o));
+    assert.notEqual(A.pointIdentity({...o,context:space==='moonshine'?{chart:context.chart==='disk'?'half':'disk'}:{}}),A.pointIdentity(o));
+  }
+  assert.throws(()=>Store.cleanObject({id:'user:bad',kind:'point',space:'sine',coords:{lambda:C(1)},z:C(0)}));
+  const legacy=Store.cleanObject({id:'user:old',kind:'point',space:'moonshine',coords:{c:C(0)},z:C(.3,.4),pins:[{plane:'z|moonshine|c=0,0|chart=disk',re:.3,im:.4}]});
+  assert.equal(legacy.context.chart,'disk');
+});
+test('picker is generated from all legacy choices and resolves canonical Atlas objects',async()=>{
+  const a=A.create(data,require('./data/picker.json')),rows=await a.picker();
+  const legacy=S.systems({combinatorial:src('combinatorial').records,accumulation:src('accumulations').records,period8:src('period8').records,dictionary:require('../universality/classes.json'),exponential:global.ExponentialMath.catalog(),familyPresets:src('family-presets').entries,library:require('../parameters/library.js')});
+  assert.equal(rows.length,legacy.length);
+  for(const [i,r] of rows.entries()){assert.ok(a.get(r.objectId));assert.deepEqual(r.reps,JSON.parse(JSON.stringify(legacy[i].reps)));assert.equal(r.ref,legacy[i].ref);}
+  assert.equal(a.get(rows.find(r=>r.ref==='comb:p2-1-2').objectId),a.get('dict:basilica'));
+  assert.equal(Links.familyLinks(A.Spaces.byId.modular)[0].url,'../birth-of-structure-lab/?lab=modular');
+  for(const id of ['poly:h','poly:g-star']){const l=Links.links(a.get(id));assert.equal(new Set(l.map(x=>x.id)).size,l.length);assert.ok(l.some(x=>x.id==='model'));}
+});

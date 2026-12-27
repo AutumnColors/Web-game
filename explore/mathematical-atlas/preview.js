@@ -24,7 +24,7 @@ function radius(a){ const n=a.length-1, L=Math.hypot(...a[n]); let s=2; for(let 
 function expo(W,c,view){
   const out=new Uint8ClampedArray(W*W*4), px=view.w/W, l=c.lambda;
   for(let y=0;y<W;y++)for(let x=0;x<W;x++){ let zr=view.cx+(x+.5-W/2)*px, zi=view.cy-(y+.5-W/2)*px, k=0; const lim=48;
-    for(;k<lim;k++){ if(c.map==='poly'){ const r=l.re*zr-l.im*zi+zr*zr-zi*zi, i=l.re*zi+l.im*zr+2*zr*zi; zr=r; zi=i; if(zr*zr+zi*zi>64)break; continue; }
+    for(;k<lim;k++){ if(c.map==='poly'){ const a=c.a||{re:1,im:0},qr=zr*zr-zi*zi,qi=2*zr*zi,r=l.re*zr-l.im*zi+a.re*qr-a.im*qi, i=l.re*zi+l.im*zr+a.re*qi+a.im*qr; zr=r; zi=i; if(zr*zr+zi*zi>64)break; continue; }
       let er,ei; if(c.map==='bridge'){ let ar=1+zr/c.n, ai=zi/c.n; const m=c.n*Math.log(Math.hypot(ar,ai)), t=c.n*Math.atan2(ai,ar); if(m>30)break; er=Math.exp(m)*Math.cos(t)-1; ei=Math.exp(m)*Math.sin(t); } else { if(zr>30)break; const m=Math.exp(zr), s=c.map==='centered'?1:0; er=m*Math.cos(zi)-s; ei=m*Math.sin(zi); }
       zr=l.re*er-l.im*ei; zi=l.re*ei+l.im*er; }
     colour(out,4*(y*W+x),k===lim?-1:Math.min(1,k/16)); }
@@ -56,6 +56,7 @@ function tree(g,W){ g.fillStyle='#08121f'; g.fillRect(0,0,W,W); g.strokeStyle='#
 const TEXT=o=>['class','constant','cascade'].includes(o.kind);
 /* A canvas (or a text tile for constants and classes) that fills itself when it becomes visible. */
 function create(o,size){
+  if(o.kind==='point'&&o.context?.returnMap){const d=document.createElement('div');d.className='glyph';d.textContent='w';d.setAttribute('aria-label','Normalized return plane; open in Lab to view');return d;}
   if(TEXT(o)){ const d=document.createElement('div'); d.className='glyph'; d.textContent=o.kind==='constant'?o.title[0]:o.kind==='class'?'𝒰':'↦'; d.setAttribute('aria-hidden','true'); return d; }
   const c=document.createElement('canvas'); c.width=c.height=size; c._object=o; c.setAttribute('aria-hidden','true'); io.observe(c); return c;
 }

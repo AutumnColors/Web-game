@@ -23,7 +23,7 @@ test('find Basilica, open its Julia set and its place in the Mandelbrot set',()=
 }));
 
 test('g*, H and a construction open in the right instrument',()=>phone(async page=>{
-  await open(page,'#id=poly:h'); const h=await page.locator('[data-open=dyn]').evaluateAll(a=>a.map(x=>x.href)); assert.ok(h.some(x=>/ku=unstable-h/.test(x)));
+  await open(page,'#id=poly:h'); const h=await page.locator('[data-open=model]').evaluateAll(a=>a.map(x=>x.href)); assert.ok(h.some(x=>/ku=unstable-h/.test(x)));
   await open(page,'#id=ufp:feigenbaumfp'); await page.locator('[data-open=dyn]').click(); await lab(page); assert.equal(await page.evaluate(()=>cfg.fractal),'feigenbaumfp');
   await open(page,'#cat=fractals'); await page.locator('[data-id="fractal:menger"]').click(); await page.locator('[data-open=dict]').click(); await page.waitForFunction(()=>document.getElementById('name')?.textContent==='Menger sponge');
   assert.match(await page.locator('#metrics').innerText(),/2\.726/); assert.equal(await page.locator('#count').innerText(),'22 / 22 entries');
@@ -49,6 +49,9 @@ test('typed digits are kept, invalid input is explained, and duplicates are poin
   await c.fill('-1.40115518909205060052'); await page.locator('#save').click(); await page.waitForFunction(()=>/−1\.40115518909205060052/.test(document.getElementById('page').innerText));
   // the built-in record is never replaced
   assert.equal(await page.evaluate(()=>AtlasApp.atlas.get('acc:d2-p2').origin),undefined);
+  const href=await page.locator('[data-open=dyn]').getAttribute('href');assert.match(href, /c=-1\.40115518909205060052,0&fo=1/);
+  await open(page,'#new=1&space=unicritical');await page.getByLabel('Parameter c (complex)').fill('-1.40115518909205060053');assert.doesNotMatch(await page.locator('.live').innerText(),/Already in the Atlas/);
+  await page.locator('#save').click();await page.waitForFunction(()=>AtlasStore.list().length===2);
 }));
 
 test('backup: export, import into another browser, import twice, reject bad records',()=>phone(async(page,ctx)=>{

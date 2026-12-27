@@ -75,7 +75,7 @@
  function modularRow(){
    const row=document.createElement('section');
    row.className='family-row';row.dataset.family='modular';
-   row.innerHTML='<div class="family-heading"><b>Modular Worlds</b><small>Λ = ℤ + τℤ</small></div>';
+   const heading=document.createElement('div');heading.className='family-heading';const b=document.createElement('b'),small=document.createElement('small');b.textContent=AtlasSpaces.byId.modular.title;small.textContent=AtlasSpaces.byId.modular.formula;heading.append(b,small);row.append(heading);
    const pair=document.createElement('div');pair.className='family-pair';
    for(const [id,kind,title,thumb] of [['modular','Parameter space','Modular Worlds','map'],['lattice','Lattice space','Lattice','lattice']]){
      const column=document.createElement('div'),label=document.createElement('small');
@@ -93,7 +93,7 @@
    if(category&&!families.querySelector('#'+category[0])){const h=heading(category[1]);h.id=category[0];families.append(h);}
    const row=document.createElement('section');row.className='family-row';row.dataset.family=family.id;
    const title=document.createElement('div');title.className='family-heading';
-   const name=document.createElement('b');name.textContent=family.title;const rule=document.createElement('small');rule.textContent=family.id==='universality'?'Doubling · Tripling':family.rule;title.append(name,rule);
+   const name=document.createElement('b');const atlasSpace=AtlasSpaces.fromLab(family.id);name.textContent=atlasSpace?.launcherTitle||atlasSpace?.title||family.title;const rule=document.createElement('small');rule.textContent=family.id==='universality'?'Doubling · Tripling':atlasSpace?.formula||family.rule;title.append(name,rule);
    const pair=document.createElement('div');pair.className='family-pair';
    for(const kind of ['parameter','dynamical'].filter(k=>family.spaces.some(s=>s.space===k))){
      const column=document.createElement('div');
