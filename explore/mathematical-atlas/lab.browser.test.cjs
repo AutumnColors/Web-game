@@ -9,7 +9,7 @@ const saved=page=>page.waitForFunction(()=>AtlasStore.list().some(o=>o.pins?.len
 
 test('the launcher is short: explore, Atlas, families; notes and duplicates are gone; nothing overflows',()=>phone(async page=>{
   await page.goto(LAB,{waitUntil:'load'});
-  assert.deepEqual(await page.locator('#familyLanding > :visible').evaluateAll(e=>e.map(x=>x.id)),['landingExplore','atlas-entry','all-families']);
+  assert.deepEqual(await page.locator('#familyLanding > :visible').evaluateAll(e=>e.map(x=>x.id)),['landingExplore','multibrot-start','atlas-entry','all-families']);
   const top=await page.evaluate(()=>['familyLanding','landing-courses','landing-tutorials','landing-expeditions'].map(i=>document.getElementById(i).getBoundingClientRect().top)); assert.deepEqual(top,[...top].sort((a,b)=>a-b)); assert.ok(top[3]<844,'the whole launcher fits one phone screen');
   assert.equal(await page.locator('#landing-research-notes,#landing-renormalization,#landing-album-links').count(),0);
   await openFamilies(page); assert.equal(await page.locator('#familyLanding [data-family]').count(),19); assert.ok(await page.evaluate(()=>document.querySelector('#cfg').scrollWidth<=innerWidth));
@@ -62,4 +62,14 @@ test('the Lab works when the Atlas data or browser storage is missing',()=>phone
   await page.route('**/shared/atlas/{sources,data}/**',r=>r.abort()); await page.addInitScript(()=>{ Object.defineProperty(window,'indexedDB',{value:undefined}); });
   await page.goto(LAB,{waitUntil:'load'}); await openFamilies(page); await page.locator('#familyLanding [data-space=julia]').click(); await page.getByRole('button',{name:'Open default →'}).click(); assert.equal(await page.evaluate(()=>cfg.fractal),'julia');
   await page.goto('about:blank'); await page.goto(LAB+'#f=mandelbrot&m=escape&x=-0.6&y=0&w=3.4&r=0&pc=-0.65,0.42',{waitUntil:'load'}); await page.waitForFunction(()=>typeof base!=='undefined'&&!!base); await page.locator('#mandelbrot-pin-toggle').click(); await page.waitForFunction(()=>/Could not save pin/.test(document.body.innerText)); assert.equal(await page.evaluate(()=>JuliaAlbumMarkers.isSaved({re:-.65,im:.42})),false);
+}));
+
+test('Multibrot degrees start from the launcher and from the Atlas family',()=>phone(async page=>{
+  for(const d of [3,8]){ await page.goto('about:blank'); await page.goto(LAB,{waitUntil:'load'}); await page.locator('#multibrot-start [data-degree="'+d+'"]').click(); assert.deepEqual(await page.evaluate(()=>[cfg.fractal,cfg.power]),['multibrot',d]); }
+  await atlas(page,'#id=space:unicritical'); await page.locator('[data-open=param5]').click(); await page.waitForFunction(()=>typeof cfg!=='undefined'&&cfg.fractal==='multibrot'); assert.equal(await page.evaluate(()=>cfg.power),5);
+}));
+
+test('the Lab defines no coefficients: the picker and Fractal controls lead to the Atlas',()=>phone(async page=>{
+  await page.goto(LAB,{waitUntil:'load'}); await openFamilies(page); await page.locator('#familyLanding [data-space=general]').click(); assert.equal(await page.locator('#systemPicker form').count(),0);
+  await page.locator('#createInAtlas').click(); await page.waitForFunction(()=>document.querySelector('#page h1')?.textContent==='Edit a polynomial'); assert.equal(await page.getByLabel('Coefficient a3').inputValue(),'-0.1');
 }));

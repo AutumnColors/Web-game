@@ -28,6 +28,9 @@
  #familyLanding .opt {min-height:48px;text-align:left;width:100%}
  #familyLanding .family-pair > div {display:grid;align-content:start;gap:6px;min-width:0}
  #landingExplore {font-size:20px;font-weight:650;padding:18px}
+ #multibrot-start h2{font-size:15px;margin:0 0 8px;text-transform:none;letter-spacing:0}
+ #multibrot-start div{display:grid;grid-template-columns:repeat(6,1fr);gap:6px}
+ #multibrot-start .opt{text-align:center;padding:8px 0;white-space:nowrap;font-size:14px}
  #atlas-entry small{display:block;opacity:.75;font-weight:400}
  #all-families{border:0;padding:4px 0}
  #all-families[open]{display:grid;gap:12px}
@@ -64,6 +67,9 @@
  // The camera and configuration saved with Recall, when there is one.
  const recall=()=>{try{const s=JSON.parse(localStorage.getItem('universal-lab-recall-v1'));return s?.schemaVersion===1&&FRACTALS.some(f=>f.v===s.config?.fractal)?s:null;}catch{return null;}};
  const resume=button('Open my saved view →',()=>{const s=recall();if(!s)return;launch(s.config.fractal);LabRecall.load();});resume.id='landingResume';root.append(resume);
+ // The Multibrot family zᵈ + c, one tap per degree.
+ const multi=document.createElement('section');multi.id='multibrot-start';multi.append(heading('Multibrot sets · zᵈ + c'));
+ const degrees=document.createElement('div');for(let d=3;d<=8;d++){const b=button('d = '+d,()=>launch('multibrot',{...clone(DEFAULTS),power:d}));b.dataset.degree=d;degrees.append(b);}multi.append(degrees);root.append(multi);
  const atlas=document.createElement('a');atlas.id='atlas-entry';atlas.className='opt';atlas.href='../mathematical-atlas/';
  atlas.innerHTML='<b>Mathematical Atlas →</b><small>Find any system, function or fractal, or create your own</small>';root.append(atlas);
  const families=document.createElement('details');families.id='all-families';families.className='landing-section';

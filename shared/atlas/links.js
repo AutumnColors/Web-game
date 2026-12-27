@@ -3,7 +3,7 @@
    Lab's configuration is read back as an object. Links are complete Lab hashes: they work without the Atlas. */
 (function(root,factory){ if(typeof module==='object'&&module.exports){ const L='../../explore/birth-of-structure-lab/'; root.ExponentialMath=root.ExponentialMath||require(L+'exponential-math.js'); root.FamilyKernels=root.FamilyKernels||require(L+'family-kernels.js'); module.exports=factory(root,require('./atlas.js')); } else root.AtlasLinks=factory(root,root.Atlas); })(typeof globalThis!=='undefined'?globalThis:this,function(root,Atlas){
 const F=()=>root.FamilyKernels, fmt=v=>String(+(+v).toPrecision(17)), C=z=>({re:z.re,im:z.im});
-const LAB='../birth-of-structure-lab/', MULTI=d=>d>=3&&d<=8;
+const LAB='../birth-of-structure-lab/', ATLAS='../mathematical-atlas/', MULTI=d=>d>=3&&d<=8;
 /* ---------- object → engine parameters ---------- */
 function params(o){
   const c=o.coords;
@@ -15,6 +15,13 @@ function params(o){
 const juliaHash=(c,d,v={},q={})=>'f=julia&jp='+d+'&c='+(q.text?q.text.map((t,i)=>Atlas.decimalForLink(t,i?c.im:c.re)).join(','):fmt(c.re)+','+fmt(c.im))+(q.precise?'&fo=1':'')+'&m='+(q.layer||'escape')+'&x='+fmt(v.cx||0)+'&y='+fmt(v.cy||0)+'&w='+fmt(v.w||3.6)+'&r='+fmt((v.a||0)*180/Math.PI)+'&it='+(q.iterations||800)+'&R=4';
 const span=o=>o.span||(o.period?Math.max(.02,Math.min(1.6,3.2/o.period**1.4)):o.kind==='system'&&o.degree?.5:.4);
 function exponential(c){ return 'f=exponential&ef='+c.map+'&el='+fmt(c.lambda.re)+','+fmt(c.lambda.im)+(c.map==='bridge'?'&en='+c.n:c.map==='poly'?'&eA='+fmt(c.a?.re??1)+','+fmt(c.a?.im??0):''); }
+/* Coefficients are edited only in the Atlas: this opens its polynomial builder with a given polynomial. */
+function editURL(coeff,active){ return ATLAS+'#'+new URLSearchParams({new:'1',space:'general',coeff:JSON.stringify(coeff),...(active===undefined?{}:{active:String(active)})}); }
+/* The four-stage renormalization replay of a polynomial. The return rule and scale can be changed there; the polynomial cannot. */
+function replayURL(o){
+  const a=o.coords.coeff, fixed=o.replay?o.replay.normalization==='fixed':a[0][0]===0&&a[0][1]===0;
+  return LAB+'?'+new URLSearchParams({renorm:JSON.stringify({family:'editable',...(o.title?{title:o.title}:{}),...(o.replay?.width?{viewWidth:o.replay.width}:{}),coefficients:a,d:a.length-1,m:2,p:1,levels:5,c:[0,0],normalization:fixed?'fixed':'return',...(fixed?{scale:-.39953528}:{})})});
+}
 /* Why an object cannot be opened in the Lab, or null. */
 function refusal(o){
   if(o.invalid)return 'This saved record cannot be opened: '+o.invalid;
@@ -55,14 +62,16 @@ function links(o){
     add('dyn',o.space==='general'?'Julia set of this polynomial':'Dynamical plane',F().hashFor(fam.spaces.dynamical.id,p,{layer:o.layer,view:o.view,iterations:o.iterations}));
     if(par){ const home=F().homeView(par.id,{[o.space]:n}); add('param',o.space==='general'?'Coefficient plane · a'+n.active:'Parameter plane',F().hashFor(par.id,p,{view:{cx:z.re,cy:z.im,w:o.span||home.w/4}})+'&pc='+fmt(z.re)+','+fmt(z.im)); }
   }
+  if(o.space==='general'&&c)out.push({id:'renorm',label:'Renormalize in four stages',url:replayURL(o),where:'Universal Lab'});
   if(o.lab)add(out.some(l=>l.id==='dyn')?'model':'dyn',o.lab.label||'Open in the Lab',labHash(o.lab));
   if(o.extraLinks)for(const l of o.extraLinks)out.push({...l});
   return out;
 }
 function labHash(l){ return F().SPACES[l.space]?F().hashFor(l.space,l.params||{},{layer:l.layer,view:l.view,iterations:l.iterations}):'f='+l.space+(l.query||'')+'&m=construction&x=0&y=0&w='+fmt(l.w||3)+'&r=0'; }
+const multibrotHash=d=>'f=multibrot&n='+d+'&m=escape&x=0&y=0&w=3.4&r=0';
 function familyLinks(def){
   const out=[], add=(id,label,hash)=>out.push({id,label,hash,url:LAB+'#'+hash,where:'Universal Lab'});
-  if(def.id==='unicritical'){ add('param','Mandelbrot set','f=mandelbrot&m=escape&x=-0.6&y=0&w=3.4&r=0'); add('param3','Multibrot set · degree 3','f=multibrot&n=3&m=escape&x=0&y=0&w=3.4&r=0'); add('dyn','Julia set',juliaHash({re:-1,im:0},2)); }
+  if(def.id==='unicritical'){ add('param','Mandelbrot set','f=mandelbrot&m=escape&x=-0.6&y=0&w=3.4&r=0'); for(let d=3;d<=8;d++)add('param'+d,'Multibrot · degree '+d,multibrotHash(d)); add('dyn','Julia set',juliaHash({re:-1,im:0},2)); }
   else if(def.id==='exponential'){ add('param','Parameter plane','f=expparam&m=xperiodic&x=0&y=0&w=8&r=0'); add('dyn','Julia set','f=exponential&ef=centered&el=0,1&m=xclass&x=0&y=0&w=12&r=0'); }
   else if(def.id==='modular'){ out.push({id:'param',label:'Modular Worlds',url:LAB+'?lab=modular',where:'Universal Lab'}); }
   else if(def.id==='geometry'){ out.push({id:'dict',label:'Fractal Dictionary',url:'../fractal-dictionary/',where:'Fractal Dictionary'}); }
@@ -100,5 +109,5 @@ function planeKey(cfg){
   if(f!=='newton'&&f!=='moonshine')return null;
   const r=F().returnOf(cfg); return 'z|'+Atlas.identity(f,p)+(f==='moonshine'?'|chart='+p.chart:'')+(r?'|return='+JSON.stringify([cfg.renorm.period,cfg.renorm.q,cfg.renorm.scale]):'');
 }
-return {params,links,familyLinks,labHash,refusal,fromConfig,planeKey,juliaHash,LAB};
+return {params,editURL,replayURL,multibrotHash,links,familyLinks,labHash,refusal,fromConfig,planeKey,juliaHash,LAB};
 });

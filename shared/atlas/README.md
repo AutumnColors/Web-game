@@ -22,6 +22,8 @@ Generated, never edited: `data/catalog.json`, `data/picker.json`, `data/report.j
 - Status says how a value is known: exact, solved numerically, numerical estimate, finite approximation, unclassified. A user's object is always unclassified.
 - Computed points of parameter planes are marked `minor`: found by search and shown on request.
 
+- Polynomial coefficients are edited only in the Atlas builder (`#new=1&space=general&coeff=…`). The Lab shows a polynomial, varies one coefficient as the plane of its coefficient plane, and links back with `AtlasLinks.editURL`.
+
 ## Files
 
 - `atlas.js` — identity, planes, number parsing, search, relations. `Atlas.ready()` loads the catalogue.

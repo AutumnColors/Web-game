@@ -125,15 +125,14 @@ function renderCreate(){
   let space=from?.space||r.get('space')||'unicritical'; if(!A.Spaces.byId[space]?.coords.length)space='unicritical';
   const values={}, form=el('form',{onsubmit:e=>e.preventDefault()}), fields=el('div',{style:'display:grid;gap:14px'}), live=el('div',{class:'live','aria-live':'polite'}), name=el('input',{maxLength:200,placeholder:'Optional'}), notes=el('textarea',{rows:3,maxLength:20000,placeholder:'Optional'}), actions=el('div',{class:'btns'});
   const choose=el('select',{id:'new-space',onchange:()=>{ space=choose.value; start(null); }}); for(const g of A.Spaces.groups){ const o=el('optgroup',{label:g},A.Spaces.SPACES.filter(s=>s.group===g&&s.coords.length).map(s=>el('option',{value:s.id},s.title+' · '+s.formula))); if(o.childElementCount)choose.append(o); }
-  const txt=z=>A.complexText(z).replace(/−/g,'-'); let rows=[];
+  const txt=z=>A.complexText(z).replace(/−/g,'-'); let rows=[], active=from?.active;
   function start(source){
     choose.value=space; fields.replaceChildren(); const def=A.Spaces.byId[space], init=source?.coords||(def.kernel?FamilyKernels.normalized(space,{}):DEFAULT[space]);
     for(const k of Object.keys(values))delete values[k];
     if(space==='general'){
-      const list=el('div'), paste=el('input',{placeholder:'a₀, a₁, a₂ … e.g. -1, 0, 1, 0.1','aria-label':'Paste coefficients',onchange:()=>{ const p=readList(paste.value); if(!p){ toast('Use numbers separated by commas, starting with a₀.'); return; } rows=p; paste.value=''; draw(); }});
-      rows=(source?.coords||{coeff:init.coeff}).coeff.map((z,k)=>source?pairText(A.coordinatePair(source,'a'+k)):txt({re:z[0],im:z[1]}));
-      const draw=()=>{ list.replaceChildren(...rows.map((v,k)=>el('div',{class:'coef'},el('span',{},'a'+k),el('input',{value:v,'aria-label':'Coefficient a'+k,autocapitalize:'off',autocomplete:'off',spellcheck:false,oninput:e=>{ rows[k]=e.target.value; update(); }}),k===rows.length-1&&k>0?el('button',{type:'button','aria-label':'Remove a'+k,onclick:()=>{ rows.pop(); draw(); }},'×'):el('span')))); update(); };
-      fields.append(el('div',{},el('p',{class:'muted'},'Coefficients from the constant term up. Complex numbers like 0.5 − 2i work.'),list,el('div',{class:'btns',style:'margin-top:8px'},button('+ Add a power',()=>{ if(rows.length>256)return; rows.push('0'); draw(); }))),el('label',{},'Or paste them all',paste)); draw(); return;
+      const linked=!source&&readLinked(r.get('coeff')); if(linked&&/^\d{1,2}$/.test(r.get('active')||''))active=+r.get('active');
+      rows=linked||(source?.coords||{coeff:init.coeff}).coeff.map((z,k)=>source?pairText(A.coordinatePair(source,'a'+k)):txt({re:z[0],im:z[1]}));
+      fields.append(...polynomialBuilder()); return;
     }
     for(const d of def.coords){
       const src=init[d.key], v=d.type==='complex'?(source&&src?pairText(A.coordinatePair(source,d.key)):txt(src||d.default||{re:0,im:1})):String(src??(d.key==='n'?8:0)); values[d.key]=v;
@@ -142,6 +141,35 @@ function renderCreate(){
     }
     update();
   }
+  // ---- polynomial builder: the one place where coefficients are edited ----
+  function polynomialBuilder(){
+    const list=el('div'), known=atlas.all().filter(o=>o.space==='general'&&o.coords&&!o.invalid).sort((a,b)=>(b.origin==='user')-(a.origin==='user')), rowsOf=o=>o.coords.coeff.map((z,k)=>pairText(A.coordinatePair(o,'a'+k)));
+    const chooser=(label,first,fn)=>{ const s=el('select',{'aria-label':label,onchange:()=>fn(known.find(o=>o.id===s.value)||null)},el('option',{value:''},first)); for(const [name,part] of [['Yours',known.filter(o=>o.origin==='user')],['In the Atlas',known.filter(o=>o.origin!=='user')]])if(part.length)s.append(el('optgroup',{label:name},part.map(o=>el('option',{value:o.id},o.title)))); return s; };
+    const value=k=>{ const z=A.parseComplex(rows[k]??'0'); return z?[z.re,z.im]:[0,0]; }, show=z=>txt({re:z[0],im:z[1]});
+    const replace=(next,k)=>{ rows=next; active=k; blendFrom=null; amount.value=mode.value==='blend'?0:0.001; draw(); };
+    const start=chooser('Start from','Choose a polynomial…',o=>{ if(o)replace(rowsOf(o),o.active); start.value=''; });
+    const paste=el('input',{placeholder:'a₀, a₁, a₂ … e.g. -1, 0, 1, 0.1','aria-label':'Paste coefficients',autocapitalize:'off',onchange:()=>{ const p=readList(paste.value); if(!p){ toast('Use numbers separated by commas, starting with a₀.'); return; } paste.value=''; replace(p); }});
+    const vary=el('select',{'aria-label':'Varied coefficient',onchange:()=>{ active=+vary.value; centre(); update(); }}), part=el('select',{'aria-label':'Component',onchange:()=>centre()},el('option',{value:0},'Real part'),el('option',{value:1},'Imaginary part'));
+    const slide=el('input',{type:'range',min:-1000,max:1000,value:0,'aria-label':'Sweep coefficient'}), range=el('select',{'aria-label':'Sweep range',onchange:()=>centre()},[['1','± its own size'],['.1','± 10 %'],['.01','± 1 %']].map(([v,t])=>el('option',{value:v},t)));
+    let mid=0; const index=()=>active??rows.length-1, centre=()=>{ mid=value(index())[+part.value]; slide.value=0; };
+    slide.oninput=()=>{ const k=index(), z=value(k); z[+part.value]=+(mid+(Math.abs(mid)||.5)*range.value*slide.value/1000).toPrecision(12); rows[k]=show(z); const f=list.children[k]?.querySelector('input'); if(f)f.value=rows[k]; update(); }; slide.onchange=centre;
+    let other=null, blendFrom=null; const mode=el('select',{'aria-label':'Combination',onchange:()=>{ amount.value=mode.value==='blend'?0.5:0.001; mix(); }},el('option',{value:'add'},'Add ε times B'),el('option',{value:'blend'},'Blend: (1 − t) this + t B')), amount=el('input',{value:'0.001','aria-label':'Amount',inputMode:'text',autocapitalize:'off',oninput:()=>mix()});
+    const second=chooser('Second polynomial','Choose B…',o=>{ other=o; mix(); });
+    const mix=()=>{ if(!other)return; const t=A.parseComplex(amount.value); if(!t)return; blendFrom||=rows.map((_,k)=>value(k)); const b=other.coords.coeff, keep=mode.value==='blend'?[1-t.re,-t.im]:[1,0], mul=(x,y)=>[x[0]*y[0]-x[1]*y[1],x[0]*y[1]+x[1]*y[0]];
+      rows=Array.from({length:Math.max(blendFrom.length,b.length)},(_,k)=>{ const p=mul(keep,blendFrom[k]||[0,0]), q=mul([t.re,t.im],b[k]||[0,0]); return show([p[0]+q[0],p[1]+q[1]]); }); draw(); };
+    function draw(){
+      if(active!==undefined&&active>32)active=undefined;
+      list.replaceChildren(...rows.map((v,k)=>el('div',{class:'coef'},el('span',{},'a'+k),el('input',{value:v,'aria-label':'Coefficient a'+k,autocapitalize:'off',autocomplete:'off',spellcheck:false,oninput:e=>{ rows[k]=e.target.value; blendFrom=null; if(k===index())centre(); update(); }}),k===rows.length-1&&k>0?el('button',{type:'button','aria-label':'Remove a'+k,onclick:()=>{ rows.pop(); if(active>=rows.length)active=undefined; blendFrom=null; draw(); }},'×'):el('span'))));
+      vary.replaceChildren(...rows.slice(0,33).map((_,k)=>el('option',{value:k},'a'+k))); vary.value=String(index()); centre(); update();
+    }
+    const out=[el('label',{},'Start from a known polynomial',start),
+      el('div',{},el('p',{class:'muted'},'Coefficients from the constant term up. Complex numbers like 0.5 − 2i work.'),list,el('div',{class:'btns',style:'margin-top:8px'},button('+ Add a power',()=>{ if(rows.length>256)return; rows.push('0'); blendFrom=null; draw(); }))),
+      el('label',{},'Or paste them all',paste),
+      el('details',{id:'sweep'},el('summary',{},'Sweep one coefficient'),el('div',{class:'in'},el('div',{class:'row'},vary,part,range),slide,el('p',{class:'muted'},'The chosen coefficient is also the one its coefficient plane varies.'))),
+      el('details',{id:'combine'},el('summary',{},'Combine with a second polynomial'),el('div',{class:'in'},el('label',{},'B',second),el('div',{class:'row',style:'margin-top:8px'},mode,amount)))];
+    queueMicrotask(draw); return out;
+  }
+  const readLinked=t=>{ if(!t||t.length>20000)return null; try{ const a=JSON.parse(t); return Array.isArray(a)&&a.length>1&&a.length<=257&&a.every(z=>Array.isArray(z)&&z.length===2&&z.every(Number.isFinite))?a.map(z=>txt({re:z[0],im:z[1]})):null; }catch(e){ return null; } };
   const joinText=pairText;
   const readList=t=>{ let p; try{ const j=JSON.parse(t); if(Array.isArray(j))p=j.map(v=>Array.isArray(v)?joinText(v.map(String)):typeof v==='object'?joinText([String(v.re),String(v.im)]):String(v)); }catch(e){} p||=t.split(/[,;\n]+/).map(x=>x.trim()).filter(Boolean); return p.length&&p.length<=257&&p.every(x=>A.parseComplex(x))?p:null; };
   function read(){
@@ -152,23 +180,24 @@ function renderCreate(){
     const c=A.normalizeCoords(space,coords); if(space==='general'&&c.coeff.length<2)throw Error('Add at least one power of z.'); if(space==='general')for(const k of Object.keys(text))if(+k.slice(1)>=c.coeff.length){
       if(text[k].some(t=>A.parseComplex(t)?.re!==0||/[1-9]/.test(t.split(/[e/]/i)[0])))throw Error('A nonzero leading coefficient is too small for the numerical engine.');delete text[k];
     }
-    return {kind:space==='general'?'polynomial':'system',space,coords:c,text,...(space==='general'&&from?.space===space&&from.active!==undefined?{active:from.active}:{}) ,...(space==='moonshine'&&from?.space===space?{context:from.context}:{})};
+    return {kind:space==='general'?'polynomial':'system',space,coords:c,text,...(space==='general'&&active!==undefined?{active}:{}),...(space==='moonshine'&&from?.space===space?{context:from.context}:{})};
   }
   let draft=null, pic=null, picT;
   function update(){
+    const poly=space==='general'; live.classList.toggle('poly',poly); if(poly)form.insertBefore(live,fields); else fields.after(live);
     for(const f of fields.children)if(f._when)f.hidden=values[f._when[0]]!==f._when[1];
     actions.replaceChildren(); draft=null;
     try{ draft=read(); }catch(e){ live.replaceChildren(el('span',{class:'err'},e.message)); return; }
     const twin=atlas.find(draft.space,draft.coords,draft.text), links=L.links(draft), first=links[0];
     live.replaceChildren(el('b',{},space==='general'?'P(z) = '+A.polynomialText(draft.coords.coeff,12):A.coordsText(draft,14)));
-    if(first.reason)live.append(el('p',{class:'muted'},first.reason+' You can still save it.')); else { pic=el('div',{style:'max-width:220px;margin-top:10px'}); live.append(pic); clearTimeout(picT); const d=draft,p=pic; picT=setTimeout(()=>{ const c=AtlasPreview.create({...d,id:'draft:'+A.identity(d.space,d.coords,d.text)},180); c.style.cssText='width:100%;border-radius:10px'; p.replaceChildren(c); },250); }
+    if(first.reason)live.append(el('p',{class:'muted'},first.reason+' You can still save it.')); else { const keep=poly&&pic?.firstChild; pic=el('div',poly?{class:'pic'}:{style:'max-width:220px;margin-top:10px'}); if(keep)pic.append(keep); live.append(pic); clearTimeout(picT); const d=draft,p=pic; picT=setTimeout(()=>{ if(poly){ const c=el('canvas',{width:180,height:180}); c.style.cssText='width:100%;border-radius:10px'; try{ AtlasPreview.paint(c,{...d,id:'draft:'+A.identity(d.space,d.coords,d.text)}); }catch(e){} p.replaceChildren(c); return; } const c=AtlasPreview.create({...d,id:'draft:'+A.identity(d.space,d.coords,d.text)},180); c.style.cssText='width:100%;border-radius:10px'; p.replaceChildren(c); },poly?60:250); }
     if(twin)live.append(el('p',{},'Already in the Atlas: ',el('a',{href:link({id:twin.id})},twin.title)));
-    if(!first.reason)actions.append(el('a',{class:'btn',id:'explore',href:first.url},'Explore without saving'));
-    actions.append(el('button',{type:'button',id:'save',class:'primary',disabled:!!storeError,onclick:()=>attempt(async()=>{ const o=await Store.save({...draft,title:name.value.trim()||(space==='general'?'Polynomial · '+A.polynomialText(draft.coords.coeff,3):A.Spaces.byId[space].title+' · '+A.coordsText(draft,6)),notes:notes.value,from:from?.id}); toast('Saved in this browser'); history.replaceState(history.state,'',link({id:o.id})); show(); })},twin?.origin==='user'?'Save another copy':'Save to Atlas'));
+    if(!first.reason)(poly?live:actions).append(el('a',{class:'btn'+(space==='general'?' primary':''),id:'explore',href:first.url},space==='general'?'Open in the viewer →':'Explore without saving')); if(space==='general')for(const l of links.slice(1))actions.append(el('a',{class:'btn','data-open':l.id,href:l.url},l.label));
+    actions.append(el('button',{type:'button',id:'save',class:space==='general'?'':'primary',disabled:!!storeError,onclick:()=>attempt(async()=>{ const o=await Store.save({...draft,title:name.value.trim()||(space==='general'?'Polynomial · '+A.polynomialText(draft.coords.coeff,3):A.Spaces.byId[space].title+' · '+A.coordsText(draft,6)),notes:notes.value,from:from?.id}); toast('Saved in this browser'); history.replaceState(history.state,'',link({id:o.id})); show(); })},twin?.origin==='user'?'Save another copy':'Save to Atlas'));
     if(storeError)actions.append(el('p',{class:'err'},'Saving is not available here: '+storeError));
   }
   form.append(el('label',{},'What kind of object',choose),fields,live,el('label',{},'Name',name),el('label',{},'Notes',notes),actions);
-  page.replaceChildren(el('div',{class:'top'},back()),el('h1',{style:'margin:6px 0 14px'},from?'Variation of '+from.title:'Create an object'),form); start(from);
+  page.replaceChildren(el('div',{class:'top'},back()),el('h1',{style:'margin:6px 0 14px'},from?'Variation of '+from.title:r.has('coeff')?'Edit a polynomial':space==='general'?'Create a polynomial':'Create an object'),form); start(from);
 }
 
 /* ---------- comparison ---------- */

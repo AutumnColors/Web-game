@@ -130,7 +130,7 @@ def select(paths, read=lambda path: (None, None)):
             selected.add('ufp')
         if name.startswith(('attachment-', 'cascade-path', 'path-viewer', 'julia-album-markers')):
             selected.add('attachments')
-        if name.startswith('renormalization-stages') or name in ('tutorial-shell.js', 'index.html', 'polynomial-editor.js'):
+        if name.startswith('renormalization-stages') or name in ('tutorial-shell.js', 'index.html', 'polynomial-panel.js'):
             selected.add('stages')
         # Important-parameter journeys rely on the interactive panel/adapters,
         # but not on the separate four-stage polynomial renderer or its editor.

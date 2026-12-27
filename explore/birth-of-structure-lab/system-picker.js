@@ -72,7 +72,9 @@
    if(FamilyKernels.isUfp(space.family)){   // universal fixed point: the dynamical mode is the only choice (no catalog, no parameters)
      const m=FamilyKernels.ufpModel(space.family);for(const [mode,label] of m.modes)body.append(btn(label+' →',()=>launch(id,null,FamilyKernels.hashFor(id,{mode}))));
      const note=el('small',(m.label?m.label+' · ':'')+m.normalization+' · '+m.precision);body.append(note);return;}
-   const custom=el('details');custom.append(el('summary','Custom parameters'));section.append(custom);
+   const custom=el('details');custom.append(el('summary','Custom parameters'));
+   if(descriptor.create){const a=el('a','Create a polynomial in the Atlas →');a.className='opt';a.id='createInAtlas';a.href=descriptor.create;section.append(a);}   // coefficients are defined only there
+   else section.append(custom);
    const form=el('form'), state=clone(DEFAULTS);form.className='picker-body';custom.append(form);
    const fields=[];
    function syncFields(){for(const f of fields)f.row.hidden=!!f.def.show&&!f.def.show(state);}

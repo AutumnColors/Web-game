@@ -144,3 +144,7 @@ test('picker is generated from all legacy choices and resolves canonical Atlas o
   assert.equal(Links.familyLinks(A.Spaces.byId.modular)[0].url,'../birth-of-structure-lab/?lab=modular');
   for(const id of ['poly:h','poly:g-star']){const l=Links.links(a.get(id));assert.equal(new Set(l.map(x=>x.id)).size,l.length);assert.ok(l.some(x=>x.id==='model'));}
 });
+
+test('every Lab space has a finite iteration budget',()=>{   // a missing one made the workers of the coefficient plane run forever
+  for(const id of Object.keys(F.SPACES)){ const fk=F.defaults(), w=F.homeView(id,fk).w; for(const z of [w,w/1e6])assert.ok(F.iterations(id,z,w,fk)>=1&&F.iterations(id,z,w,fk)<=4000,id); }
+});

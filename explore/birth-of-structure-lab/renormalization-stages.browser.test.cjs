@@ -71,7 +71,7 @@ require('node:test').test('Fibonacci machine launches the same contour replay wi
  }finally{await browser.close();}
 });
 
-expeditionTest(["renormalization-stages-entry"],'Editable polynomial replay: H, mixed preset, complex coefficients and share link',async()=>{
+expeditionTest(["renormalization-stages-entry"],'Polynomial replay: H, mixed start, settings, complex coefficients and share link',async()=>{
  const browser=await chromium.launch({headless:true});try{
  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
@@ -90,22 +90,22 @@ expeditionTest(["renormalization-stages-entry"],'Editable polynomial replay: H, 
  assert.equal(h.d,12);assert.deepEqual(h.coefficients[0],[0,0]);
  assert.match(await page.locator('#rsAddress').textContent(),/degree 12/);
  assert.match(await page.locator('#rsFormula').textContent(),/fixed a =/);
- assert.ok(await page.locator('#rsView option[value=intrinsic]').isDisabled());
+ assert.ok(await page.locator('#rsView option[value=intrinsic]').evaluate(o=>o.disabled));
  await page.locator('#rsNext').click();await page.waitForFunction(()=>RenormalizationStages.status().ready&&RenormalizationStages.status().t===1);
  await page.locator('#rsPrev').click();await page.waitForFunction(()=>RenormalizationStages.status().ready&&RenormalizationStages.status().t===0);
 
+ // Coefficients come from the Atlas; the replay only has renormalization settings.
+ assert.equal(await page.locator('#rsCoefficients,#rsPreset').count(),0);
+ assert.match(await page.locator('#rsAtlas').getAttribute('href'),/new=1&space=general&coeff=/);
+ await page.goto(URL+'birth-of-structure-lab/?renormEdit=mix',{waitUntil:'load'});
+ await page.waitForFunction(()=>{const s=window.RenormalizationStages?.status();return s?.ready&&s.system.normalization==='return'&&s.system.coefficients?.[0][0]===1&&s.system.d===12;});
+ const link=await page.evaluate(()=>AtlasLinks.replayURL({coords:{coeff:[[0,.25],[.1,0],[-1,0],[.02,0]]}}));
+ await page.goto(new (globalThis.URL)(link,URL+'birth-of-structure-lab/').href,{waitUntil:'load'});
+ await page.waitForFunction(()=>window.RenormalizationStages?.status().ready);
  await page.locator('#rsEditor summary').click();
- await page.locator('#rsPreset').selectOption('mix');
- await page.locator('#rsEpsilon').fill('0.01');await page.locator('#rsLoadPreset').click();
- await page.waitForFunction(()=>document.querySelector('#rsCoefficients').value.startsWith('1,'));
- await page.locator('#rsApply').click();await page.waitForFunction(()=>{const s=RenormalizationStages.status();return s.ready&&s.system.normalization==='return'&&s.system.coefficients[0][0]===1;});
- assert.equal(await page.evaluate(()=>RenormalizationStages.status().system.d),12);
- await page.locator('#rsEditor summary').click();await page.locator('#rsCoefficients').fill('1,,2');
- await page.locator('#rsApply').click();assert.match(await page.locator('#rsEditError').textContent(),/comma-separated/);
- assert.equal(await page.evaluate(()=>RenormalizationStages.status().system.d),12);
- await page.locator('#rsCoefficients').fill('0:0.25, 0.1, -1, 0.02');
- await page.locator('#rsNormalization').selectOption('fixed');await page.locator('#rsScale').fill('1');
- await page.locator('#rsEditM').fill('3');await page.locator('#rsEditLevels').fill('3');
+ await page.locator('#rsNormalization').selectOption('fixed');await page.locator('#rsScale').fill('9');
+ await page.locator('#rsApply').click();assert.match(await page.locator('#rsEditError').textContent(),/fixed \|a\|/);
+ await page.locator('#rsScale').fill('1');await page.locator('#rsEditM').fill('3');await page.locator('#rsEditLevels').fill('3');
  await page.locator('#rsApply').click();await page.waitForFunction(()=>{const s=RenormalizationStages.status();return s.ready&&s.system.d===3&&s.system.m===3;});
  await page.locator('#rsTime').evaluate(el=>{el.value='4';el.dispatchEvent(new Event('input',{bubbles:true}));});
  await page.waitForFunction(()=>RenormalizationStages.status().ready&&RenormalizationStages.status().t===4);
@@ -144,23 +144,10 @@ require('node:test').test('Julia Album polynomial gallery: mobile portraits, rep
   assert.equal(s.d,7);assert.equal(s.normalization,'fixed');assert.equal(s.title,'Sine · degree 7');assert.equal(s.coefficients[3][0],-1/6);
   await page.locator('#rsNext').click();await page.waitForFunction(()=>RenormalizationStages.status().ready&&RenormalizationStages.status().t===1);
   await page.locator('#rsPrev').click();await page.waitForFunction(()=>RenormalizationStages.status().ready&&RenormalizationStages.status().t===0);
-  await page.locator('#rsEditor summary').click();
-  await page.waitForSelector('#rsPreset option[value="gallery:e4-q8"]',{state:'attached'});
-  await page.locator('#rsPreset').selectOption('gallery:e4-q8');await page.locator('#rsLoadPreset').click();
-  await page.waitForFunction(()=>document.querySelector('#rsCoefficients').value.startsWith('1, 0.24,'));
-  await page.locator('#rsApply').click();await page.waitForFunction(()=>RenormalizationStages.status().ready&&RenormalizationStages.status().system.title?.startsWith('E₄'));
-  await page.locator('#rsEditor summary').click();await page.locator('#rsCoefficients').fill('1, 0, -1');await page.locator('#rsApply').click();
-  await page.waitForFunction(()=>RenormalizationStages.status().ready&&RenormalizationStages.status().system.d===2);
-  assert.equal(await page.evaluate(()=>RenormalizationStages.status().system.title),undefined);
   // A direct native Julia link uses the same saved coefficients, not a screenshot.
   await page.goto(base+'julia-album/polynomials.html',{waitUntil:'load'});
   await page.locator('[data-polynomial="golden"] a.secondary').click();
   await page.waitForFunction(()=>window.FractalLab?.cfg?.fractal==='general'&&FractalLab.cfg.fk.general.coeff[1][0]===-1);
-  await page.locator('#poly-editor > summary').click();
-  await page.waitForSelector('#poly-model option[value="gallery:complex-perturbation"]',{state:'attached'});
-  await page.locator('#poly-model').selectOption('gallery:complex-perturbation');
-  await page.waitForFunction(()=>FractalLab.cfg.fk.general.coeff[3]?.[1]===.1);
-  assert.deepEqual(await page.evaluate(()=>FractalLab.cfg.fk.general.coeff),[[-1,0],[0,0],[1,0],[0,.1]]);
   assert.deepEqual(errors,[]);
  }finally{await browser.close();}
 });
