@@ -1,6 +1,59 @@
 {
   "entries": [
     {
+      "date": "2026-12-27",
+      "title": "Extracting spatial universality from critical-orbit geometry",
+      "sections": [
+        {
+          "heading": "Central question",
+          "paragraphs": [
+            "Can the spatial Feigenbaum constant be recovered from the geometry of dyadic critical returns without supplying its value to the normalization? The goal is to identify a measurable geometric structure, rather than infer universality from the appearance of a renormalized Julia image."
+          ]
+        },
+        {
+          "heading": "Established mathematics",
+          "paragraphs": [
+            "For the quadratic family, the critical point is zero. Select the superstable parameters along the principal period-doubling cascade, requiring exact period rather than merely a return to zero. The signed displacement at half the cycle gives a spatial ruler. In the standard quadratic period-doubling class its successive ratios converge to the signed Feigenbaum spatial constant. This is distinct from parameter scaling delta."
+          ],
+          "formulas": [
+            "f_c(z)=z^2+c,\\quad F_0(z;c)=f_c(z),\\quad F_{n+1}=F_n\\circ F_n",
+            "F_n(0;c_n)=0,\\quad \\operatorname{per}_{c_n}(0)=2^n",
+            "s_n=F_{n-1}(0;c_n),\\quad \\alpha_n=\\frac{s_n}{s_{n+1}}\\longrightarrow -2.502907875\\ldots",
+            "\\delta_n=\\frac{c_n-c_{n-1}}{c_{n+1}-c_n}\\longrightarrow 4.669201609\\ldots"
+          ]
+        },
+        {
+          "heading": "Numerical observations",
+          "paragraphs": [
+            "A calculation reported in today's discussion followed the superstable cascade through period 512, with a signed spatial ratio near −2.502906. The underlying numerical table and precision were not independently reproduced for this entry. Visual inspection of renormalized portraits did not reveal an obvious unique geometric landmark; the apparent axis alignment alone is not evidence of a universal point."
+          ]
+        },
+        {
+          "heading": "Accumulation versus chaos",
+          "paragraphs": [
+            "The Feigenbaum accumulation parameter is infinitely period-doubling renormalizable, with organized critical returns on arbitrarily fine scales. Absence of a finite attracting cycle does not by itself identify this structure. A proposed controlled comparison uses a periodic parameter, the accumulation parameter and a parameter in the chaotic regime, applying identical return and normalization conventions. No completed comparative measurements were retrieved."
+          ],
+          "formulas": [
+            "c\\in\\{-1.38,\\;-1.40115518909205,\\;-1.9\\}",
+            "G_n=A_n^{-1}\\circ f_c^{\\circ 2^n}\\circ A_n"
+          ]
+        },
+        {
+          "heading": "Conjectures and open questions",
+          "paragraphs": [
+            "Test whether critical-orbit landmarks and their signed or complex displacement ratios provide a more robust geometric signature than escape-time portraits. For complex orientations, compare displacements in a consistent coordinate frame rather than assuming the real or imaginary axis is intrinsically distinguished. Measure the ratios before inserting a known alpha into the scaling, to avoid circular validation.",
+            "Compare normalized return maps on a common domain, with an explicit error norm and increasing precision. Determine which geometric landmarks persist across families of the same critical order and return combinatorics. The proposed experiments and visualizations are not completed proofs."
+          ]
+        },
+        {
+          "heading": "Bottom line",
+          "paragraphs": [
+            "The natural spatial ruler is the displacement between critical returns at successive dyadic scales. Universality is a convergence statement about these scales and normalized maps, not merely a resemblance between pictures."
+          ]
+        }
+      ]
+    },
+    {
       "date": "2026-12-26",
       "title": "Return combinatorics and the geometry that survives",
       "sections": [
