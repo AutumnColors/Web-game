@@ -4,6 +4,8 @@
 
 > **Amendments, 27 December 2026.** Where these differ from the text below, these win.
 >
+> **Status:** M0–M4 are built on `refactor/atlas-v2` and wait for Roman's review. How it works now: [README.md](README.md). Differences and open points are listed here.
+>
 > 1. **Browser pins are out of scope (Roman).** No pin export screen in production and no import of old `universal-lab-*-pins` keys. Old keys are left untouched, never deleted. New Atlas pins still work in M3.
 > 2. All work lives on `refactor/atlas-v2`, with its own Vercel preview. `main` is merged into it regularly.
 > 3. The storage format is fixed in M1, because M2 already saves objects.
@@ -12,6 +14,8 @@
 > 6. `ADDING-FAMILIES.md` is updated at cutover, so new presets go to the Atlas rather than the Julia Album.
 > 7. The quadratic accumulation point is stored as both -1.4011551890920506 and -1.401155189092073 (`classes.classes[0].members[0]`). The second is wrong beyond its 13th decimal and is flagged on import.
 > 8. In the coefficient plane, identity must not include the current value of the coefficient being varied.
+> 9. Modular Worlds keeps its own τ pins: lattice shapes are not Atlas objects yet.
+> 10. Families are one tap deeper in the launcher (one collapsed list) instead of a dropdown, so previews and the existing pickers stay.
 
 **Status:** Design only; approved direction is to create a new application, not to rewrite the Julia Album. No application, Git branch, tag, deployment, or saved research data was changed while producing this document.
 

@@ -1,6 +1,6 @@
 # Important parameters
 
-One list of known parameters for every dynamical family except z² + c. The parameter-plane markers and magnets, "Go to accumulation point", the Renormalization panel, the Newton and Moonshine return studies and the Julia Album all read it. z² + c keeps its existing sources, `../universality/classes.json` and `explore/julia-album/combinatorial.json`.
+One list of known parameters for every dynamical family except z² + c. The parameter-plane markers and magnets, "Go to accumulation point", the Renormalization panel, the Newton and Moonshine return studies and the Julia Album all read it. z² + c keeps its existing sources, `../universality/classes.json` and `shared/atlas/sources/combinatorial.json`.
 
 | File | Role |
 | --- | --- |

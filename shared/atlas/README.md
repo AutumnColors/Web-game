@@ -30,6 +30,8 @@ Generated, never edited: `data/catalog.json`, `data/report.json`, and `combinato
 
 All are classic scripts that also load in Node, because the Lab needs them synchronously. Load order: `family-kernels.js`, `exponential-math.js`, `spaces.js`, `atlas.js`, `links.js`, `store.js`.
 
+Two things still sit in the archived Album folder and are only code and pictures, not data: `explore/julia-album/systems.js` (old references and compare links) and the stored thumbnails.
+
 ## Personal records (schemaVersion 1)
 
 - object `{id:'user:…', kind:'system'|'polynomial'|'point', space, coords, title, notes?, tags?, text?, active?, z?, pins?, from?, created, updated}`. `text` keeps the digits as typed. Coordinates of a saved object never change; a changed copy is a new object.

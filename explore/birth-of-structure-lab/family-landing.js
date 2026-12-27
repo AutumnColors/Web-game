@@ -113,7 +113,7 @@
  // The launcher first, guided material below it.
  $('landing-courses').before(root);
  const physics=document.createElement('a');physics.id='physics-dynamics-entry';physics.className='opt';physics.href='physics-dynamics.html';
- physics.innerHTML='<b>Physics Dynamics</b><small>Independent physical systems in the same visual language</small>';physics.style.cssText='text-decoration:none;color:inherit';$('tutorialChoices').append(physics);
+ physics.innerHTML='<b>Physics Dynamics</b><small>Independent physical systems in the same visual language</small>';physics.style.cssText='text-decoration:none;color:inherit';$('tutorialChoices').after(physics);   // a page of its own: links inside the list open over the viewer
  // Keep preparation separate from ordinary launcher navigation.
  $('entryChoices').addEventListener('click',e=>{const b=e.target.closest('[data-expedition]');if(b){setup(true);if(b.dataset.expedition!=="birth")advanced.open=true;}});
  const originalOpen=openCfg;

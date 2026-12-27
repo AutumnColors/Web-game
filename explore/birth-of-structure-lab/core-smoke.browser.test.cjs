@@ -966,6 +966,7 @@ journey('Modular Worlds opens and edits a lattice inside the Lab',()=>phone(asyn
  await panel.getByText('Minimap · off').click()
  await page.locator('#lab-minimap canvas').click()
  await page.locator('#birth-end-expedition').click()
+ await openFamilies(page)
  await modular.getByRole('button',{name:'Lattice',exact:true}).click()
  await f.locator('#inside').waitFor()
  assert.equal(await f.locator('#result').innerText(),'1')
