@@ -55,7 +55,7 @@ test('PR smoke: Explore opens viewer and mobile toolbar',()=>phone(async page=>{
  await page.waitForFunction(()=>!document.querySelector('#cfg').classList.contains('on'),null,{timeout:8000});
  await page.getByRole('button',{name:'Layers',exact:true}).click();
  assert.equal(await page.locator('#unified-panel').isVisible(),true);
- assert.equal(await page.locator('#returnContours').isChecked(),false);
+ assert.equal(await page.locator('#returnContoursReal').isChecked(),false);
  const tools=page.getByRole('button',{name:'Tools',exact:true});
  await tools.click();
  assert.equal(await page.locator('#unified-panel strong').textContent(),'Tools');
