@@ -118,4 +118,4 @@ for(const [period,rays,title,ancestry] of catalog){
  records.push({id,title,degree:2,period,c,characteristicRays:{numerators:rays,denominator},binaryWords:period===1?['0']:rays.map(a=>a.toString(2).padStart(period,'0')),kneading:nu,reflectionId,planarFamily,branchCycles,abstractFamily:'p'+period+'-'+nu,tree:h,ancestry,ancestryRoute:period===1?"1":ancestry.length?ancestry.map(a=>a.parentPeriod).join(" → ")+" → "+period:"Primitive "+period,orbit,residual,minimumEarlier,raySamples:raySamples.map(q=>({re:q[0],im:q[1]})),rayPotential:period===1?null:1e-5,image,view:{cx:0,cy:0,w:4.2,a:0},iterations:800,escapeRadius:4});
  picture(c,path.join(here,image));console.log(id,c,nu,residual);
 }
-fs.writeFileSync(path.join(here,'combinatorial.json'),JSON.stringify({schemaVersion:1,degree:2,periods:[1,2,3,4,5,6],records},null,2)+'\n');
+fs.writeFileSync(path.join(here,'../../shared/atlas/sources/combinatorial.json'),JSON.stringify({schemaVersion:1,degree:2,periods:[1,2,3,4,5,6],records},null,2)+'\n');

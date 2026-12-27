@@ -1,0 +1,59 @@
+'use strict';
+/* The Universal Lab as an instrument of the Atlas: launcher, pins, pickers and saved pictures. */
+const {test}=require('node:test'), assert=require('node:assert/strict'), {chromium}=require('playwright'), {openFamilies}=require('../birth-of-structure-lab/browser-catalog-helper.cjs');
+const ORIGIN=(process.env.ATLAS_ORIGIN||'http://127.0.0.1:8765')+'/explore/', LAB=ORIGIN+'birth-of-structure-lab/', ATLAS=ORIGIN+'mathematical-atlas/';
+async function phone(fn){ const browser=await chromium.launch({headless:true}); try{ const ctx=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true}), page=await ctx.newPage(), errors=[]; page.on('pageerror',e=>errors.push(e.message)); await fn(page,ctx); assert.deepEqual(errors,[]); }finally{ await browser.close(); } }
+const lab=async(page,hash)=>{ await page.goto('about:blank'); await page.goto(LAB+hash,{waitUntil:'load'}); await page.waitForFunction(()=>typeof cfg!=='undefined'&&typeof base!=='undefined'&&!!base&&AtlasStore.ready()); };
+const atlas=async(page,hash)=>{ await page.goto('about:blank'); await page.goto(ATLAS+hash,{waitUntil:'load'}); await page.waitForFunction(()=>window.AtlasApp?.ready); };
+const saved=page=>page.waitForFunction(()=>AtlasStore.list().some(o=>o.pins?.length));
+
+test('the launcher is short: explore, Atlas, families; notes and duplicates are gone; nothing overflows',()=>phone(async page=>{
+  await page.goto(LAB,{waitUntil:'load'});
+  assert.deepEqual(await page.locator('#familyLanding > :visible').evaluateAll(e=>e.map(x=>x.id)),['landingExplore','atlas-entry','all-families']);
+  const top=await page.evaluate(()=>['familyLanding','landing-courses','landing-tutorials','landing-expeditions'].map(i=>document.getElementById(i).getBoundingClientRect().top)); assert.deepEqual(top,[...top].sort((a,b)=>a-b)); assert.ok(top[3]<844,'the whole launcher fits one phone screen');
+  assert.equal(await page.locator('#landing-research-notes,#landing-renormalization,#landing-album-links').count(),0);
+  await openFamilies(page); assert.equal(await page.locator('#familyLanding [data-family]').count(),19); assert.ok(await page.evaluate(()=>document.querySelector('#cfg').scrollWidth<=innerWidth));
+  // a saved view can be reopened from here
+  await page.locator('#landingExplore').click(); await page.waitForFunction(()=>!!base); await page.evaluate(()=>{ FractalLab.apply({...FractalLab.clone(cfg),fractal:'mandelbrot',mode:'escape'},{cx:-.5,cy:.25,w:.5,a:0}); LabRecall.save(); });
+  await page.goto(LAB,{waitUntil:'load'}); await page.locator('#landingResume').click(); assert.deepEqual(await page.evaluate(()=>[cfg.fractal,view.cx,view.cy,view.w]),['mandelbrot',-.5,.25,.5]);
+}));
+
+test('a point pinned on the map is an Atlas object, and unpinning keeps it',()=>phone(async page=>{
+  await lab(page,'#f=mandelbrot&m=escape&x=-0.6&y=0&w=3.4&r=0&pc=-0.65,0.42'); const control=page.locator('#mandelbrot-pin-toggle'); await control.click(); assert.equal(await control.innerText(),'Unpin point'); await saved(page);
+  await atlas(page,'#cat=mine'); assert.equal(await page.locator('.card').count(),1); assert.match(await page.locator('.card').innerText(),/c = −0\.65 \+ 0\.42i/);
+  await page.locator('.card').first().click(); await page.getByRole('button',{name:'Unpin from the map'}).click(); await page.waitForFunction(()=>!AtlasStore.list()[0].pins); assert.equal(await page.evaluate(()=>AtlasStore.list().length),1);
+  await page.getByRole('button',{name:'Pin on the map'}).click(); await saved(page);
+  await lab(page,'#f=mandelbrot&m=escape&x=-0.6&y=0&w=3.4&r=0'); await page.waitForFunction(()=>JuliaAlbumMarkers.isSaved({re:-.65,im:.42}));
+  assert.equal(await page.evaluate(()=>JuliaAlbumMarkers.overviewItems(cfg).filter(p=>p.personal).length),1);
+  // it belongs to degree 2 only
+  await lab(page,'#f=multibrot&n=3&m=escape&x=0&y=0&w=3.4&r=0'); assert.equal(await page.evaluate(()=>JuliaAlbumMarkers.isSaved({re:-.65,im:.42})),false);
+}));
+
+test('pins stay in their own plane: fixed parameters, coefficient planes, additive λ and dynamical planes',()=>phone(async page=>{
+  const pin=async(hash,p)=>{ await lab(page,hash); await page.evaluate(q=>JuliaAlbumMarkers.toggle(q),p); await page.waitForFunction(n=>AtlasStore.list().length>=n,p.n); };
+  const has=async(hash,p)=>{ await lab(page,hash); return page.evaluate(q=>JuliaAlbumMarkers.isSaved(q),p); };
+  await pin('#f=mcmparam&m=fescape&kp=0.1,0&kn=3&km=3&x=0&y=0&w=1.2&r=0',{re:.05,im:.02,n:1}); assert.equal(await has('#f=mcmparam&kp=0.3,0.1&kn=3&km=3&x=0&y=0&w=1.2&r=0',{re:.05,im:.02}),true); assert.equal(await has('#f=mcmparam&kp=0.1,0&kn=2&km=3&x=0&y=0&w=1.2&r=0',{re:.05,im:.02}),false);
+  const poly=(k,a)=>'#f=generalparam&kp='+a+',0&kpoly=['+k+',[[-1,0],[0,0],[1,0],['+(k===3?a:.1)+',0]]]&x=0&y=0&w=1&r=0';
+  await pin(poly(3,.1),{re:.3,im:0,n:2}); assert.equal(await has(poly(3,.7),{re:.3,im:0}),true,'the varied coefficient is not part of the plane'); assert.equal(await has(poly(1,.1),{re:.3,im:0}),false);
+  await pin('#f=expparam&ec=add&x=0&y=0&w=8&r=0',{re:.5,im:1,n:3}); assert.equal(await has('#f=expparam&ec=mul&x=0&y=0&w=8&r=0',{re:.5,im:1}),false); assert.ok(await page.evaluate(()=>AtlasStore.list().some(o=>o.space==='exponential'&&Math.abs(Math.hypot(o.coords.lambda.re,o.coords.lambda.im)-Math.exp(.5))<1e-14)));
+  await pin('#f=newton&kp=0,0.8660254037844386&x=0&y=0&w=4&r=0',{re:.2,im:.1,n:4}); assert.equal(await has('#f=newton&kp=0,0.5&x=0&y=0&w=4&r=0',{re:.2,im:.1}),false); assert.equal(await page.evaluate(()=>AtlasStore.list().find(o=>o.kind==='point').z.re),.2);
+}));
+
+test('Save to Atlas keeps the picture, the exact view and the object, without copying built-in ones',()=>phone(async page=>{
+  await lab(page,'#f=julia&jp=2&c=-1,0&m=escape&x=0.1&y=0.2&w=1.5&r=0&it=200'); await page.waitForFunction(()=>FractalLab.layers().length>0&&FractalLab.settled(),null,{timeout:60000});
+  await page.getByRole('button',{name:'Picture',exact:true}).click(); await page.waitForSelector('#cap.on',{timeout:60000}); assert.equal(await page.locator('#capAlbum').isVisible(),false); await page.locator('#capAtlasSave').click(); await page.locator('#capAtlasOpen').click();
+  await page.waitForFunction(()=>document.querySelector('#page h1')?.textContent==='Basilica'); await page.locator('.card img.pic').waitFor(); assert.equal(await page.evaluate(()=>AtlasStore.list().length),0);
+  await page.locator('.card').getByRole('link',{name:'Open'}).click(); await page.waitForFunction(()=>typeof cfg!=='undefined'&&cfg.fractal==='julia'); assert.deepEqual(await page.evaluate(()=>[cfg.seed.re,view.cx,view.cy,view.w]),[-1,.1,.2,1.5]);
+}));
+
+test('an object saved in the Atlas is offered in the family picker',()=>phone(async page=>{
+  await atlas(page,'#new=1&space=sine'); await page.getByLabel('Parameter λ (complex)').fill('1.1+0.3i'); await page.getByLabel('Name',{exact:true}).fill('My sine'); await page.locator('#save').click(); await page.waitForFunction(()=>AtlasStore.list().length===1);
+  await page.goto(LAB,{waitUntil:'load'}); await page.waitForFunction(()=>AtlasStore.ready()); await openFamilies(page); await page.locator('#familyLanding [data-space=sine]').click(); await page.getByLabel('Named Julia set').selectOption({label:'★ My sine'}); await page.getByRole('button',{name:'Open selected →'}).click();
+  assert.deepEqual(await page.evaluate(()=>[cfg.fractal,cfg.fk.sine.lambda.re,cfg.fk.sine.lambda.im]),['sine',1.1,.3]);
+}));
+
+test('the Lab works when the Atlas data or browser storage is missing',()=>phone(async page=>{
+  await page.route('**/shared/atlas/{sources,data}/**',r=>r.abort()); await page.addInitScript(()=>{ Object.defineProperty(window,'indexedDB',{value:undefined}); });
+  await page.goto(LAB,{waitUntil:'load'}); await openFamilies(page); await page.locator('#familyLanding [data-space=julia]').click(); await page.getByRole('button',{name:'Open default →'}).click(); assert.equal(await page.evaluate(()=>cfg.fractal),'julia');
+  await page.goto('about:blank'); await page.goto(LAB+'#f=mandelbrot&m=escape&x=-0.6&y=0&w=3.4&r=0&pc=-0.65,0.42',{waitUntil:'load'}); await page.waitForFunction(()=>typeof base!=='undefined'&&!!base); await page.locator('#mandelbrot-pin-toggle').click(); await page.waitForFunction(()=>/Could not save pin/.test(document.body.innerText)); assert.equal(await page.evaluate(()=>JuliaAlbumMarkers.isSaved({re:-.65,im:.42})),false);
+}));

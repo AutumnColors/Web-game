@@ -11,6 +11,11 @@ async function openExpedition(page, selector) {
  }
  await entry.click();
 }
+// The launcher keeps its families in one collapsed list.
+async function openFamilies(page){
+ const list=page.locator('#all-families');
+ if(!await list.evaluate(e=>e.open))await list.locator(':scope > summary').click();
+}
 // Read the same catalog metadata and allocator as the viewer. No fixed ranks in CI.
 const {readFileSync,readdirSync}=require('node:fs');
 const path=require('node:path');
@@ -44,4 +49,4 @@ function latestSuites(){
  return suites;
 }
 if(require.main===module)console.log(latestSuites().join(' '));
-module.exports={openExpedition,expeditionTest,latestExpeditions,latestSuites};
+module.exports={openExpedition,openFamilies,expeditionTest,latestExpeditions,latestSuites};

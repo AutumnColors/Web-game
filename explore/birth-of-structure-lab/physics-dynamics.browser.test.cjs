@@ -6,7 +6,7 @@ test('Physics Dynamics opens from Universal Lab on phone and all five modes evol
   const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto('http://127.0.0.1:8765/explore/birth-of-structure-lab/');
-  await page.locator('#physics-dynamics-entry').click();
+  await page.locator('#landing-tutorials > summary').click();await page.locator('#physics-dynamics-entry').click();
   await page.waitForURL('**/physics-dynamics.html?*');
   for(const f of ['henon','standard','baker','quantum-baker','walk']){
    await page.locator('#family').selectOption(f);

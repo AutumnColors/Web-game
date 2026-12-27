@@ -6,7 +6,7 @@ const $=id=>document.getElementById(id), S=window.AlbumSystems, KEY='julia-album
 const el=(tag,text,cls)=>{const e=document.createElement(tag);if(text!==undefined)e.textContent=text;if(cls)e.className=cls;return e;};
 let systems=new Map(), slots=[null,null], target=null, buttons=new Set(), links=new Set();
 const ready=(async()=>{
-  const list=await S.loadCatalog('./');
+  const list=await S.loadCatalog();
   systems=new Map(list.map(s=>[s.ref,s]));
   try{ const saved=JSON.parse(localStorage.getItem(KEY)||'null'); if(Array.isArray(saved)) slots=saved.slice(0,2).map(x=>x&&systems.has(x.ref)?{ref:x.ref,rep:systems.get(x.ref).reps[x.rep]&&!systems.get(x.ref).reps[x.rep].unavailable?x.rep:systems.get(x.ref).defaultRep}:null); }catch(e){}
   while(slots.length<2) slots.push(null);

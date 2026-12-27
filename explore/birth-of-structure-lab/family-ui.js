@@ -252,7 +252,7 @@ function thumbnail(id,canvas,lazy){
   if(lazy&&'IntersectionObserver' in window){ const io=new IntersectionObserver(es=>{ if(es.some(e=>e.isIntersecting)){ io.disconnect(); go(); } }); io.observe(canvas); } else go();
 }
 
-/* ---------- configuration-screen descriptors: named sets come from the Julia Album ---------- */
+/* ---------- configuration-screen descriptors: named sets come from the Atlas ---------- */
 function descriptor(famId,kind){
   const fam=FK.FAMILIES[famId], key=FK.paramKey(famId);
   const fields=fam.params.filter(d=>kind==='dynamical'||d.family).map(d=>{

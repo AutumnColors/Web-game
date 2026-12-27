@@ -3,6 +3,7 @@
    selected coordinate, mode switch through Layers → Computation without camera or pin reset, deep link with the pin. */
 const {test}=require('node:test'), assert=require('node:assert/strict');
 const {chromium}=require('playwright');
+const {openFamilies}=require('./browser-catalog-helper.cjs');
 const URL='http://127.0.0.1:8765/explore/birth-of-structure-lab/';
 const settle=page=>page.waitForFunction(()=>typeof settled==='function'&&settled(),null,{timeout:60000});
 async function phone(fn){
@@ -19,7 +20,7 @@ async function phone(fn){
 test('PR smoke: Universality gallery opens the Feigenbaum fixed point in native and scaled modes',()=>phone(async page=>{
   assert.equal(await page.locator('#familyLanding [data-family=universality]').count(),1);
   assert.equal(await page.locator('#universal-fixed-points-heading').count(),0);
-  await page.locator('#familyLanding [data-space=universality]').click();
+  await openFamilies(page);await page.locator('#familyLanding [data-space=universality]').click();
   assert.equal(await page.getByLabel('Dynamics',{exact:true}).inputValue(),'native');
   await page.getByLabel('Dynamics',{exact:true}).selectOption('scaled');
   await page.locator('[data-fixed=feigenbaumfp]').click();
@@ -70,7 +71,7 @@ test('Universal Visualizer ↔ fixed-point dynamics links keep the coordinate',(
 
 
 test('Stage 1: quartic Feigenbaum and GSK tripling open from the gallery, label the approximation and keep camera, pin and layer across modes',()=>phone(async page=>{
-  await page.locator('#familyLanding [data-space=universality]').click();
+  await openFamilies(page);await page.locator('#familyLanding [data-space=universality]').click();
   assert.deepEqual(await page.locator('#systemPicker [data-fixed]').evaluateAll(es=>es.map(e=>e.dataset.fixed)),['feigenbaumfp','feigenbaum4fp','feigenbaum6fp','feigenbaum12fp','gskfp']);
   assert.ok(await page.locator('#systemPicker').evaluate(e=>e.scrollWidth<=e.clientWidth+1));
   await page.locator('[data-fixed=gskfp]').click();
@@ -101,7 +102,7 @@ test('Stage 1: quartic Feigenbaum and GSK tripling open from the gallery, label 
 }));
 
 test('Universality switches from a short model to degree 12 at the same camera and exports a truncation',()=>phone(async page=>{
-  await page.locator('#familyLanding [data-space=universality]').click();
+  await openFamilies(page);await page.locator('#familyLanding [data-space=universality]').click();
   await page.locator('#systemPicker details summary').click();
   await page.getByRole('button',{name:'Quartic period doubling →'}).click();
   assert.equal(await page.evaluate(()=>cfg.fk.universality.model),'quartic-doubling');

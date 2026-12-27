@@ -10,7 +10,7 @@
     sync(value) {
       capture = value;
       const config = value?.meta?.config;
-      group.hidden = !(config?.fractal === 'julia' && A.degrees.includes(config.power));
+      group.hidden = !A.periods.includes(requested) || !(config?.fractal === 'julia' && A.degrees.includes(config.power));
       group.style.display = group.hidden ? 'none' : '';
       button.disabled = !select.value;
     }

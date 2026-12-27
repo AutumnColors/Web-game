@@ -69,3 +69,32 @@ test('album prepares A and B; screens keep systems across arrangements and reloa
     assert.deepEqual(errors,[]);
   }finally{await browser.close();}
 });
+
+test('screens record a parameter or coefficient changed inside a kernel-family screen as another system, not as a camera change',async()=>{
+  const browser=await chromium.launch({headless:true});
+  try{
+    const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+    const errors=[];page.on('pageerror',e=>errors.push(e.message));
+    await page.goto(BASE+'julia-album/',{waitUntil:'load'});
+    const hashes=['f=sine&m=escape&kp=1.5,0.2&x=0&y=0&w=8&r=0','f=general&m=escape&kp=0.1,0&kpoly=[3,[[-1,0],[0,0],[1,0],[0.1,0]]]&x=0&y=0&w=4&r=0'];
+    const link=await page.evaluate(hs=>{const [A,B]=hs.map((hash,i)=>({ref:'test:'+i,name:'S'+i,rep:'original',defaultRep:'original',reps:{original:{label:'Original',hash}}}));return AlbumSystems.prepareLink([A,B]);},hashes);
+    await page.goto(new URL(link,BASE+'julia-album/').href,{waitUntil:'load'});
+    const ready=()=>page.waitForFunction(()=>{const f=[...document.querySelectorAll('iframe')];return f.length===2&&f.every(x=>x.contentWindow.FractalLab&&x.contentWindow.settled?.());},null,{timeout:90000});
+    await ready();
+    const saved=()=>page.evaluate(()=>{const s=JSON.parse(decodeURIComponent(location.hash.slice(3)));return s.screens.map(x=>({view:x.view,override:x.override||null}));});
+    // unchanged screens: the view never carries a defining key, and nothing is marked as another system
+    await page.waitForFunction(()=>/sf%3D/.test(location.hash),null,{timeout:20000});
+    for(const s of await saved()){assert.equal(s.override,null);assert.doesNotMatch(s.view,/(^|&)(kp|kpoly)=/);}
+    // λ in the sine screen; the constant term, which is not the varied one, in the polynomial screen
+    await page.evaluate(()=>{const [a,b]=[...document.querySelectorAll('iframe')].map(f=>f.contentWindow.FractalLab);
+      let c=a.clone(a.cfg);c.fk.sine.lambda={re:1.25,im:0};a.apply(c);
+      c=b.clone(b.cfg);c.fk.general.coeff[0]=[-0.5,0];b.apply(c);});
+    await page.waitForFunction(()=>JSON.parse(decodeURIComponent(location.hash.slice(3))).screens.every(s=>s.override),null,{timeout:20000});
+    const [a,b]=(await saved()).map(s=>new URLSearchParams(s.override));
+    assert.equal(a.get('kp'),'1.25,0');assert.deepEqual(JSON.parse(b.get('kpoly'))[1][0],[-0.5,0]);
+    // the changed systems survive a reload
+    await page.reload({waitUntil:'load'});await ready();
+    assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('iframe')].map(f=>f.contentWindow.FractalLab.cfg.fk).map((k,i)=>i?k.general.coeff[0][0]:k.sine.lambda.re)),[1.25,-0.5]);
+    assert.deepEqual(errors,[]);
+  }finally{await browser.close();}
+});

@@ -1,6 +1,12 @@
 {
   "apps": [
     {
+      "path": "explore/mathematical-atlas/",
+      "title": "Mathematical Atlas",
+      "category": "Explore",
+      "date": "2026-12-27T14:30:00+07:00"
+    },
+    {
       "path": "explore/research-journal/",
       "title": "Research Journal",
       "category": "Explore",
@@ -74,7 +80,7 @@
     },
     {
       "path": "explore/julia-album/",
-      "title": "Julia Album",
+      "title": "Julia Album (archive)",
       "category": "Explore",
       "date": "2026-12-06T20:32:04+07:00"
     },

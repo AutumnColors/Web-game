@@ -5,6 +5,7 @@ L = 'explore/birth-of-structure-lab/'
 A = 'explore/julia-album/'
 BASE_SUITES = (
     A+'album.browser.test.cjs',
+    *('explore/mathematical-atlas/'+n+'.browser.test.cjs' for n in ('atlas', 'lab')),
     *(L+n+'.browser.test.cjs' for n in (
         'mandelbrot-spatial','controls','exponential-screens','return-map',
         'exponential-parameter','basilica-tutorial','infinite-tutorial',
@@ -19,6 +20,7 @@ def select(paths):
     for path in paths:
         if path.startswith(A):
             selected.add(ALL[0])
+            selected.update(ALL[1:3])
             add('exponential-screens','return-map')
             if Path(path).name in ('universality.js','album.js','index.html','store.js','selection.js'):
                 add('universality-view')
@@ -54,6 +56,8 @@ def select(paths):
                 add('controls')
             else:
                 return ALL
+        elif path.startswith(('explore/mathematical-atlas/', 'explore/fractal-dictionary/')):
+            selected.update(ALL[1:3])
         elif path.startswith(('shared/','explore/renormalization-atlas/','.github/','scripts/','site-chrome.js')):
             return ALL
     return tuple(p for p in ALL if p in selected) or ALL

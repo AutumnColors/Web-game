@@ -1,6 +1,6 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict'),{chromium}=require('playwright');
-const {expeditionTest,openExpedition}=require('./browser-catalog-helper.cjs');
+const {expeditionTest,openExpedition,openFamilies}=require('./browser-catalog-helper.cjs');
 const URL='http://127.0.0.1:8765/explore/birth-of-structure-lab/';
 async function phone(fn){
  const browser=await chromium.launch({headless:true,...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{})});
@@ -20,7 +20,7 @@ expeditionTest(["henon-memory-entry"],'Hénon expedition prepares Basilica and r
 }));
 test('Hénon family launches both native slices, layer and memory deep-link round trip',()=>phone(async page=>{
  for(const id of ['henonparam','henon']){
-  await page.goto(URL,{waitUntil:'load'});const card=page.locator('#familyLanding [data-space='+id+']');
+  await page.goto(URL,{waitUntil:'load'});await openFamilies(page);const card=page.locator('#familyLanding [data-space='+id+']');
   await card.click();await page.getByRole('button',{name:'Open default →'}).click();
   assert.deepEqual(await page.evaluate(()=>[cfg.fractal,cfg.mode,cfg.fk.henon.memory]),[id,'fhenonplus',.12]);
  }

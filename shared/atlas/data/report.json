@@ -1,0 +1,258 @@
+{
+ "schemaVersion": 1,
+ "note": "Generated. Every record of every source, and the object it became.",
+ "records": 1823,
+ "categories": {
+  "families": {
+   "total": 20,
+   "landmarks": 0
+  },
+  "systems": {
+   "total": 1716,
+   "landmarks": 1506
+  },
+  "functions": {
+   "total": 43,
+   "landmarks": 0
+  },
+  "fractals": {
+   "total": 19,
+   "landmarks": 0
+  },
+  "universality": {
+   "total": 25,
+   "landmarks": 0
+  }
+ },
+ "counts": {
+  "comb:": {
+   "source": 53,
+   "resolved": 53
+  },
+  "p8:": {
+   "source": 120,
+   "resolved": 120
+  },
+  "acc:": {
+   "source": 4,
+   "resolved": 4
+  },
+  "fk:": {
+   "source": 77,
+   "resolved": 77
+  },
+  "poly:": {
+   "source": 34,
+   "resolved": 34
+  },
+  "param:": {
+   "source": 1446,
+   "resolved": 1446
+  },
+  "dict:": {
+   "source": 22,
+   "resolved": 22
+  },
+  "mandelbrot-point:": {
+   "source": 10,
+   "resolved": 10
+  },
+  "ufp:": {
+   "source": 5,
+   "resolved": 5
+  },
+  "exp:": {
+   "source": 11,
+   "resolved": 11
+  },
+  "cascade-path:": {
+   "source": 9,
+   "resolved": 9
+  },
+  "special:": {
+   "source": 6,
+   "resolved": 6
+  }
+ },
+ "merged": [
+  {
+   "legacy": "mandelbrot-point:doubling",
+   "object": "system:unicritical:accumulation-d2-p2"
+  },
+  {
+   "legacy": "mandelbrot-point:doubling-grouped",
+   "object": "system:unicritical:accumulation-d2-p2"
+  },
+  {
+   "legacy": "mandelbrot-point:tripling-upper",
+   "object": "system:unicritical:accumulation-d2-p3-upper"
+  },
+  {
+   "legacy": "mandelbrot-point:golden-rotation",
+   "object": "system:unicritical:golden-siegel"
+  },
+  {
+   "legacy": "mandelbrot-point:misiurewicz-tip",
+   "object": "system:unicritical:chebyshev"
+  },
+  {
+   "legacy": "param:sine-p1-1",
+   "object": "system:sine:sine-superattracting-pi-half"
+  },
+  {
+   "legacy": "param:sine-p2-2",
+   "object": "system:sine:sine-superattracting-2-cycle"
+  },
+  {
+   "legacy": "param:sine-bif1-2",
+   "object": "system:sine:sine-parabolic-origin"
+  },
+  {
+   "legacy": "param:cubic-p1-1",
+   "object": "system:cubic:cubic-fixed"
+  },
+  {
+   "legacy": "param:cubic-p2-2",
+   "object": "system:cubic:cubic-two"
+  },
+  {
+   "legacy": "param:cubic-p1-2",
+   "object": "system:cubic:cubic-zero"
+  },
+  {
+   "legacy": "param:anti-n2-p1-1",
+   "object": "system:anti:anti-circle"
+  },
+  {
+   "legacy": "param:anti-n2-p2-1",
+   "object": "system:anti:anti-basilica"
+  },
+  {
+   "legacy": "param:anti-n3-p1-1",
+   "object": "system:anti:anti-multicorn"
+  },
+  {
+   "legacy": "param:anti-n4-p1-1",
+   "object": "system:anti:anti-degree4"
+  },
+  {
+   "legacy": "param:rational-b0.1-p1-1",
+   "object": "system:rational:rational-slice-2"
+  },
+  {
+   "legacy": "param:mcmullen-n3m3-p1-1",
+   "object": "system:mcmullen:mcmullen-superattracting-fixed"
+  },
+  {
+   "legacy": "param:tangent-bif1-1",
+   "object": "system:tangent:tangent-parabolic-origin"
+  },
+  {
+   "legacy": "param:tangent-lm-1",
+   "object": "system:tangent:tangent-asymptotic-pole"
+  },
+  {
+   "legacy": "param:exponential-bif1-1",
+   "object": "system:exponential:exp-parabolic-threshold"
+  },
+  {
+   "legacy": "param:newton-half",
+   "object": "system:newton:newton-symmetric"
+  },
+  {
+   "legacy": "param:newton-p2-lower",
+   "object": "system:newton:newton-non-root-2-cycle"
+  },
+  {
+   "legacy": "poly:quadratic",
+   "object": "polynomial:general-quadratic"
+  },
+  {
+   "legacy": "poly:power-12",
+   "object": "polynomial:general-pure"
+  },
+  {
+   "legacy": "poly:cubic-satellites",
+   "object": "polynomial:general-satellites"
+  },
+  {
+   "legacy": "poly:outer-zeros",
+   "object": "polynomial:general-ten"
+  },
+  {
+   "legacy": "dict:basilica",
+   "object": "system:unicritical:p2-1-2"
+  },
+  {
+   "legacy": "dict:circle",
+   "object": "system:unicritical:p1-0"
+  },
+  {
+   "legacy": "dict:interval",
+   "object": "system:unicritical:chebyshev"
+  },
+  {
+   "legacy": "dict:rabbit",
+   "object": "system:unicritical:p3-1-2"
+  }
+ ],
+ "conflicts": [
+  {
+   "objects": [
+    "system:unicritical:accumulation-d2-p2"
+   ],
+   "kept": -1.4011551890920506,
+   "rejected": -1.401155189092073,
+   "where": "shared/universality/classes.json classes[0].members[0].accumulation",
+   "reason": "A finite cascade estimate that differs in the 14th decimal, about 100 times the stated uncertainty of the reference value (45-digit computation in the same file). Not imported."
+  }
+ ],
+ "nearButDifferent": [
+  {
+   "a": "system:unicritical:accumulation-d4-p2",
+   "b": "landmark:multibrot-d4-doubling",
+   "distance": 2.220446049250313e-16
+  },
+  {
+   "a": "system:unicritical:accumulation-d6-p2",
+   "b": "landmark:multibrot-d6-doubling",
+   "distance": 4.440892098500626e-16
+  },
+  {
+   "a": "landmark:multibrot-d8-doubling",
+   "b": "landmark:multibrot-d8-p128-1",
+   "distance": 4.0189842565041545e-8
+  },
+  {
+   "a": "landmark:multibrot-d8-doubling-rotation-1-7",
+   "b": "landmark:multibrot-d8-p128-2",
+   "distance": 4.0189842653866244e-8
+  },
+  {
+   "a": "landmark:multibrot-d8-doubling-rotation-2-7",
+   "b": "landmark:multibrot-d8-p128-3",
+   "distance": 4.018984252613479e-8
+  },
+  {
+   "a": "landmark:multibrot-d8-doubling-rotation-3-7",
+   "b": "landmark:multibrot-d8-p128-4",
+   "distance": 4.018984256861107e-8
+  },
+  {
+   "a": "landmark:multibrot-d8-doubling-rotation-4-7",
+   "b": "landmark:multibrot-d8-p128-5",
+   "distance": 4.018984256861107e-8
+  },
+  {
+   "a": "landmark:multibrot-d8-doubling-rotation-5-7",
+   "b": "landmark:multibrot-d8-p128-6",
+   "distance": 4.018984252613479e-8
+  },
+  {
+   "a": "landmark:multibrot-d8-doubling-rotation-6-7",
+   "b": "landmark:multibrot-d8-p128-7",
+   "distance": 4.0189842653866244e-8
+  }
+ ],
+ "unresolved": []
+}

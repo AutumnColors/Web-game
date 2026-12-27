@@ -1,6 +1,6 @@
-// The Julia Album is the single curated registry. Replay systems own their dense complex coefficients; editing never mutates
+// The Mathematical Atlas owns the curated registry (shared/atlas/sources). Replay systems own their dense complex coefficients; editing never mutates
 // another preset.
-const registryURL=new URL('../../explore/julia-album/polynomial-gallery.json',import.meta.url);
+const registryURL=new URL('../atlas/sources/polynomial-gallery.json',import.meta.url);
 const classesURL=new URL('classes.json',import.meta.url);
 let pending;
 export const scale=-.39953528;

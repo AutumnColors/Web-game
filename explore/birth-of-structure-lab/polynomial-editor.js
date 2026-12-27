@@ -7,7 +7,7 @@ box.id='poly-editor';box.hidden=true;
 box.innerHTML=`<summary>Coefficients</summary>
 <div class="poly-body">
 <select aria-label="Polynomial preset" id="poly-model"></select>
-<a href="../julia-album/polynomials.html" target="_blank" rel="noopener" style="color:#82ead4">Polynomial Gallery ↗</a><output id="poly-gallery-status"></output>
+<a href="../mathematical-atlas/#cat=functions" target="_blank" rel="noopener" style="color:#82ead4">Functions in the Atlas ↗</a><output id="poly-gallery-status"></output>
 <details><summary>Blend two polynomials</summary>
 <button id="poly-store">Store current as A</button>
 <div>Load or edit B, then sweep A → B.</div>

@@ -1,5 +1,6 @@
 // Explore registry: interactive math pages (no score). Group viewers are listed in groups.js. To add one: create explore/name/index.html, then add an entry here.
 window.EXPLORE = [
+  {id:'mathematical-atlas',badge:'𝔸',title:'Mathematical Atlas',path:'explore/mathematical-atlas/',added:'2026-12-27'},
   {id:'research-journal',badge:'✎',title:'Research Journal',path:'explore/research-journal/',added:'2026-12-25'},
   {"id":"lattice-gardens","path":"explore/lattice-gardens/","title":"Lattice Gardens","badge":"✺","added":"2026-12-24"},
   {"id":"inward-pressure","path":"explore/inward-pressure/","title":"Inward Pressure","badge":"◎","added":"2026-12-23"},
@@ -12,7 +13,7 @@ window.EXPLORE = [
   {id:'universality-polynomial-lab',badge:'g(z)',title:'Universality Polynomial Lab',path:'explore/universality-polynomial-lab/',added:'2026-12-11'},
   {id:'field-viewer',badge:'E·B',title:'Field Viewer',path:'explore/field-viewer/',added:'2026-12-10'},
   {id:"universality-machine",badge:"αδ",title:"Universality Machine",path:"explore/universality-machine/",added:"2026-12-09"},
-  {id:'julia-album',badge:'J',title:'Julia Album',path:'explore/julia-album/',added:'2026-12-06'},
+  {id:'julia-album',badge:'J',title:'Julia Album (archive)',path:'explore/julia-album/',added:'2026-12-06'},
   {id:'chaos-viewer',badge:'∞',title:'Chaos Viewer',path:'explore/chaos-viewer/',added:'2026-12-02'},
   {id:'periodic-universality',badge:'𝒰',title:'Periodic Table of Universality',path:'explore/periodic-universality/',added:'2026-12-02'},
   {id:'fractal-dictionary',badge:'Sⱼ',title:'Fractal Dictionary Lab',path:'explore/fractal-dictionary/',added:'2026-11-29'},

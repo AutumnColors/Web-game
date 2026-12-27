@@ -1,8 +1,7 @@
 'use strict';
-// Important points, axes and personal (browser-local JSON) pins. Mandelbrot uses the album's quadratic dictionary; every other
-// parameter plane uses the shared library shared/parameters, for the family parameters on screen.
+// Important points, axes and personal pins. Mandelbrot uses the Atlas's quadratic centres; every other parameter plane uses the
+// shared library shared/parameters, for the family parameters on screen. Pins are personal Atlas objects (shared/atlas/store.js).
 const JuliaAlbumMarkers=(()=>{
- const key='universal-lab-mandelbrot-pins-v1';
  const realCenters=[0,-1,-1.3107026413368328,-1.3815474844320615,-1.3969453597045606,-1.4002530812147828];
  const known=realCenters.map((re,i)=>({re,im:0,period:2**i}));
  known.push({re:FeigenbaumDirections.center,im:0,accumulation:true});
@@ -17,19 +16,12 @@ const JuliaAlbumMarkers=(()=>{
  const newton=c=>moon(c)||c.fractal==='newton'||plane(c);
  const linksPin=c=>c.fractal==='mandelbrot'||!!FamilyKernels.SPACES[c.fractal]?.pinLink||plane(c);
  const planeKey=c=>{const at=IP.locate(c),k=FamilyKernels.FAMILIES[at.family]&&FamilyKernels.paramKey(at.family);return c.fractal+':'+JSON.stringify(Object.entries(at.params).filter(([n])=>n!==k))+(at.additive?':additive':'');};
- const baseKey=c=>moon(c)?'universal-lab-moon-v1:'+ (c.fractal==='moonparam'?'targets':JSON.stringify([c.fk.moonshine.c,c.fk.moonshine.chart])):c.fractal==='newtonparam'?'universal-lab-newton-parameters-v1':
-   c.fractal==='newton'?'universal-lab-newton-z-v1:'+JSON.stringify([c.fk.newton.lambda.re,c.fk.newton.lambda.im]):plane(c)?'universal-lab-parameter-pins-v1:'+planeKey(c):key;
- const storageKey=c=>baseKey(c)+(FamilyKernels.returnOf(c)?':'+JSON.stringify([c.renorm.period,c.renorm.q,c.renorm.scale]):'');   // pins saved in a return-map plane belong to that plane
- const stores=new Map(),hidden=new Set();
- function pins(c){
-  const id=storageKey(c);
-  if(!stores.has(id)){
-   let data=[];
-   try{const raw=JSON.parse(localStorage.getItem(id)||'[]');if(Array.isArray(raw))data=raw.filter(valid).map(({re,im})=>({re,im}));}catch(_){}
-   stores.set(id,data);
-  }
-  return stores.get(id);
- }
+ const landmarkKey=c=>c.fractal+':'+JSON.stringify([c.fk[c.fractal==='newton'||c.fractal==='newtonparam'?'newton':'moonshine'],moon(c)]);
+ const hidden=new Set(), waiting=new Map(), NO_PINS=[];   // waiting: planes whose change is on its way to the store
+ const planeOf=c=>AtlasLinks.planeKey(c);
+ function pins(c){const k=planeOf(c);return k?waiting.get(k)||AtlasStore.pins(k):NO_PINS;}
+ AtlasStore.subscribe(()=>{revision++;needDraw=true;});
+ AtlasStore.open().catch(()=>{});   // without browser storage the maps work and only pinning is refused
  let cacheKey,cache;
  function moonLandmarks(c){
   const list=[],m=c.fk.moonshine;
@@ -63,7 +55,7 @@ const JuliaAlbumMarkers=(()=>{
   if(c.fractal==='julia')return juliaLandmarks(c);
   if(!newton(c))return enabled?points:[];
   if(hidden.has(c.fractal))return [];
-  const id=plane(c)?planeKey(c):storageKey(c);
+  const id=plane(c)?planeKey(c):landmarkKey(c);
   if(cacheKey===id)return cache;
   if(plane(c)){cache=IP.landmarks(c);cacheKey=id;return cache;}
   if(moon(c)){cache=moonLandmarks(c);cacheKey=id;return cache;}
@@ -109,7 +101,7 @@ const JuliaAlbumMarkers=(()=>{
  function load(){
   if(attempted)return inFlight||Promise.resolve(points);
   attempted=true;
-  inFlight=fetch('../julia-album/combinatorial.json').then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json();}).then(data=>{
+  inFlight=fetch('../../shared/atlas/sources/combinatorial.json').then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json();}).then(data=>{
    if(!Array.isArray(data.records))throw Error('Invalid center dictionary');
    const catalog=data.records.filter(r=>r.degree===2&&valid(r.c)).map(r=>({...r.c,period:r.period}));
    // Use dictionary coordinates when available and retain the deeper real cascade.
@@ -121,9 +113,14 @@ const JuliaAlbumMarkers=(()=>{
  function isSaved(p){return valid(p)&&pins(cfg).some(q=>equals(q,p));}
  function toggle(p){
   if(!valid(p))return false;
-  const saved=pins(cfg),old=isSaved(p),next=old?saved.filter(q=>!equals(q,p)):[...saved,{re:p.re,im:p.im}];
-  try{localStorage.setItem(storageKey(cfg),JSON.stringify(next));}catch(_){toast('Could not save pin: browser storage unavailable');return old;}
-  stores.set(storageKey(cfg),next);revision++;needDraw=true;syncSelected();return !old;
+  const plane=planeOf(cfg),saved=pins(cfg),old=saved.some(q=>equals(q,p)),at={plane,re:p.re,im:p.im},from=AtlasLinks.fromConfig(cfg,p);
+  if(!plane||!old&&from.reason){toast(from.reason||'This plane has no pins.');return old;}
+  const point=cfg.fractal==='newton'||cfg.fractal==='moonshine',next=old?saved.filter(q=>!equals(q,p)):[...saved,{re:p.re,im:p.im}];
+  const draft={kind:point?'point':from.space==='general'?'polynomial':'system',space:from.space,coords:from.coords,active:from.active,...(point?{z:{re:p.re,im:p.im}}:{}),
+   title:(point?'Point z = '+Atlas.complexText(p,8)+' · '+Atlas.Spaces.byId[from.space].title:from.coords?Atlas.Spaces.byId[from.space].formula+' · '+Atlas.coordsText(from,8):'').slice(0,200)};
+  waiting.set(plane,next);const done=()=>{if(waiting.get(plane)===next)waiting.delete(plane);revision++;needDraw=true;syncSelected();};
+  (old?AtlasStore.unpin(at):AtlasStore.pin(draft,at)).then(done,()=>{done();toast('Could not save pin: browser storage unavailable');});
+  revision++;needDraw=true;syncSelected();return !old;
  }
  function mount(root){
   const label=document.createElement('label'),input=document.createElement('input');
