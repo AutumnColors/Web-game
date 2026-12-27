@@ -1,0 +1,561 @@
+{
+ "schemaVersion": 1,
+ "description": "Fractal constructions and named sets of the Fractal Dictionary: exact reconstruction rules, dimensions and invariants. render.* only drives the finite preview.",
+ "entries": [
+  {
+   "id": "koch",
+   "name": "Koch curve",
+   "family": "Self-similar",
+   "N": 4,
+   "r": 0.3333333333333333,
+   "b": 3,
+   "dimension": 1.261859507142915,
+   "dimensionExact": "ln 4 / ln 3",
+   "formula": "K = ⋃ⱼ₌₁⁴ Sⱼ(K), z ∈ ℂ; endpoints 0 and 1.",
+   "maps": "S₁(z)=z/3\nS₂(z)=e^(iπ/3) z/3 + 1/3\nS₃(z)=e^(−iπ/3) z/3 + 1/2 + i√3/6\nS₄(z)=z/3 + 2/3",
+   "geometry": "Connected arc, reflection symmetry about Re z=1/2; infinite length.",
+   "invariant": "Exact equal-scale reconstruction; the dimension and similarity spectrum survive Euclidean similarities, but the map positions and orientations distinguish the geometry.",
+   "render": {
+    "kind": "koch",
+    "depth": 4,
+    "max": 6
+   }
+  },
+  {
+   "id": "snow",
+   "name": "Koch snowflake boundary",
+   "family": "Self-similar",
+   "N": 4,
+   "r": 0.3333333333333333,
+   "b": 3,
+   "dimension": 1.261859507142915,
+   "dimensionExact": "ln 4 / ln 3",
+   "formula": "B = K ∪ [1 + e^(−2πi/3)K] ∪ [e^(−iπ/3) + e^(2πi/3)K].\nK is the normalized Koch arc.",
+   "maps": "S₁(z)=z/3\nS₂(z)=e^(iπ/3) z/3 + 1/3\nS₃(z)=e^(−iπ/3) z/3 + 1/2 + i√3/6\nS₄(z)=z/3 + 2/3\nThe three outer isometries in the definition assemble the boundary.",
+   "geometry": "Jordan curve; dihedral D₆ symmetry of order 12; infinite perimeter. Filled snowflake has dimension 2, unlike its boundary.",
+   "invariant": "The four-map scaling spectrum describes each Koch arc; the full boundary is assembled from three copies, not claimed to be a single four-map IFS.",
+   "render": {
+    "kind": "snow",
+    "depth": 4,
+    "max": 6
+   }
+  },
+  {
+   "id": "cantor",
+   "name": "Middle-third Cantor set",
+   "family": "Self-similar",
+   "N": 2,
+   "r": 0.3333333333333333,
+   "b": 3,
+   "dimension": 0.6309297535714575,
+   "dimensionExact": "ln 2 / ln 3",
+   "formula": "K = S₀(K) ∪ S₁(K) ⊂ ℝ.",
+   "maps": "S₀(x)=x/3\nS₁(x)=x/3+2/3",
+   "geometry": "Perfect, totally disconnected, zero length; reflection about x=1/2.",
+   "invariant": "Exact equal-scale reconstruction; the dimension and similarity spectrum survive Euclidean similarities, but the map positions and orientations distinguish the geometry.",
+   "render": {
+    "kind": "cantor",
+    "depth": 4,
+    "max": 8
+   }
+  },
+  {
+   "id": "dust",
+   "name": "Four-corner Cantor dust",
+   "family": "Self-similar",
+   "N": 4,
+   "r": 0.3333333333333333,
+   "b": 3,
+   "dimension": 1.261859507142915,
+   "dimensionExact": "ln 4 / ln 3",
+   "formula": "K = C × C = ⋃ Sᵢⱼ(K).",
+   "maps": "Sᵢⱼ(x,y)=((x+2i)/3,(y+2j)/3), i,j∈{0,1}.",
+   "geometry": "Totally disconnected, D₄ symmetry. Same N, r and dimension as Koch, different connectivity.",
+   "invariant": "Exact equal-scale reconstruction; the dimension and similarity spectrum survive Euclidean similarities, but the map positions and orientations distinguish the geometry.",
+   "render": {
+    "kind": "grid",
+    "depth": 4,
+    "max": 6,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      2,
+      0
+     ],
+     [
+      2,
+      2
+     ]
+    ]
+   }
+  },
+  {
+   "id": "gasket",
+   "name": "Sierpiński triangle",
+   "family": "Self-similar",
+   "N": 3,
+   "r": 0.5,
+   "b": 2,
+   "dimension": 1.584962500721156,
+   "dimensionExact": "ln 3 / ln 2",
+   "formula": "K = ⋃ⱼ₌₀² (K+vⱼ)/2.\nv₀=(0,0), v₁=(1,0), v₂=(1/2,√3/2).",
+   "maps": "Sⱼ(x)=(x+vⱼ)/2, j=0,1,2.",
+   "geometry": "Connected, infinitely many triangular holes; D₃ symmetry; zero area.",
+   "invariant": "Exact equal-scale reconstruction; the dimension and similarity spectrum survive Euclidean similarities, but the map positions and orientations distinguish the geometry.",
+   "render": {
+    "kind": "gasket",
+    "depth": 4,
+    "max": 8
+   }
+  },
+  {
+   "id": "carpet",
+   "name": "Sierpiński carpet",
+   "family": "Self-similar",
+   "N": 8,
+   "r": 0.3333333333333333,
+   "b": 3,
+   "dimension": 1.8927892607143724,
+   "dimensionExact": "ln 8 / ln 3",
+   "formula": "K=⋃ Sᵢⱼ(K), (i,j)∈{0,1,2}² except (1,1).",
+   "maps": "Sᵢⱼ(x,y)=((x+i)/3,(y+j)/3).",
+   "geometry": "Connected; D₄ symmetry; zero area; infinitely many holes.",
+   "invariant": "Exact equal-scale reconstruction; the dimension and similarity spectrum survive Euclidean similarities, but the map positions and orientations distinguish the geometry.",
+   "render": {
+    "kind": "grid",
+    "depth": 4,
+    "max": 5,
+    "cells": [
+     [
+      0,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      0,
+      2
+     ],
+     [
+      1,
+      0
+     ],
+     [
+      1,
+      2
+     ],
+     [
+      2,
+      0
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      2,
+      2
+     ]
+    ]
+   }
+  },
+  {
+   "id": "vicsek",
+   "name": "Vicsek fractal (cross)",
+   "family": "Self-similar",
+   "N": 5,
+   "r": 0.3333333333333333,
+   "b": 3,
+   "dimension": 1.4649735207179273,
+   "dimensionExact": "ln 5 / ln 3",
+   "formula": "K = ⋃ Sᵢⱼ(K), (i,j)∈{(1,0),(0,1),(1,1),(2,1),(1,2)}.",
+   "maps": "Sᵢⱼ(x,y)=((x+i)/3,(y+j)/3).",
+   "geometry": "Connected cross-shaped dendrite; D₄ symmetry.",
+   "invariant": "Exact equal-scale reconstruction; the dimension and similarity spectrum survive Euclidean similarities, but the map positions and orientations distinguish the geometry.",
+   "render": {
+    "kind": "grid",
+    "depth": 4,
+    "max": 6,
+    "cells": [
+     [
+      1,
+      0
+     ],
+     [
+      0,
+      1
+     ],
+     [
+      1,
+      1
+     ],
+     [
+      2,
+      1
+     ],
+     [
+      1,
+      2
+     ]
+    ]
+   }
+  },
+  {
+   "id": "tetra",
+   "name": "Sierpiński tetrahedron",
+   "family": "Self-similar",
+   "N": 4,
+   "r": 0.5,
+   "b": 2,
+   "dimension": 2,
+   "dimensionExact": "ln 4 / ln 2",
+   "formula": "K = ⋃ⱼ₌₀³ (K+vⱼ)/2.\nvⱼ ∈ {(0,0,0),(1,1,0),(1,0,1),(0,1,1)}.",
+   "maps": "Sⱼ(x)=(x+vⱼ)/2.",
+   "geometry": "Connected; tetrahedral symmetry; zero volume.",
+   "invariant": "Exact equal-scale reconstruction; the dimension and similarity spectrum survive Euclidean similarities, but the map positions and orientations distinguish the geometry.",
+   "render": {
+    "kind": "tetra",
+    "depth": 4,
+    "max": 6
+   }
+  },
+  {
+   "id": "menger",
+   "name": "Menger sponge",
+   "family": "Self-similar",
+   "N": 20,
+   "r": 0.3333333333333333,
+   "b": 3,
+   "dimension": 2.726833027860842,
+   "dimensionExact": "ln 20 / ln 3",
+   "formula": "K = ⋃ Sᵢⱼₖ(K), i,j,k∈{0,1,2}, at most one digit equals 1.",
+   "maps": "Sᵢⱼₖ(x,y,z)=((x+i)/3,(y+j)/3,(z+k)/3).",
+   "geometry": "Connected; cubic/octahedral symmetry; zero volume.",
+   "invariant": "Exact equal-scale reconstruction; the dimension and similarity spectrum survive Euclidean similarities, but the map positions and orientations distinguish the geometry.",
+   "render": {
+    "kind": "menger",
+    "depth": 3,
+    "max": 4,
+    "cells": [
+     [
+      0,
+      0,
+      0
+     ],
+     [
+      0,
+      0,
+      1
+     ],
+     [
+      0,
+      0,
+      2
+     ],
+     [
+      0,
+      1,
+      0
+     ],
+     [
+      0,
+      1,
+      2
+     ],
+     [
+      0,
+      2,
+      0
+     ],
+     [
+      0,
+      2,
+      1
+     ],
+     [
+      0,
+      2,
+      2
+     ],
+     [
+      1,
+      0,
+      0
+     ],
+     [
+      1,
+      0,
+      2
+     ],
+     [
+      1,
+      2,
+      0
+     ],
+     [
+      1,
+      2,
+      2
+     ],
+     [
+      2,
+      0,
+      0
+     ],
+     [
+      2,
+      0,
+      1
+     ],
+     [
+      2,
+      0,
+      2
+     ],
+     [
+      2,
+      1,
+      0
+     ],
+     [
+      2,
+      1,
+      2
+     ],
+     [
+      2,
+      2,
+      0
+     ],
+     [
+      2,
+      2,
+      1
+     ],
+     [
+      2,
+      2,
+      2
+     ]
+    ]
+   }
+  },
+  {
+   "id": "dragon",
+   "name": "Heighway dragon",
+   "family": "Self-similar",
+   "N": 2,
+   "r": 0.7071067811865475,
+   "b": 1.4142135623730951,
+   "dimension": 1.9999999999999998,
+   "dimensionExact": "ln 2 / ln √2",
+   "formula": "K = S₀(K) ∪ S₁(K), endpoints 0,1.",
+   "maps": "S₀(z)=(1+i)z/2\nS₁(z)=1−(1−i)z/2",
+   "geometry": "Connected self-similar tile; nonempty interior. Dimension of the whole tile is 2, not its boundary.",
+   "invariant": "Exact equal-scale reconstruction; the dimension and similarity spectrum survive Euclidean similarities, but the map positions and orientations distinguish the geometry.",
+   "render": {
+    "kind": "dragon",
+    "depth": 11,
+    "max": 15
+   }
+  },
+  {
+   "id": "hilbert",
+   "name": "Hilbert space-filling curve",
+   "family": "Self-similar",
+   "N": 4,
+   "r": 0.5,
+   "b": 2,
+   "dimension": 2,
+   "dimensionExact": "ln 4 / ln 2",
+   "formula": "The limit image of the Hilbert traversal is [0,1]².\nL-system: A → +BF−AFA−FB+; B → −AF+BFB+FA−; angle 90°, axiom A.",
+   "maps": "On the unit square: S₀(x,y)=(y/2,x/2); S₁=(x/2,y/2+1/2); S₂=(x/2+1/2,y/2+1/2); S₃=(1−y/2,1/2−x/2).\nTraversal order and orientation are extra information.",
+   "geometry": "Continuous space-filling map; limit image is the square.",
+   "invariant": "The image has dimension 2. The ordered recursion encodes the traversal, while the unordered set equation alone only reconstructs the square.",
+   "render": {
+    "kind": "hilbert",
+    "depth": 5,
+    "max": 7
+   }
+  },
+  {
+   "id": "fern",
+   "name": "Barnsley fern",
+   "family": "Self-affine",
+   "dimension": null,
+   "formula": "K = ⋃ⱼ₌₁⁴ Sⱼ(K), Sⱼ(x)=Aⱼx+bⱼ.",
+   "maps": "S₁(x,y)=(0,0.16y)\nS₂=(0.85x+0.04y,−0.04x+0.85y+1.6)\nS₃=(0.20x−0.26y,0.23x+0.22y+1.6)\nS₄=(−0.15x+0.28y,0.26x+0.24y+0.44)",
+   "N": 4,
+   "geometry": "Fern-shaped affine attractor; different contractions and shears. Chaos-game sampling probabilities 0.01, 0.85, 0.07, 0.07 are a rendering choice, not part of the support definition.",
+   "invariant": "The full affine matrices and translations reconstruct the support. An equal-ratio similarity formula is not justified; no exact Hausdorff dimension supplied.",
+   "render": {
+    "kind": "fern",
+    "depth": 4,
+    "max": 7
+   }
+  },
+  {
+   "id": "mandel",
+   "name": "Mandelbrot set",
+   "family": "Complex dynamics",
+   "formula": "M={c∈ℂ : (f_cⁿ(0))ₙ is bounded}.",
+   "maps": "f_c(z)=z²+c; z₀=0.",
+   "geometry": "Connected parameter set; reflection in the real axis. Boundary has Hausdorff dimension 2 (Shishikura).",
+   "dimension": 2,
+   "invariant": "Exact orbit definition; no global equal-ratio IFS or similarity spectrum asserted. Local renormalization invariants are separate from the whole-set geometry.",
+   "dimensionExact": "2 (boundary and set)",
+   "render": {
+    "kind": "mandel",
+    "depth": 4,
+    "max": 8
+   }
+  },
+  {
+   "id": "cubic",
+   "name": "Cubic Multibrot",
+   "family": "Complex dynamics",
+   "formula": "M₃={c∈ℂ : (f_cⁿ(0))ₙ is bounded}.",
+   "maps": "f_c(z)=z³+c; z₀=0.",
+   "geometry": "Connected parameter set; half-turn and real-axis reflection symmetry. Boundary dimension 2.",
+   "dimension": 2,
+   "invariant": "Exact orbit definition; no global equal-ratio IFS or similarity spectrum asserted. Local renormalization invariants are separate from the whole-set geometry.",
+   "dimensionExact": "2 (boundary and set)",
+   "render": {
+    "kind": "cubic",
+    "depth": 4,
+    "max": 8
+   }
+  },
+  {
+   "id": "basilica",
+   "name": "Basilica Julia set",
+   "family": "Complex dynamics",
+   "formula": "K={z : (fⁿ(z))ₙ bounded}; J=∂K.",
+   "maps": "f(z)=z²−1.\nInverse branches S±(w)=±√(w+1), interpreted as a multivalued preimage relation; not global contractions.",
+   "geometry": "Connected Julia boundary; superattracting cycle 0 → −1 → 0; real-axis reflection and half-turn symmetry.",
+   "dimension": null,
+   "invariant": "J=f⁻¹(J)=f(J). The polynomial and the preimage relation specify the dynamics; no exact closed-form Hausdorff dimension asserted.",
+   "render": {
+    "kind": "basilica",
+    "depth": 4,
+    "max": 8
+   }
+  },
+  {
+   "id": "circle",
+   "name": "Unit-circle Julia set",
+   "family": "Complex dynamics",
+   "formula": "J={z∈ℂ : |z|=1}.",
+   "maps": "f(z)=z²; f(e^(iθ))=e^(2iθ).",
+   "geometry": "Circle, continuous rotational symmetry as a set; angle doubling dynamics.",
+   "dimension": 1,
+   "invariant": "Exact Böttcher coordinate φ(z)=z. J is completely invariant; the circle is not a nontrivial fractal geometry.",
+   "dimensionExact": "1",
+   "render": {
+    "kind": "circle",
+    "depth": 4,
+    "max": 8
+   }
+  },
+  {
+   "id": "interval",
+   "name": "Chebyshev Julia set",
+   "family": "Complex dynamics",
+   "formula": "J=[−2,2].",
+   "maps": "f(z)=z²−2; f(2cos θ)=2cos(2θ).",
+   "geometry": "Real interval, reflection about 0.",
+   "dimension": 1,
+   "invariant": "Exact orbit definition; no global equal-ratio IFS or similarity spectrum asserted. Local renormalization invariants are separate from the whole-set geometry.",
+   "dimensionExact": "1",
+   "render": {
+    "kind": "interval",
+    "depth": 4,
+    "max": 8
+   }
+  },
+  {
+   "id": "rabbit",
+   "name": "Douady rabbit Julia set",
+   "family": "Complex dynamics",
+   "formula": "J=∂{z : (f_cⁿ(z))ₙ bounded}.\nc is the root of c³+2c²+c+1=0 with Im(c)>0.",
+   "maps": "f_c(z)=z²+c; c≈−0.122561+0.744862i.\nCritical orbit has exact period 3.",
+   "geometry": "Connected Julia boundary; three-cycle of immediate attracting basins. Half-turn symmetry.",
+   "dimension": null,
+   "invariant": "Exact orbit definition; no global equal-ratio IFS or similarity spectrum asserted. Local renormalization invariants are separate from the whole-set geometry.",
+   "render": {
+    "kind": "rabbit",
+    "depth": 4,
+    "max": 8
+   }
+  },
+  {
+   "id": "ship",
+   "name": "Burning Ship",
+   "family": "Complex dynamics",
+   "formula": "Parameter set of bounded critical orbits, z₀=0.",
+   "maps": "zₙ₊₁=(|Re zₙ|+i|Im zₙ|)²+c.",
+   "geometry": "Non-holomorphic parameter fractal; no real-axis reflection asserted.",
+   "dimension": null,
+   "invariant": "Exact orbit definition; no global equal-ratio IFS or similarity spectrum asserted. Local renormalization invariants are separate from the whole-set geometry.",
+   "render": {
+    "kind": "ship",
+    "depth": 4,
+    "max": 8
+   }
+  },
+  {
+   "id": "tricorn",
+   "name": "Tricorn",
+   "family": "Complex dynamics",
+   "formula": "T={c : (f_cⁿ(0))ₙ bounded}.",
+   "maps": "f_c(z)=conj(z)²+c.",
+   "geometry": "Antiholomorphic parameter set; 3-fold rotation and conjugation symmetry.",
+   "dimension": null,
+   "invariant": "Exact orbit definition; no global equal-ratio IFS or similarity spectrum asserted. Local renormalization invariants are separate from the whole-set geometry.",
+   "render": {
+    "kind": "tricorn",
+    "depth": 4,
+    "max": 8
+   }
+  },
+  {
+   "id": "newton",
+   "name": "Newton basins (z³−1)",
+   "family": "Complex dynamics",
+   "formula": "Bⱼ={z : Nⁿ(z)→ωⱼ}, ωⱼ³=1.\nThe Julia set is the common basin boundary.",
+   "maps": "N(z)=z−(z³−1)/(3z²)=(2z³+1)/(3z²), rational map on the Riemann sphere.",
+   "geometry": "Three root basins; rotation by 120° and conjugation symmetry. Preview colors basins, not the boundary alone.",
+   "dimension": null,
+   "invariant": "Exact orbit definition; no global equal-ratio IFS or similarity spectrum asserted. Local renormalization invariants are separate from the whole-set geometry.",
+   "render": {
+    "kind": "newton",
+    "depth": 4,
+    "max": 8
+   }
+  },
+  {
+   "id": "logistic",
+   "name": "Logistic period-doubling attractor",
+   "family": "Real dynamics",
+   "dimension": null,
+   "formula": "A=ω(1/2) for fᵣ(x)=r x(1−x) at r=r∞.\nr∞=lim rₙ where fᵣₙ^(2ⁿ)(1/2)=1/2 on the principal doubling cascade (exact period 2ⁿ).",
+   "maps": "fᵣ(x)=r x(1−x); r∞≈3.569945672.\nδ≈4.669201609, α≈−2.502907875 (signed spatial convention).",
+   "geometry": "Cantor-like attractor on the real line; nonuniform spatial scaling. Preview uses a finite orbit at approximate r∞.",
+   "invariant": "Feigenbaum α and δ describe asymptotic quadratic-critical period-doubling universality; they do not give the entire attractor geometry.",
+   "render": {
+    "kind": "logistic",
+    "depth": 4,
+    "max": 8
+   }
+  }
+ ]
+}
