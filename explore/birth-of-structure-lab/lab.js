@@ -37,7 +37,7 @@ let logPlaying=false,logLastStep=0;
    Only layers whose meaning carries over are allowed: escape step, black/white, the orbit derivative (sensitivity, its
    unmasked field and ridges) and its argument, plus the Green function G_f(su). Smooth μ, bands-removed, Böttcher,
    coherence, centre phases, DLD, distance and scalar calculus are excluded. */
-const RETURN_MAP_LAYERS=['escape','binary','potential','sens','waves','ridges','ridgephase','ridgemagnitude','phase'];
+const RETURN_MAP_LAYERS=['none','escape','binary','potential','sens','waves','ridges','ridgephase','ridgemagnitude','phase'];
 const isReturnMap=c=>c.fractal==='julia'&&!!c.returnMap;
 /* A return map {c, degree, period, scale} belongs to one polynomial zᵈ + c: the selected degree and parameter. */
 const isReturnDegree=d=>Number.isInteger(d)&&d>=2&&d<=16;
@@ -48,7 +48,7 @@ function restoredReturnMap(c,period,scale){
   const m=Math.hypot(scale.re,scale.im);
   return m>0&&Number.isFinite(1/m)?{c:{...c.seed},degree:c.juliaPower,period,scale:{re:scale.re,im:scale.im}}:null;
 }
-function allowedFor(c,m){if(m==='firstReturn')return !!FibonacciReturn.spec(c);if((m==='hbasin'||m==='htime')&&!FamilyKernels.isHMap(c))return false;return (!['even','angle','split'].includes(c.degreeLens)||m==='escape')&&(!coordinateMode(m)||coordinateSpaceSupported(c))&&layerAllowed(c.fractal,m)&&(!isReturnMap(c)||RETURN_MAP_LAYERS.includes(m))&&(!FamilyKernels.returnOf(c)||FamilyKernels.RETURN_LAYERS.has(m));}
+function allowedFor(c,m){if(m==='none')return !isGeometry(c.fractal)&&!['even','angle','split'].includes(c.degreeLens);if(m==='firstReturn')return !!FibonacciReturn.spec(c);if((m==='hbasin'||m==='htime')&&!FamilyKernels.isHMap(c))return false;return (!['even','angle','split'].includes(c.degreeLens)||m==='escape')&&(!coordinateMode(m)||coordinateSpaceSupported(c))&&layerAllowed(c.fractal,m)&&(!isReturnMap(c)||RETURN_MAP_LAYERS.includes(m))&&(!FamilyKernels.returnOf(c)||FamilyKernels.RETURN_LAYERS.has(m));}
 function bottcherLayerAllowed(c=cfg,m=c.mode){return !diffMode(m)&&!['mandelLayers','externalRays','distance','vdiv','vcurl','jointmag','jointphase','gradt','gradmu','compare'].includes(m)&&!(m==='scalar'&&scalarSourceFor(c.fractal,c.scalarSource)==='distance');}
 function supportsBottcher(c=cfg){return !['even','angle','split'].includes(c.degreeLens)&&!isReturnMap(c)&&(c.fractal==='mandelbrot'||c.fractal==='julia'&&Number.isInteger(c.juliaPower)&&c.juliaPower>=2);}
 let bottcherCriticalKey='',bottcherCriticalValue=0;
@@ -439,7 +439,7 @@ const JULIA_EXPONENTS=[2,3,4,5,6,7,8,9,10,-1,-2,-3,-4,-5,-6,-7,-8,0.5,0.75,0.9,1
 const juliaPowerLabel=p=>p===Math.PI?'π':p===Math.E?'e':String(p);
 group($('gJuliaPower'),JULIA_EXPONENTS.map(v=>({v,t:juliaPowerLabel(v)})),()=>draft.juliaPower,v=>{draft.juliaPower=v;syncCfg();thumbs();});
 group($('gPower'),[3,4,5,6,7,8].map(v=>({v,t:'n = '+v})),()=>draft.power,v=>{ draft.power=v; syncCfg(); thumbs(); });
-const CONTROL_LAYER_IDS=[...FamilyKernels.MODES.map(m=>m.v),'xexplore','xperiodic','xclass','xbasin','xchannel','xfilament','xperiod','xnonlin','xdrift','mandelLayers','construction','binary','escape','potential','firstReturn','coordStretch','coordRotation','coordField','coordBalance','sens','waves','ridges','ridgephase','ridgemagnitude','distance','scalar','sgrad','sdiv','shess','scurl','vdiv','vcurl','phase','coherence'];
+const CONTROL_LAYER_IDS=['none',...FamilyKernels.MODES.map(m=>m.v),'xexplore','xperiodic','xclass','xbasin','xchannel','xfilament','xperiod','xnonlin','xdrift','mandelLayers','construction','binary','escape','potential','firstReturn','coordStretch','coordRotation','coordField','coordBalance','sens','waves','ridges','ridgephase','ridgemagnitude','distance','scalar','sgrad','sdiv','shess','scurl','vdiv','vcurl','phase','coherence'];
 const CONTROL_LAYERS=CONTROL_LAYER_IDS.map(v=>MODES.find(m=>m.v===v)).filter(Boolean).map(m=>m.v==='waves'?{...m,t:'Orbit sensitivity — full field'}:m);
 group($('gMode'),CONTROL_LAYERS,()=>draft.mode,v=>{ draft.mode=v; syncCfg(); });
 group($('gPal'),Object.keys(PALETTES).map(v=>({v,t:PALETTES[v].t})),()=>draft.palette,v=>{ draft.palette=v; syncCfg(); thumbs(); });
@@ -595,7 +595,7 @@ $('pinJulia').onclick=()=>{ if(!pin) return; closeInfo(); if(cfg.fractal==='expp
 /* ---------- link: the whole configuration and camera in the address ---------- */
 let hashT=0;
 function currentLinkHash(){
-  const q={f:cfg.fractal, m:cfg.mode, sf:cfg.scalarSource, pal:cfg.palette, it:cfg.iter, R:cfg.radius, sm:cfg.stopMode, d:cfg.depth, x:view.cx, y:view.cy, w:view.w, r:+(view.a*180/Math.PI).toFixed(4), polar:+cfg.polar, bt:+cfg.bottcher, bg0:cfg.bottcherGMin, bg1:cfg.bottcherGMax, lp:+cfg.logPolar, lo:+cfg.logOuter.toFixed(9), ls:+cfg.logSpan.toFixed(9),la:+(cfg.logAngleSpan||TAU).toFixed(9),ld:cfg.logDomain, co:+cfg.contours, go:+cfg.contourOverlay, er:+cfg.rayOverlay, en:cfg.rayCount, cn:cfg.contourLevels, ca:cfg.contourOpacity, cc:cfg.contourColor};
+  const q={f:cfg.fractal, m:cfg.mode, sf:cfg.scalarSource, pal:cfg.palette, it:cfg.iter, R:cfg.radius, sm:cfg.stopMode, d:cfg.depth, x:view.cx, y:view.cy, w:view.w, r:+(view.a*180/Math.PI).toFixed(4), polar:+cfg.polar, bt:+cfg.bottcher, bg0:cfg.bottcherGMin, bg1:cfg.bottcherGMax, lp:+cfg.logPolar, lo:+cfg.logOuter.toFixed(9), ls:+cfg.logSpan.toFixed(9),la:+(cfg.logAngleSpan||TAU).toFixed(9),ld:cfg.logDomain, co:+cfg.contours, go:+cfg.contourOverlay, er:+cfg.rayOverlay, en:cfg.rayCount, cn:cfg.contourLevels, ca:cfg.contourOpacity, cc:cfg.contourColor,rc:(cfg.returnContourReal?1:0)+(cfg.returnContourImag?2:0),rca:cfg.returnContourAuto?1:0};
     const clock=pathClockFor(cfg);
     if(clock)q.pathClock=clock.rule==='fibonacci'?['fib',clock.p,clock.q,clock.maxLevel].join(','):[clock.p,clock.m,...clock.rotations].join(',');
     if(cfg.mode==='coordBalance'||cfg.panels.includes('coordBalance')||cfg.balanceAngle)q.cba=normalizeBalanceAngle(cfg.balanceAngle);
@@ -660,6 +660,7 @@ function readHash(hash=location.hash){
   if(!supportsBottcher(c))c.bottcher=false;
   if(q.ps){ const ps=q.ps.split('.'); if(ps.length===4 && ps.every(p=>MODES.some(m=>m.v===p&&!['compare','firstReturn'].includes(p)))) c.panels=ps; }
   if(q.co!==undefined)c.contours=q.co==='1';
+  c.returnContourReal=(Number(q.rc)&1)!==0;c.returnContourImag=(Number(q.rc)&2)!==0;c.returnContourAuto=q.rca==='1';
   c.contourOverlay=q.go==='1';c.rayOverlay=q.er==='1';if(q.en!==undefined)c.rayCount=ParameterRays.normalizeCount(q.en);
   if(c.mode==='externalRays'&&c.fractal==='mandelbrot'){c.mode='binary';c.rayOverlay=true;c.polar=c.logPolar=c.bottcher=false;c.stopMode='outward';}
   if(+q.cn>=1&&+q.cn<=20)c.contourLevels=+q.cn;
