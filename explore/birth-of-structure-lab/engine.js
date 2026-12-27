@@ -49,6 +49,7 @@ const MODES=[
 {"v":"shess","t":"Scalar Hessian","s":"Frobenius norm of second derivative matrix","tag":"5 · Hessian"},
   {v:'waves',t:'Hide Set · stability field',s:'Log derivative magnitude at orbit stopping point; no membership mask',tag:'Unmasked sensitivity'},
   {v:'firstReturn',t:'First return · Fibonacci',s:'First native return to the critical disk; two Fibonacci times highlighted, other outcomes distinct',tag:'First return'},
+  {v:'none',t:'None · overlays only',s:'No base colors; independently enabled overlays remain visible.',tag:'Overlays only'},
   {v:'escape', t:'Escape time',       s:'smooth μ = n + 1 − log₂ log₂|zₙ|',          tag:'Escape time μ'},
   {v:'binary', t:'Black / white',     s:'white: escaped · black: no escape detected', tag:'Escape / no escape'},
   {v:'ridges',t:'Sensitivity ridges',s:'Local maxima across opposite sampled neighbors of raw log derivative; fixed minimum prominence, no smoothing',tag:'Sensitivity ridges'},
@@ -86,7 +87,7 @@ const SEEDS=[['Rabbit',-0.122561166876654,0.744861766619744],['Basilica',-1,0],[
 const BASILICA_ACCUMULATION=-1.4011551890920506;
 const EXPO_DEFAULTS={expCoord:false,expParamCoord:'multiplicative',expBoundary:false,expFamily:'centered',expLambda:{re:0,im:1},expN:8,expA:{re:1,im:0},expAnchor:{re:0,im:0},expPeriod:1,expQ:4,expR:0.25,expNorm:'normalized',expMethod:'series',expExp:'auto',expShow:'complex',expEsc:700};
 const DEFAULTS={balanceAngle:0,...EXPO_DEFAULTS,fk:FamilyKernels.defaults(),mandelInterior:'black',mandelExterior:'escape',mandelCommon:'none',scalarSource:'auto',ridgeMagnitudeRange:null,geometryDepth:0,fractal:'julia', power:3, juliaPower:2, seed:{re:BASILICA_ACCUMULATION,im:0}, mode:'escape', panels:['escape','sens','gradt','flat'],
-  depth:0, polar:false, bottcher:false, bottcherGMin:0.02, bottcherGMax:0.6, logPolar:false, logDomain:'fundamental', logAngleSpan:2*Math.PI, logOuter:Math.log(2), logSpan:Math.log(10000), palette:'classic', dldIterations:1000, dldContrast:2.5, iter:0, radius:2, stopMode:'outward', fullOrbit:false, clean:false, contours:true, contourOverlay:false, rayOverlay:false, rayCount:64, contourLevels:8, contourOpacity:70, contourColor:'white'};
+  depth:0, polar:false, bottcher:false, bottcherGMin:0.02, bottcherGMax:0.6, logPolar:false, logDomain:'fundamental', logAngleSpan:2*Math.PI, logOuter:Math.log(2), logSpan:Math.log(10000), palette:'classic', dldIterations:1000, dldContrast:2.5, iter:0, radius:2, stopMode:'outward', fullOrbit:false, clean:false, contours:true, contourOverlay:false, returnContourReal:false, returnContourImag:false, returnContourAuto:false, rayOverlay:false, rayCount:64, contourLevels:8, contourOpacity:70, contourColor:'white'};
 const juliaSeedParts=s=>['re','im'].map(k=>typeof s[k+'Text']==='string'&&Number(s[k+'Text'])===s[k]?s[k+'Text']:String(s[k]));
 const clone=c=>({...c, fk:FamilyKernels.cloneParams(c.fk), seed:{...c.seed}, panels:[...c.panels], expLambda:{...(c.expLambda||EXPO_DEFAULTS.expLambda)}, expA:{...(c.expA||EXPO_DEFAULTS.expA)}, expAnchor:{...(c.expAnchor||EXPO_DEFAULTS.expAnchor)}});
 const supportsExpCoord=c=>c.fractal==='exponential'&&['classical','centered'].includes(c.expFamily)&&!['xnonlin','xdrift'].includes(c.mode);
@@ -1126,6 +1127,7 @@ function coordinatePaletteColor(mode,t,angle,P){
   return (0xff000000|(Math.round(((color>>>16)&255)*brightness)<<16)|(Math.round(((color>>>8)&255)*brightness)<<8)|Math.round((color&255)*brightness))>>>0;
 }
 function paint(L,mode){
+  if(mode==='none'){const c=document.createElement('canvas');c.width=L.W;c.height=L.H;const g=c.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,L.W,L.H);return c;}
   if(mode==='firstReturn'){
     if(!L.firstReturn)return null;
     const {W,H,F,firstReturn:s}=L,img=new ImageData(W,H),out=img.data;
