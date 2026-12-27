@@ -39,8 +39,9 @@ test('sine: marked points, magnets, exact links and saved pins',()=>phone('#f=si
   await tap(page,V,0);
   await page.waitForFunction(v=>location.hash.includes('pc='+v+','),V);
   await page.locator('#mandelbrot-pin-toggle').click();
+  await page.waitForFunction(()=>AtlasStore.list().some(o=>o.pins?.length));   // saving takes a moment
   await page.reload({waitUntil:'load'});await page.waitForFunction(v=>pin?.re===v&&pin.im===0,V);
-  assert.equal(await page.evaluate(()=>JuliaAlbumMarkers.isSaved(pin)),true);
+  await page.waitForFunction(()=>JuliaAlbumMarkers.isSaved(pin));
   // coordinates are copied as the stored double, not as the rounded display
   const copied=await page.evaluate(()=>{let text;const old=copyText;copyText=t=>{text=t;};copyPin();copyText=old;return text;});assert.equal(Number(copied.split(' ')[0]),V);
   for(const r of L.records.filter(r=>r.kind==='accumulation')){const w=L.windowOf(r);assert.ok(w>0&&w<=(r.span||1),r.id+' '+w);}
