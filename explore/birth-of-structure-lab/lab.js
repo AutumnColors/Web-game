@@ -590,7 +590,7 @@ $('infoX').onclick=closeInfo;
 $('copyLink').onclick=()=>{ writeHash(); copyText(location.href,'Link copied'); };
 $('copyJson').onclick=()=>copyText(JSON.stringify(snapshot(),null,1),'Copied as JSON');
 $('pinJuliaLens').onclick=()=>{if(window.JuliaLens?.available()&&pin){closeInfo();window.JuliaLens.show(pin);}};
-$('pinJulia').onclick=()=>{ if(!pin) return; closeInfo(); if(cfg.fractal==='expparam'){ window.ExponentialUI?.openJulia(pin); return; } if(SPACE_REGISTRY[cfg.fractal]?.kernel){ window.FamilyUI.openDynamical(pin); return; } applyConfig({...clone(cfg),fractal:'julia',juliaPower:cfg.fractal==='multibrot'?cfg.power:2,seed:{re:pin.re,im:pin.im}}); };   // Mandelbrot ↔ z² + c, Multibrot ↔ zᵈ + c
+$('pinJulia').onclick=()=>{ if(!pin) return; closeInfo(); if(cfg.fractal==='expparam'){ window.ExponentialUI?.openJulia(pin); return; } if(SPACE_REGISTRY[cfg.fractal]?.kernel){ window.FamilyUI.openDynamical(pin); return; } window.LabPlaces?.leave(pin); applyConfig({...clone(cfg),fractal:'julia',juliaPower:cfg.fractal==='multibrot'?cfg.power:2,seed:{re:pin.re,im:pin.im}}); };   // Mandelbrot ↔ z² + c, Multibrot ↔ zᵈ + c
 
 /* ---------- link: the whole configuration and camera in the address ---------- */
 let hashT=0;
@@ -616,7 +616,7 @@ function currentLinkHash(){
 function writeHash(){
   if(!started) return; clearTimeout(hashT);
   hashT=setTimeout(()=>{
-    try{ history.replaceState(null,'',currentLinkHash()); }catch(_){}
+    try{ history.replaceState(history.state,'',currentLinkHash()); }catch(_){}
   },250);
 }
 function readHash(hash=location.hash){

@@ -187,7 +187,7 @@ function juliaConfig(p){ const {l,anchor}=julias(p); return {...clone(cfg),fract
 const RET='exp-parameter-return';
 function openJulia(p){
   try{ sessionStorage.setItem(RET,JSON.stringify({hash:currentLinkHash(),pin:{re:p.re,im:p.im}})); }catch(e){}
-  applyConfig(juliaConfig(p),null);
+  window.LabPlaces?.leave(p); applyConfig(juliaConfig(p),null);
 }
 function splitLink(h){ const q=new URLSearchParams(String(h).replace(/^#/,'')), sys=new URLSearchParams(), v=new URLSearchParams(); for(const [k,x] of q) (['f','c','jp','n','ef','el','en','eA','gd','rk','rs','rq','rl'].includes(k)?sys:v).set(k,x); return {system:sys.toString(),view:v.toString()}; }
 function juliaLink(p){ const {l,anchor}=julias(p); return 'f=exponential&ef=classical&el='+l.re+','+l.im+'&ea='+anchor.re+','+anchor.im+'&eq=1&m=xclass&x=1&y=0&w=12&r=0'; }
@@ -201,8 +201,8 @@ function openJuliaScreen(p){
 }
 // back from the Julia set to the parameter plane, with the same parameter selected
 const back=document.createElement('button'); back.type='button'; back.className='pill'; back.id='expBack'; back.textContent='← Parameter plane'; box.querySelector('.chips').prepend(back);
-back.onclick=()=>{ let r=null; try{ r=JSON.parse(sessionStorage.getItem(RET)||'null'); }catch(e){} if(!r) return;
-  try{ history.replaceState(null,'',r.hash); }catch(e){} const h=readHash(); if(!h) return; applyConfig(h.c,h.cam); placeAt(r.pin.re,r.pin.im); };
+back.onclick=()=>{ if(window.LabPlaces?.back()) return; let r=null; try{ r=JSON.parse(sessionStorage.getItem(RET)||'null'); }catch(e){} if(!r) return;
+  try{ history.replaceState(history.state,'',r.hash); }catch(e){} const h=readHash(); if(!h) return; applyConfig(h.c,h.cam); placeAt(r.pin.re,r.pin.im); };
 function syncParam(){
   const on=cfg.fractal==='expparam'; pbox.classList.toggle('on',on);
   let r=null; try{ r=JSON.parse(sessionStorage.getItem(RET)||'null'); }catch(e){}

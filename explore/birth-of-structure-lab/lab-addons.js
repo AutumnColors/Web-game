@@ -46,7 +46,7 @@ writeHash=function(){ writeHash0(); clearTimeout(extraT); extraT=setTimeout(()=>
   const h=location.hash.replace(/&(mu|cy|po)=[^&]*/g,''); if(!/^#f=/.test(h)) return;
   const parts=Object.entries(FL.hashParts).filter(([,v])=>v).map(([k,v])=>k+'='+v);
   if(FL.hashExtra) parts.unshift(FL.hashExtra);
-  try{ history.replaceState(null,'',h+parts.map(p=>'&'+p).join('')); }catch(_){}
+  try{ history.replaceState(history.state,'',h+parts.map(p=>'&'+p).join('')); }catch(_){}
 },320); };
 
 // 4. after every configuration change (new fractal, seed, degree, coordinates…)

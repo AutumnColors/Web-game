@@ -54,7 +54,7 @@ function row(r,d){
  box.append(main.t);
  if(r.childCenter){
   const actions=node('div','',{class:'path-row'});
-  const go=button('Go to center',()=>goTo(r)),julia=button('Julia set',()=>{const p={...r.childCenter};window.closeViewerPanel();applyConfig({...clone(cfg),fractal:'julia',mode:'escape',juliaPower:d,seed:p});});
+  const go=button('Go to center',()=>goTo(r)),julia=button('Julia set',()=>{const p={...r.childCenter};window.LabPlaces?.leave(p);window.closeViewerPanel();applyConfig({...clone(cfg),fractal:'julia',mode:'escape',juliaPower:d,seed:p});});
   go.dataset.go='';julia.dataset.julia='';actions.append(go,julia);
   // the Lab's parameter-ray tracer exists for z² + c only and takes denominators up to 10⁶
   if(d===2&&angles?.every(a=>Number(a.split('/')[1])<=1e6))actions.append(button('Draw rays',()=>{try{const shown=ParameterRays.results().length;if(shown+2>12)throw Error('Clear some rays in Navigation first (maximum 12).');angles.forEach(a=>ParameterRays.send(a));needDraw=true;FractalLab.toast('Rays '+angles.join(' and '));}catch(e){FractalLab.toast(e.message);}}));
