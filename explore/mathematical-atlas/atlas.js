@@ -5,7 +5,7 @@
 const $=id=>document.getElementById(id), A=Atlas, L=AtlasLinks, Store=AtlasStore;
 const el=(tag,props={},...kids)=>{ const e=document.createElement(tag); for(const [k,v] of Object.entries(props)){ if(v===undefined||v===null)continue; if(k==='class')e.className=v; else if(k.startsWith('on')||k in e&&!/^(list|form)$/.test(k))e[k]=v; else e.setAttribute(k,v); } for(const c of kids.flat())if(c!==null&&c!==undefined&&c!==false)e.append(c); return e; };
 const button=(text,fn,cls)=>el('button',{type:'button',class:cls,onclick:fn},text);
-let atlas=null, minor=false, table=false, shown=0, compare=[], storeError=null;
+let atlas=null, renormContext=null, minor=false, table=false, shown=0, compare=[], storeError=null;
 try{ table=localStorage.getItem('atlas-table')==='1'; }catch(e){}
 let toastT; function toast(t){ const n=$('toast'); n.textContent=t; n.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>n.classList.remove('on'),2600); }
 const copy=async t=>{ try{ await navigator.clipboard.writeText(t); toast('Copied'); }catch(e){ toast('Copying is blocked here. Select the text instead.'); } };
@@ -78,7 +78,7 @@ function sourceBlock(o){
 }
 let lib=null; const library=()=>lib||=new Promise((ok,no)=>{ const s=el('script',{src:'../../shared/parameters/important-parameters.js?v=1'}); s.onload=()=>ok(window.IMPORTANT_PARAMETERS); s.onerror=()=>{ lib=null; no(Error('offline')); }; document.head.append(s); });
 function openButtons(o){
-  const list=L.links(o); return el('div',{class:'opens'},list.map((l,i)=>l.reason?el('p',{class:'muted'},l.reason):el('a',{class:'btn'+(i?'':' primary'),href:l.url,'data-open':l.id},l.label,el('small',{},l.where))),
+  const list=L.links(o,renormContext); return el('div',{class:'opens'},list.map((l,i)=>l.reason?el('p',{class:'muted'},l.reason):el('a',{class:'btn'+(i?'':' primary'),href:l.url,'data-open':l.id},l.label,el('small',{},l.where))),
     list.some(l=>l.hash&&!l.reason)&&o.kind!=='family'&&o.kind!=='point'?button(compare.some(x=>x.id===o.id)?'Remove from comparison':'Compare with another',()=>{ toggleCompare(o); renderPage(); }):null);
 }
 const viewsOf=o=>Store.views().filter(v=>v.object&&atlas.get(v.object)===o);
@@ -225,6 +225,10 @@ $('mode').onclick=()=>{ table=!table; try{ localStorage.setItem('atlas-table',ta
 $('create').onclick=()=>{ const s=state(); scroll=scrollY; history.pushState({fromList:true},'',link({new:'1',space:s.space})); show(); };
 async function begin(){
   try{ atlas=await A.ready(); }catch(e){ $('count').replaceChildren('The Atlas could not be loaded ('+e.message+').',button('Try again',()=>{ $('count').textContent='Loading the Atlas…'; begin(); })); return; }
+  // Load cascade metadata independently; a failed optional source must not prevent browsing.
+  const source=filename=>fetch('../../shared/universality/'+filename).then(r=>{if(!r.ok)throw Error(filename);return r.json();});
+  const [classes,landmarks,cascades]=await Promise.allSettled([source('classes.json'),library(),source('cascade-estimates.json')]);
+  renormContext={atlas,classes:classes.value,landmarks:landmarks.value,cascades:cascades.value?.paths};
   for(const [id,label] of [['','All'],...A.CATEGORIES,['favorites','★ Favorites'],['mine','Mine']]){ const b=button(label,()=>go({cat:id,space:id==='families'?'':state().space})); b.dataset.cat=id; $('cats').append(b); }
   $('space').append(el('option',{value:''},'All families')); for(const g of A.Spaces.groups)$('space').append(el('optgroup',{label:g},A.Spaces.SPACES.filter(s=>s.group===g).map(s=>el('option',{value:s.id},s.title))));
   $('status').append(el('option',{value:''},'Any'),...Object.entries(A.STATUS).map(([k,v])=>el('option',{value:k},v))); $('mode').setAttribute('aria-pressed',String(table));

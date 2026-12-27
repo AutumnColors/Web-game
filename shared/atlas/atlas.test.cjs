@@ -148,3 +148,29 @@ test('picker is generated from all legacy choices and resolves canonical Atlas o
 test('every Lab space has a finite iteration budget',()=>{   // a missing one made the workers of the coefficient plane run forever
   for(const id of Object.keys(F.SPACES)){ const fk=F.defaults(), w=F.homeView(id,fk).w; for(const z of [w,w/1e6])assert.ok(F.iterations(id,z,w,fk)>=1&&F.iterations(id,z,w,fk)<=4000,id); }
 });
+
+test('Atlas cascade actions replay the original return rule, not a generic doubling',()=>{
+  const classes=require('../universality/classes.json'), landmarks=require('../parameters/important-parameters.js'), cascades=require('../universality/cascade-estimates.json').paths;
+  const RF=require('../universality/return-family.js'), ctx={atlas,classes,landmarks,cascades};
+  const replay=(id,link='renorm')=>{
+    const o=atlas.get(id);assert.ok(o,id);
+    const l=Links.links(o,ctx).find(x=>x.id===link);assert.ok(l,id+' '+link);
+    const sys=JSON.parse(new URLSearchParams(l.url.split('?')[1]).get('renorm'));
+    assert.ok(RF.valid(sys),id);assert.ok(RF.returnTime(sys,sys.levels)<=1024,id);return sys;
+  };
+  for(const [id,d,m] of [['quadratic-doubling',2,2],['quadratic-tripling-upper',2,3],['quadratic-tripling-lower',2,3],['quartic-doubling',4,2],['sextic-doubling',6,2]]){
+    const s=replay('class:'+id);assert.equal(s.d,d);assert.equal(s.m,m);assert.equal(s.p,1);
+    const url=Links.links(atlas.get('class:'+id),ctx).find(l=>l.id==='renorm-machine').url;
+    assert.equal(new URLSearchParams(url.split('?')[1]).get('m'),String(m));
+  }
+  const upper=replay('class:quadratic-tripling-upper'),lower=replay('class:quadratic-tripling-lower');assert.equal(upper.c[0],lower.c[0]);assert.equal(upper.c[1],-lower.c[1]);
+  assert.equal(replay('mandelbrot-point:doubling').m,2);
+  assert.equal(replay('mandelbrot-point:doubling','renorm-grouped').m,4);
+  assert.equal(replay('mandelbrot-point:doubling-3').p,3);
+  assert.equal(replay('mandelbrot-point:fibonacci','renorm-fibonacci').recurrence,'fibonacci');
+  const sine=replay('param:sine-doubling');assert.equal(sine.family,'sine');assert.equal(sine.c[0],atlas.get('param:sine-doubling').coords.lambda.re/Math.PI);
+  assert.equal(replay('poly:logistic','renorm-conjugate').c[0],replay('class:quadratic-doubling').c[0]);
+  assert.equal(replay('cascade:d2-m4').m,4);
+  assert.ok(Links.links(atlas.get('cascade:d3-m3'),ctx).some(l=>l.id==='renorm-unavailable'&&l.reason));
+  assert.ok(!Links.links(atlas.get('mandelbrot-point:misiurewicz-tip'),ctx).some(l=>l.id.startsWith('renorm')));
+});

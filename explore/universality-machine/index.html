@@ -300,7 +300,21 @@ function drawFib(){
  }
 }
 $('fibLevel').onchange=()=>{fibLevel=+$('fibLevel').value;drawFib()};$('fibPrev').onclick=()=>{fibLevel=Math.max(0,fibLevel-1);drawFib()};$('fibNext').onclick=()=>{fibLevel=Math.min(fibMaps.length-2,fibLevel+1);drawFib()};$('fibCoordinates').onchange=drawFib;
-if(typeof location!=='undefined'&&new URLSearchParams(location.search).get('family')==='fibonacci'){familyChoice.value='fibonacci';syncFamily();}
+if(typeof location!=='undefined'){
+ const q=new URLSearchParams(location.search), family=q.get('family');
+ if(['fibonacci','sine','universal'].includes(family)){familyChoice.value=family;syncFamily();}
+ else if(q.has('d')&&q.has('m')){
+  const d=Number(q.get('d')),m=Number(q.get('m')),p=Number(q.get('p')),k=Number(q.get('k')),levels=Number(q.get('levels'));
+  if(supported(d,m)&&Number.isInteger(p)&&p>=1&&p<=128){
+   $('d').value=d;syncClass();$('m').value=m;setK();
+   if([...$('k').options].some(o=>Number(o.value)===k))$('k').value=k;
+   $('p0').value=p;refreshCycles();
+   if(Number.isInteger(levels)&&levels>=1&&levels<=9)$('n').value=levels;
+   for(const [param,id] of [['seedRe','seedRe'],['seedIm','seedIm']])if(q.has(param)&&Number.isFinite(Number(q.get(param))))$(id).value=q.get(param);
+   $('status').textContent='Cascade settings from the Atlas. '+(p===1?'Locate the cascade to begin reconstruction.':'Find and select the initial cycle, then locate the cascade.');
+  }
+ }
+}
 familyChoice.onchange=syncFamily;$('familyLevels').onchange=syncFamily;
 function familyRow(values){const tr=document.createElement('tr');for(const v of values){const td=document.createElement('td');td.textContent=v;tr.append(td);}$('familyRows').append(tr);}
 $('familyRun').onclick=async()=>{
