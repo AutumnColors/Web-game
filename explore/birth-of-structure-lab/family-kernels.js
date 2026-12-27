@@ -1458,7 +1458,7 @@ function systemKey(c){ const s=SPACES[c.fractal]; if(!s) return ''; return JSON.
    c.renorm = {key, period: N, q, scale: s}: the plane shows w, z = q + s·w. It belongs to one system (key): with another family,
    parameter or chart it is ignored, and the Lab drops it. */
 const MAX_RETURN=4096;
-const RETURN_LAYERS=new Set(['escape','binary','sens','waves','ridges','ridgephase','ridgemagnitude','phase','fradius','fregions','fcalibrated','fsph','fratsph','fbasin','fperiod','fspeed','fftle','fpole','fstate','froot','froute','fgroot','fmoon','ufpoutcome','fexcursion','fmajor','faniso']);
+const RETURN_LAYERS=new Set(['none','escape','binary','sens','waves','ridges','ridgephase','ridgemagnitude','phase','fradius','fregions','fcalibrated','fsph','fratsph','fbasin','fperiod','fspeed','fftle','fpole','fstate','froot','froute','fgroot','fmoon','ufpoutcome','fexcursion','fmajor','faniso']);
 const returnParts=r=>[r.period,r.q.re,r.q.im,r.scale.re,r.scale.im];
 const returnKey=c=>{ const s=SPACES[c.fractal]; return s?JSON.stringify([s.id,normalized(s.family,c.fk?.[s.family])]):''; };
 // null when the native kernel can iterate a return map here, otherwise the reason
