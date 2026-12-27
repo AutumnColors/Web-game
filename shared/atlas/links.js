@@ -46,9 +46,22 @@ function renormalizationLinks(o,ctx){
     const native=(specimen.mandelbrotPointId&&atlas.get('mandelbrot-point:'+specimen.mandelbrotPointId))||(specimen.albumRecordId&&atlas.get('acc:'+specimen.albumRecordId));
     return make(base.criticalDegree,base.repetition,base.basePeriod,native?.coords?.c,Math.min(5,base.levels?.max??5));
   }
+  // Native comparison starts in f's Cartesian plane. Renormalization panel owns
+  // the actual normalized return map; rc selects both independent contours.
+  const overlayURL=system=>{
+    if(system.family==='sine'){
+      const lambda={re:Math.PI*system.c[0],im:0};
+      return LAB+'#'+F().hashFor('sine',{lambda},{layer:'waves',view:{cx:Math.PI/2,cy:0,w:3.6},iterations:120})+'&rc=3&rl=t~0~1~2~measured~~';
+    }
+    if(system.family)return null;
+    const c={re:system.c[0],im:system.c[1]},h=juliaHash(c,system.d,{w:3.6},{layer:'waves',iterations:120});
+    const rule=system.recurrence==='fibonacci'?'&pathClock=fib,1,2,'+system.levels:'&rl=t~0~'+system.p+'~'+system.m+'~measured~~'+(system.p>1?'~f':'');
+    return LAB+'#'+h+'&rc=3'+rule;
+  };
   const result=[], add=(system,label='Renormalize in four stages',id='renorm',constructor=true)=>{
     if(!system)return;
     result.push({id,label,url:address(system),where:'Universal Lab'});
+    const native=overlayURL(system);if(native)result.push({id:id+'-overlay',label:'Dynamics + live zero contours',url:native,where:'Universal Lab'});
     if(constructor)result.push({id:id+'-machine',label:'Construct / reconstruct cascade',url:machineURL(system,system.m===3&&system.c[1]<0?2:1),where:'Universality Machine'});
   };
   if(o.kind==='class'){
@@ -107,7 +120,8 @@ function renormalizationLinks(o,ctx){
     // Logistic is affine-conjugate to the quadratic specimen, not centered at zero in its original coordinates.
     if(has('poly:logistic'))add(classSystem('quadratic-doubling'),'Replay critical-centered quadratic conjugate','renorm-conjugate');
     else if(o.id){const native=atlas.related(o.id).find(r=>r.type==='same map as'&&r.object.space==='unicritical')?.object;
-      if(native)result.push(...renormalizationLinks(native,ctx).map(l=>({...l,id:l.id+'-native',label:l.id==='renorm'?'Replay saved cascade':l.label})));}
+      if(native)result.push(...renormalizationLinks(native,ctx).map(l=>({...l,id:l.id+'-native',label:l.id==='renorm'?'Replay saved cascade':l.label})));
+      if(!result.some(l=>l.id.includes('-overlay'))){const h=F().hashFor('general',params(o),{layer:'waves',view:o.view,iterations:120});result.push({id:'renorm-overlay',label:'Dynamics + live zero contours',url:LAB+'#'+h+'&rc=3',where:'Universal Lab'});}}
     return result;
   }
   if(marks.length)result.push({id:'renorm-unavailable',label:'Renormalize',reason:'Four-stage replay is not implemented for this family yet.'});

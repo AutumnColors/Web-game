@@ -174,3 +174,13 @@ test('Atlas cascade actions replay the original return rule, not a generic doubl
   assert.ok(Links.links(atlas.get('cascade:d3-m3'),ctx).some(l=>l.id==='renorm-unavailable'&&l.reason));
   assert.ok(!Links.links(atlas.get('mandelbrot-point:misiurewicz-tip'),ctx).some(l=>l.id.startsWith('renorm')));
 });
+
+test('Atlas launches native overlays with the correct return clock',()=>{
+ const ctx={atlas,classes:require('../universality/classes.json'),landmarks:require('../parameters/important-parameters.js'),cascades:require('../universality/cascade-estimates.json').paths};
+ const open=(id,l='renorm-overlay')=>{const link=Links.links(atlas.get(id),ctx).find(x=>x.id===l);assert.ok(link,id);return new URLSearchParams(link.url.split('#')[1]);};
+ const d=open('class:quadratic-doubling');assert.equal(d.get('rc'),'3');assert.equal(d.get('m'),'waves');assert.equal(d.get('rl'),'t~0~1~2~measured~~');
+ assert.equal(open('class:quadratic-tripling-upper').get('rl'),'t~0~1~3~measured~~');
+ assert.equal(open('mandelbrot-point:doubling-3').get('rl'),'t~0~3~2~measured~~~f');
+ assert.match(open('mandelbrot-point:fibonacci','renorm-fibonacci-overlay').get('pathClock'),/^fib,1,2,9$/);
+ const sine=open('param:sine-doubling');assert.equal(sine.get('f'),'sine');assert.equal(sine.get('rc'),'3');
+});

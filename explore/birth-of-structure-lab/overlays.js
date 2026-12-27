@@ -112,7 +112,7 @@ function draw(overlays=!cfg.clean){
     ctx.save();
     if(four){ const ox=(k&1)*Wd/2, oy=(k>>1)*Hd/2; ctx.beginPath(); ctx.rect(ox,oy,Wd/2,Hd/2); ctx.clip(); ctx.translate(ox,oy); ctx.scale(.5,.5); }
     if(backdrop) blit(home,k);
-    if(!timeActive)blitFallback(k,four);
+    if(!timeActive&&cfg.mode!=='none')blitFallback(k,four);
     if(under && under!==base) blit(under,k);
     if(base){if(timeActive&&(!cur||base.job!==cur.id))ctx.globalAlpha=.45;blit(base,k);ctx.globalAlpha=1;}
     ctx.restore();

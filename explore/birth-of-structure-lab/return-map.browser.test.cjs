@@ -11,7 +11,7 @@ const rep=ref=>{
   const s=sys.find(s=>s.ref===ref), k=S.renormalizationPeriod(s.record), R=S.renormalize(s.record.c,k);
   return {hash:s.reps.original.hash+'&rk='+k+'&rs='+R.scale.re+','+R.scale.im,renormalization:R};
 };
-const ALLOWED=['escape','binary','potential','sens','waves','ridges','ridgephase','ridgemagnitude','phase'];
+const ALLOWED=['none','escape','binary','potential','sens','waves','ridges','ridgephase','ridgemagnitude','phase'];
 
 for(const [name,ref] of [['Basilica','comb:p2-1-2'],['Airplane','comb:p3-3-4'],['complex period-8 center','p8:p8-078']]){
   test(name+' renormalized: renderer, point inspection, layers and link agree',async()=>{
@@ -37,6 +37,20 @@ for(const [name,ref] of [['Basilica','comb:p2-1-2'],['Airplane','comb:p3-3-4'],[
       // point inspection reports returns at a tapped point
       await page.evaluate(()=>{const [x,y]=toScreen(0,0);placePin(x,y);});
       assert.match(await page.evaluate(()=>orbitText(pin.r)),/return/);
+      // None is a supported base, not a replacement return map. Exercise the
+      // independent contours against the actual finite-return backend in CI.
+      if(name==='Basilica'){
+        await page.evaluate(()=>{setMode('none');ReturnContourOverlay.set('real',true);ReturnContourOverlay.set('imag',true);});
+        await page.waitForFunction(period=>{const s=ReturnContourOverlay.status();return s.ready&&s.N===period&&s.realEnabled&&s.imagEnabled;},r.renormalization.returnPeriod,{timeout:20000});
+        assert.equal(await page.evaluate(()=>cfg.mode),'none');
+        await page.evaluate(()=>ReturnContourOverlay.set('real',false));
+        assert.deepEqual(await page.evaluate(()=>[cfg.returnContourReal,cfg.returnContourImag]),[false,true]);
+        await page.waitForFunction(()=>{const p=new URLSearchParams(location.hash.slice(1));return p.get('m')==='none'&&p.get('rc')==='2'&&p.has('rk');});
+        await page.reload({waitUntil:'load'});await settle(page);
+        await page.waitForFunction(period=>{const s=ReturnContourOverlay.status();return s.ready&&s.N===period&&!s.realEnabled&&s.imagEnabled;},r.renormalization.returnPeriod,{timeout:20000});
+        assert.equal(await page.evaluate(()=>cfg.mode),'none');
+        await page.evaluate(()=>ReturnContourOverlay.set('imag',false));
+      }
       // persistence: an allowed layer and the return map survive reload
       await page.evaluate(()=>setMode('sens')); await settle(page);
       await page.waitForFunction(()=>/m=sens/.test(location.hash)&&/rk=/.test(location.hash));
