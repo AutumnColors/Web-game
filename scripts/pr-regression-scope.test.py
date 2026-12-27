@@ -44,9 +44,17 @@ class Scope(unittest.TestCase):
         self.assertEqual(chosen([scope.ENGINE], {scope.ENGINE: (old, new.replace('native()', 'changed()'))}), {'returns','time'})
         self.assertEqual(chosen([scope.ENGINE], {scope.ENGINE: (old, new.replace('sample()', 'changedReturnCore()'))}), {'returns','time'})
 
+    def test_atlas_changes_reach_atlas_and_its_lab_consumers(self):
+        for path in ('shared/atlas/links.js', 'shared/atlas/sources/family-presets.json', 'shared/atlas/store.js'):
+            self.assertEqual(chosen([path]), {'atlas','parameters','stages','ufp'})
+        for path in ('explore/mathematical-atlas/atlas.js', 'explore/fractal-dictionary/index.html', 'explore/julia-album/systems.js'):
+            self.assertEqual(chosen([path]), {'atlas'})
+        for name in ('julia-album-markers.js', 'atlas-capture.js', 'family-landing.js', 'system-picker.js', 'screens.html'):
+            self.assertIn('atlas', chosen([L+name]))
+
     def test_real_panel_and_registry_changes_keep_parameter_coverage(self):
         self.assertEqual(chosen([scope.PANEL]), {'returns','parameters'})
-        self.assertEqual(chosen(['shared/parameters/library.js']), {'returns','parameters'})
+        self.assertEqual(chosen(['shared/parameters/library.js']), {'returns','parameters','atlas'})
         self.assertEqual(chosen([L+'renormalization-modes.browser.test.cjs', L+'return-map.test.cjs']), {'returns'})
         self.assertEqual(chosen(['explore/universality-machine/index.html']), {'stages'})
 

@@ -29,18 +29,19 @@ button[aria-pressed=true]{background:#e8edf5;color:#000;border-color:#e8edf5}
 </style>
 </head>
 <body>
-<div id="bar"><a href="../julia-album/" title="Back to the Julia Album">← Album</a>
+<div id="bar"><a id="back" href="../mathematical-atlas/">← Atlas</a>
 <span role="group" aria-label="Arrangement"><button type="button" data-layout="1x1">1×1</button> <button type="button" data-layout="1x2">1×2</button> <button type="button" data-layout="2x2">2×2</button></span>
 <span id="slots"></span></div>
 <div id="grid"></div>
-<div id="empty" hidden>No systems prepared. Choose one or two systems in the <a href="../julia-album/">Julia Album</a> and press Prepare. A single system opens in the <a href="./">Universal Lab</a> directly.</div>
-<script src="../julia-album/systems.js?v=system-keys-1"></script>
+<div id="empty" hidden>No systems prepared. Choose two objects in the <a href="../mathematical-atlas/">Mathematical Atlas</a> and open them side by side. A single system opens in the <a href="./">Universal Lab</a> directly.</div>
+<script src="../julia-album/systems.js?v=atlas-1"></script>
 <script>
 'use strict';
 /* Screens arrange the existing Universal Lab: every screen is the Lab itself (index.html?embed=1) with its own camera
    and layer. Systems A and B are stored once (their defining link keys); a screen stores only its view keys and which
    system it shows. Host link: #s=<JSON {v, layout, systems:{A,B}, screens:[{sys, view}]}>. */
 const $=id=>document.getElementById(id), grid=$('grid');
+if(/\/julia-album\//.test(document.referrer)){ $('back').href='../julia-album/'; $('back').textContent='← Album'; }
 const COUNT={'1x1':1,'1x2':2,'2x2':4};
 const LAYERS={polynomial:[['escape','Escape time'],['sens','Orbit sensitivity'],['potential',"Green's potential"],['phase','Rotation phase'],['binary','Black / white'],['ridges','Sensitivity ridges'],['ridgephase','Sensitivity ridges — Phase'],['ridgemagnitude','Sensitivity ridges — Magnitude']],
   expparam:[['xperiodic','Attracting period'],['xclass','Numerical states'],['waves','Parameter sensitivity'],['ridges','Sensitivity ridges'],['ridgephase','Sensitivity ridges — Phase'],['ridgemagnitude','Sensitivity ridges — Magnitude'],['phase','Derivative phase'],['escape','Overflow step']],

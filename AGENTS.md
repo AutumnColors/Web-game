@@ -17,6 +17,10 @@ For Universal Lab family integration, additionally follow [ADDING-FAMILIES.md](e
 
 Every entry in `public-apps.js` needs `added`: the ISO time, with zone, when the app was first added. Set it once and never change it, including during site-wide edits, moves and redesigns. The home page is ordered and numbered only from this (see `app-order.js`); never order it by git commit dates, build time or last update. Do not write numbers for new apps. Use `order` only when the owner asks to move an app. Run `python3 scripts/generate-app-catalog.py`, then `python3 scripts/test-public-apps.py` and `node --test scripts/app-order.test.cjs`.
 
+## Mathematical objects belong to the Atlas
+
+Named systems, presets, polynomials and fractals are records in `shared/atlas/sources/` (parameter landmarks stay in `shared/parameters`, universality classes in `shared/universality`). Never add a named coordinate to a page or a viewer script. After changing a source run `node shared/atlas/tools/build-catalog.cjs` and `node --test shared/atlas/atlas.test.cjs`. The JSON files in `explore/julia-album/` are generated copies. See `shared/atlas/README.md`.
+
 ## Adding expeditions
 
 Give each new expedition a stable unique ID and `data-added-at` (ISO creation date or timestamp). Do not assign a preferred index to new entries. The catalog sorts newest dates first, breaks ties by stable ID, and computes ordinal numbers at runtime. New entries without a date or preferred index also precede legacy ranked entries. Use the shared expedition checkpoint, preview and recording lifecycle rather than a separate player.

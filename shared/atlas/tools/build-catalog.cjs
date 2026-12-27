@@ -19,6 +19,7 @@ function add(r,legacy,source){
     merged.push([legacy,o.id]);
     if(r.title!==o.title)(o.names||=[]).includes(r.title)||o.names.push(r.title);
     for(const k of ['period','degree','classification','formula','decimal','uncertainty','view','layer','iterations','image','span','description','lab','active'])if(o[k]===undefined&&r[k]!==undefined)o[k]=r[k];
+    if(o.status==='unclassified'&&r.status)o.status=r.status;
     if(o.classification!==r.classification&&r.classification)(o.more||=[]).push(r.classification);
     for(const t of r.tags||[])if(!(o.tags||=[]).includes(t))o.tags.push(t);
     if(r.rel)(o.rel||=[]).push(...r.rel); if(!r.minor)delete o.minor;

@@ -4,6 +4,7 @@
 // To move an app by hand, give it "order": N and it takes number N; the others close up around it.
 // "pin": 1, 2, 3... lifts an app into the Pinned section; it keeps its number. Rules: app-order.js.
 window.PUBLIC_APPS = [
+  {"added": "2026-12-27T14:30:00+07:00", "path": "explore/mathematical-atlas/", "title": "Mathematical Atlas", "badge": "𝔸", "status": "core", "pin": 1},
   {"added": "2026-12-25T13:30:00+07:00", "path": "explore/research-journal/", "title": "Research Journal", "badge": "✎", "status": "core", "pin": 2},
   {"added": "2026-12-24T19:07:51+07:00", "path": "explore/lattice-gardens/", "title": "Lattice Gardens", "badge": "✺", "status": "core"},
   {"added": "2026-12-23T21:58:25+07:00", "path": "explore/inward-pressure/", "title": "Inward Pressure", "badge": "◎", "status": "core"},
@@ -16,7 +17,7 @@ window.PUBLIC_APPS = [
   {"added": "2026-12-11T13:16:37+07:00", "path": "explore/universality-polynomial-lab/", "title": "Universality Polynomial Lab", "badge": "g(z)", "status": "core"},
   {"added": "2026-12-10T16:08:07+07:00", "path": "explore/field-viewer/", "title": "Field Viewer", "badge": "E·B", "status": "core"},
   {"added": "2026-12-09T21:17:10+07:00", "path": "explore/universality-machine/", "title": "Universality Machine", "badge": "αδ", "status": "core"},
-  {"added": "2026-12-06T20:32:04+07:00", "path": "explore/julia-album/", "title": "Julia Album", "badge": "J", "status": "core", "pin": 1},
+  {"added": "2026-12-06T20:32:04+07:00", "path": "explore/julia-album/", "title": "Julia Album (archive)", "badge": "J", "status": "core"},
   {"added": "2026-12-05T20:24:49+07:00", "path": "explore/circle-rotation-lab/", "title": "Circle Rotation Lab", "badge": "θ", "status": "core"},
   {"added": "2026-12-04T23:36:29+07:00", "path": "explore/birth-of-numbers/", "title": "Birth of Numbers · Character Universality Atlas", "badge": "χ", "status": "core"},
   {"added": "2026-12-04T12:21:19+07:00", "path": "explore/logistic-3d-lab/", "title": "Logistic Map 3D", "badge": "x·fx", "status": "core"},

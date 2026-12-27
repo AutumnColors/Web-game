@@ -1,4 +1,4 @@
-const {expeditionTest}=require('./browser-catalog-helper.cjs');
+const {expeditionTest,openFamilies}=require('./browser-catalog-helper.cjs');
 const {openExpedition}=require('./browser-catalog-helper.cjs');
 async function expandLanding(page,section){const d=page.locator('#landing-'+section);if(!await d.evaluate(e=>e.open))await d.locator(':scope > summary').click();}
 const {test}=require('node:test');
@@ -730,7 +730,7 @@ test('Explore selects the actual Mandelbrot parameter plane and clears Julia ren
   const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true,deviceScaleFactor:1});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
   await page.goto('http://127.0.0.1:8765/explore/birth-of-structure-lab/',{waitUntil:'load'});
-  await page.locator('#familyLanding [data-space=mandelbrot]').click();
+  await openFamilies(page);await page.locator('#familyLanding [data-space=mandelbrot]').click();
   assert.deepEqual(await page.evaluate(()=>({fractal:cfg.fractal,kind:eng.kind,cx:view.cx,polar:cfg.polar})),{fractal:'mandelbrot',kind:0,cx:-.75,polar:false});
   await page.waitForFunction(()=>FractalLab.settled()&&base?.kind===0&&base.pw===2);
   const samples=await page.evaluate(()=>[0,-1,.6].map(re=>{const [x,y]=FractalLab.toScreen(re,0);return base.T[Math.floor(y)*base.W+Math.floor(x)]===NO;}));
@@ -782,11 +782,12 @@ test('clean family launcher opens existing spaces without altering viewer layers
    assert.equal(await page.locator('#coordPicker').isVisible(),false);
    assert.equal(await page.locator('#gMode').isVisible(),false);
    assert.equal(await page.locator('#gPal').isVisible(),false);
-   assert.equal(await page.locator('#advancedSetup').isVisible(),false);   // the launcher hides Advanced setup; the album links sit in the landing
-   assert.equal(await page.locator('#familyLanding').getByRole('link',{name:'Julia Album →',exact:true}).getAttribute('href'),'../julia-album/');
-   assert.equal(await page.locator('#familyLanding').getByRole('link',{name:'Universal polynomials →',exact:true}).getAttribute('href'),'../julia-album/?view=universality');
+   assert.equal(await page.locator('#advancedSetup').isVisible(),false);   // the launcher hides Advanced setup; the Atlas link sits in the landing
+   assert.equal(await page.locator('#atlas-entry').getAttribute('href'),'../mathematical-atlas/');
+   assert.deepEqual(await page.locator('#familyLanding > :visible').evaluateAll(es=>es.map(e=>e.id)),['landingExplore','atlas-entry','all-families']);
+   assert.equal(await page.locator('#gFractal').isVisible(),false);
    const fixed=mode==='ufpoutcome';
-   await page.locator('#familyLanding [data-space="'+(fixed?'universality':id)+'"]').click();
+   await openFamilies(page);await page.locator('#familyLanding [data-space="'+(fixed?'universality':id)+'"]').click();
    if(fixed)await page.locator('#systemPicker [data-fixed="'+id+'"]').click();
    if(['julia','multibrot','exponential'].includes(id))await page.getByRole('button',{name:'Open default →'}).click();
    assert.deepEqual(await page.evaluate(()=>[cfg.fractal,cfg.mode,document.querySelector('#cfg').classList.contains('on')]),[id,mode,false]);
@@ -800,19 +801,19 @@ test('family picker: album named sets, custom systems and computed previews',asy
  try{
   const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});const errors=[];page.on('pageerror',e=>errors.push(e.message));
   const url='http://127.0.0.1:8765/explore/birth-of-structure-lab/';
-  await page.goto(url);
+  await page.goto(url);await openFamilies(page);
   await page.waitForFunction(()=>document.querySelectorAll('#familyLanding [data-space]:not([data-space=universality]) canvas[data-ready=true]').length===10);
-  await page.locator('#familyLanding [data-space=julia]').click();
+  await openFamilies(page);await page.locator('#familyLanding [data-space=julia]').click();
   await page.getByLabel('Search named sets').fill('Basilica');
   await page.getByLabel('Cycle length filter').selectOption('2');
   await page.getByLabel('Named Julia set').selectOption('comb:p2-1-2');
   await page.getByRole('button',{name:'Open selected →'}).click();
   assert.deepEqual(await page.evaluate(()=>[cfg.fractal,cfg.seed.re,cfg.juliaPower]),['julia',-1,2]);
-  await page.goto(url);await page.locator('#familyLanding [data-space=exponential]').click();
+  await page.goto(url);await openFamilies(page);await page.locator('#familyLanding [data-space=exponential]').click();
   await page.locator('#systemPicker summary').click();await page.getByLabel('Parameter λ',{exact:true}).fill('0.5 + 0.25i');
   await page.getByRole('button',{name:'Open custom →'}).click();
   assert.deepEqual(await page.evaluate(()=>[cfg.fractal,cfg.expLambda.re,cfg.expLambda.im]),['exponential',.5,.25]);
-  await page.goto(url);await page.locator('#familyLanding [data-space=expparam]').click();
+  await page.goto(url);await openFamilies(page);await page.locator('#familyLanding [data-space=expparam]').click();
   assert.equal(await page.evaluate(()=>cfg.expBoundary),false);
   assert.deepEqual(errors,[]);
  }finally{await browser.close();}
@@ -1032,7 +1033,7 @@ test('Julia picker keeps rotation resonance collapsed; landing hides Advanced se
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('http://127.0.0.1:8765/explore/birth-of-structure-lab/',{waitUntil:'load'});
  assert.equal(await page.locator('#advancedSetup').isVisible(),false);
- await page.locator('#familyLanding [data-space="julia"]').click();
+ await openFamilies(page);await page.locator('#familyLanding [data-space="julia"]').click();
  const picker=page.locator('#systemPicker .resonance-picker');await picker.waitFor({state:'attached'});
  assert.equal(await picker.evaluate(e=>e.open),false);
  assert.deepEqual(errors,[]);

@@ -5,6 +5,7 @@
  const root=$('familyLanding'), advanced=$('advancedSetup'), bar=$('useCfg').parentElement;
  const style=document.createElement('style');
  style.textContent=`
+ #cfg .top {padding-top:48px}   /* the site bar covers the first lines of the sheet */
  #cfg .landing-section {border-bottom:1px solid #ffffff20;padding:12px 0}
  #cfg .landing-section summary {cursor:pointer;font-size:16px;font-weight:600}
  #familyLanding {display:grid;gap:12px;margin:20px 0}
@@ -27,6 +28,9 @@
  #familyLanding .opt {min-height:48px;text-align:left;width:100%}
  #familyLanding .family-pair > div {display:grid;align-content:start;gap:6px;min-width:0}
  #landingExplore {font-size:20px;font-weight:650;padding:18px}
+ #atlas-entry small{display:block;opacity:.75;font-weight:400}
+ #all-families{border:0;padding:4px 0}
+ #all-families[open]{display:grid;gap:12px}
  #familyLanding a, #advancedSetup a {display:block;color:inherit;text-decoration:none}
  #advancedSetup > summary{cursor:pointer;font-weight:650;padding:14px 0;border-top:1px solid #ffffff25}
  #advancedSetup[hidden],#cfg .bar[hidden] {display:none!important}
@@ -57,7 +61,13 @@
  const CATEGORY_HEADINGS={experiment:['experiments-heading','Experiments']};
  function heading(label){const h=document.createElement('h2');h.textContent=label;return h;}
  const explore=button('Explore →',()=>launch(DEFAULTS.fractal));explore.id='landingExplore';root.append(explore);
- const physics=document.createElement('a');physics.id='physics-dynamics-entry';physics.className='opt';physics.href='physics-dynamics.html';physics.textContent='Physics Dynamics →';root.append(physics,heading('Families'));
+ // The camera and configuration saved with Recall, when there is one.
+ const recall=()=>{try{const s=JSON.parse(localStorage.getItem('universal-lab-recall-v1'));return s?.schemaVersion===1&&FRACTALS.some(f=>f.v===s.config?.fractal)?s:null;}catch{return null;}};
+ const resume=button('Open my saved view →',()=>{const s=recall();if(!s)return;launch(s.config.fractal);LabRecall.load();});resume.id='landingResume';root.append(resume);
+ const atlas=document.createElement('a');atlas.id='atlas-entry';atlas.className='opt';atlas.href='../mathematical-atlas/';
+ atlas.innerHTML='<b>Mathematical Atlas →</b><small>Find any system, function or fractal, or create your own</small>';root.append(atlas);
+ const families=document.createElement('details');families.id='all-families';families.className='landing-section';
+ const familiesTitle=document.createElement('summary');familiesTitle.textContent='Families';families.append(familiesTitle);root.append(families);
  // Keep display order independent of the orbit kernel registry.
  const featured=['polynomial','universality'];
  const ordered=[...featured.map(id=>DYNAMICAL_FAMILIES.find(f=>f.id===id)),
@@ -80,7 +90,7 @@
  }
  for(const family of ordered){
    const category=CATEGORY_HEADINGS[family.category];
-   if(category&&!root.querySelector('#'+category[0])){const h=heading(category[1]);h.id=category[0];root.append(h);}
+   if(category&&!families.querySelector('#'+category[0])){const h=heading(category[1]);h.id=category[0];families.append(h);}
    const row=document.createElement('section');row.className='family-row';row.dataset.family=family.id;
    const title=document.createElement('div');title.className='family-heading';
    const name=document.createElement('b');name.textContent=family.title;const rule=document.createElement('small');rule.textContent=family.id==='universality'?'Doubling · Tripling':family.rule;title.append(name,rule);
@@ -93,40 +103,22 @@
      }
      pair.append(column);
    }
-   row.append(title,pair);if(family.id==='polynomial')window.QuadraticPair.mount(row,launch);root.append(row);
-   if(family.id==='universality')root.append(modularRow());
+   row.append(title,pair);if(family.id==='polynomial')window.QuadraticPair.mount(row,launch);families.append(row);
+   if(family.id==='universality')families.append(modularRow());
  }
- const album=document.createElement('a');album.className='opt';album.href='../julia-album/';album.textContent='Julia Album →';
- const universal=document.createElement('a');universal.className='opt';universal.href='../julia-album/?view=universality';universal.textContent='Universal polynomials →';
- const links=document.createElement('div');links.id='landing-album-links';links.className='family-pair';links.append(album,universal);root.append(heading('Julia Album'),links);
- root.append(heading('Other fractals'));
+ families.append(heading('Geometric fractals'));
  const other=document.createElement('div');other.className='family-pair';
  for(const f of FRACTALS.filter(f=>!SPACE_REGISTRY[f.v])){other.append(card(f.t,f.v));}
- root.append(other);
- const process=document.createElement('details');
- process.id='landing-renormalization';
- process.className='landing-section';
- const summary=document.createElement('summary');
- summary.textContent='The Renormalization Process';
- process.append(summary);
- function processCard(id,label,detail,hash){
-   const b=button('',()=>launch(id,null,hash));
-   const title=document.createElement('b'),note=document.createElement('small');
-   title.textContent=label;note.textContent=detail;
-   b.style.cssText='display:grid;text-align:left;width:100%;margin-top:8px';
-   b.append(title,note);process.append(b);
- }
- const FK=window.FamilyKernels;
- processCard('feigenbaumfp','g* · Universal function','Degree 2 · period doubling',
-   FK.hashFor('feigenbaumfp',{mode:'native'}));
- processCard('universality','H · Unstable eigenfunction','Degree-12 H(1) = 1 · Blue → 0 · Orange → 1.24581 · Black escapes · Gray undecided',
-   FK.hashFor('universality',{model:'unstable-h'},{layer:'hbasin',iterations:64,view:{cx:0,cy:0,w:4.6}}));
- root.before(process);
+ families.append(other);
+ // The launcher first, guided material below it.
+ $('landing-courses').before(root);
+ const physics=document.createElement('a');physics.id='physics-dynamics-entry';physics.className='opt';physics.href='physics-dynamics.html';
+ physics.innerHTML='<b>Physics Dynamics</b><small>Independent physical systems in the same visual language</small>';physics.style.cssText='text-decoration:none;color:inherit';$('tutorialChoices').append(physics);
  // Keep preparation separate from ordinary launcher navigation.
  $('entryChoices').addEventListener('click',e=>{const b=e.target.closest('[data-expedition]');if(b){setup(true);if(b.dataset.expedition!=="birth")advanced.open=true;}});
  const originalOpen=openCfg;
  openCfg=function(){originalOpen();setup(true);};
  $('bSetup').onclick=openCfg;
- window.openFamilyLanding=()=>{originalOpen();$('systemPicker')?.remove();root.hidden=false;setup(false);for(const section of document.querySelectorAll('#cfg .landing-section'))section.open=false;};
- setup(false);
+ window.openFamilyLanding=()=>{originalOpen();resume.hidden=!recall();$('systemPicker')?.remove();root.hidden=false;setup(false);for(const section of document.querySelectorAll('#cfg .landing-section'))section.open=false;};
+ setup(false);resume.hidden=!recall();
 })();

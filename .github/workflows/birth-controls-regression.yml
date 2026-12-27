@@ -2,7 +2,7 @@ name: Birth controls regression
 on:
   pull_request:
     branches: [main]
-    paths: ['explore/birth-of-structure-lab/**', 'shared/universality/**', 'shared/parameters/**', 'explore/renormalization-atlas/**', 'explore/julia-album/**', '.github/workflows/birth-controls-regression.yml', 'scripts/regression-scope.py', 'scripts/pr-regression-scope*.py', 'explore/universality-machine/**', 'site-chrome.js', 'explore/field-viewer/**', 'shared/field-raster.js', 'shared/studio/**', 'shared/progress.js']
+    paths: ['explore/birth-of-structure-lab/**', 'shared/universality/**', 'shared/parameters/**', 'explore/renormalization-atlas/**', 'explore/julia-album/**', 'shared/atlas/**', 'explore/mathematical-atlas/**', 'explore/fractal-dictionary/**', 'explore/research-journal/**', '.github/workflows/birth-controls-regression.yml', 'scripts/regression-scope.py', 'scripts/pr-regression-scope*.py', 'explore/universality-machine/**', 'site-chrome.js', 'explore/field-viewer/**', 'shared/field-raster.js', 'shared/studio/**', 'shared/progress.js']
   workflow_dispatch:
   workflow_call:
 concurrency:
@@ -31,7 +31,7 @@ jobs:
         run: python3 scripts/pr-regression-scope.test.py
       - name: JavaScript syntax
         run: |
-          find explore/birth-of-structure-lab explore/field-viewer shared/universality shared/parameters -name '*.js' -print0 | xargs -0 -n1 node --check
+          find explore/birth-of-structure-lab explore/field-viewer explore/mathematical-atlas explore/fractal-dictionary shared/universality shared/parameters shared/atlas -name '*.js' -print0 | xargs -0 -n1 node --check
       - name: Shared field renderer syntax
         run: node --check shared/field-raster.js
       - name: Inline JavaScript syntax
@@ -43,6 +43,8 @@ jobs:
               if script.strip():
                   subprocess.run(['node','--check','-'],input=script,text=True,check=True)
           PY
+      - name: Mathematical Atlas catalogue, identities, links and store
+        run: node --test shared/atlas/atlas.test.cjs
       - name: Native measurement clock regression
         run: node --test explore/birth-of-structure-lab/time-*.test.cjs
       - name: Expedition catalog and zero-deviation regression
@@ -143,6 +145,15 @@ jobs:
           else
             node --test --test-concurrency=1 ${{ steps.scope.outputs.suites }}
           fi
+
+      - name: Targeted Mathematical Atlas mobile regression
+        if: github.event_name == 'pull_request' && steps.changes.outputs.atlas == 'true'
+        run: |
+          python3 -m http.server 8765 >/tmp/atlas-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
+          timeout 240s node --test --test-concurrency=1 explore/mathematical-atlas/atlas.browser.test.cjs explore/mathematical-atlas/lab.browser.test.cjs
 
       - name: Targeted Physics Dynamics mobile regression
         if: github.event_name == 'pull_request' && steps.changes.outputs.physics == 'true'

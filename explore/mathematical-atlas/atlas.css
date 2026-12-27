@@ -48,7 +48,7 @@ tr:last-child>td,tr:last-child>th{border-bottom:0}
 .hero{display:grid;gap:14px;margin-top:8px}
 .hero canvas,.hero .glyph{width:100%;max-width:420px;border-radius:12px;aspect-ratio:1}
 .hero .formula{font-size:18px;color:#c6d3e2;overflow-wrap:anywhere}
-.opens{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}.opens .primary,.opens p{grid-column:1/-1}.opens .btn small{display:block;font-weight:400;font-size:12px;opacity:.8}.opens .btn{flex-direction:column;min-height:52px}
+.opens{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:14px 0}.opens .primary,.opens p,.opens>:last-child:nth-child(even){grid-column:1/-1}.opens .btn small{display:block;font-weight:400;font-size:12px;opacity:.8}.opens .btn{flex-direction:column;min-height:52px}
 .facts th{width:36%;font-size:13.5px}.facts td{overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .copy{min-height:32px;padding:2px 10px;font-size:13px;margin-left:8px}
 .rel{display:grid;gap:8px;grid-template-columns:repeat(auto-fill,minmax(230px,1fr))}

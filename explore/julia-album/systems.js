@@ -163,9 +163,10 @@ function systems({combinatorial=[],accumulation=[],exponential=[],period8=[],spe
   return out;
 }
 // Shared catalog loader for the album and the Universal Lab system picker.
-async function loadCatalog(base='../julia-album/'){
+const SOURCES=typeof document!=='undefined'&&document.currentScript?new URL('../../shared/atlas/sources/',document.currentScript.src).href:'../../shared/atlas/sources/';   // the Atlas owns the records
+async function loadCatalog(base=SOURCES){
   const get=async u=>{try{const r=await fetch(base+u);return r.ok?await r.json():null;}catch(e){return null;}};
-  const [comb,acc,p8,dictionary,fam]=await Promise.all([get('combinatorial.json'),get('records.json'),get('period8.json'),get('../../shared/universality/classes.json'),get('family-presets.json')]);
+  const [comb,acc,p8,dictionary,fam]=await Promise.all([get('combinatorial.json'),get('accumulations.json'),get('period8.json'),get('../../universality/classes.json'),get('family-presets.json')]);
   return systems({combinatorial:comb?.records||[],accumulation:acc?.records||[],period8:p8?.records||[],dictionary,exponential:root.ExponentialMath?.catalog()||[],familyPresets:fam?.entries||[],library:root.ImportantParameters||null});
 }
 const reprDefault=s=>s.reps.renormalized&&!s.reps.renormalized.unavailable?'renormalized':s.defaultRep;

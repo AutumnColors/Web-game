@@ -1,4 +1,4 @@
-const {expeditionTest}=require('./browser-catalog-helper.cjs');
+const {expeditionTest,openFamilies}=require('./browser-catalog-helper.cjs');
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
@@ -29,7 +29,7 @@ for(const F of FAMILIES) test(F.id+' family: landing, configuration, layers, sen
     // landing card: family name, compact formula, computed parameter and dynamical previews
     await page.goto(url,{waitUntil:'load'});
     const row=page.locator('#familyLanding [data-family="'+F.id+'"]');
-    await row.scrollIntoViewIfNeeded();
+    await openFamilies(page);await row.scrollIntoViewIfNeeded();
     await page.waitForFunction(id=>[...document.querySelectorAll('#familyLanding [data-family="'+id+'"] canvas')].every(c=>c.dataset.ready==='true'),F.id,{timeout:20000});
     assert.equal(await row.locator('[data-space]').count(),2);
     assert.ok((await row.locator('.family-heading').textContent()).length>3);
@@ -94,7 +94,7 @@ for(const F of FAMILIES) test(F.id+' family: landing, configuration, layers, sen
     await page.getByRole('button',{name:'Close panel'}).click();
     // parameter plane from the landing: mathematical presets of the family where it has family-level settings
     await page.goto(url,{waitUntil:'load'});
-    await page.locator('#familyLanding [data-space="'+F.param+'"]').click();
+    await openFamilies(page);await page.locator('#familyLanding [data-space="'+F.param+'"]').click();
     if(F.planePreset){ await page.waitForFunction(()=>!!document.querySelector('#systemPicker select[aria-label="Family preset"]'),null,{timeout:20000});
       const opts=await page.locator('#systemPicker select[aria-label="Family preset"] option').count(); assert.ok(opts>=2,'derived presets');
       await page.getByRole('button',{name:'Open preset →'}).click(); }
@@ -109,7 +109,7 @@ for(const F of FAMILIES) test(F.id+' family: landing, configuration, layers, sen
     const href=await page.locator('#grid-'+F.id+' .sys-card a').first().getAttribute('href');
     await page.goto(new URL(href,BASE+'julia-album/').href,{waitUntil:'load'}); await settle(page);
     assert.equal(await page.evaluate(()=>cfg.fractal),F.dyn);
-    assert.equal(await page.evaluate(()=>DYNAMICAL_FAMILIES.find(f=>f.id===SPACE_REGISTRY[cfg.fractal].family).album),'../julia-album/?family='+F.id);
+    assert.equal(await page.evaluate(()=>DYNAMICAL_FAMILIES.find(f=>f.id===SPACE_REGISTRY[cfg.fractal].family).album),'../mathematical-atlas/#space='+F.id);
     assert.deepEqual(errors,[]);
   }finally{ await browser.close(); }
 });
@@ -149,7 +149,7 @@ test('rational radiation preset opens at its fixed native time and scaled camera
     const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
     await page.goto(BASE+'birth-of-structure-lab/',{waitUntil:'load'});
-    await page.locator('#familyLanding [data-space=rational]').click();
+    await openFamilies(page);await page.locator('#familyLanding [data-space=rational]').click();
     await page.getByLabel('Named Julia set').selectOption({label:'Period 32 · b = 0.3 · scaled radiation'});
     await page.getByRole('button',{name:'Open selected →'}).click();
     await settle(page);

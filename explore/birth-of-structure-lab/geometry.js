@@ -23,11 +23,11 @@ const EXPO_PARAM_LAYERS=['xperiodic','xclass','waves','ridges','ridgephase','rid
 const coordinateLayer=m=>['coordStretch','coordRotation','coordField','coordBalance'].includes(m);
 const polynomialLayer=m=>!coordinateLayer(m)&&!/^x(explore|class|basin|channel|filament|period|periodic|nonlin|drift)$/.test(m)&&m!=='construction'&&m!=='mandelLayers'&&m!=='externalRays'&&!FAMILY_KERNELS?.MODE_IDS.has(m);
 const DYNAMICAL_FAMILIES=[
- {id:'polynomial',title:'Polynomial',album:'../julia-album/',rule:'zᵈ + c',spaces:[
+ {id:'polynomial',title:'Polynomial',album:'../mathematical-atlas/#space=unicritical',rule:'zᵈ + c',spaces:[
   {id:'mandelbrot',title:'Mandelbrot',description:'z → z² + c',space:'parameter',defaultLayer:'escape',allows:m=>coordinateLayer(m)||m==='mandelLayers'||m==='externalRays'||polynomialLayer(m),julia:'julia'},
   {id:'multibrot',title:'Multibrot',picker:'multibrot',description:'z → zⁿ + c',space:'parameter',defaultLayer:'escape',allows:polynomialLayer},
   {id:'julia',title:'Julia',picker:'polynomial',description:'z → z² + c, c fixed',space:'dynamical',defaultLayer:'escape',allows:m=>coordinateLayer(m)||polynomialLayer(m)}]},
- {id:'exponential',title:'Exponential',album:'../julia-album/?family=exp',rule:'λeᶻ / λ(eᶻ − 1)',spaces:[
+ {id:'exponential',title:'Exponential',album:'../mathematical-atlas/#space=exponential',rule:'λeᶻ / λ(eᶻ − 1)',spaces:[
   {id:'expparam',title:'Parameter plane',catalogTitle:'Exponential Parameter Plane',description:'pixel = λ: orbit of 0 under λe^z',space:'parameter',defaultLayer:'xperiodic',allows:m=>EXPO_PARAM_LAYERS.includes(m),julia:'exponential'},
   {id:'exponential',title:'Julia',picker:'exponential',catalogTitle:'Exponential',description:'λe^z · λ(e^z − 1) · bridge · λz + z²',space:'dynamical',defaultLayer:'xexplore',allows:m=>EXPO_LAYERS.includes(m)}]}
 ];

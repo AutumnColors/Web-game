@@ -16,7 +16,7 @@ ENGINE = LAB + 'engine.js'
 CONFIG = LAB + 'lab.js'
 PANEL = LAB + 'renormalization-panel.js'
 KEYS = ('corn', 'time', 'infinite', 'golden', 'physics', 'parameters',
-        'returns', 'stages', 'attachments', 'thumbs', 'ufp')
+        'returns', 'stages', 'attachments', 'thumbs', 'ufp', 'atlas')
 SCRIPT_VERSION = re.compile(r'(<script\b[^>]*?\bsrc=")([^"?]+)\?v=([^"]+)(")')
 
 
@@ -85,8 +85,13 @@ def select(paths, read=lambda path: (None, None)):
             paths.remove(INDEX)
             paths.update(scripts)
     for path in sorted(paths):
+        # The Atlas feeds the markers, pickers, links and pins of the Lab.
+        if path.startswith(('shared/atlas/', 'explore/mathematical-atlas/', 'explore/fractal-dictionary/', 'explore/julia-album/systems.js')):
+            selected.add('atlas')
+        if path.startswith('shared/atlas/'):
+            selected.update(('parameters', 'stages', 'ufp'))
         if path.startswith('shared/parameters/'):
-            selected.update(('parameters', 'returns'))
+            selected.update(('parameters', 'returns', 'atlas'))
         if path.startswith(('shared/universality/attachment-', 'shared/universality/return-field')):
             selected.add('attachments')
         if path.startswith('shared/universality/fixed-points'):
@@ -107,6 +112,8 @@ def select(paths, read=lambda path: (None, None)):
         if path == PANEL and narrow(*read(path), panel_without_return_comment):
             selected.add('returns')
             continue
+        if re.match(r'(julia-album-markers|atlas-capture|family-landing|system-picker|family-kernels|geometry\.js$|screens\.html$)', name):
+            selected.add('atlas')
         if name.startswith('corn-'):
             selected.add('corn')
         if re.match(r'(time-|engine\.js$|birth\.js$|lab\.js$|overlays\.js$|index\.html$|controls\.browser\.test\.cjs$)', name):

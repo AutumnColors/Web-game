@@ -7,8 +7,9 @@ Required preflight for ChatGPT, Claude and human contributors. Read this guide b
 - Define the map, parameter domain, spatial and parameter derivatives (real Jacobian for nonholomorphic maps), distinguished seed and its parameter derivative. Distinguish a fixed probe from a critical orbit. State singularities, degeneracies, stopping conditions and which classifications are actually justified.
 - In `family-kernels.js`, add a unique family code, registry entry, parameter and dynamical spaces, defaults, normalization/validation, parameter setting, evaluation, orbit sampling and supported layers. Inspect existing branches in each relevant function. Ensure the self-contained worker kernel and main-thread sampler agree.
 - Verify home views, parameter-to-dynamical navigation, hash/config round trips, system keys, markers, iteration budgets and layer semantics. Do not treat a transcendental large excursion as certified escape.
-- Inspect `geometry.js`, `engine.js`, Lab UI and Julia Album integration. Reuse registry-driven behavior rather than duplicate family lists. Update explicit mappings only where needed.
-- Add album presets to `../julia-album/family-presets.json`. A dynamical classification must have a reproducible check supported by `verifyPreset`. A parameter-only comparison is not a dynamical classification: test its actual parameter and map identities explicitly, and do not mark it dynamically verified. Normally provide at least four presets; document and test intentional smaller collections (Composition has three).
+- Inspect `geometry.js`, `engine.js`, Lab UI and Atlas integration. Reuse registry-driven behavior rather than duplicate family lists. Update explicit mappings only where needed.
+- Give the family one entry in `../../shared/atlas/spaces.js` (title, group, coordinates); `shared/atlas/atlas.test.cjs` fails when it is missing.
+- Add presets to `../../shared/atlas/sources/family-presets.json` and run `node shared/atlas/tools/build-catalog.cjs`. Never edit the generated copy in `../julia-album/`. A dynamical classification must have a reproducible check supported by `verifyPreset`. A parameter-only comparison is not a dynamical classification: test its actual parameter and map identities explicitly, and do not mark it dynamically verified. Normally provide at least four presets; document and test intentional smaller collections (Composition has three).
 
 Universal fixed points (category `universal-fixed-point`) follow [UNIVERSAL-FIXED-POINTS.md](UNIVERSAL-FIXED-POINTS.md) in addition: each model brings its own construction, and `universal-fixed-points.test.cjs` / `universal-fixed-points.browser.test.cjs` must cover it.
 
@@ -28,6 +29,7 @@ Axes, magnets, pins, links and the important-points checkbox work in every param
 | `geometry.test.cjs` | Explicit ordered DYNAMICAL_FAMILIES list, registry/space consistency and layer permissions. Preserve existing order and assertions. |
 | `controls.browser.test.cjs` | Update the explicit ordered family launcher assertion (clean family launcher test); inspect preview counts separately, since they need not equal family counts. |
 | `families.browser.test.cjs` | Inspect explicit family lists; verify both new spaces, controls, navigation, album links and mobile rendering. Add coverage where missing. |
+| `../../shared/atlas/atlas.test.cjs`, `../mathematical-atlas/*.browser.test.cjs` | One space per family, exact coordinates, link round trips, pins and pickers. |
 | `../julia-album/album.test.cjs`, `systems.test.cjs`, `album.browser.test.cjs` (all in Julia Album) | Inspect family/preset counts, links, filters and round trips. |
 | `family-thumbs/generate.cjs` | Generate both new PNGs from the shared kernel; commit them. Do not use placeholders or relax pixel tolerance. |
 | `../../scripts/regression-scope.py` | Ensure changed files route to relevant browser tests. Shared or unknown Lab files already trigger all suites. |
@@ -43,7 +45,8 @@ From repository root, using Node 22:
 node --check explore/birth-of-structure-lab/family-kernels.js
 node --test explore/birth-of-structure-lab/family-kernels.test.cjs
 node --test explore/birth-of-structure-lab/geometry.test.cjs explore/birth-of-structure-lab/scalar-fields.test.cjs
-node --test explore/julia-album/album.test.cjs explore/julia-album/systems.test.cjs
+node shared/atlas/tools/build-catalog.cjs
+node --test shared/atlas/atlas.test.cjs explore/julia-album/album.test.cjs explore/julia-album/systems.test.cjs
 node explore/birth-of-structure-lab/family-thumbs/generate.cjs
 node explore/birth-of-structure-lab/family-thumbs/generate.cjs --check
 ```

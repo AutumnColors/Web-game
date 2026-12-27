@@ -1,7 +1,7 @@
 'use strict';
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const {chromium}=require('playwright');
-const {openExpedition,latestExpeditions}=require('./browser-catalog-helper.cjs');
+const {openExpedition,latestExpeditions,openFamilies}=require('./browser-catalog-helper.cjs');
 const URL='http://127.0.0.1:8765/explore/birth-of-structure-lab/';
 // Share only Chromium's process. Each test owns its cookies, storage, pages and workers.
 let browser
@@ -89,7 +89,7 @@ journey('colored sensitivity ridges share geometry and lock range',()=>phone(asy
 
 journey('optical cavity experiment uses native viewer',()=>phone(async page=>{
  assert.equal(await page.locator('#experiments-heading').textContent(),'Experiments');
- await page.locator('#familyLanding [data-space=ikeda]').click();
+ await openFamilies(page);await page.locator('#familyLanding [data-space=ikeda]').click();
  await page.getByRole('button',{name:'Open default →'}).click();
  assert.equal(await page.evaluate(()=>cfg.fractal),'ikeda');
 }));
@@ -261,6 +261,7 @@ test('PR smoke: coordinate jump centers and pins exact Mandelbrot destination',(
 },URL+'#f=mandelbrot&x=-0.65&y=0&w=3.8&m=escape'));
 
 journey('rotation resonance and reciprocal quadratic navigation',()=>phone(async page=>{
+ await openFamilies(page);
  const launcher=page.locator('#familyLanding [data-family=polynomial]');
  await launcher.locator('[data-space=julia]').click();
  const picker=page.locator('#systemPicker .resonance-picker');
@@ -290,6 +291,7 @@ journey('rotation resonance and reciprocal quadratic navigation',()=>phone(async
 }));
 
 journey('exact rational root opens paired native planes',()=>phone(async page=>{
+ await openFamilies(page);
  const picker=page.locator('#familyLanding [data-family=polynomial] .resonance-picker');
  await picker.locator('summary').click();
  await picker.getByRole('button',{name:'1/5',exact:true}).click();
@@ -348,17 +350,16 @@ journey('Farey arithmetic launch, generators and silver replay',()=>phone(async 
 }));
 
  journey('research notes reader and return on mobile',()=>phone(async page=>{
- const section=page.locator('#landing-research-notes');
- assert.equal(await section.evaluate(e=>e.open),false);
- await section.locator('summary').click();
- await page.locator('#research-notes-entry').click();
+ assert.equal(await page.locator('#landing-research-notes').count(),0,'notes live in the Research Journal');
+ await page.goto(URL+'../research-journal/');
+ await page.locator('#topic-notes summary').click();
  await page.getByRole('link',{name:/Periodic transitions and rational rotation/}).click();
  assert.equal(await page.locator('h1').textContent(),'Periodic transitions and rational rotation');
  assert.equal(await page.locator('.grid svg').count(),4);
  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
  await page.getByRole('link',{name:'Research Notes',exact:true}).click();
- await page.getByRole('link',{name:'← Universal Lab',exact:true}).click();
- assert.equal(await page.locator('#landing-research-notes').count(),1);
+ await page.getByRole('link',{name:'← Research Journal',exact:true}).click();
+ assert.equal(await page.locator('#topic-notes').count(),1);
  }));
 
  test('PR smoke: Julia probe verifies primitive period and global multiplier',()=>phone(async page=>{
@@ -832,6 +833,7 @@ test('PR smoke: sine parameter plane → accumulation point → dynamical plane 
 },URL+'#f=sineparam&x=2.6&y=0&w=1.2&it=30'));
 
 journey('Modular Worlds opens and edits a lattice inside the Lab',()=>phone(async page=>{
+ await openFamilies(page);
  const rows=page.locator('#familyLanding [data-family]')
  assert.deepEqual(await rows.evaluateAll(es=>es.slice(0,3).map(e=>e.dataset.family)),['polynomial','universality','modular'])
  const modular=page.locator('#familyLanding [data-family=modular]')
@@ -1037,6 +1039,7 @@ journey('Moonshine opens directly from Games & Labs on mobile',()=>phone(async p
 },new globalThis.URL('/',URL).href));
 
 journey('Moonshine Newton links a mobile lattice view to its target',()=>phone(async page=>{
+ await openFamilies(page);
  const row=page.locator('#familyLanding [data-family=moonshine]');
  await row.locator('[data-space=moonshine]').click();
  await page.getByRole('button',{name:'Open default →'}).click();
@@ -1194,14 +1197,11 @@ test('PR smoke: library cascade path and Julia preview',()=>phone(async page=>{
  assert.ok(await page.locator('#julia-lens').isHidden());
 },URL+'#f=mandelbrot&x=-0.65&y=0&w=3.8&m=escape'));
 
-test('PR smoke: renormalization process opens native g* and independent H',()=>phone(async page=>{
- const section=page.locator('#landing-renormalization');
- await section.locator('summary').click();
- await section.getByRole('button',{name:/g\* · Universal/}).click();
+test('PR smoke: g* and H open from the Atlas in the native viewer',()=>phone(async page=>{
+ const open=async(id,index)=>{await page.goto('about:blank');await page.goto(URL+'../mathematical-atlas/#id='+id);await page.locator('[data-open=dyn]').nth(index).click();await page.waitForFunction(()=>typeof cfg!=='undefined'&&typeof classify==='function'&&typeof eng!=='undefined'&&/universality|fp$/.test(cfg.fractal));};
+ await open('ufp:feigenbaumfp',0);
  assert.deepEqual(await page.evaluate(()=>[cfg.fractal,cfg.fk.feigenbaumfp.mode]),['feigenbaumfp','native']);
- await page.evaluate(()=>openFamilyLanding());
- await section.locator('summary').click();
- await section.getByRole('button',{name:/H · Unstable/}).click();
+ await open('poly:h',1);
  const check=async()=>page.evaluate(()=>{
    const F=FamilyKernels,P=F.workerParams(cfg.fractal,cfg.fk,{maxIt:64});
    return [cfg.fractal,cfg.mode,...[0,1,-1,.5].map(x=>F.kernel.familyEval(P,x,0).f[0])];

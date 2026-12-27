@@ -709,7 +709,7 @@ function showShot(){
   if(shotURL) URL.revokeObjectURL(shotURL);
   const blob=shotLabels?shots.full:shots.clean; shotURL=URL.createObjectURL(blob); $('capImg').src=shotURL;
   $('capLabels').textContent='Labels: '+(shotLabels?'on':'off');
-  window.JuliaAlbumCapture?.sync(albumCapture);
+  window.JuliaAlbumCapture?.sync(albumCapture);window.AtlasCapture?.sync(albumCapture);
   const f=new File([blob],shotName,{type:'image/png'});
   $('capShare').style.display=(navigator.canShare && navigator.canShare({files:[f]}))?'':'none';
 }

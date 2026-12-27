@@ -77,6 +77,7 @@ function openButtons(o){
   const list=L.links(o); return el('div',{class:'opens'},list.map((l,i)=>l.reason?el('p',{class:'muted'},l.reason):el('a',{class:'btn'+(i?'':' primary'),href:l.url,'data-open':l.id},l.label,el('small',{},l.where))),
     list.some(l=>l.hash&&!l.reason)&&o.kind!=='family'&&o.kind!=='point'?button(compare.some(x=>x.id===o.id)?'Remove from comparison':'Compare with another',()=>{ toggleCompare(o); renderPage(); }):null);
 }
+const viewsOf=o=>Store.views().filter(v=>v.object&&atlas.get(v.object)===o);
 function renderPage(){
   const r=route(), o=atlas.get(r.get('id')), page=$('page');
   if(!o){ page.replaceChildren(el('div',{class:'top'},back()),el('h1',{},'Not in this Atlas'),el('p',{},'This object may have been saved in another browser, or deleted.')); return; }
@@ -94,7 +95,7 @@ function renderPage(){
     rows.length?el('div',{class:'scroll'},el('table',{class:'facts'},rows)):null,
     o.kind==='family'?familyBlock(o,fam):null,
     related.length?el('div',{},el('h2',{},'Related'),relatedList(related)):null,
-    Store.views(o.id).length?el('div',{},el('h2',{},'Your saved views'),viewList(Store.views(o.id))):null,
+    viewsOf(o).length?el('div',{},el('h2',{},'Your saved views'),viewList(viewsOf(o))):null,
     sourceBlock(o),
     el('div',{class:'btns',style:'margin-top:16px'},o.coords&&fam?.coords.length&&o.kind!=='point'&&Object.keys(o.coords).length?button(mineHere?'Change a copy':'Make a variation',()=>{ location.hash=link({new:'1',from:o.id}); }):null,
       mineHere&&at?button(pinned?'Unpin from the map':'Pin on the map',()=>attempt(async()=>{ if(pinned)await Store.unpin(o.pins.find(p=>p.plane===at.plane)); else await Store.pin(o,at); toast(pinned?'Unpinned. The object stays here.':'Pinned in its parameter plane'); })):null,
@@ -166,7 +167,7 @@ function toggleCompare(o){ const i=compare.findIndex(x=>x.id===o.id); if(i>=0)co
 function tray(){
   const t=$('tray'); t.hidden=!compare.length; document.body.classList.toggle('has-tray',!!compare.length); if(!compare.length)return;
   const slot=o=>{ const hs=L.links(o).filter(l=>l.hash&&l.id!=='dict'), rep=(hs.find(l=>l.id==='dyn')||hs[0]).id; return {ref:o.id,name:o.title,rep,defaultRep:rep,reps:Object.fromEntries(hs.map(l=>[l.id,{label:l.label,hash:l.hash}]))}; };
-  t.replaceChildren(el('span',{},compare.map((o,i)=>'AB'[i]+' '+o.title).join('  ·  ')),compare.length>1?el('a',{class:'btn primary',id:'compare-open',href:AlbumSystems.prepareLink(compare.map(slot))+'&from=atlas'},'Open side by side'):el('span',{class:'muted'},'Choose one more'),button('×',()=>{ compare=[]; tray(); if(!$('page').hidden)show(); }));
+  t.replaceChildren(el('span',{},compare.map((o,i)=>'AB'[i]+' '+o.title).join('  ·  ')),compare.length>1?el('a',{class:'btn primary',id:'compare-open',href:AlbumSystems.prepareLink(compare.map(slot))},'Open side by side'):el('span',{class:'muted'},'Choose one more'),button('×',()=>{ compare=[]; tray(); if(!$('page').hidden)show(); }));
 }
 
 /* ---------- navigation ---------- */
