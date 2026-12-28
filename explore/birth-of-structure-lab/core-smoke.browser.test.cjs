@@ -1230,3 +1230,23 @@ test('PR smoke: g* and H open from the Atlas in the native viewer',()=>phone(asy
  await page.goto(URL+'#f=universality&ku=unstable-h&m=ugeometry&x=0&y=0&w=3.2');
  assert.deepEqual(await check(),['universality','ugeometry',...result.slice(2)]);
 }));
+
+test('PR smoke: independent Periodic Cycles overlay and primitive-period filters',()=>phone(async page=>{
+ const layers=page.getByRole('button',{name:'Layers',exact:true});
+ await layers.click();
+ const toggle=page.locator('#periodic-cycles-toggle');assert.equal(await toggle.isChecked(),false);
+ const before=await page.evaluate(()=>[cfg.mode,view.cx,view.cy,view.w]);
+ await toggle.check();
+ await page.waitForFunction(()=>PeriodicCyclesOverlay.result(cfg).status==='ready');
+ assert.ok(await page.evaluate(()=>PeriodicCyclesOverlay.groups(cfg).some(q=>q.period===2&&q.kind==='attracting')));
+ assert.deepEqual(await page.evaluate(()=>[cfg.mode,view.cx,view.cy,view.w]),before);
+ await page.locator('#juliaAlbumMarkers').uncheck();
+ assert.equal(await toggle.isChecked(),true);
+ await page.getByText('Cycle filters & multipliers',{exact:true}).click();
+ await page.locator('#periodic-cycles-period').selectOption('1');
+ await page.waitForFunction(()=>PeriodicCyclesOverlay.result(cfg).status==='ready');
+ assert.deepEqual(await page.evaluate(()=>PeriodicCyclesOverlay.groups(cfg).map(q=>[q.period,q.kind])),[[1,'repelling'],[1,'repelling']]);
+ await page.locator('#periodic-cycles-repelling').uncheck();
+ assert.equal(await page.evaluate(()=>PeriodicCyclesOverlay.groups(cfg).length),0);
+ await toggle.uncheck();assert.equal(await page.evaluate(()=>PeriodicCyclesOverlay.enabled()),false);
+},URL+'#f=julia&jp=2&c=-1,0&x=0&y=0&w=3.4&m=escape'));

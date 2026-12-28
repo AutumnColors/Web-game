@@ -283,6 +283,7 @@ window.PathViewer=(()=>{
    <div class="path-row"><button data-copy>Copy parameter</button><button data-copy-normalized>Copy normalized w</button></div>
    <small data-satellite-evidence></small><button data-satellite-export>Export comparison JSON</button>
    </div></details>`;
+  window.PeriodicCyclesOverlay?.mount(root,{path:true});
   const missing=result.requested.filter(n=>!rows.some(r=>r.n===n));
   q('satellite-export').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify({format:'satellite-geometry-v1',...result},null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='satellite-geometry.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
   q('satellite-summary').textContent=rows.length+' / '+result.requested.length+' verified sibling bulbs · parent P'+result.parent.period+(missing.length?' · unresolved: '+missing.map(n=>n+' ('+(result.rows.find(r=>r.n===n)?.reason||'not reached')+')').join('; '):'');
@@ -321,7 +322,8 @@ window.PathViewer=(()=>{
    q('satellite-coordinate').textContent='Selected '+(v.normalized?('w = '+coordinate(v.chart.toNormalized(c),7)+' · '):'')+'c = '+coordinate(c,12);
    q('satellite-metrics').textContent=(r.normalized?'A = '+coordinate(r.normalized,7)+' · uncertainty ≈ '+r.normalizedUncertainty.toExponential(1):'Accumulation unresolved')+(r.contour?' · area '+r.contour.area.toFixed(5)+' (|λ|=.995, 48 samples)':'')+(r.difference?' · Δ vs 1/'+r.difference.from+' = '+r.difference.max.toPrecision(5):'');
    q('satellite-evidence').textContent='Finite binary64 estimates; sampled interior contour, not a certified boundary. '+(r.stop?.reason||'')+(r.contourReason?' Contour: '+r.contourReason:'');
-   if(s.julia){applyConfig(juliaFrame(c),{...view});return;}
+   if(s.julia){applyConfig(juliaFrame(c),{...view});window.PeriodicCyclesOverlay?.sync();return;}
+   window.PeriodicCyclesOverlay?.sync();
    if(fitCamera)fit();else if(carry&&old&&v.normalized)carryCamera(old);
    JuliaAlbumMarkers.setComputed([{...r.root,label:'Root · P'+r.period,kind:'bifurcation'},{...r.center,label:'P'+r.period,kind:'superstable'},...(r.bifurcation?[{...r.bifurcation,label:'First doubling',kind:'bifurcation'}]:[]),...(r.accumulation?[{...r.accumulation,label:'Numerical accumulation',kind:'accumulation',accumulation:true}]:[])]);
    s.preview=true;JuliaLens.show(c,null);cameraInfo();needDraw=true;
@@ -382,6 +384,7 @@ window.PathViewer=(()=>{
    <div class="path-row"><label><input type="checkbox" data-follow> Follow</label>
    <label><input type="checkbox" data-alpha> α zoom</label></div>
    <small data-legend><span style="color:#66ebbf">Centers</span> · <span style="color:#ffb464">Bifurcations</span> · <span style="color:#ce98ff">Limit</span></small>`;
+  window.PeriodicCyclesOverlay?.mount(root,{path:true});
   q('summary').textContent=summary(path);
   if(limit===null){q('jump').disabled=true;q('jump').title='No reliable accumulation estimate';}
   q('renormalize').hidden=!(path.chaotic||path.golden&&path.golden.p<=2048||path.fibonacci?.maxLevel>=1)||limit===null;
@@ -466,9 +469,10 @@ window.PathViewer=(()=>{
    if(s.julia){
     const level=Math.min(chaotic?Math.floor(a.n):a.n,cls.levels.max);
     const cam=q('alpha').checked?{cx:0,cy:0,w:3.4*Z.abs(unitScale)/Z.abs(cls.alpha.value)**level,a:-level*Z.arg(cls.alpha.value)+Z.arg(unitScale)}:{...view};
-    applyConfig(juliaFrame(cfg,c),cam);
+    applyConfig(juliaFrame(cfg,c),cam);window.PeriodicCyclesOverlay?.sync();
     return;
    }
+   window.PeriodicCyclesOverlay?.sync();
    s.preview=true;
    JuliaLens.show(c,q('alpha').checked?Z.div(Z.powInt(cls.alpha.value,Math.min(Math.floor(a.n),cls.levels.max)),unitScale):null);
    needDraw=true;
