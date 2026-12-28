@@ -175,6 +175,13 @@ test('Feigenbaum gallery alternates the two actual attractors using the same cri
   assert.deepEqual([a.side,b.side],['chaotic','periodic']);
   assert.equal(a.period,N);assert.equal(b.period,N);
   assert.equal(a.width,b.width);assert.equal(a.scale,b.scale);assert.equal(a.cameraAngle,b.cameraAngle);
+  assert.equal(a.width,3.2*a.scale,'same normalized window at every level');
+  // The native Cartesian portrait camera clamps to 2.2 × its home width.
+  // Verify both requested widths fit even on the smallest (portrait) home view.
+  for(const f of [a,b]){
+   const rad=(1+Math.sqrt(1+4*Math.abs(f.at[0])))/2;
+   assert.ok(f.width<=2.2*2.08*rad,'camera would clamp '+f.label);
+  }
   assert.equal(a.cameraAngle,level%2?Math.PI:0);
   assert.ok(a.width<shrink);shrink=a.width;
   assert.deepEqual(a.fixed,[0,0]);assert.deepEqual(b.fixed,[0,0]);

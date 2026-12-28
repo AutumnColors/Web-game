@@ -19,10 +19,14 @@ const rows=[
  [-1.4013579570750834,-1.4002530812147829,0.014246814198988038],
  [-1.401198615784665,-1.400961962944841,0.005692092316816358]
 ];
+// Native Julia's portrait max width at c=0 is 2.2 × 2.08 = 4.576.
+// Use a single window factor for both sides and every level, below that limit
+// at level zero, so the viewer never silently clamps just one of a pair.
+const cameraSpan=3.2;
 function frames(){
  const pairs=rows.flatMap(([chaotic,periodic,scale],level)=>{
   const period=2**level;
-  const common={generation:level,period,scale,width:3.3*scale,iterations:Math.max(350,110*period),cameraAngle:level%2?Math.PI:0};
+  const common={generation:level,period,scale,width:cameraSpan*scale,iterations:Math.max(350,110*period),cameraAngle:level%2?Math.PI:0};
   return [
    {...common,side:'chaotic',at:[chaotic,0],fixed:[0,0],label:period+' chaotic band'+(period===1?'':'s')},
    {...common,side:'periodic',at:[periodic,0],fixed:[0,0],label:period+' attracting point'+(period===1?'':'s')}

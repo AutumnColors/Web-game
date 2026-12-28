@@ -25,7 +25,7 @@ expeditionTest(["feigenbaum-two-directions-entry"],'Feigenbaum gallery opens nat
     return {seed:c.seed,mode:c.mode,width:w.w,angle:w.a,period:JuliaAlbumMarkers.cycle(c)?.period??null,bands:ChaoticBandOverlay.result(c).period??null};
    });
    assert.deepEqual(v.seed,{re:f.at[0],im:0});assert.equal(v.mode,'escape');
-   assert.ok(Math.abs(v.width-f.width)<1e-8*f.width);
+   assert.ok(Math.abs(v.width-f.width)<1e-8*f.width, f.label+': expected camera width '+f.width+', got '+v.width);
    assert.ok(Math.abs(Math.cos(v.angle)-Math.cos(f.cameraAngle))<1e-10);
    assert.equal(v.period,f.side==='periodic'?f.period:null);
    assert.equal(v.bands,f.side==='chaotic'?f.period:null);
