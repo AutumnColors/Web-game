@@ -206,21 +206,23 @@ function depthText(){ const D=depthOf(view.w); return 'depth '+minus((Math.abs(D
 function drawCoordinateScale(t){textShadow(t,Wd/DPR-16-SA.r,Hd/DPR-18-SA.b,'12px system-ui','right');}
 function drawScale(){
   if(cfg.polar){drawCoordinateScale('Radial span ' + sci(view.w/2,3));return;}
-  const cssW=Wd/DPR, perPx=view.w/cssW*(cmp()?2:1), L=niceLen(perPx*(cmp()?90:130)), len=L/perPx;
+  const chart=window.PathViewer?.activeSatelliteChart(),width=chart?view.w/Math.hypot(chart.scale.re,chart.scale.im):view.w;
+  const cssW=Wd/DPR, perPx=width/cssW*(cmp()?2:1), L=niceLen(perPx*(cmp()?90:130)), len=L/perPx;
   const right=cssW-16-SA.r, bottom=Hd/DPR-20-SA.b, left=right-len;
   ctx.lineCap='round';
   ctx.strokeStyle='rgba(0,0,0,.55)'; ctx.lineWidth=5; line(left,bottom,right,bottom); line(left,bottom-7,left,bottom+1); line(right,bottom-7,right,bottom+1);
   ctx.strokeStyle='#fff'; ctx.lineWidth=2; line(left,bottom,right,bottom); line(left,bottom-7,left,bottom+1); line(right,bottom-7,right,bottom+1);
   textShadow(sci(L,1), right, bottom-12, '600 13px system-ui,sans-serif','right');
-  textShadow('Width '+sci(view.w,3)+' · '+sci(perPx,2)+'/px', right, bottom+14, '11px system-ui,sans-serif','right','rgba(255,255,255,.9)');
-  const d=digitsFor(perPx);textShadow('Center '+cFixed(view.cx,view.cy,d),right,bottom-30,'11px ui-monospace,monospace','right');
+  textShadow((chart?'Width w ':'Width ')+sci(width,3)+' · '+sci(perPx,2)+'/px', right, bottom+14, '11px system-ui,sans-serif','right','rgba(255,255,255,.9)');
+  const d=digitsFor(perPx),center=chart?chart.toNormalized({re:view.cx,im:view.cy}):{re:view.cx,im:view.cy};textShadow((chart?'Center w ':'Center ')+cFixed(center.re,center.im,d),right,bottom-30,'11px ui-monospace,monospace','right');
 }
 
 /* ---------- compass (top right): the needle points to +i ---------- */
 const COMPASS_R=25;
 function compassPos(){ return [Wd/DPR-16-SA.r-COMPASS_R, 16+SA.t+COMPASS_R]; }
 function drawCompass(){
-  const [x,y]=compassPos(), R=COMPASS_R, a=view.a;
+  const chart=window.PathViewer?.activeSatelliteChart();
+  const [x,y]=compassPos(), R=COMPASS_R, a=view.a-(chart?Math.atan2(chart.scale.im,chart.scale.re):0);
   ctx.save(); ctx.translate(x,y);
   ctx.beginPath(); ctx.arc(0,0,R,0,TAU); ctx.fillStyle='rgba(0,0,0,.45)'; ctx.fill(); ctx.lineWidth=1.5; ctx.strokeStyle='rgba(255,255,255,.6)'; ctx.stroke();
   ctx.rotate(a); ctx.strokeStyle='rgba(255,255,255,.45)'; ctx.lineWidth=1;
@@ -230,7 +232,7 @@ function drawCompass(){
   ctx.beginPath(); ctx.arc(0,0,2,0,TAU); ctx.fillStyle='#000'; ctx.fill();
   ctx.save(); ctx.translate(0,-R-9); ctx.rotate(-a); textShadow('+i',0,4,'700 11px system-ui,sans-serif','center'); ctx.restore();
   ctx.restore();
-  const deg=Math.round(-view.a*180/Math.PI);
+  const deg=Math.round(-(chart?Math.atan2(Math.sin(a),Math.cos(a)):a)*180/Math.PI);
   if(deg!==0) textShadow((deg>0?'+':'−')+Math.abs(deg)+'°', x, y+R+17, '600 11px system-ui,sans-serif','center');
 }
 
@@ -447,7 +449,8 @@ function drawPin(){
   const t1=(cfg.expCoord?'u = ':'')+fixed(pin.re,pin.d), t2=(pin.im<0?'− ':'+ ')+Math.abs(pin.im).toFixed(pin.d)+' i', t3=pin.overlayLabel||orbitText(pin.r);
   ctx.font=f1; const w1=Math.max(ctx.measureText(t1).width, ctx.measureText(t2).width);
   const known=pin.stored?ImportantParameters.at(cfg,pin):null;
-  const extra=[...(known?['Stored point: '+ImportantParameters.precision(known).text]:[]),...(pin.r.cycle?['θ '+(pin.r.theta==null?'—':pin.r.theta.toFixed(1)+'°')+' · γ '+pin.r.gamma.toPrecision(3),...(cfg.fractal==='julia'?['Checked at '+num(pin.r.n)+' steps'+(pin.r.phase==null?'':' · phase '+pin.r.phase)]:[])]:[]),...(window.PinOrbit?.lines()||[]),...(window.BandEntryOverlay?.lines(pin,cfg)||[])];
+  const chart=window.PathViewer?.activeSatelliteChart(),w=chart?.toNormalized(pin);
+  const extra=[...(w?['Normalized w = '+cFixed(w.re,w.im,6)]:[]),...(known?['Stored point: '+ImportantParameters.precision(known).text]:[]),...(pin.r.cycle?['θ '+(pin.r.theta==null?'—':pin.r.theta.toFixed(1)+'°')+' · γ '+pin.r.gamma.toPrecision(3),...(cfg.fractal==='julia'?['Checked at '+num(pin.r.n)+' steps'+(pin.r.phase==null?'':' · phase '+pin.r.phase)]:[])]:[]),...(window.PinOrbit?.lines()||[]),...(window.BandEntryOverlay?.lines(pin,cfg)||[])];
   const shift=extra.length*15;
   ctx.font=f2; const w2=Math.max(ctx.measureText(t3).width,...extra.map(s=>ctx.measureText(s).width)), bw=Math.max(w1,w2,lens?100:0)+20, bh=(lens?96:62)+shift;
   let bx=p.x+16, by=p.y-bh-10;
