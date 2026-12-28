@@ -1,7 +1,7 @@
 /* One worker for the Attachment Finder. A new request replaces the one still running; its late replies are dropped by id. */
 window.AttachmentClient=(()=>{
 'use strict';
-const PROTOCOL=2,url=new URL('../../shared/universality/attachment-worker.js?v=fibonacci-start-2',document.currentScript.src);
+const PROTOCOL=3,url=new URL('../../shared/universality/attachment-worker.js?v=golden-1',document.currentScript.src);
 let worker=null,job=null,serial=0;
 function cancel(){
  if(!job)return;

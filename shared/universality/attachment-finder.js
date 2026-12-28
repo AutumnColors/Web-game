@@ -443,7 +443,7 @@ const angleOf=(w,d)=>reduce(w.reduce((n,x)=>n*BigInt(d)+BigInt(x),0n),BigInt(d)*
 /* The two parameter rays at an attachment, as exact fractions. */
 function resolveExternalAddress(k,candidate,options={}){
   const d=k.degree,N=k.period*candidate.m;
-  if(N>LIMITS.maxAddressPeriod)return {status:'not-computed',reason:'External angles are written out up to period '+LIMITS.maxAddressPeriod+'.'};
+  if(N>(options.maxAddressPeriod||LIMITS.maxAddressPeriod))return {status:'not-computed',reason:'External angles are written out up to period '+(options.maxAddressPeriod||LIMITS.maxAddressPeriod)+'.'};
   const parent=componentWords(k,options);
   if(!parent)return {status:'unverified',reason:'The external angles of the starting component were not resolved, so none are given.'};
   const words=mainSatelliteWords(d,candidate.k,candidate.m,candidate.j).map(w=>w.flatMap(x=>parent[x]));
@@ -695,7 +695,46 @@ function discoverFibonacci(input,options={}){
   return {status:rows.length>2?'partial':stop.status,stop,degree:2,periods:rows.map(r=>r.period),centers:rows.map(r=>C(r.c)),accumulation:stop.status==='precision'||stop.status==='budget'?fibEstimate(rows):null};
 }
 
-return {workerProtocol:2,LIMITS,jet,solveMultiplier,solveCenter,continueCoordinate,attractingCycle,resolveParentComponent,resolveRoot,incoming,orientation,firstBranch,mirror,SAVED_LIFTS,
+/* Golden rotation: all targets are on the SAME multiplier disk. The limit
+   is solved independently, not extrapolated from the rational attachments. */
+function validGoldenAddress(external,p,a,b){
+  if(external?.status!=='verified'||external.angles?.length!==2)return false;
+  const D=2n**BigInt(p*b)-1n,shift=2n**BigInt(p);
+  const nums=external.angles.map(x=>{const [n,d]=x.split('/').map(BigInt);return D%d===0n?n*(D/d):null;});
+  if(nums.some(x=>x===null)||nums[0]===nums[1])return false;
+  const orbit=[nums[0]];
+  for(let j=1;j<b;j++)orbit.push(orbit.at(-1)*shift%D);
+  if(new Set(orbit).size!==b||!orbit.includes(nums[1])||orbit.at(-1)*shift%D!==nums[0])return false;
+  const sorted=orbit.slice().sort((x,y)=>x<y?-1:1);
+  return (sorted.indexOf(orbit[1])-sorted.indexOf(nums[0])+b)%b===a;
+}
+function discoverGolden(input,options={}){
+  const o={...options,deadline:Date.now()+LIMITS.maxMilliseconds};
+  if(input.degree!==2)return {status:'unsupported',reason:'Golden tuning currently supports quadratic components only.'};
+  const k=resolveParentComponent(input,o),rows=[],omega=(Math.sqrt(5)-1)/2;
+  const solve=t=>{
+    const target=unit(t),r=continueCoordinate({z:C(0),c:k.center},2,k.period,C(0),target,o);
+    const s=solveMultiplier(r.z,r.c,2,k.period,target,{polish:true,inside:c=>abs(sub(c,r.c))<1e-3*k.radius+64*EPS*abs(c)});
+    if(!s||s.residual>1e-10||s.multiplierResidual>1e-8)throw new Stop('precision','Multiplier solution could not be verified.');
+    for(const d of divisors(k.period))if(abs(sub(jet(s.z,s.c,2,d).w,s.z))<1e-9)throw new Stop('precision','The cycle period could not be verified.');
+    return s;
+  };
+  const limit=solve(omega);
+  let a=1,b=2;
+  for(let i=0;i<9;i++){
+    check(o);
+    const s=solve(a/b);
+    let external;
+    try{external=resolveExternalAddress(k,{k:a,m:b,j:0},{...o,maxAddressPeriod:1024});if(external.status==='verified'&&!validGoldenAddress(external,k.period,a,b))external={status:'unverified',reason:'Tuned ray pair failed its exact rotation-orbit check.'};}
+    catch(e){external={status:'unverified',reason:e.message};}
+    rows.push({...s,numerator:a,denominator:b,period:k.period*b,external});
+    options.onProgress?.({stage:'golden',numerator:a,denominator:b});
+    [a,b]=[b,a+b];
+  }
+  return {status:'verified',degree:2,period:k.period,center:k.center,rows,limit,omega};
+}
+
+return {workerProtocol:3,LIMITS,jet,solveMultiplier,solveCenter,continueCoordinate,attractingCycle,resolveParentComponent,resolveRoot,incoming,orientation,firstBranch,mirror,SAVED_LIFTS,
   enumerateAttachmentCandidates,continueInternalRay,solveAttachment,resolveExternalAddress,traceAttachmentAngles,componentWords,findChildCenter,validateChildComponent,selectCandidate,
-  computeAttachment,findNextAttachment,findAttachments,discoverCascade,discoverFibonacci,fibonacciLevels,estimateAccumulation,traceOutward,clearCache:()=>cache.clear()};
+  computeAttachment,findNextAttachment,findAttachments,discoverCascade,discoverFibonacci,discoverGolden,fibonacciLevels,estimateAccumulation,traceOutward,clearCache:()=>cache.clear()};
 });

@@ -1,10 +1,11 @@
 /* Attachment Finder off the main thread. Requests {id, op, input, options}; replies {id, protocol, progress} and {id, protocol, result}. */
 'use strict';
-const mathURL=new URL('attachment-finder.js?v=fibonacci-start-2',self.location.href),fresh=new URL(self.location.href).searchParams.get('fresh');
+const mathURL=new URL('attachment-finder.js?v=golden-1',self.location.href),fresh=new URL(self.location.href).searchParams.get('fresh');
 if(fresh)mathURL.searchParams.set('fresh',fresh);
 importScripts('return-field.js?v=paths-1',mathURL.href);
-const PROTOCOL=2,OPS={
+const PROTOCOL=3,OPS={
   component(input,o){try{const k=AttachmentFinder.resolveParentComponent(input,o);return {status:'verified',degree:k.degree,period:k.period,center:k.center,radius:k.radius};}catch(e){return {status:e.status||'unresolved',reason:e.message};}},
+  golden:(input,o)=>AttachmentFinder.discoverGolden(input,o),
   fibonacci:(input,o)=>AttachmentFinder.discoverFibonacci(input,o),
   cascade:(input,o)=>AttachmentFinder.discoverCascade(input,o),
   attachments:(input,o)=>AttachmentFinder.findAttachments(input,o)

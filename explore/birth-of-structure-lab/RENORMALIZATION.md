@@ -57,3 +57,33 @@ A stored class is a candidate only if its critical order, multiplier, real or co
 - Binary64 throughout. For q ≠ 0, Dₙ loses digits by subtraction; the panel reports how many are left.
 - Landing colours, spherical metrics and pole distances stay in native z units.
 - Stored fixed points reproduce themselves only within their numerical accuracy and near 0.
+
+### Golden rotation — separate from additive real Fibonacci returns
+
+Path Finder's **Golden rotation · Fibonacci rays** follows the multiplier
+coordinate of the original quadratic hyperbolic component of period p. The
+rational targets are 1/2, 2/3, 3/5, ...; the last target is the irrational
+golden rotation (sqrt(5)-1)/2, solved independently by continuation from the
+same center. A rational attachment is not a superstable child center.
+Characteristic addresses use the parent's tuning words and an exact integer
+rotation-orbit check; unavailable parent addresses or excessive address
+length are reported instead of guessed. The existing native external ray
+tracer only draws pairs within its denominator limit. The path connects
+landmarks for navigation; its connecting segments are not ray trajectories.
+
+The golden limit is pinned using the personal Atlas pin mechanism; the Julia
+player carries a golden clock (base period, numerical neutral cycle point,
+selected pair level/member) in the URL, bound to the parameter. The clock is
+checked against the cycle and multiplier before reuse.
+
+The independent **Golden Siegel · paired returns** panel uses consecutive
+times a = p F_n and b = p F_(n+1), starting with p, 2p. Both native return
+maps use the same complex coordinate z = D_a u, where D_a = f^a(0).
+A(u) = f^a(D_a u)/D_a and B(u) = f^b(D_a u)/D_a. On the next level,
+the times become b, a+b and a new common displacement is measured.
+The displayed D_b/D_a is a finite-orbit diagnostic, not a universal
+constant. These are global affine conjugacies of polynomial iterates,
+not restricted commuting pairs with certified Siegel return domains.
+Depth is bounded by finite orbit precision and the native 4096-step limit.
+The original period-multiplication and real additive Fibonacci modes are
+unchanged.
