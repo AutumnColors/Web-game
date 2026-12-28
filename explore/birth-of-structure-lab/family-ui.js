@@ -88,12 +88,12 @@ function openDynamical(p){
       d.view={cx:q.origin.re,cy:q.origin.im,w:q.width};
     }
   }
-  window.JuliaLens?.clear(); window.FractalLab.apply(next,{...d.view,a:0});
+  window.LabPlaces?.leave(p); window.JuliaLens?.clear(); window.FractalLab.apply(next,{...d.view,a:0});
 }
 function openParameter(){
   const s=space(); if(!s||s.kind!=='dynamical') return;
   const d=FK.parameterConfig(cfg), next={...clone(cfg),fractal:d.fractal,fk:d.fk,mode:d.mode};
-  window.FractalLab.apply(next,{...d.view,a:0});
+  window.LabPlaces?.leave(); window.FractalLab.apply(next,{...d.view,a:0});
   pin={re:d.probe.re,im:d.probe.im,d:12,stored:!!ImportantParameters.at(cfg,d.probe),r:classify(d.probe.re,d.probe.im,eng)}; needDraw=true;
 }
 // All models share the same z plane. Keep the camera and any compatible layer.

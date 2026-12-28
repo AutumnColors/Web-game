@@ -43,7 +43,7 @@ function show(p,zoom=null){
 function picked(p){if(!lensFractal())return;if(live||!panel.hidden)show(p);}
 function toggle(){if(!lensFractal())return;live=!live;if(live&&pin)show(pin);needDraw=true;}
 panel.querySelector('button').onclick=()=>{clear();needDraw=true;};
-window.JuliaLens={get live(){return live;},buttonBox:null,available:lensFractal,show,picked,clear,sync,toggle};
+window.JuliaLens={get live(){return live;},get open(){return !panel.hidden;},buttonBox:null,available:lensFractal,show,picked,clear,sync,toggle};
 })();
 
 

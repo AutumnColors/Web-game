@@ -134,7 +134,7 @@ def select(paths, read=lambda path: (None, None)):
             selected.add('stages')
         # Important-parameter journeys rely on the interactive panel/adapters,
         # but not on the separate four-stage polynomial renderer or its editor.
-        if re.match(r'(important-parameters|julia-album-markers|renormalization-(?!stages)|newton-renormalization|family-ui|exponential-ui|minimap|lab\.js$|overlays\.js$|index\.html$)', name):
+        if re.match(r'(important-parameters|julia-album-markers|renormalization-(?!stages)|newton-renormalization|family-ui|exponential-ui|minimap|lab-places|julia-lens|resonance-ui|path-viewer|lab\.js$|overlays\.js$|index\.html$)', name):
             # The modes test file exercises return behaviour, not registry/navigation.
             if name != 'renormalization-modes.browser.test.cjs':
                 selected.add('parameters')

@@ -15,7 +15,7 @@ const hasPlane=d=>d===2||MULTIBROT.includes(d);
 function openMandelbrot(){
  const d=cfg.juliaPower;
  if(blocked()||cfg.fractal!=='julia'||!hasPlane(d))return;
- const c={...cfg.seed};remember(cfg,view);cancelSpatialCameraMotion();
+ const c={...cfg.seed};window.LabPlaces?.leave();remember(cfg,view);cancelSpatialCameraMotion();
  if(d===2){applyConfig({...cartesian(clone(cfg)),fractal:'mandelbrot',mode:'escape',iter:1400,stopMode:'outward',radius:2},{cx:c.re,cy:c.im,w:.12,a:0});setMandelbrotPin(c);return;}
  applyConfig({...cartesian(clone(cfg)),fractal:'multibrot',power:d,mode:'escape',stopMode:'outward',radius:2},{cx:c.re,cy:c.im,w:.25,a:0});
  pin={re:c.re,im:c.im,d:12,r:classify(c.re,c.im,eng)};window.JuliaLens?.picked(pin);needDraw=true;
@@ -25,7 +25,7 @@ function openJulia(selected){
  const d=planeDegree();
  if(blocked()||!d)return;
  const c=selected?{re:selected.re,im:selected.im}:parameter();if(!c||!parseC(c.re+','+c.im)){toast('Pin a valid parameter in Cartesian coordinates.');return;}
- cancelSpatialCameraMotion();window.JuliaLens?.clear();
+ window.LabPlaces?.leave(c);cancelSpatialCameraMotion();window.JuliaLens?.clear();
  const old=lastJulia, same=old&&old.config.juliaPower===d&&old.config.seed.re===c.re&&old.config.seed.im===c.im;
  const next=same?clone(old.config):{...cartesian(clone(cfg)),fractal:'julia',juliaPower:d,seed:c,mode:'escape',stopMode:'outward'};
  applyConfig(next,same?old.camera:{cx:0,cy:0,w:d===2?3.4:3,a:0});

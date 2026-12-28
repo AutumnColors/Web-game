@@ -239,10 +239,10 @@ window.PathViewer=(()=>{
   q('fold').onclick=()=>compact(!landmark.hidden);
   function plane(){
    if(!s.julia){
-    camera={...view};s.julia=true;JuliaLens.clear();
+    window.LabPlaces?.leave(s.current.c);opened=t;camera={...view};s.julia=true;JuliaLens.clear();
     applyConfig({...juliaFrame(parameter,s.current.c),mode:'escape'},juliaCamera);
    }else{
-    juliaCamera={...view};s.julia=false;
+    juliaCamera={...view};s.julia=false;window.LabPlaces?.returned();
     applyConfig(clone(parameter),camera);
    }
    q('plane').textContent=s.julia?'Return to parameter map':'Open Julia player';
@@ -255,7 +255,7 @@ window.PathViewer=(()=>{
   points.forEach((p,i)=>landmark.add(new Option(p.label,i)));
   landmark.add(new Option('Between landmarks','moving'));landmark.lastChild.disabled=true;
   global.max=end;
-  let direction=1,t=0,mag=1,width,range;
+  let direction=1,t=0,opened=0,mag=1,width,range;
   function gapAt(n){
    const i=Math.max(0,Math.min(points.length-2,Math.floor(n)));
    return Math.max(1e-14,points[i+1].length-points[i].length);
@@ -293,6 +293,7 @@ window.PathViewer=(()=>{
    needDraw=true;
   }
   function pause(){clearInterval(s.timer);s.timer=null;q('play').textContent='Play';}
+  s.leaveJulia=()=>{if(!s.julia)return false;pause();t=opened;plane();move(t);return true;};
   function seek(x,keep){pause();move(x,keep);}
   q('back').onclick=()=>{if(s.julia)plane();stop();mount(root);};
   q('copy').onclick=()=>copyText(s.current.c.re+' '+s.current.c.im,'Copied parameter');
@@ -349,5 +350,5 @@ window.PathViewer=(()=>{
   if(session&&session.d!==degree())window.closeViewerPanel();
   session?.sync?.();window.AttachmentViewer?.sync();
  }
- return {mount,stop,degree,draw,sync,multiplier:2,startInput,parseMultiplier,coordinate};
+ return {mount,stop,leaveJulia:()=>!!session?.leaveJulia?.(),degree,draw,sync,multiplier:2,startInput,parseMultiplier,coordinate};
 })();
