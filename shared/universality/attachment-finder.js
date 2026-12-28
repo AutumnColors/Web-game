@@ -734,7 +734,61 @@ function discoverGolden(input,options={}){
   return {status:'verified',degree:2,period:k.period,center:k.center,rows,limit,omega};
 }
 
-return {workerProtocol:3,LIMITS,jet,solveMultiplier,solveCenter,continueCoordinate,attractingCycle,resolveParentComponent,resolveRoot,incoming,orientation,firstBranch,mirror,SAVED_LIFTS,
+/* Siblings of a fixed quadratic parent. No period sequence is used to infer a center:
+   every child is separately verified by the existing attachment/child solver.
+   The sampled multiplier contour is interior (radius .995), not a certified boundary. */
+function satelliteTransform(root,center){
+ const scale=sub(center,root);
+ if(!finite(root)||!finite(center)||!(abs(scale)>0))throw new Error('Degenerate satellite chart');
+ return {root,center,scale,toNormalized:c=>div(sub(c,root),scale),toParameter:w=>add(root,mul(scale,w))};
+}
+function satelliteContour(k,chart,o){
+ const samples=48,radius=.995,points=[];
+ let from=C(0),state={z:C(0),c:k.center};
+ for(let i=0;i<samples;i++){
+  const to=scale(unit(i/samples),radius);
+  state=continueCoordinate(state,2,k.period,from,to,o);from=to;
+  const j=jet(state.z,state.c,2,k.period);
+  if(!j||abs(sub(j.w,state.z))>1e-9||abs(sub(j.U,to))>1e-7)throw new Stop('precision','Multiplier contour residual too large.');
+  points.push(chart.toNormalized(state.c));
+ }
+ let area=0;
+ for(let i=0;i<samples;i++){const a=points[i],b=points[(i+1)%samples];area+=a.re*b.im-a.im*b.re;}
+ return {radius,samples,points,area:Math.abs(area)/2};
+}
+function discoverSatellites(input,options={}){
+ if(input.degree!==2)return {status:'unsupported',reason:'Satellite geometry supports quadratic components only.',rows:[]};
+ const ns=input.denominators;
+ if(!Array.isArray(ns)||!ns.length||ns.length>32||new Set(ns).size!==ns.length||ns.some(n=>!Number.isInteger(n)||n<2||n>128))
+  return {status:'unsupported',reason:'Choose up to 32 distinct denominators from 2 to 128.',rows:[]};
+ const rows=[],o={...options,deadline:Date.now()+(options.maxMilliseconds||30000)},side=input.side===-1?-1:1;
+ let parent;
+ try{parent=resolveParentComponent(input,o);}catch(e){return failure(e,{rows});}
+ for(const n of ns){
+  try{
+   check(o);
+   const numerator=side===1?1:n-1;
+   const candidate=enumerateAttachmentCandidates(parent,n).find(q=>q.k===numerator&&q.j===0);
+   const a=computeAttachment(parent,candidate,{...o,address:true});
+   if(a.status!=='verified'){rows.push({n,numerator,status:a.status,reason:a.reason});continue;}
+   const chart=satelliteTransform(a.attachment,a.childCenter);
+   const cascade=discoverCascade({degree:2,center:a.childCenter,period:a.childPeriod,multiplier:2},{...o,address:false,maxGenerations:options.maxGenerations||8});
+   const estimate=cascade.accumulation?.status==='estimated'?cascade.accumulation:null;
+   const previous=rows.filter(r=>r.contour).at(-1);
+   let contour=null,contourReason=null;
+   try{contour=satelliteContour(a.child,chart,o);}catch(e){contourReason=e.message;}
+   const row={n,numerator,status:'verified',period:a.childPeriod,root:a.attachment,center:a.childCenter,external:a.external,
+    bifurcation:cascade.steps?.[0]?.attachment||null,centers:cascade.centers||[a.childCenter],steps:cascade.steps||[],stop:cascade.stop,
+    accumulation:estimate?.limit||null,uncertainty:estimate?.uncertainty??null,normalized:estimate?chart.toNormalized(estimate.limit):null,
+    normalizedUncertainty:estimate?estimate.uncertainty/abs(chart.scale):null,contour,contourReason,
+    difference:contour&&previous?{from:previous.n,max:Math.max(...contour.points.map((w,i)=>abs(sub(w,previous.contour.points[i]))))}:null};
+   rows.push(row);options.onProgress?.({stage:'satellite',n,status:'verified',done:rows.length,total:ns.length});
+  }catch(e){const f=failure(e,{});rows.push({n,...f});if(f.status==='budget'||f.status==='cancelled')break;}
+ }
+ return {status:rows.some(r=>r.status==='verified')?'partial':'unresolved',parent:publicComponent(parent),rows,requested:ns,precision:'binary64'};
+}
+
+return {workerProtocol:4,LIMITS,jet,solveMultiplier,solveCenter,continueCoordinate,attractingCycle,resolveParentComponent,resolveRoot,incoming,orientation,firstBranch,mirror,SAVED_LIFTS,
   enumerateAttachmentCandidates,continueInternalRay,solveAttachment,resolveExternalAddress,traceAttachmentAngles,componentWords,findChildCenter,validateChildComponent,selectCandidate,
-  computeAttachment,findNextAttachment,findAttachments,discoverCascade,discoverFibonacci,discoverGolden,fibonacciLevels,estimateAccumulation,traceOutward,clearCache:()=>cache.clear()};
+  computeAttachment,findNextAttachment,findAttachments,discoverCascade,discoverFibonacci,discoverGolden,discoverSatellites,satelliteTransform,fibonacciLevels,estimateAccumulation,traceOutward,clearCache:()=>cache.clear()};
 });

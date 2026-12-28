@@ -313,7 +313,7 @@ test('Attachment client retries a stale worker once, then reports a version mism
     constructor(url){this.url=String(url);workers.push(this);}
     terminate(){this.terminated=true;}
     postMessage(message){
-     const protocol=recover&&workers.length===2?3:undefined;
+     const protocol=recover&&workers.length===2?4:3;
      queueMicrotask(()=>this.onmessage({data:{id:message.id,protocol,result:protocol?{status:'verified'}:{status:'unresolved',reason:'Calculation failed: OPS[op] is not a function'}}}));
     }
    }
@@ -330,14 +330,14 @@ test('Attachment client retries a stale worker once, then reports a version mism
 test('The worker rejects a mixed-version engine and propagates the fresh URL to its import',()=>{
  const vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');
  const source=fs.readFileSync(path.join(__dirname,'attachment-worker.js'),'utf8');
- for(const protocol of [undefined,3]){
+ for(const protocol of [undefined,3,4]){
   const replies=[],imports=[],self={location:{href:'https://example.com/shared/universality/attachment-worker.js?v=fibonacci-start-2&fresh=42'},postMessage:x=>replies.push(x)};
   const engine={workerProtocol:protocol,discoverFibonacci:()=>({status:'verified'})};
   vm.runInNewContext(source,{self,URL,AttachmentFinder:engine,importScripts:(...args)=>imports.push(...args)});
   self.onmessage({data:{id:1,op:'fibonacci',input:{},options:{}}});
   assert.match(imports[1],/fresh=42/);
-  assert.equal(replies[0].protocol,protocol===3?3:0);
-  assert.equal(replies[0].result.status,protocol===3?'verified':'unresolved');
+  assert.equal(replies[0].protocol,protocol===4?4:0);
+  assert.equal(replies[0].result.status,protocol===4?'verified':'unresolved');
  }
 });
 
@@ -370,4 +370,31 @@ test('Golden rotation stays on one component and generates exact tuned ray pairs
   const z={re:.01,im:.02},actual=run(a).step(run(b).step(z)),composed=ReturnMap.create(a.c,a.period+b.period,a.scale,2).step(z);
   assert.ok(Math.hypot(actual.re-composed.re,actual.im-composed.im)<1e-9);
  }
+});
+
+
+test('Satellite sequence solves siblings, normalized landmarks and equally sampled multiplier contours',()=>{
+ const r=A.discoverSatellites({degree:2,period:1,center:C(0),denominators:[2,3,4,5,89]});
+ assert.deepEqual(r.rows.map(q=>q.status),Array(5).fill('verified'));
+ for(const q of r.rows){
+  const m=q.n,l=unit(1/m),T=A.satelliteTransform(q.root,q.center);
+  close(q.root,X.sub(X.scale(l,.5),X.scale(X.mul(l,l),.25)),1e-12);
+  assert.equal(q.period,m);assert.ok(exactPeriod(q.center,2,m));
+  close(T.toNormalized(q.root),C(0),1e-12);close(T.toNormalized(q.center),C(1),1e-12);
+  close(T.toParameter(q.normalized),q.accumulation,1e-12);
+  assert.ok(q.normalizedUncertainty>0);assert.ok(exactPeriod(q.centers[1],2,m*2));
+  assert.equal(q.contour.points.length,48);assert.equal(q.contour.radius,.995);assert.ok(q.contour.area>2.8&&q.contour.area<3.5);
+  assert.ok(q.steps.every((s,i)=>s.childPeriod===m*2**(i+1)));
+ }
+ close(r.rows[0].normalized,C(2.604620756),1e-7);
+ close(r.rows[4].normalized,C(2.655997445,-.321515310),1e-5);
+ assert.equal(r.rows[1].difference.from,2);
+ assert.ok(r.rows[1].difference.max>0);
+ const mirror=A.discoverSatellites({degree:2,period:1,center:C(0),denominators:[3],side:-1}).rows[0];
+ close(mirror.normalized,X.conj(r.rows[1].normalized),1e-7);
+ const nested=A.discoverSatellites({degree:2,period:2,center:C(-1),denominators:[2,3]});
+ assert.deepEqual(nested.rows.map(q=>q.period),[4,6]);
+ assert.ok(nested.rows.every(q=>q.status==='verified'&&q.accumulation));
+ assert.equal(A.discoverSatellites({degree:3,period:1,center:C(0),denominators:[2]}).status,'unsupported');
+ assert.equal(A.discoverSatellites({degree:2,period:1,center:C(0),denominators:[2,2]}).status,'unsupported');
 });

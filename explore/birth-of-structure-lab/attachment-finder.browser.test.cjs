@@ -353,3 +353,30 @@ test('Complex bulb reverse path labels sampled phases honestly and stops at its 
  await page.waitForFunction(()=>document.querySelector('[data-play]').textContent==='Play'&&document.querySelector('[data-global]').value===document.querySelector('[data-global]').max);
  assert.ok(await page.evaluate(()=>Math.abs(cfg.seed.im-.894944826)<1e-7&&ChaoticBandOverlay.result(cfg).status==='unresolved'));
 }));
+
+
+test('Satellite sequence preserves normalized camera and independent generation when changing siblings',()=>phone(M,async(page,panel)=>{
+ await openPath(page);
+ await panel.locator('[data-start-info]').filter({hasText:'period 1 '}).waitFor();
+ await panel.locator('[data-rule]').selectOption('satellites');
+ await panel.locator('[data-satellite-sequence]').selectOption('custom');
+ await panel.locator('[data-satellite-custom]').fill('2, 3');
+ await panel.locator('[data-find]').click();
+ await panel.locator('[data-satellite-summary]').filter({hasText:'2 / 2 verified'}).waitFor();
+ const camera=()=>page.evaluate(()=>{const s=PathViewer.satelliteState(),w=s.chart.toNormalized({re:view.cx,im:view.cy});return {w,width:view.w/Math.hypot(s.chart.scale.re,s.chart.scale.im),a:view.a,period:s.row.period};});
+ const before=await camera();assert.ok(Math.abs(before.w.re-1.35)<1e-8);assert.ok(Math.abs(before.width-3.5)<1e-8);
+ await panel.locator('[data-satellite-generation]').evaluate(e=>{e.value='2';e.dispatchEvent(new Event('input'));});
+ assert.match(await panel.locator('[data-generation-label]').innerText(),/P8/);
+ await panel.locator('[data-satellite-period]').evaluate(e=>{e.value='1';e.dispatchEvent(new Event('input'));});
+ const after=await camera();assert.equal(after.period,3);assert.ok(Math.hypot(after.w.re-before.w.re,after.w.im-before.w.im)<1e-8);assert.ok(Math.abs(after.width-before.width)<1e-8);
+ assert.match(await panel.locator('[data-generation-label]').innerText(),/P12/);
+ await panel.locator('[data-satellite-lock]').click();
+ assert.match(await panel.locator('[data-satellite-metrics]').innerText(),/A = 2\.576/);
+ await panel.locator('[data-satellite-overlay]').check();
+ await panel.locator('[data-plane]').click();
+ assert.deepEqual(await page.evaluate(()=>[cfg.fractal,cfg.pathClock.p,cfg.pathClock.m]),['julia',3,2]);
+ await panel.locator('[data-plane]').click();assert.equal(await page.evaluate(()=>cfg.fractal),'mandelbrot');
+ await panel.locator('[data-satellite-normalized]').uncheck();assert.equal(await page.evaluate(()=>PathViewer.activeSatelliteChart()),null);
+ await panel.locator('[data-satellite-normalized]').check();assert.ok(await page.evaluate(()=>!!PathViewer.activeSatelliteChart()));
+ await panel.getByRole('button',{name:'Close panel'}).click();assert.equal(await page.evaluate(()=>PathViewer.satelliteState()),null);
+}));
