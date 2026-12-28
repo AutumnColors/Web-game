@@ -151,6 +151,21 @@ body[data-unified-panel=path] #unified-panel [hidden]{display:none!important}
 #unified-panel [data-copy]{font:12px monospace!important;overflow-wrap:anywhere;color:#a3e1ff!important}
 #unified-panel [data-jump]{color:#e0beff!important}
 #unified-panel .unified-actions{display:grid;gap:8px}
+/* Minimizing the panel is purely visual: the mounted player and its callbacks
+   remain alive. Keep its header reachable even in long scrolled control lists. */
+#unified-panel .unified-header{display:flex;align-items:center;gap:6px;position:sticky;top:-12px;z-index:3;background:#101624;padding:4px 0}
+#unified-panel .unified-header strong{flex:1;min-width:0}
+#unified-panel .unified-header button{flex:none}
+#unified-panel[data-collapsed=true]{width:auto;max-width:min(300px,calc(100vw - 80px - env(safe-area-inset-left)));padding:4px 8px}
+#unified-panel[data-collapsed=true] .unified-header{position:static;padding:0}
+#unified-panel .unified-actions[hidden]{display:none!important}
+#unified-panel .satellite-options{border-top:1px solid #ffffff28;padding-top:3px}
+#unified-panel .satellite-options>summary{cursor:pointer;min-height:32px;line-height:32px}
+#unified-panel .satellite-options>div{display:grid;gap:6px;padding:4px 0}
+#unified-panel .satellite-options small{overflow-wrap:anywhere}
+#unified-panel [data-satellite-summary]{color:#b7c6d4}
+#viewer-workspace #unified-panel:has([data-satellite-summary]){max-height:min(48dvh,calc(100% - 16px))!important}
+
 #unified-panel button{min-height:36px}
 #unified-panel button:not(.opt):not(.pill){background:#17191e;color:#fff;border:1px solid #ffffff45;border-radius:9px;min-width:36px;padding:6px 9px;font:inherit;cursor:pointer}
 body.degree-grid-active #tools{display:none!important}
@@ -185,6 +200,7 @@ body.clean #birth-record-toolbar{display:none!important}
   box-sizing:border-box;overflow-y:auto!important;overflow-x:hidden;
   touch-action:pan-y;overscroll-behavior:contain;scroll-padding:12px;
 }
+#viewer-workspace #unified-panel{scroll-padding-top:64px}
 #viewer-workspace #tools.unified-tools{z-index:1}
 #viewer-workspace #unified-panel,#viewer-workspace #pop,#viewer-workspace #experiment,#viewer-workspace #birth-record-toolbar{z-index:2}
 body.clean-view #viewer-workspace{display:none!important}
@@ -505,7 +521,21 @@ function mountAlphaGrid(actions){
  actions.append(box);sync();window.birthLoadUniversality?.().then(()=>{if(box.isConnected)sync();}).catch(()=>{});
 }
 function open(k,label,options){if(active===k){close();return;}close();active=k;document.body.dataset.unifiedPanel=k;buttons.get(k).setAttribute('aria-expanded','true');
-panel.replaceChildren();const title=document.createElement('strong');title.textContent=label;const x=document.createElement('button');x.textContent='×';x.type='button';x.style.float='right';x.setAttribute('aria-label','Close panel');x.onclick=close;const actions=document.createElement('div');actions.className='unified-actions';panel.append(x,title,actions);panel.hidden=false;panel.scrollTop=0;
+panel.replaceChildren();const header=document.createElement('div');header.className='unified-header';
+const title=document.createElement('strong');title.textContent=label;
+const minimize=document.createElement('button');minimize.type='button';minimize.setAttribute('aria-controls','unified-panel-actions');
+const x=document.createElement('button');x.textContent='×';x.type='button';x.setAttribute('aria-label','Close panel');x.onclick=close;
+const actions=document.createElement('div');actions.id='unified-panel-actions';actions.className='unified-actions';
+let expandedScroll=0;
+function setCollapsed(collapsed){
+ if(collapsed)expandedScroll=panel.scrollTop;
+ panel.dataset.collapsed=String(collapsed);actions.hidden=collapsed;
+ minimize.setAttribute('aria-expanded',String(!collapsed));minimize.setAttribute('aria-label',collapsed?'Expand panel':'Collapse panel');
+ minimize.title=collapsed?'Expand panel':'Collapse panel';minimize.textContent=collapsed?'▴':'▾';
+ panel.scrollTop=collapsed?0:expandedScroll;
+}
+minimize.onclick=()=>setCollapsed(!actions.hidden);
+header.append(title,minimize,x);panel.append(header,actions);panel.hidden=false;setCollapsed(false);
 if(k==='path'){window.PathViewer.mount(actions,options);return;}
 if(window.modularViewer){window.modularViewer.mount(k,actions,action,close,mountCoordinateJump);return;}
 if(k==='video'&&eng.geometry){action('Configure fractal',()=>{close();openCfg();});}else if(k==='video'){
@@ -562,7 +592,7 @@ const workspaceObserver=new ResizeObserver(syncWorkspace);if(dock)workspaceObser
 function observeHeader(){const header=document.getElementById('site-common-chrome');if(header)workspaceObserver.observe(header);syncWorkspace();}
 window.addEventListener('DOMContentLoaded',observeHeader);window.addEventListener('resize',syncWorkspace);window.visualViewport?.addEventListener('resize',syncWorkspace);window.visualViewport?.addEventListener('scroll',syncWorkspace);observeHeader();
 })();
-</script><script src="tutorial-shell.js?v=course-1"></script><script src="basilica-rays.js?v=2"></script><script src="basilica-tutorial.js?v=4"></script><script src="infinite-tutorial.js?v=cusp-1"></script><script src="universality-tutorial-math.js?v=2"></script><script src="universality-tutorial.js?v=2"></script><script src="../../shared/universality/return-field.js?v=paths-1"></script><script src="../../shared/universality/attachment-finder.js?v=satellite-1"></script><script src="../../shared/universality/chaotic-bands.js?v=3"></script><script src="chaotic-band-overlay.js?v=1"></script><script src="band-entry-overlay.js?v=2"></script><script src="cascade-path.js?v=chaotic-1"></script><script src="attachment-client.js?v=satellite-1"></script><script src="attachment-viewer.js?v=places-1"></script><script src="path-viewer.js?v=satellite-1"></script><script src="universality-view.js?v=universal-fixed-points-1"></script><script src="course-itinerary.js?v=1"></script><script src="basilica-logistic-math.js?v=1"></script><script src="basilica-logistic-tutorial.js?v=1"></script><script src="course-catalog.js?v=cusp-1"></script><script src="mandelbrot-spatial-math.js?v=3"></script><script src="mandelbrot-spatial-tutorial.js?v=4"></script><script src="ripples-math.js?v=2"></script><script src="ripples-tutorial.js?v=2"></script><script src="isolated-tutorials.js?v=6"></script><script src="../../shared/field-raster.js?v=contour-pair-2"></script><script src="euler-geometry-math.js?v=1"></script><script src="euler-geometry.js?v=1"></script><script src="../../shared/universality/return-family.js?v=3"></script><script src="renormalization-stages.js?v=poly-1"></script><script src="expedition-index.js?v=2"></script><script>
+</script><script src="tutorial-shell.js?v=course-1"></script><script src="basilica-rays.js?v=2"></script><script src="basilica-tutorial.js?v=4"></script><script src="infinite-tutorial.js?v=cusp-1"></script><script src="universality-tutorial-math.js?v=2"></script><script src="universality-tutorial.js?v=2"></script><script src="../../shared/universality/return-field.js?v=paths-1"></script><script src="../../shared/universality/attachment-finder.js?v=satellite-1"></script><script src="../../shared/universality/chaotic-bands.js?v=3"></script><script src="chaotic-band-overlay.js?v=1"></script><script src="band-entry-overlay.js?v=2"></script><script src="cascade-path.js?v=chaotic-1"></script><script src="attachment-client.js?v=satellite-1"></script><script src="attachment-viewer.js?v=places-1"></script><script src="path-viewer.js?v=satellite-compact-1"></script><script src="universality-view.js?v=universal-fixed-points-1"></script><script src="course-itinerary.js?v=1"></script><script src="basilica-logistic-math.js?v=1"></script><script src="basilica-logistic-tutorial.js?v=1"></script><script src="course-catalog.js?v=cusp-1"></script><script src="mandelbrot-spatial-math.js?v=3"></script><script src="mandelbrot-spatial-tutorial.js?v=4"></script><script src="ripples-math.js?v=2"></script><script src="ripples-tutorial.js?v=2"></script><script src="isolated-tutorials.js?v=6"></script><script src="../../shared/field-raster.js?v=contour-pair-2"></script><script src="euler-geometry-math.js?v=1"></script><script src="euler-geometry.js?v=1"></script><script src="../../shared/universality/return-family.js?v=3"></script><script src="renormalization-stages.js?v=poly-1"></script><script src="expedition-index.js?v=2"></script><script>
 window.ExpeditionIndex.mount(document.getElementById('entryChoices'),document.getElementById('expedition-more'));
 </script><script src="../julia-album/systems.js?v=atlas-2"></script><script src="system-picker.js?v=poly-1"></script><script src="family-landing.js?v=poly-1"></script><script src="directional-evolution.js?v=1"></script><script src="henon-planes.js?v=1"></script><script src="signature-geometry.js?v=1"></script><script src="four-views.js?v=paths-1"></script><script src="real-signature.js?v=geometry-1"></script><script src="native-recall.js?v=two-directions-1"></script><script src="continuous-degree.js?v=split-1"></script><script src="degree-grid.js?v=grid-c-1"></script><script src="function-space.js"></script></body>
 </html>

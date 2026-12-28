@@ -56,6 +56,16 @@ test('PR smoke: Explore opens viewer and mobile toolbar',()=>phone(async page=>{
  await page.getByRole('button',{name:'Layers',exact:true}).click();
  assert.equal(await page.locator('#unified-panel').isVisible(),true);
  assert.equal(await page.locator('#returnContoursReal').isChecked(),false);
+ const panel=page.locator('#unified-panel'),expanded=await panel.boundingBox();
+ const toggle=panel.getByRole('button',{name:'Collapse panel'});
+ await toggle.click();
+ assert.equal(await panel.getByRole('button',{name:'Expand panel'}).getAttribute('aria-expanded'),'false');
+ assert.equal(await panel.locator('#unified-panel-actions').isVisible(),false);
+ assert.equal(await panel.isVisible(),true);
+ assert.ok((await panel.boundingBox()).height<expanded.height/2);
+ await panel.getByRole('button',{name:'Expand panel'}).click();
+ assert.equal(await panel.locator('#returnContoursReal').isVisible(),true);
+ assert.equal(await panel.locator('#returnContoursReal').isChecked(),false);
  const tools=page.getByRole('button',{name:'Tools',exact:true});
  await tools.click();
  assert.equal(await page.locator('#unified-panel strong').textContent(),'Tools');
