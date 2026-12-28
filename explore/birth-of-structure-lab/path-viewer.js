@@ -22,6 +22,7 @@ window.PathViewer=(()=>{
   session=null;needDraw=true;
  }
  function draw(g,spots){
+  if(session?.satellite&&!session.julia&&session.d===degree()){drawSatellites(g,spots,session.satellite);return;}
   if(session?.julia||!session?.path||session.d!==degree())return;
   const {path,current}=session,project=c=>spots(c.re,c.im)[0];
   const dots=path.points.map(p=>project(p.c));
@@ -71,7 +72,12 @@ window.PathViewer=(()=>{
   if(finder){window.AttachmentViewer.mount(root,s.d,()=>{window.AttachmentViewer.stop();mount(root);});return;}
   root.innerHTML=`
    <small data-start-info role="status"></small>
-   <label>Path rule<select data-rule aria-label="Path rule"><option value="multiply">Period multiplication</option><option value="fibonacci">Fibonacci · additive returns</option><option value="golden">Golden rotation · Fibonacci rays</option><option value="chaotic">Chaotic side · band splitting (×2)</option></select></label>
+   <label>Path rule<select data-rule aria-label="Path rule"><option value="multiply">Period multiplication</option><option value="fibonacci">Fibonacci · additive returns</option><option value="golden">Golden rotation · Fibonacci rays</option><option value="chaotic">Chaotic side · band splitting (×2)</option><option value="satellites">Satellite sequence · normalized geometry</option></select></label>
+   <div data-satellite-input hidden>
+   <small>Visit siblings of the selected parent, then double inside each. No Fibonacci assumption.</small>
+   <label>Sequence<select data-satellite-sequence><option value="integers">Consecutive 2–13</option><option value="fibonacci">Fibonacci 2–89</option><option value="custom">Custom denominators</option></select></label>
+   <label data-satellite-custom-row hidden>Denominators<input data-satellite-custom value="2, 3, 4, 5" aria-label="Satellite denominators"></label>
+   <label>Direction<select data-satellite-side aria-label="Satellite direction"><option value="1">Positive rotation · 1/n</option><option value="-1">Negative rotation · (n−1)/n</option></select></label></div>
    <small data-chaotic-help hidden>Find the selected bulb’s doubling limit, then solve landmarks from its chaotic-side tip toward that same limit. Real parameters show bands; complex parameters show finite postcritical phases. Chords are navigation only.</small>
    <small data-golden-help hidden>Follow Fibonacci rotation numbers on the boundary of the selected component, not successive child bulbs.</small>
    <div data-fib-seeds hidden><small>Tap one bulb on the real axis. Choose the first return-time interval Δ; the finder locates the next bulb.</small>
@@ -91,7 +97,7 @@ window.PathViewer=(()=>{
   input.value=PathViewer.multiplier;
   for(const m of [2,3,4,5,6]){const b=document.createElement('button');b.type='button';b.textContent='×'+m;b.onclick=()=>{if(!input.disabled)input.value=m;};q('presets').append(b);}
   let options=[],fibReference=null;
-  const isFib=()=>q('rule').value==='fibonacci',isGolden=()=>q('rule').value==='golden',isChaotic=()=>q('rule').value==='chaotic',additive=()=>isFib()||isGolden()||isChaotic();
+  const isFib=()=>q('rule').value==='fibonacci',isGolden=()=>q('rule').value==='golden',isChaotic=()=>q('rule').value==='chaotic',isSatellite=()=>q('rule').value==='satellites',additive=()=>isFib()||isGolden()||isChaotic()||isSatellite();
   const pair=[null,null],gap=q('fib-gap'),advanced=q('fib-advanced');
   const isReal=k=>!!k&&Math.abs(k.center.im)<=1e-12;
   const validGap=p=>Number.isInteger(+gap.value)&&+gap.value>=1&&p+ +gap.value<=512;
@@ -110,11 +116,12 @@ window.PathViewer=(()=>{
    q('fib-pair').textContent=pair.map((v,i)=>(i?'B':'A')+': '+(v?'period '+v.period+' · '+coordinate(v.center):'not selected')).join(' | ')+(pair.every(Boolean)&&!pairValid()?' · B must have a larger period.':'');
   },showStart=t=>{q('start-info').textContent=t;refresh();};
   // Follow a new selection while this form is open, replacing a reading still in progress. A running search keeps its start.
-  q('rule').querySelector('[value=chaotic]').disabled=q('rule').querySelector('[value=fibonacci]').disabled=q('rule').querySelector('[value=golden]').disabled=s.d!==2;q('rule').parentElement.hidden=s.d!==2;
+  q('rule').querySelector('[value=satellites]').disabled=q('rule').querySelector('[value=chaotic]').disabled=q('rule').querySelector('[value=fibonacci]').disabled=q('rule').querySelector('[value=golden]').disabled=s.d!==2;q('rule').parentElement.hidden=s.d!==2;
   q('rule').onchange=()=>{
-   q('fib-seeds').hidden=!isFib();q('golden-help').hidden=!isGolden();q('chaotic-help').hidden=!isChaotic();q('multiplier-row').hidden=q('presets').hidden=additive();q('saved').hidden=additive()||!options.length;
+   q('satellite-input').hidden=!isSatellite();q('fib-seeds').hidden=!isFib();q('golden-help').hidden=!isGolden();q('chaotic-help').hidden=!isChaotic();q('multiplier-row').hidden=q('presets').hidden=additive();q('saved').hidden=additive()||!options.length;
    status('');refresh();
   };
+  q('satellite-sequence').onchange=()=>{q('satellite-custom-row').hidden=q('satellite-sequence').value!=='custom';};
   gap.oninput=()=>{status('');refresh();};
   advanced.ontoggle=()=>{if(session===s&&advanced.isConnected&&!s.searching)refresh();};
   advanced.querySelector('summary').onclick=e=>{if(s.searching)e.preventDefault();};
@@ -122,10 +129,22 @@ window.PathViewer=(()=>{
   for(const [i,name] of ['fib-a','fib-b'].entries())q(name).onclick=()=>{if(current(s)&&isReal(s.component)){pair[i]={...s.component};refresh();}};
   s.sync=()=>{if(s.searching||degree()!==s.d)return;resolveStart(s,showStart);refresh();};
   s.sync();
-  function searching(on){s.searching=on;gap.disabled=on;q('find').hidden=on;q('cancel').hidden=!on;input.disabled=q('rule').disabled=q('fib-default').disabled=q('fib-a').disabled=q('fib-b').disabled=on;if(!on)s.sync();}
+  function searching(on){s.searching=on;gap.disabled=on;q('find').hidden=on;q('cancel').hidden=!on;q('satellite-input').querySelectorAll('input,select').forEach(el=>el.disabled=on);input.disabled=q('rule').disabled=q('fib-default').disabled=q('fib-a').disabled=q('fib-b').disabled=on;if(!on)s.sync();}
   q('attachments').onclick=()=>{const m=parseMultiplier(input.value);if(m)PathViewer.multiplier=m;stop();mount(root,{finder:true});};
   q('cancel').onclick=()=>AttachmentClient.cancel();
   q('find').onclick=async()=>{
+   if(isSatellite()){
+    if(!current(s))return;
+    const choice=q('satellite-sequence').value,denominators=choice==='integers'?Array.from({length:12},(_,i)=>i+2):choice==='fibonacci'?[2,3,5,8,13,21,34,55,89]:q('satellite-custom').value.trim().split(/[\s,]+/).map(Number);
+    if(!denominators.length||denominators.length>32||new Set(denominators).size!==denominators.length||denominators.some(n=>!Number.isInteger(n)||n<2||n>128)){status('Enter up to 32 distinct integer denominators from 2 to 128.');return;}
+    const side=+q('satellite-side').value,k=s.component;
+    searching(true);status('Finding sibling attachments and their doubling cascades…');
+    const result=await AttachmentClient.run('satellites',{degree:2,center:k.center,period:k.period,denominators,side},{onProgress:p=>{if(session===s)status('Satellite '+p.n+' · '+p.done+' / '+p.total);}});
+    if(session!==s)return;
+    if(degree()!==s.d){s.searching=false;window.closeViewerPanel();return;}
+    if(result.rows?.some(r=>r.status==='verified')){viewSatellites(root,s,result);return;}
+    searching(false);status(result.reason||result.rows?.map(r=>r.n+': '+r.reason).join(' · ')||'No verified satellites.');return;
+   }
    if(isChaotic()){
     if(!current(s))return;
     searching(true);status('Finding the periodic-side limit of the selected bulb…');
@@ -215,6 +234,118 @@ window.PathViewer=(()=>{
    try{viewPath(root,s,P.build(selected(),Number(start.value)),q);}
    catch(e){stop();root.textContent=e.message;}
   };
+ }
+
+ /* Native-world camera remains in c coordinates. This session's chart is an
+    affine presentation of the same renderer; all world-space pins/rays stay valid. */
+ function drawSatellites(g,spots,v){
+  const r=v.row,T=v.chart;if(!r||!T)return;
+  const project=c=>spots(c.re,c.im)[0],p=w=>project(T.toParameter(w));
+  g.save();g.lineWidth=1.4;g.font='11px system-ui';g.textBaseline='bottom';g.textAlign='left';
+  const line=(a,b,color,pattern=[])=>{g.strokeStyle=color;g.setLineDash(pattern);g.beginPath();g.moveTo(a.x,a.y);g.lineTo(b.x,b.y);g.stroke();};
+  const dot=(c,label,color,sz=4)=>{if(!c)return;const a=project(c);g.setLineDash([]);g.fillStyle=color;g.strokeStyle='#101924';g.beginPath();g.arc(a.x,a.y,sz,0,2*Math.PI);g.fill();g.stroke();g.fillText(label,a.x+7,a.y-5);};
+  if(v.normalized){
+   const center=T.toNormalized(Z.C(view.cx,view.cy)),span=view.w/Z.abs(T.scale),ext=2*span*Math.max(1,Hd/Wd)+2;
+   line(p(Z.C(center.re-ext,0)),p(Z.C(center.re+ext,0)),'#74dcd1');
+   line(p(Z.C(0,center.im-ext)),p(Z.C(0,center.im+ext)),'#ad9af5');
+   if(span<30){const tick=span<.8?span<.08?.01:.1:1;
+    const start=Math.max(-1000,Math.ceil((center.re-span)/tick)),end=Math.min(1000,Math.floor((center.re+span)/tick));
+    if(end-start<100)for(let i=start;i<=end;i++){const x=i*tick,a=p(Z.C(x,0));line(p(Z.C(x,-span*.008)),p(Z.C(x,span*.008)),'#74dcd1');g.fillStyle='#b7f5eb';g.fillText(String(+x.toPrecision(5)),a.x+2,a.y+15);}
+   }
+  }
+  const contour=(data,color,dash)=>{if(!data?.points?.length)return;g.strokeStyle=color;g.setLineDash(dash);g.beginPath();data.points.forEach((w,i)=>{const a=p(w);i?g.lineTo(a.x,a.y):g.moveTo(a.x,a.y);});g.closePath();g.stroke();};
+  if(v.normalized&&v.overlay)contour(v.previous?.contour,'#ac94ff',[5,4]);
+  if(v.normalized)contour(r.contour,'#74dcd1',[]);
+  dot(r.root,v.normalized?'0 · root':'Root','#fff');
+  dot(r.center,v.normalized?'1 · center':'P'+r.period,'#66ebbf');
+  dot(r.bifurcation,'First doubling','#ffb464');
+  dot(r.accumulation,v.normalized?'A '+coordinate(r.normalized,5):'Accumulation estimate','#ce98ff',5);
+  if(v.selected)dot(v.selected,'Selected','#4eb8ff',6);
+  g.restore();
+ }
+ function viewSatellites(root,s,result){
+  AttachmentClient.cancel();s.searching=false;s.startKey=null;
+  const q=id=>root.querySelector('[data-'+id+']'),rows=result.rows.filter(r=>r.status==='verified'),parameter=clone(cfg),initialCamera={...view};
+  const v=s.satellite={rows,normalized:true,overlay:false,index:0,generation:0,locked:false};
+  let juliaCamera={cx:0,cy:0,w:3.4,a:0},parameterCamera={...view};
+  root.innerHTML=`
+   <div class="path-row"><button data-back>‹ Paths</button><button data-plane>Open Julia player</button></div>
+   <small data-satellite-summary role="status"></small>
+   <label>Satellite <span data-satellite-label></span><input data-satellite-period aria-label="Satellite period" type="range" min="0" max="${rows.length-1}" step="1" value="0"></label>
+   <label>Doubling generation <span data-generation-label></span><input data-satellite-generation aria-label="Doubling generation" type="range" min="0" step="1" value="0"></label>
+   <div class="path-row"><button data-satellite-lock aria-pressed="false">Accumulation</button><button data-satellite-pin>Pin accumulation</button></div>
+   <button data-satellite-renormalize>Renormalize accumulation</button>
+   <div class="path-row" data-chart-controls><label><input type="checkbox" data-satellite-normalized checked> Normalized plane</label><label><input type="checkbox" data-satellite-overlay> Previous contour</label><button data-satellite-reset>Fit bulb</button></div>
+   <small data-satellite-coordinate></small><small data-satellite-camera></small><small data-satellite-metrics></small>
+   <div class="path-row"><button data-copy>Copy parameter</button><button data-copy-normalized>Copy normalized w</button></div>
+   <small data-satellite-evidence></small><button data-satellite-export>Export comparison JSON</button>`;
+  const missing=result.requested.filter(n=>!rows.some(r=>r.n===n));
+  q('satellite-export').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify({format:'satellite-geometry-v1',...result},null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='satellite-geometry.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+  q('satellite-summary').textContent=rows.length+' / '+result.requested.length+' verified sibling bulbs · parent P'+result.parent.period+(missing.length?' · unresolved: '+missing.map(n=>n+' ('+(result.rows.find(r=>r.n===n)?.reason||'not reached')+')').join('; '):'');
+  function chartCamera(){
+   const T=v.chart,c=T.toParameter(Z.C(1.35,0));return {cx:c.re,cy:c.im,w:3.5*Z.abs(T.scale),a:v.normalized?Z.arg(T.scale):0};
+  }
+  function fit(){cancelSpatialCameraMotion();Object.assign(view,chartCamera());clampView();dirty=true;needDraw=true;}
+  function carryCamera(old){
+   const c=old.toNormalized(Z.C(view.cx,view.cy)),w=view.w/Z.abs(old.scale),a=view.a-Z.arg(old.scale);
+   const p=v.chart.toParameter(c);cancelSpatialCameraMotion();Object.assign(view,{cx:p.re,cy:p.im,w:w*Z.abs(v.chart.scale),a:a+Z.arg(v.chart.scale)});clampView();dirty=true;needDraw=true;
+  }
+  function cameraInfo(){
+   let text=s.julia?'Dynamical plane · native z coordinates':'Original parameter coordinates';
+   if(!s.julia&&v.normalized){const c=v.chart.toNormalized(Z.C(view.cx,view.cy));text='Normalized camera w = '+coordinate(c,5)+' · width '+(view.w/Z.abs(v.chart.scale)).toPrecision(4);}
+   if(q('satellite-camera').textContent!==text)q('satellite-camera').textContent=text;
+  }
+  function juliaFrame(c){
+   const r=v.row;return {...clone(parameter),fractal:'julia',juliaPower:2,mode:'escape',seed:{...c},returnMap:null,
+    pathClock:{p:r.period,m:2,rotations:r.steps.map(()=>1),degree:2,re:c.re,im:c.im}};
+  }
+  function move({fitCamera=false,carry=false}={}){
+   const old=v.chart,r=v.row=rows[v.index];v.previous=rows[v.index-1];
+   v.chart=AttachmentFinder.satelliteTransform(r.root,r.center);
+   q('satellite-period').value=v.index;q('satellite-label').textContent=r.numerator+'/'+r.n+' · P'+r.period;
+   v.generation=Math.min(v.generation,r.centers.length-1);
+   q('satellite-generation').max=r.centers.length-1;q('satellite-generation').value=v.generation;
+   // Do not silently replace a missing accumulation with a center.
+   if(v.locked&&!r.accumulation)v.locked=false;
+   q('satellite-lock').disabled=!r.accumulation;q('satellite-lock').setAttribute('aria-pressed',String(v.locked));
+   q('satellite-lock').textContent=v.locked?'Accumulation locked':'Accumulation';
+   q('satellite-generation').disabled=v.locked;
+   q('satellite-pin').disabled=s.julia||!r.accumulation;q('satellite-renormalize').disabled=!r.accumulation;
+   q('satellite-overlay').disabled=!v.normalized||!v.previous?.contour;
+   const c=v.selected=v.locked?r.accumulation:r.centers[v.generation];
+   q('generation-label').textContent=v.locked?'Accumulation estimate':'P'+r.period*2**v.generation;
+   q('satellite-coordinate').textContent='Selected '+(v.normalized?('w = '+coordinate(v.chart.toNormalized(c),7)+' · '):'')+'c = '+coordinate(c,12);
+   q('satellite-metrics').textContent=(r.normalized?'A = '+coordinate(r.normalized,7)+' · uncertainty ≈ '+r.normalizedUncertainty.toExponential(1):'Accumulation unresolved')+(r.contour?' · area '+r.contour.area.toFixed(5)+' (|λ|=.995, 48 samples)':'')+(r.difference?' · Δ vs 1/'+r.difference.from+' = '+r.difference.max.toPrecision(5):'');
+   q('satellite-evidence').textContent='Finite binary64 estimates; sampled interior contour, not a certified boundary. '+(r.stop?.reason||'')+(r.contourReason?' Contour: '+r.contourReason:'');
+   if(s.julia){applyConfig(juliaFrame(c),{...view});return;}
+   if(fitCamera)fit();else if(carry&&old&&v.normalized)carryCamera(old);
+   JuliaAlbumMarkers.setComputed([{...r.root,label:'Root · P'+r.period,kind:'bifurcation'},{...r.center,label:'P'+r.period,kind:'superstable'},...(r.bifurcation?[{...r.bifurcation,label:'First doubling',kind:'bifurcation'}]:[]),...(r.accumulation?[{...r.accumulation,label:'Numerical accumulation',kind:'accumulation',accumulation:true}]:[])]);
+   s.preview=true;JuliaLens.show(c,null);cameraInfo();needDraw=true;
+  }
+  function plane(){
+   if(!s.julia){
+    parameterCamera={...view};window.LabPlaces?.leave(v.selected);s.julia=true;JuliaLens.clear();JuliaAlbumMarkers.setComputed(null);
+    applyConfig(juliaFrame(v.selected),juliaCamera);
+   }else{
+    juliaCamera={...view};s.julia=false;window.LabPlaces?.returned();applyConfig(clone(parameter),parameterCamera);
+   }
+   q('plane').textContent=s.julia?'Return to parameter map':'Open Julia player';q('chart-controls').hidden=s.julia;
+   move({fitCamera:!s.julia});cameraInfo();
+  }
+  q('satellite-period').oninput=()=>{v.index=+q('satellite-period').value;move({fitCamera:!v.normalized&&!s.julia,carry:true});};
+  q('satellite-generation').oninput=()=>{v.generation=+q('satellite-generation').value;move();};
+  q('satellite-lock').onclick=()=>{v.locked=!v.locked;move();};
+  q('satellite-pin').onclick=()=>{if(v.row.accumulation&&!JuliaAlbumMarkers.isSaved(v.row.accumulation))JuliaAlbumMarkers.toggle(v.row.accumulation);};
+  q('satellite-normalized').onchange=()=>{v.normalized=q('satellite-normalized').checked;move({fitCamera:true});};
+  q('satellite-overlay').onchange=()=>{v.overlay=q('satellite-overlay').checked;needDraw=true;};
+  q('satellite-reset').onclick=()=>{fit();cameraInfo();};
+  q('copy').onclick=()=>copyText(v.selected.re+' '+v.selected.im,'Copied native parameter');
+  q('copy-normalized').onclick=()=>{const w=v.chart.toNormalized(v.selected);copyText(w.re+' '+w.im,'Copied normalized parameter');};
+  q('satellite-renormalize').onclick=()=>{if(!v.row.accumulation)return;v.locked=true;move();if(!s.julia)plane();window.closeViewerPanel();document.querySelector('#tools [aria-label="Renormalization"]')?.click();};
+  q('plane').onclick=plane;s.leaveJulia=()=>{if(!s.julia)return false;plane();return true;};
+  q('back').onclick=()=>{if(s.julia)plane();applyConfig(clone(parameter),initialCamera);stop();mount(root);};
+  s.sync=()=>{if(session===s)cameraInfo();};
+  move({fitCamera:true});
  }
  function summary(path){
   if(path.chaotic){
@@ -399,5 +530,5 @@ window.PathViewer=(()=>{
   if(session&&session.d!==degree())window.closeViewerPanel();
   session?.sync?.();window.AttachmentViewer?.sync();
  }
- return {mount,stop,leaveJulia:()=>!!session?.leaveJulia?.(),degree,draw,sync,multiplier:2,startInput,parseMultiplier,coordinate};
+ return {mount,stop,leaveJulia:()=>!!session?.leaveJulia?.(),degree,draw,sync,satelliteState:()=>session?.satellite||null,activeSatelliteChart:()=>session?.satellite?.normalized&&!session.julia&&degree()===2?session.satellite.chart:null,multiplier:2,startInput,parseMultiplier,coordinate};
 })();
