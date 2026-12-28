@@ -91,3 +91,62 @@ test('entry strip clips the physical real line under camera rotation and return-
  assert.match(overlay.observation({...c,seed:C(-1.5,.01)}).reason,/Real parameters only/);
  assert.match(overlay.observation({...c,polar:true}).reason,/Cartesian/);
 });
+
+test('bounded inverse antennae carry first axis landing plus the inherited real band clock',()=>{
+ const c=-1.5,axis=B.boundedRealTarget(c),entry=B.entryClassifier(c,B.real(c),32),real=B.entryClassifier(c,axis,32);
+ const direct=B.complexEntry(c,entry,C(0,.2));
+ assert.deepEqual(direct,{kind:'entered',n:4,phase:1,axisSteps:1});
+ assert.deepEqual(B.landingEntry(c,entry,.2,1),direct);
+ assert.equal(B.complexEntry(c,entry,C(0,.6)).kind,'outside');
+ assert.equal(B.landingEntry(c,B.entryClassifier(c,B.real(c),3),.2,1).kind,'unresolved');
+ const g=B.landingGeometry(c,{depth:5,segments:32});
+ near(g.radius,Math.sqrt(axis.beta+c),1e-12);
+ assert.equal(g.curves.length,62);
+ for(const curve of g.curves){
+  for(let j=1;j<32;j+=5){
+   const y=g.radius*j/32,z=curve.points[j],exact=B.landingPoint(c,y,curve.word);
+   near(Z.abs(Z.sub(z,exact)),0,1e-12);
+   let w=z;
+   for(let n=0;n<curve.depth;n++){
+    assert.ok(Math.abs(w.im)>1e-8,'no earlier real arrival on an interior inverse branch');
+    assert.ok(Z.abs(w)<=axis.beta+1e-10,'bounded inverse branch');
+    w=Z.add(Z.mul(w,w),C(c));
+   }
+   near(w.im,0,1e-10);near(w.re,c-y*y,1e-10);
+   const r=entry.classify(c-y*y),total=B.landingEntry(c,entry,y,curve.depth);
+   if(r.kind==='entered'&&r.n+curve.depth<=32)assert.equal(total.n,r.n+curve.depth);
+   else assert.equal(total.kind,'unresolved');
+   assert.equal(B.landingEntry(c,real,y,curve.depth).n,curve.depth);
+  }
+ }
+ assert.equal(B.landingGeometry(-2,{depth:10}).curves.length,0);
+ assert.equal(B.landingGeometry(-2.01),null);
+ assert.equal(B.landingGeometry(-1.5,{depth:11}),null);
+ const limit=-1.4011551890920506,t=B.boundedRealTarget(limit),e=B.entryClassifier(limit,t,128);
+ assert.equal(B.real(limit).status,'unresolved');assert.equal(B.complexEntry(limit,e,C(0,.3)).n,1);
+ assert.equal(B.landingEntry(limit,e,.3,5).n,5);
+});
+
+test('off-axis entry overlay renders inverse curves even with the real axis offscreen',()=>{
+ const vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');
+ const limit=-1.4011551890920506,v={cx:0,cy:.35,w:.1,a:0};
+ const context={ChaoticBands:B,UniversalityReturnField:F,ChaoticBandOverlay:{available:()=>true,result:()=>({status:'unresolved',reason:'Accumulation'})},view:v,window:{},needDraw:false};
+ const project=(x,y)=>{const dx=x-v.cx,dy=y-v.cy,c=Math.cos(v.a),s=Math.sin(v.a);return [{x:200+(dx*c+dy*s)*400/v.w,y:100+(dx*s-dy*c)*400/v.w,x0:0,y0:0,w:400,h:200}];};
+ context.spots=project;
+ vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../../explore/birth-of-structure-lab/band-entry-overlay.js'),'utf8'),context);
+ const overlay=context.window.BandEntryOverlay,c={seed:C(limit)};
+ overlay.toggle(true);const o=overlay.observation(c);assert.equal(o.axis,true);assert.equal(o.sample,undefined);
+ assert.equal(o.geometry.curves.length,254);
+ const p=overlay.curvePaths(c,o,project)[0];assert.ok(p.buckets['1'].length>0);
+ for(let i=0;i<p.buckets['1'].length;i+=4){near(p.buckets['1'][i],200,1e-8);near(p.buckets['1'][i+2],200,1e-8);}
+ assert.match(overlay.lines(C(0,.35),c)[0],/Real-axis arrival: 1 step/);
+ // The same physical antenna is horizontal in the normalized coordinates.
+ v.cx=.35;v.cy=0;const norm={...c,returnMap:{scale:C(0,1)}};
+ const normO=overlay.observation(norm),normP=overlay.curvePaths(norm,normO,project)[0];
+ assert.ok(normP.buckets['1'].length>0);
+ for(let i=1;i<normP.buckets['1'].length;i+=4){near(normP.buckets['1'][i],100,1e-8);near(normP.buckets['1'][i+2],100,1e-8);}
+ assert.match(overlay.lines(C(.35,0),norm)[0],/Real-axis arrival: 1 step/);
+ // Escaping portions of the real line are never colored.
+ v.cx=3;v.cy=0;assert.equal(overlay.observation(c).sample,undefined);
+ assert.deepEqual(Array.from(overlay.lines(C(3),c)),[]);
+});

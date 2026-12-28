@@ -90,6 +90,72 @@ function entryClassifier(c,r,horizon=128){
  }
  return {classify,sample,horizon};
 }
+// For -2 <= c <= 1/4 the entire real nonescaping interval is [-beta,beta].
+// This is a target for first real-axis arrival, NOT a detected chaotic band.
+function boundedRealTarget(c){
+ if(!Number.isFinite(c)||c < -2||c>.25)return null;
+ const beta=(1+Math.sqrt(1-4*c))/2;
+ return {status:'intervals',period:1,bands:[{phase:0,lo:-beta,hi:beta}],beta,kind:'real-axis'};
+}
+// The first nonreal preimage of the bounded real axis is precisely
+// z=+/- i*y, 0 < y <= sqrt(beta+c). Its real landing is c-y^2.
+// For every further inverse branch, all intermediate points off this
+// real axis are nonreal. A branch word thus gives the first axis-arrival
+// time; the real entry classifier supplies the remaining time.
+function liftRoot(z,c,side,sign){
+ const a=z.re-c,b=z.im,r=Math.hypot(a,b);
+ let u,v;
+ if(a>=0){u=Math.sqrt((r+a)/2);v=u?b/(2*u):0;}
+ else {v=(b<0||b===0&&side<0?-1:1)*Math.sqrt((r-a)/2);u=b===0?0:b/(2*v);}
+ return C(sign*u,sign*v);
+}
+function landingPoint(c,y,word){
+ if(!word.length)return C(c-y*y);
+ let z=C(0,word[0]*y),side=word[0];
+ for(let i=1;i<word.length;i++){z=liftRoot(z,c,side,word[i]);side*=word[i];}
+ return z;
+}
+function landingGeometry(c,{depth=7,segments=32}={}){
+ const target=boundedRealTarget(c);
+ if(!target||!Number.isInteger(depth)||depth<0||depth>10||!Number.isInteger(segments)||segments<2||segments>128)return null;
+ const radius=Math.sqrt(Math.max(0,target.beta+c)),curves=[];
+ if(!radius||!depth)return {radius,segments,depth,curves};
+ function record(word,points,side){
+  let minRe=Infinity,maxRe=-Infinity,minIm=Infinity,maxIm=-Infinity,pad=0;
+  for(let i=0;i<points.length;i++){
+   const p=points[i];minRe=Math.min(minRe,p.re);maxRe=Math.max(maxRe,p.re);minIm=Math.min(minIm,p.im);maxIm=Math.max(maxIm,p.im);
+   if(i)pad=Math.max(pad,abs(sub(p,points[i-1])));
+  }
+  return {word,depth:word.length,points,side,bounds:{minRe,maxRe,minIm,maxIm,pad}};
+ }
+ let level=[1,-1].map(sign=>record([sign],Array.from({length:segments+1},(_,i)=>C(0,sign*radius*i/segments)),sign));
+ for(let n=1;n<=depth;n++){
+  curves.push(...level);if(n===depth)break;
+  level=level.flatMap(curve=>[1,-1].map(sign=>record([...curve.word,sign],curve.points.map(z=>liftRoot(z,c,curve.side,sign)),curve.side*sign)));
+ }
+ return {radius,segments,depth,curves};
+}
+function landingEntry(c,classifier,y,depth,r=classifier.classify(c-y*y)){
+ return r.kind==='entered'&&r.n+depth<=classifier.horizon?{kind:'entered',n:r.n+depth,phase:r.phase,axisSteps:depth}:{kind:'unresolved',n:classifier.horizon,axisSteps:depth};
+}
+// A forward pin probe is exact binary64 axis membership only. The drawn
+// curves use inverse branch words instead, not an imaginary tolerance.
+function complexEntry(c,classifier,z){
+ if(!finite(z))return {kind:'unresolved',n:0};
+ const bound=Math.max(2,Math.abs(c)),horizon=classifier.horizon,beta=boundedRealTarget(c)?.beta;
+ for(let n=0;n<=horizon;n++){
+  if(!finite(z)||abs(z)>bound)return {kind:'escaped',n};
+  if(z.im===0){
+   if(beta!==undefined&&Math.abs(z.re)>beta)return {kind:'outside',n};
+   const r=classifier.classify(z.re);
+   if(r.kind==='escaped'&&n+r.n<=horizon)return {kind:'escaped',n:n+r.n};
+   if(r.kind==='entered'&&n+r.n<=horizon)return {...r,n:n+r.n,axisSteps:n};
+   return {kind:'unresolved',n:horizon,axisSteps:n};
+  }
+  if(n<horizon)z=f(z,C(c));
+ }
+ return {kind:'unresolved',n:horizon};
+}
 // f^(L+P-1)(0) = -f^(L-1)(0) forces first landing at L,
 // excluding the same-sign inherited relation. The landing must be
 // primitive period P and repelling; L is tested independently.
@@ -214,5 +280,5 @@ function discover(input,options={}){
  if(!mergers.length)return fail(stop);
  return {status:'verified',realAxis,points,mergers,basePeriod:p,centers:centers.map(canonical),periods,accumulation:{...accumulation,limit},stop};
 }
-return {inspect,real,realIntervals,realEvidence,verify,solve,phases,discover,image,entryClassifier,entryBucket,ENTRY_BUCKETS,MAX_BANDS};
+return {inspect,real,realIntervals,realEvidence,verify,solve,phases,discover,image,entryClassifier,entryBucket,boundedRealTarget,landingPoint,landingGeometry,landingEntry,complexEntry,ENTRY_BUCKETS,MAX_BANDS};
 });
