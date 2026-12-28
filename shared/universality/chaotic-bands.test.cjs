@@ -44,3 +44,50 @@ test('non-main real period-three and complex rabbit copies use their own tips, l
  assert.equal(B.discover({degree:3,center:C(0),period:1}).status,'unresolved');
  assert.equal(B.verify(C(-1),2,5),null,'attracting center is not a repelling merger');
 });
+
+test('first entry into the real band union distinguishes finite gap entry, escape and unresolved',()=>{
+ const c=-1.5,r=B.real(c),entry=B.entryClassifier(c,r,32);
+ for(const b of r.bands)for(const x of [b.lo,(b.lo+b.hi)/2,b.hi])assert.deepEqual(entry.classify(x),{kind:'entered',n:0,phase:b.phase});
+ assert.equal(entry.classify(-.7).n,1);
+ assert.equal(entry.classify(-.9).n,2);
+ assert.deepEqual(entry.classify((1-Math.sqrt(7))/2),{kind:'unresolved',n:32});
+ assert.deepEqual(entry.classify(3),{kind:'escaped',n:0});
+ assert.deepEqual(B.entryClassifier(c,r,1).classify(-.9),{kind:'unresolved',n:1});
+ assert.equal(B.entryClassifier(c,B.real(-1),128),null);
+ const data=entry.sample(-.9375,-.62109375,512);
+ assert.equal(data.counts['0'],0);
+ assert.equal(data.counts['1']+data.counts['2']>0,true);
+ assert.ok(data.counts['3–4']>0);
+ assert.equal(Object.values(data.counts).reduce((a,b)=>a+b),512);
+ assert.equal(data.values.length,512);
+ for(const [x,N] of [[-2,1],[-1.43,4],[-1.407,8],[-1.402,16],[-1.78,12]]){
+  const r=B.real(x),entry=B.entryClassifier(x,r,128);assert.equal(r.period,N);
+  for(const b of r.bands)assert.equal(entry.classify((b.lo+b.hi)/2).n,0);
+  const data=entry.sample(-2,2,512);assert.ok(data.counts['0']>0);
+  assert.equal(Object.values(data.counts).reduce((a,b)=>a+b),512);
+  if(x===-2)assert.equal(data.counts['0'],512);
+ }
+});
+
+test('entry strip clips the physical real line under camera rotation and return-map scaling',()=>{
+ const vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');
+ const r=B.real(-1.5),v={cx:-.8,cy:0,w:.4,a:0};
+ const context={ChaoticBands:B,UniversalityReturnField:F,ChaoticBandOverlay:{available:c=>!c.polar,result:()=>r},view:v,window:{},needDraw:false};
+ const project=(x,y)=>{const dx=x-v.cx,dy=y-v.cy,c=Math.cos(v.a),s=Math.sin(v.a);return [{x:200+(dx*c+dy*s)*400/v.w,y:100+(dx*s-dy*c)*400/v.w,x0:0,y0:0,w:400,h:200}];};
+ context.spots=project;
+ vm.runInNewContext(fs.readFileSync(path.join(__dirname,'../../explore/birth-of-structure-lab/band-entry-overlay.js'),'utf8'),context);
+ const overlay=context.window.BandEntryOverlay,c={seed:C(-1.5)};
+ assert.equal(overlay.observation(c).reason,'Off');
+ overlay.toggle(true);
+ const s=overlay.observation(c);near(s.span.lo,-1);near(s.span.hi,-.6);assert.equal(s.sample.count,512);
+ v.a=Math.PI/2;
+ const rot=overlay.observation(c);near(rot.span.lo,-.9);near(rot.span.hi,-.7);near(rot.span.start.x,rot.span.end.x);
+ v.a=0;v.cy=2;assert.match(overlay.observation(c).reason,/outside the view/);
+ v.cx=0;v.cy=.8;v.w=.4;
+ const norm={...c,returnMap:{scale:C(0,1)}},ns=overlay.observation(norm);
+ near(ns.span.lo,-.9);near(ns.span.hi,-.7);
+ assert.match(overlay.lines(C(0,.9),norm)[0],/2 steps/);
+ assert.equal(overlay.lines(C(.01,.9),norm).length,0);
+ assert.match(overlay.observation({...c,seed:C(-1.5,.01)}).reason,/Real parameters only/);
+ assert.match(overlay.observation({...c,polar:true}).reason,/Cartesian/);
+});

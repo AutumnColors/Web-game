@@ -353,3 +353,33 @@ test('Complex bulb reverse path labels sampled phases honestly and stops at its 
  await page.waitForFunction(()=>document.querySelector('[data-play]').textContent==='Play'&&document.querySelector('[data-global]').value===document.querySelector('[data-global]').max);
  assert.ok(await page.evaluate(()=>Math.abs(cfg.seed.im-.894944826)<1e-7&&ChaoticBandOverlay.result(cfg).status==='unresolved'));
 }));
+
+test('First Band Entry overlays real gaps independently and follows the native coordinates',()=>phone('#f=julia&jp=2&c=-1.5,0&x=-0.8228756555&y=0&w=0.4&m=escape',async(page,panel)=>{
+ await page.getByRole('button',{name:'Layers',exact:true}).click();
+ const toggle=panel.locator('#band-entry-toggle'),status=panel.locator('#band-entry-status');
+ assert.equal(await toggle.isChecked(),false);
+ await toggle.check();assert.match(await status.innerText(),/^2 real bands/);
+ await panel.locator('#chaotic-band-toggle').uncheck();
+ assert.equal(await toggle.isChecked(),true);
+ assert.equal(await page.evaluate(()=>cfg.mode),'escape');
+ await panel.locator('#band-entry-horizon').selectOption('32');
+ const data=await page.evaluate(()=>{const o=BandEntryOverlay.observation(cfg);return {counts:o.sample.counts,scope:[o.sample.lo,o.sample.hi],pin:BandEntryOverlay.lines({re:-.9,im:0},cfg),complex:BandEntryOverlay.lines({re:-.9,im:.01},cfg)};});
+ assert.ok(data.counts['1']>0&&data.counts['2']>0&&data.counts['3–4']>0);
+ assert.match(data.pin[0],/2 steps/);assert.deepEqual(data.complex,[]);
+ assert.match(await panel.locator('#band-entry-distribution').innerText(),/512 uniform samples/);
+ await panel.locator('#band-entry-focus').click();
+ assert.ok(await page.evaluate(()=>Math.abs(view.cx-(-.9375-.62109375)/2)<1e-10));
+ await page.getByRole('button',{name:'Renormalization',exact:true}).click();
+ await panel.locator('#renorm-step').click();
+ assert.equal(await page.evaluate(()=>cfg.returnMap.period),2);
+ assert.ok(await page.evaluate(()=>{const Z=UniversalityReturnField.complex,p=Z.div(Z.C(-.9),cfg.returnMap.scale);return BandEntryOverlay.lines(p,cfg)[0].includes('2 steps');}));
+ await panel.getByRole('button',{name:'Close panel'}).click();
+ await page.evaluate(()=>applyConfig({...clone(cfg),seed:{re:-1,im:0},returnMap:null},{cx:0,cy:0,w:3.4,a:0}));
+ await page.getByRole('button',{name:'Layers',exact:true}).click();
+ assert.match(await status.innerText(),/No separated cycling intervals/);
+ assert.equal(await panel.locator('#band-entry-focus').isDisabled(),true);
+ await panel.getByRole('button',{name:'Close panel'}).click();
+ await page.evaluate(()=>applyConfig({...clone(cfg),seed:{re:-.1,im:.65},returnMap:null},{cx:0,cy:0,w:3.4,a:0}));
+ await page.getByRole('button',{name:'Layers',exact:true}).click();
+ assert.match(await status.innerText(),/Real parameters only/);
+}));
