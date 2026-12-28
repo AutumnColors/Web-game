@@ -313,7 +313,7 @@ test('Attachment client retries a stale worker once, then reports a version mism
     constructor(url){this.url=String(url);workers.push(this);}
     terminate(){this.terminated=true;}
     postMessage(message){
-     const protocol=recover&&workers.length===2?2:undefined;
+     const protocol=recover&&workers.length===2?3:undefined;
      queueMicrotask(()=>this.onmessage({data:{id:message.id,protocol,result:protocol?{status:'verified'}:{status:'unresolved',reason:'Calculation failed: OPS[op] is not a function'}}}));
     }
    }
@@ -330,13 +330,44 @@ test('Attachment client retries a stale worker once, then reports a version mism
 test('The worker rejects a mixed-version engine and propagates the fresh URL to its import',()=>{
  const vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');
  const source=fs.readFileSync(path.join(__dirname,'attachment-worker.js'),'utf8');
- for(const protocol of [undefined,2]){
+ for(const protocol of [undefined,3]){
   const replies=[],imports=[],self={location:{href:'https://example.com/shared/universality/attachment-worker.js?v=fibonacci-start-2&fresh=42'},postMessage:x=>replies.push(x)};
   const engine={workerProtocol:protocol,discoverFibonacci:()=>({status:'verified'})};
   vm.runInNewContext(source,{self,URL,AttachmentFinder:engine,importScripts:(...args)=>imports.push(...args)});
   self.onmessage({data:{id:1,op:'fibonacci',input:{},options:{}}});
   assert.match(imports[1],/fresh=42/);
-  assert.equal(replies[0].protocol,protocol===2?2:0);
-  assert.equal(replies[0].result.status,protocol===2?'verified':'unresolved');
+  assert.equal(replies[0].protocol,protocol===3?3:0);
+  assert.equal(replies[0].result.status,protocol===3?'verified':'unresolved');
+ }
+});
+
+test('Golden rotation stays on one component and generates exact tuned ray pairs',()=>{
+ const A=require('./attachment-finder.js');
+ const S=require('../../explore/birth-of-structure-lab/siegel-pair.js');
+ for(const [p,re,im] of [[1,0,0],[2,-1,0],[3,-.122561166876654,.744861766619744],[3,-1.754877666246693,0]]){
+  const r=A.discoverGolden({degree:2,period:p,center:{re,im}});
+  assert.equal(r.status,'verified');assert.equal(r.period,p);
+  assert.ok(r.limit.residual<1e-10&&r.limit.multiplierResidual<1e-8);
+  const clock={rule:'golden',degree:2,p,z:r.limit.z,...r.limit.c,level:0,member:'raw'};
+  assert.ok(S.validate(clock));assert.equal(S.validate({...clock,re:clock.re+.001}),false);
+  const pairs=S.levels(clock);
+  assert.deepEqual(pairs.slice(0,3).map(q=>[q.a,q.b]),[[p,2*p],[2*p,3*p],[3*p,5*p]]);
+  for(const row of r.rows){
+   assert.ok(row.residual<1e-10&&row.multiplierResidual<1e-8);
+   assert.equal(row.external.status,'verified');
+   const [a,b]=row.external.angles.map(x=>x.split('/').map(BigInt)),D=2n**BigInt(row.period)-1n;
+   const u=a[0]*(D/a[1]),v=b[0]*(D/b[1]),shift=2n**BigInt(p),orbit=[u];
+   for(let j=1;j<row.denominator;j++)orbit.push(orbit.at(-1)*shift%D);
+   assert.equal(new Set(orbit).size,row.denominator);assert.ok(orbit.includes(v));assert.equal(orbit.at(-1)*shift%D,u);
+   const sorted=orbit.slice().sort((x,y)=>x<y?-1:1);
+   assert.equal((sorted.indexOf(orbit[1])-sorted.indexOf(u)+orbit.length)%orbit.length,row.numerator);
+  }
+  if(p===1){assert.deepEqual(r.rows.slice(0,4).map(x=>x.external.angles),[['1/3','2/3'],['5/7','6/7'],['21/31','22/31'],['181/255','182/255']]);
+   assert.ok(Math.hypot(r.limit.c.re+.3905408702184,r.limit.c.im+.5867879073469687)<1e-13);}
+  const row=pairs[2],ReturnMap=require('../../explore/birth-of-structure-lab/return-map.js');
+  const a=S.map(clock,row,'A'),b=S.map(clock,row,'B');assert.deepEqual(a.scale,b.scale);
+  const run=m=>ReturnMap.create(m.c,m.period,m.scale,2);
+  const z={re:.01,im:.02},actual=run(a).step(run(b).step(z)),composed=ReturnMap.create(a.c,a.period+b.period,a.scale,2).step(z);
+  assert.ok(Math.hypot(actual.re-composed.re,actual.im-composed.im)<1e-9);
  }
 });

@@ -155,6 +155,10 @@ function adoptMap(r){
 
 /* Keep the module consistent with the viewer: another system resets to f. */
 function sync(){
+  if(pathClockFor(cfg)?.rule==='golden'){
+    if(state.path!=='golden'){stopPlaying();Object.assign(state,fresh(),{path:'golden',key:'',system:'',mode:'time',rings:false});initial=null;FL.hashParts.rl='';FL.writeHash();}
+    setTimeScale();return;
+  }
   const a=supported()?adapter():null,before=JSON.stringify([state.key,state.system,state.path,state.n,state.p,state.m,state.source,state.mode,state.A,state.center]);
   if(!a){if(state.key){Object.assign(state,fresh(),{key:'',system:''});stopPlaying();writeLink();}setTimeScale();return;}
   if(a.key!==state.key){const linked=initial&&state.key===''; Object.assign(state,fresh(),{key:a.key,system:a.system});if(!linked)initial=null;stopPlaying();}
@@ -199,6 +203,7 @@ function cameraBetween(cam,from,to){
 
 /* One transition for steps, previous, reset, a new α, mode, centre, base period or multiplier. */
 function change(patch){
+  if(pathClockFor(cfg)?.rule==='golden')return 'Use the paired Siegel controls for this golden parameter.';
   if(blocked())return 'blocked';
   sync();
   const a=adapter();if(!a)return 'No dynamics to renormalize in this plane.';
@@ -291,6 +296,7 @@ function pick(){
 }
 // return radii |Dₖ| about the centre, and the critical points while one is being chosen
 function draw(){
+  if(pathClockFor(cfg)?.rule==='golden')return;
   if(!supported()||coordOf(cfg)!=='cartesian'||!picking&&!state.rings)return;
   const a=adapter(),q=center(),f=frame(),place=z=>{const v=f.map?R.mul(R.sub(z,f.q),f.A):z;return toScreen(v.re,v.im);};
   ctx.save();ctx.lineWidth=DPR;
@@ -351,6 +357,7 @@ const CSS='#renormalization-panel{display:grid;gap:9px}#renormalization-panel [h
 function mount(root,{close,alphaGrid}={}){
   refresh=null;sync();
   if(!document.getElementById('renorm-style')){const st=el('style',CSS);st.id='renorm-style';document.head.append(st);}
+  if(pathClockFor(cfg)?.rule==='golden'){SiegelPanel.mount(root);return;}
   const box=el('section');box.id='renormalization-panel';root.append(box);
   const first=adapter();if(!first){box.append(el('small','Renormalization acts on the dynamics of a map: open a Julia set or another dynamical plane.'));return;}
   const add=(tag,id,text,parent=box)=>{const x=el(tag,text);if(id)x.id=id;parent.append(x);return x;};
@@ -508,7 +515,7 @@ function mount(root,{close,alphaGrid}={}){
 function tick(){try{sync();}catch(e){console.warn('Renormalization:',e);}birthSchedulePassiveUI(tick);}
 loadRegistry().catch(()=>{});tick();
 window.RenormalizationPanel={supported,mount,draw,nativePoint,load:loadRegistry,
-  state:()=>({n:state.n,p:state.p,m:fibClock()?null:state.m,clock:fibClock(),known:supported()?recognised()?.id||null:null,armed:state.raw,mode:mode(),automatic:state.source==='auto',source:supported()?resolve():null,center:center()?{...center()}:null,A:{...state.A},playing:!!playing,timeScale:window.labEscapeTimeScale||1}),
-  snapshot:()=>{if(!supported()||!(state.n||state.p>1&&!state.raw))return null;const q=center(),r=activeMap();return {mode:mode(),level:state.n,basePeriod:state.p,multiplier:fibClock()?null:state.m,clock:fibClock(),returnTime:periodAt(state.n),scale:{...state.A},source:resolve(),center:q?{re:q.re,im:q.im,order:q.order}:null,map:r?'w ↦ A·[f^N(q + w/A) − q]':null};},
+  state:()=>pathClockFor(cfg)?.rule==='golden'?{n:cfg.pathClock.level,p:cfg.pathClock.p,m:null,clock:{...cfg.pathClock},mode:'paired',source:'measured',playing:false}:({n:state.n,p:state.p,m:fibClock()?null:state.m,clock:fibClock(),known:supported()?recognised()?.id||null:null,armed:state.raw,mode:mode(),automatic:state.source==='auto',source:supported()?resolve():null,center:center()?{...center()}:null,A:{...state.A},playing:!!playing,timeScale:window.labEscapeTimeScale||1}),
+  snapshot:()=>{if(pathClockFor(cfg)?.rule==='golden')return {mode:'paired',level:cfg.pathClock.level,basePeriod:cfg.pathClock.p,clock:{...cfg.pathClock},returnTime:cfg.returnMap?.period||1,scale:cfg.returnMap?.scale||C(1),source:'measured'};if(!supported()||!(state.n||state.p>1&&!state.raw))return null;const q=center(),r=activeMap();return {mode:mode(),level:state.n,basePeriod:state.p,multiplier:fibClock()?null:state.m,clock:fibClock(),returnTime:periodAt(state.n),scale:{...state.A},source:resolve(),center:q?{re:q.re,im:q.im,order:q.order}:null,map:r?'w ↦ A·[f^N(q + w/A) − q]':null};},
   step:n=>change({n}),set:patch=>change(patch),setMode:v=>['time','space'].includes(v)?change({mode:v}):'Unknown mode',play,open:k=>{const x=T.accumulations(adapter(),registry,saved).find(q=>q.id===k);return x?openKnown(x):'Unknown accumulation point';}};
 })();

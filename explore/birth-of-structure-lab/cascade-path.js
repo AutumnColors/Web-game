@@ -139,6 +139,17 @@ function fromFibonacci(result,reference){
  if(estimate){push(estimate.limit,'limit','Accumulation · '+(canonical?'library reference (route matched)':'numerical estimate'),rows.length);path.limit=path.stop=points.length-1;}
  return path;
 }
+function fromGolden(result){
+ const {center,period,rows,limit}=result,points=[];
+ const push=(c,kind,label,n,external)=>points.push({c,kind,label,n,external,length:(points.at(-1)?.length||0)+(points.length?abs(sub(c,points.at(-1).c)):0)});
+ push(center,'center','Period '+period+' center',0);
+ rows.forEach((r,i)=>push(r.c,'fork',r.numerator+'/'+r.denominator+' · period '+r.period+' attachment',i+1,r.external));
+ push(limit.c,'limit','Accumulation · golden rotation',rows.length+1);
+ return {points,rows:[{c:center,N:period}],source:'golden',golden:{p:period,z:limit.z},result,
+  cls:{criticalDegree:2,levels:{max:rows.length},alpha:{value:null},delta:{value:null}},
+  constants:{alpha:{value:null,source:'variable'},delta:{value:null,source:'variable'}},
+  width:Math.min(3.2,6*abs(sub(points[1].c,center))),limit:points.length-1,stop:points.length-1};
+}
 function sample(path,t){
  const p=path.points,i=Math.floor(t),a=p[i],b=p[i+1];
  if(i===t)return a;
@@ -157,5 +168,5 @@ function position(path,key,x){
  const a=pts[i-1][key];
  return i-1+(x-a)/(pts[i][key]-a);
 }
-return {attachment,choices,build,savedRoute,routeIdentity,scalingConstants,fromDiscovery,fromFibonacci,sample,position};
+return {attachment,choices,build,savedRoute,routeIdentity,scalingConstants,fromDiscovery,fromFibonacci,fromGolden,sample,position};
 });

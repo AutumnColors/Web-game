@@ -266,3 +266,34 @@ test('Fibonacci displays a custom interval, real-axis support and explicit advan
  await panel.locator('[data-find]').click();
  await panel.locator('[data-summary]').filter({hasText:'3 → 5 → 8 → 13'}).waitFor();
 }));
+
+test('Golden ray path tunes a complex component and restores the paired clock after reload',()=>phone(M,async(page,panel)=>{
+ await openPath(page);await select(page,-.122561166876654,.744861766619744);
+ await panel.locator('[data-start-info]').filter({hasText:'period 3 '}).waitFor();
+ await panel.locator('[data-rule]').selectOption('golden');
+ await panel.locator('[data-find]').click();
+ await panel.locator('[data-summary]').filter({hasText:'Golden rotation'}).waitFor();
+ await panel.locator('[data-landmark]').selectOption('1');
+ assert.match(await panel.locator('[data-golden-rays]').innerText(),/10\/63 and 17\/63/);
+ await panel.locator('[data-draw-rays]').click();
+ assert.deepEqual(await page.evaluate(()=>ParameterRays.results().map(r=>r.label)),['10/63','17/63']);
+ await panel.locator('[data-landmark]').selectOption('9');
+ await panel.locator('[data-play]').click();
+ await page.waitForFunction(()=>document.querySelector('[data-play]').textContent==='Play'&&document.querySelector('[data-global]').value===document.querySelector('[data-global]').max);
+ await panel.locator('[data-fold]').click();
+ await panel.locator('[data-renormalize]').click();
+ await page.locator('[data-pair-info]').filter({hasText:'A = f^3 · B = f^6'}).waitFor();
+ await panel.locator('[data-show]').click();
+ assert.equal(await page.evaluate(()=>cfg.returnMap.period),3);
+ const scale=await page.evaluate(()=>cfg.returnMap.scale);
+ await panel.getByRole('combobox',{name:'Active Siegel return'}).selectOption('B');
+ assert.deepEqual(await page.evaluate(()=>[cfg.returnMap.period,cfg.returnMap.scale]),[6,scale]);
+ await panel.locator('#renorm-step').click();
+ assert.equal(await page.evaluate(()=>cfg.returnMap.period),9);
+ await page.waitForFunction(()=>location.hash.includes('pathClock=golden')&&location.hash.includes('rk=9'));
+ await page.reload();await page.waitForFunction(()=>cfg.pathClock?.rule==='golden'&&cfg.returnMap?.period===9);
+ await page.getByRole('button',{name:'Renormalization',exact:true}).click();
+ await panel.locator('[data-pair-info]').filter({hasText:'A = f^6 · B = f^9'}).waitFor();
+ await panel.locator('#renorm-undo').click();assert.equal(await page.evaluate(()=>cfg.returnMap.period),6);
+ await panel.locator('#renorm-reset').click();assert.equal(await page.evaluate(()=>cfg.returnMap),null);
+}));
