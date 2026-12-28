@@ -150,6 +150,21 @@ function fromGolden(result){
   constants:{alpha:{value:null,source:'variable'},delta:{value:null,source:'variable'}},
   width:Math.min(3.2,6*abs(sub(points[1].c,center))),limit:points.length-1,stop:points.length-1};
 }
+// Chaotic-side landmarks come from a separate repelling-landing solver.
+// Navigation connects validated checkpoints; intermediate chords are not
+// guaranteed to belong to the connectedness locus or a chaotic regime.
+function fromChaotic(result,options=[]){
+ const {basePeriod:p,accumulation:e,mergers}=result,points=[];
+ const limit=e.limit;
+ const saved=savedRoute(options,{degree:2,period:p,center:result.centers[0]},2);
+ const reference=saved?.cls.specimens[0].c.value;
+ const matched=reference&&abs(sub(reference,limit))<=Math.max(e.uncertainty*4,1e-12);
+ const alpha=matched?saved.cls.alpha.value:e.alpha,delta=matched?saved.cls.delta.value:e.delta;
+ function push(q){const last=points.at(-1);points.push({...q,length:last?last.length+abs(sub(q.c,last.c)):0});}
+ result.points.forEach(push);
+ push({kind:'limit',c:matched?reference:limit,label:'Accumulation · '+(matched?'library (route matched)':'numerical estimate'),n:mergers.length,N:null});
+ return {points,source:'chaotic',result,chaotic:true,rows:[{N:p,c:points[0].c}],cls:{criticalDegree:2,repetition:2,levels:{max:mergers.length},alpha:{value:alpha},delta:{value:delta}},constants:{alpha:{value:alpha,source:matched?'library':alpha?'measured':'unavailable'},delta:{value:delta,source:matched?'library':'measured'}},width:Math.min(3.2,6*abs(sub(points[0].c,points.at(-1).c))),juliaUnit:p===1?C(1):div(e.returnScale,e.limit),limit:points.length-1,stop:points.length-1};
+}
 function sample(path,t){
  const p=path.points,i=Math.floor(t),a=p[i],b=p[i+1];
  if(i===t)return a;
@@ -168,5 +183,5 @@ function position(path,key,x){
  const a=pts[i-1][key];
  return i-1+(x-a)/(pts[i][key]-a);
 }
-return {attachment,choices,build,savedRoute,routeIdentity,scalingConstants,fromDiscovery,fromFibonacci,fromGolden,sample,position};
+return {attachment,choices,build,savedRoute,routeIdentity,scalingConstants,fromDiscovery,fromFibonacci,fromGolden,fromChaotic,sample,position};
 });

@@ -75,6 +75,7 @@ function drawPlane(){
   g.fillStyle='#000';g.fillRect(0,0,2*S,2*S);
   if(src){const sx=(win.cx-win.w/2-(home.cx-home.w/2))/home.sx,sy=((home.cy+home.w/2*home.H/home.W)-(win.cy+win.w/2))/home.sx,sw=win.w/home.sx;g.imageSmoothingEnabled=true;g.drawImage(src,sx,sy,sw,sw,0,0,2*S,2*S);}
   drawLandmarks(win,cfg);
+  window.ChaoticBandOverlay?.draw(g,cfg,(re,im)=>{const [x,y]=toMap(win,re,im);return [{x,y,x0:0,y0:0,w:2*S,h:2*S}];},{mini:true});
   const corners=[[0,0],[Wd,0],[Wd,Hd],[0,Hd]].map(([x,y])=>toWorld(x,y)).filter(p=>Number.isFinite(p[0])&&Number.isFinite(p[1])).map(p=>toMap(win,p[0],p[1]));
   if(corners.length===4){
     const size=Math.max(...corners.map(p=>Math.hypot(p[0]-corners[0][0],p[1]-corners[0][1])));
@@ -104,7 +105,7 @@ function draw(){
   for(const t of tabs)t.setAttribute('aria-pressed',String(t.dataset.tab===tab));
   tab==='parameter'?drawParameter():drawPlane();
 }
-function key(){if(window.modularViewer)return window.modularViewer.mapKey();return JSON.stringify([tab,cfg.fractal,cfg.seed,cfg.fk,cfg.juliaPower,cfg.power,cfg.polar,cfg.bottcher,cfg.expCoord,view.cx,view.cy,view.w,view.a,Wd,Hd,pin&&[pin.re,pin.im],home?.imgs?.length,home&&home.w,JuliaAlbumMarkers.revision()]);}
+function key(){if(window.modularViewer)return window.modularViewer.mapKey();return JSON.stringify([tab,cfg.fractal,cfg.seed,cfg.fk,cfg.juliaPower,cfg.power,cfg.polar,cfg.bottcher,cfg.expCoord,view.cx,view.cy,view.w,view.a,Wd,Hd,pin&&[pin.re,pin.im],home?.imgs?.length,home&&home.w,JuliaAlbumMarkers.revision(),window.ChaoticBandOverlay?.revision()]);}
 function tick(){if(!open)return;const k=key();if(k!==lastKey){lastKey=k;draw();}birthSchedulePassiveUI(tick);}   // stays open across systems; draw() explains when a tab is unavailable
 function show(){if(!available())return false;open=true;box.hidden=false;lastKey='';tick();return true;}
 function hide(){open=false;box.hidden=true;}

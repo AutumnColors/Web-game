@@ -2,9 +2,10 @@
 'use strict';
 const mathURL=new URL('attachment-finder.js?v=golden-1',self.location.href),fresh=new URL(self.location.href).searchParams.get('fresh');
 if(fresh)mathURL.searchParams.set('fresh',fresh);
-importScripts('return-field.js?v=paths-1',mathURL.href);
+importScripts('return-field.js?v=paths-1',mathURL.href,'chaotic-bands.js?v=1');
 const PROTOCOL=3,OPS={
   component(input,o){try{const k=AttachmentFinder.resolveParentComponent(input,o);return {status:'verified',degree:k.degree,period:k.period,center:k.center,radius:k.radius};}catch(e){return {status:e.status||'unresolved',reason:e.message};}},
+  chaotic:(input,o)=>ChaoticBands.discover(input,o),
   golden:(input,o)=>AttachmentFinder.discoverGolden(input,o),
   fibonacci:(input,o)=>AttachmentFinder.discoverFibonacci(input,o),
   cascade:(input,o)=>AttachmentFinder.discoverCascade(input,o),

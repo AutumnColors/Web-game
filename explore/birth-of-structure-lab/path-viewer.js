@@ -6,7 +6,7 @@ function fineWindow(value,width,min,max){
 }
 window.PathViewer=(()=>{
  const P=CascadePath,Z=UniversalityReturnField.complex;
- const colors={center:'#66ebbf',fork:'#ffb464',limit:'#ce98ff'};
+ const colors={center:'#66ebbf',fork:'#ffb464',limit:'#ce98ff',tip:'#66ebbf',band:'#22d3ee',merger:'#ffb464'};
  let session=null,library;
  function degree(){
   if(!started||window.modularViewer||cfg.polar||cfg.logPolar||cfg.bottcher||cfg.expCoord||cfg.clean||cmp()||
@@ -71,7 +71,8 @@ window.PathViewer=(()=>{
   if(finder){window.AttachmentViewer.mount(root,s.d,()=>{window.AttachmentViewer.stop();mount(root);});return;}
   root.innerHTML=`
    <small data-start-info role="status"></small>
-   <label>Path rule<select data-rule aria-label="Path rule"><option value="multiply">Period multiplication</option><option value="fibonacci">Fibonacci · additive returns</option><option value="golden">Golden rotation · Fibonacci rays</option></select></label>
+   <label>Path rule<select data-rule aria-label="Path rule"><option value="multiply">Period multiplication</option><option value="fibonacci">Fibonacci · additive returns</option><option value="golden">Golden rotation · Fibonacci rays</option><option value="chaotic">Chaotic side · band splitting (×2)</option></select></label>
+   <small data-chaotic-help hidden>Find the selected bulb’s doubling limit, then solve landmarks from its chaotic-side tip toward that same limit. Real parameters show bands; complex parameters show finite postcritical phases. Chords are navigation only.</small>
    <small data-golden-help hidden>Follow Fibonacci rotation numbers on the boundary of the selected component, not successive child bulbs.</small>
    <div data-fib-seeds hidden><small>Tap one bulb on the real axis. Choose the first return-time interval Δ; the finder locates the next bulb.</small>
    <label data-fib-gap-row>Initial interval Δ<input data-fib-gap aria-label="Initial interval" type="number" inputmode="numeric" min="1" max="511" step="1"></label>
@@ -90,7 +91,7 @@ window.PathViewer=(()=>{
   input.value=PathViewer.multiplier;
   for(const m of [2,3,4,5,6]){const b=document.createElement('button');b.type='button';b.textContent='×'+m;b.onclick=()=>{if(!input.disabled)input.value=m;};q('presets').append(b);}
   let options=[],fibReference=null;
-  const isFib=()=>q('rule').value==='fibonacci',isGolden=()=>q('rule').value==='golden',additive=()=>isFib()||isGolden();
+  const isFib=()=>q('rule').value==='fibonacci',isGolden=()=>q('rule').value==='golden',isChaotic=()=>q('rule').value==='chaotic',additive=()=>isFib()||isGolden()||isChaotic();
   const pair=[null,null],gap=q('fib-gap'),advanced=q('fib-advanced');
   const isReal=k=>!!k&&Math.abs(k.center.im)<=1e-12;
   const validGap=p=>Number.isInteger(+gap.value)&&+gap.value>=1&&p+ +gap.value<=512;
@@ -109,9 +110,9 @@ window.PathViewer=(()=>{
    q('fib-pair').textContent=pair.map((v,i)=>(i?'B':'A')+': '+(v?'period '+v.period+' · '+coordinate(v.center):'not selected')).join(' | ')+(pair.every(Boolean)&&!pairValid()?' · B must have a larger period.':'');
   },showStart=t=>{q('start-info').textContent=t;refresh();};
   // Follow a new selection while this form is open, replacing a reading still in progress. A running search keeps its start.
-  q('rule').querySelector('[value=fibonacci]').disabled=q('rule').querySelector('[value=golden]').disabled=s.d!==2;q('rule').parentElement.hidden=s.d!==2;
+  q('rule').querySelector('[value=chaotic]').disabled=q('rule').querySelector('[value=fibonacci]').disabled=q('rule').querySelector('[value=golden]').disabled=s.d!==2;q('rule').parentElement.hidden=s.d!==2;
   q('rule').onchange=()=>{
-   q('fib-seeds').hidden=!isFib();q('golden-help').hidden=!isGolden();q('multiplier-row').hidden=q('presets').hidden=additive();q('saved').hidden=additive()||!options.length;
+   q('fib-seeds').hidden=!isFib();q('golden-help').hidden=!isGolden();q('chaotic-help').hidden=!isChaotic();q('multiplier-row').hidden=q('presets').hidden=additive();q('saved').hidden=additive()||!options.length;
    status('');refresh();
   };
   gap.oninput=()=>{status('');refresh();};
@@ -125,6 +126,19 @@ window.PathViewer=(()=>{
   q('attachments').onclick=()=>{const m=parseMultiplier(input.value);if(m)PathViewer.multiplier=m;stop();mount(root,{finder:true});};
   q('cancel').onclick=()=>AttachmentClient.cancel();
   q('find').onclick=async()=>{
+   if(isChaotic()){
+    if(!current(s))return;
+    searching(true);status('Finding the periodic-side limit of the selected bulb…');
+    const result=await AttachmentClient.run('chaotic',{degree:s.d,center:s.component.center,period:s.component.period},{onProgress:p=>{
+     if(session!==s)return;
+     if(p.side==='chaotic')status('Verified repelling landing · P'+p.period);
+     else if(p.stage==='generation')status('Finding limit · period '+p.period);
+    }});
+    if(session!==s)return;
+    if(degree()!==s.d){s.searching=false;window.closeViewerPanel();return;}
+    if(result.status==='verified'){viewPath(root,s,P.fromChaotic(result,options),q);return;}
+    searching(false);status(result.reason||'Chaotic-side path unresolved.');return;
+   }
    if(isGolden()){
     if(!current(s))return;
     searching(true);status('Solving golden multiplier and Fibonacci attachments…');
@@ -203,6 +217,10 @@ window.PathViewer=(()=>{
   };
  }
  function summary(path){
+  if(path.chaotic){
+   const r=path.result,d=r.mergers.at(-1)?.delta,counts=r.mergers.map(q=>q.N).join(' → ');
+   return 'Chaotic side · '+counts+' → … · '+(r.realAxis?'band counts at resolved interior checkpoints; merger landmarks':'complex postcritical phases (not interval bands)')+'. δ from mergers: '+(d?coordinate(d,7):'not yet available')+'. '+r.stop+' Endpoint: '+path.points.at(-1).label+'. Navigation chords are not verified chaotic parameters.';
+  }
   if(path.golden)return 'Golden rotation · '+path.result.rows.map(r=>r.numerator+'/'+r.denominator).join(' → ')+' → ω. Period '+path.golden.p+' parent; limit solved independently (numerical). Chords are navigation, not external rays.';
   if(path.source==='fibonacci')return 'Fibonacci · '+path.result.periods.join(' → ')+'. '+path.result.stop.reason+' '+(path.limit===null?'No accumulation estimate.':path.fibonacci.limitSource==='library'?'Matched the saved Fibonacci accumulation point.':'Accumulation is a numerical extrapolation (uncertainty ≈ '+path.fibonacci.uncertainty.toExponential(1)+', not certified).')+' No constant α or δ. Segments connect centers, not attachment rays.';
   if(path.source==='library')return 'Saved cascade · α and δ from the library.';
@@ -218,7 +236,7 @@ window.PathViewer=(()=>{
   const baseWidth=path.width||3.2,unitScale=path.juliaUnit||{re:1,im:0};
   root.innerHTML=`
    <div class="path-row"><button data-back>‹ Paths</button><button data-jump>Accumulation</button></div>
-   <small data-summary></small><button data-renormalize hidden>Renormalize accumulation</button>
+   <small data-summary></small><button data-renormalize hidden>Renormalize accumulation</button><small data-chaotic-detail hidden></small>
    <div class="path-row"><button data-plane>Open Julia player</button><button data-fold hidden>Expand</button></div>
    <select aria-label="Path landmark" data-landmark></select>
    <button data-copy title="Copy complex coordinate"></button><small data-golden-rays hidden></small><button data-draw-rays hidden>Draw external ray pair</button><button data-save-limit hidden>Pin golden limit</button>
@@ -228,19 +246,21 @@ window.PathViewer=(()=>{
    <button data-out aria-label="Widen path range">−</button><button data-in aria-label="Narrow path range">+</button></div>
    <div class="path-row"><label><input type="checkbox" data-follow> Follow</label>
    <label><input type="checkbox" data-alpha> α zoom</label></div>
-   <small><span style="color:#66ebbf">Centers</span> · <span style="color:#ffb464">Bifurcations</span> · <span style="color:#ce98ff">Limit</span></small>`;
+   <small data-legend><span style="color:#66ebbf">Centers</span> · <span style="color:#ffb464">Bifurcations</span> · <span style="color:#ce98ff">Limit</span></small>`;
   q('summary').textContent=summary(path);
   if(limit===null){q('jump').disabled=true;q('jump').title='No reliable accumulation estimate';}
-  q('renormalize').hidden=!(path.golden&&path.golden.p<=2048||path.fibonacci?.maxLevel>=1)||limit===null;
-  q('save-limit').hidden=!path.golden;
-  q('save-limit').onclick=()=>{if(!s.julia&&!JuliaAlbumMarkers.isSaved(points[limit].c))JuliaAlbumMarkers.toggle(points[limit].c);q('save-limit').textContent='Golden limit pinned';};
+  q('renormalize').hidden=!(path.chaotic||path.golden&&path.golden.p<=2048||path.fibonacci?.maxLevel>=1)||limit===null;
+  if(path.chaotic){q('legend').textContent='Cyan: band / phase sample · orange: merger · purple: limit';q('renormalize').textContent='Renormalize selected parameter';q('chaotic-detail').hidden=false;for(const pt of points)window.ChaoticBandOverlay?.remember(pt);}
+  q('save-limit').hidden=!(path.golden||path.chaotic);
+  if(path.chaotic)q('save-limit').textContent='Pin accumulation';
+  q('save-limit').onclick=()=>{if(!s.julia&&!JuliaAlbumMarkers.isSaved(points[limit].c))JuliaAlbumMarkers.toggle(points[limit].c);q('save-limit').textContent=path.chaotic?'Accumulation pinned':'Golden limit pinned';};
   if(path.golden)q('save-limit').onclick();
   q('alpha').disabled=!path.constants.alpha.value;q('alpha').parentElement.title=path.constants.alpha.value?'α '+path.constants.alpha.source:'α unavailable';
-  JuliaAlbumMarkers.setComputed(path.golden?points.map(p=>({...p.c,label:p.label,...(p.kind==='limit'?{accumulation:true,kind:'accumulation'}:{kind:p.kind==='fork'?'bifurcation':'superstable'})})):(path.source==='discovered'||path.source==='fibonacci')?points.filter(p=>p.kind==='center'||p.kind==='fork').map(p=>({...p.c,kind:p.kind==='fork'?'bifurcation':'superstable',label:p.kind==='fork'?p.label.split(' attach')[0]:'P'+path.rows[p.n].N})):null);
+  JuliaAlbumMarkers.setComputed(path.chaotic?points.map(p=>({...p.c,label:p.label,kind:p.kind==='limit'?'accumulation':p.landing?'misiurewicz':'landmark',accumulation:p.kind==='limit'})):path.golden?points.map(p=>({...p.c,label:p.label,...(p.kind==='limit'?{accumulation:true,kind:'accumulation'}:{kind:p.kind==='fork'?'bifurcation':'superstable'})})):(path.source==='discovered'||path.source==='fibonacci')?points.filter(p=>p.kind==='center'||p.kind==='fork').map(p=>({...p.c,kind:p.kind==='fork'?'bifurcation':'superstable',label:p.kind==='fork'?p.label.split(' attach')[0]:'P'+path.rows[p.n].N})):null);
   const parameter=clone(cfg);
   // Saved paths retain earlier rows even when the first visible center is a child.
-  const p=path.rows[points[0].n].N,m=cls.repetition,fib=path.fibonacci,golden=path.golden,variable=!!(fib||golden);
-  const rotations=path.result?.steps?.map(step=>step.rotation.k)||[];
+  const p=path.rows[points[0].n].N,m=cls.repetition,fib=path.fibonacci,golden=path.golden,chaotic=path.chaotic,variable=!!(fib||golden||chaotic);
+  const rotations=chaotic?Array(path.result.mergers.length).fill(1):path.result?.steps?.map(step=>step.rotation.k)||[];
   function juliaFrame(base,c){
    return {...clone(base),fractal:'julia',juliaPower:s.d,seed:{...c},returnMap:null,
     pathClock:golden?(golden.p<=2048&&c.re===points[limit].c.re&&c.im===points[limit].c.im?{rule:'golden',degree:2,p:golden.p,z:golden.z,re:c.re,im:c.im,level:0,member:'raw'}:null):fib?(limit!==null&&fib.maxLevel>=1&&c.re===points[limit].c.re&&c.im===points[limit].c.im?{rule:'fibonacci',p:fib.p,q:fib.q,maxLevel:fib.maxLevel,degree:s.d,re:c.re,im:c.im}:null):{p,m,rotations,degree:s.d,re:c.re,im:c.im}};
@@ -276,7 +296,7 @@ window.PathViewer=(()=>{
   }
   function resetFine(){
    width=view.w;
-   const local=variable?gapAt(s.current.n):total/Z.abs(cls.delta.value)**(Math.min(s.current.n,points[end].n)-points[0].n);
+   const local=variable?gapAt(chaotic?t:s.current.n):total/Z.abs(cls.delta.value)**(Math.min(s.current.n,points[end].n)-points[0].n);
    range=fineWindow(s.current.length,Math.max(1e-13,Math.min(width/3,local)/mag),0,total);
    fine.value=10000*(s.current.length-range.start)/range.span;
    q('span').textContent='Δc '+range.span.toPrecision(3);
@@ -289,6 +309,11 @@ window.PathViewer=(()=>{
    q('prev').disabled=!t;q('next').disabled=t===end;
    const label=c.re.toPrecision(14)+(c.im<0?' − ':' + ')+Math.abs(c.im).toPrecision(14)+'i';
    q('copy').textContent=label;
+   if(chaotic){
+    const detail=q('chaotic-detail');
+    detail.textContent=a.kind==='limit'?'Accumulation estimate · no finite band count':a.kind==='band'?(path.result.realAxis?a.N+' resolved bands · return f^'+a.N:a.N+' postcritical phases · return f^'+a.N):a.landing?'Repelling landing: preperiod '+a.landing.preperiod+' · primitive period '+a.landing.period+(a.delta?' · measured δ '+coordinate(a.delta,7):''):'Between landmarks · may be outside the chaotic regime';
+    q('save-limit').hidden=s.julia;
+   }
    if(golden){
     const ext=a.external,angles=ext?.angles;
     q('golden-rays').hidden=s.julia;q('golden-rays').textContent=angles?'External rays: '+angles.join(' and ')+(angles.every(x=>Number(x.split('/')[1])<=1e6)?'':' · exact address; beyond native ray tracer precision'):ext?.reason||(a.kind==='limit'?'Golden irrational limit · rotation ω':'Select a rational attachment for its ray pair.');
@@ -299,12 +324,12 @@ window.PathViewer=(()=>{
    for(const el of [global,fine])el.setAttribute('aria-valuetext',a.label+' '+label);
    if(!s.julia&&q('follow').checked){
     cancelSpatialCameraMotion();view.cx=c.re;view.cy=c.im;
-    view.w=variable?Math.min(3.2,6*gapAt(a.n)):baseWidth/Z.abs(cls.delta.value)**Math.min(a.n,points[end].n);
+    view.w=variable?Math.min(3.2,6*gapAt(chaotic?t:a.n)):baseWidth/Z.abs(cls.delta.value)**Math.min(a.n,points[end].n);
     clampView();dirty=true;
    }
    if(!keep)resetFine();
    if(s.julia){
-    const level=Math.min(a.n,cls.levels.max);
+    const level=Math.min(chaotic?Math.floor(a.n):a.n,cls.levels.max);
     const cam=q('alpha').checked?{cx:0,cy:0,w:3.4*Z.abs(unitScale)/Z.abs(cls.alpha.value)**level,a:-level*Z.arg(cls.alpha.value)+Z.arg(unitScale)}:{...view};
     applyConfig(juliaFrame(cfg,c),cam);
     return;
@@ -320,9 +345,12 @@ window.PathViewer=(()=>{
   q('copy').onclick=()=>copyText(s.current.c.re+' '+s.current.c.im,'Copied parameter');
   q('jump').onclick=()=>seek(limit);
   q('renormalize').onclick=()=>{
-   if(limit===null||!golden&&fib.maxLevel<1)return;
-   seek(limit);if(!s.julia)plane();move(limit);
+   if(limit===null||!chaotic&&!golden&&(!fib||fib.maxLevel<1))return;
+   const target=chaotic?t:limit,landmark=points[target];
+   seek(target);if(!s.julia)plane();move(target);
+   // A resolved band sample has natural clock p·2^n. At other frames open the existing controls without asserting a band count.
    window.closeViewerPanel();
+   if(chaotic&&landmark?.kind==='band'){const note=window.RenormalizationPanel?.set({n:Math.round(Math.log2(landmark.N/p)),raw:false});if(note&&note!=='blocked')notify(note);}
    document.querySelector('#tools [aria-label="Renormalization"]')?.click();
   };
   landmark.onchange=()=>seek(+landmark.value);
@@ -359,10 +387,10 @@ window.PathViewer=(()=>{
    if(direction<0&&!t)move(end);
    q('play').textContent='Pause';
    s.timer=setInterval(()=>{
-    const next=Math.round((t+direction*.04)*100)/100;
+    const next=chaotic?(direction>0?Math.floor(t)+1:Math.ceil(t)-1):Math.round((t+direction*.04)*100)/100;
     move(direction>0?Math.min(end,next):Math.max(0,next));
     if(direction>0?t>=end:t<=0)pause();
-   },60);
+   },chaotic?550:60);
   };
   s.sync=()=>{if(!s.timer&&view.w!==width&&!fine.matches(':active'))resetFine();};
   move(0);

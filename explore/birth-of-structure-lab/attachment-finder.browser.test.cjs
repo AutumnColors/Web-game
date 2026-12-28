@@ -297,3 +297,59 @@ test('Golden ray path tunes a complex component and restores the paired clock af
  await panel.locator('#renorm-undo').click();assert.equal(await page.evaluate(()=>cfg.returnMap.period),6);
  await panel.locator('#renorm-reset').click();assert.equal(await page.evaluate(()=>cfg.returnMap),null);
 }));
+
+test('Standalone chaotic bands are independent, select and transform with the return map',()=>phone('#f=julia&jp=2&c=-1.43,0&x=0&y=0&w=3.4&m=escape',async(page,panel)=>{
+ await page.getByRole('button',{name:'Layers',exact:true}).click();
+ const toggle=panel.locator('#chaotic-band-toggle'),status=panel.locator('#chaotic-band-status');
+ assert.equal(await toggle.isChecked(),true);
+ assert.match(await status.innerText(),/^4 chaotic bands/);
+ await panel.locator('#juliaAlbumMarkers').uncheck();assert.equal(await toggle.isChecked(),true);
+ await toggle.uncheck();assert.equal(await page.evaluate(()=>ChaoticBandOverlay.enabled()),false);
+ await toggle.check();await panel.locator('#chaotic-band-select').selectOption('0');
+ await panel.locator('#chaotic-band-focus').click();
+ const raw=await page.evaluate(()=>ChaoticBandOverlay.groups(cfg)[0].points);
+ assert.ok(await page.evaluate(([a,b])=>Math.abs(view.w-2.4*(b.re-a.re))<1e-8&&Math.abs(view.cx-(a.re+b.re)/2)<1e-8,raw));
+ await page.getByRole('button',{name:'Renormalization',exact:true}).click();
+ await panel.locator('#renorm-step').click();
+ assert.equal(await page.evaluate(()=>cfg.returnMap.period),2);
+ const normalized=await page.evaluate(()=>({scale:cfg.returnMap.scale,points:ChaoticBandOverlay.groups(cfg)[0].points}));
+ for(let i=0;i<2;i++){
+  const z=normalized.points[i],s=normalized.scale;
+  assert.ok(Math.hypot(z.re*s.re-z.im*s.im-raw[i].re,z.re*s.im+z.im*s.re-raw[i].im)<1e-10);
+ }
+ await panel.getByRole('button',{name:'Close panel'}).click();
+ await page.evaluate(()=>applyConfig({...clone(cfg),seed:{re:-1,im:0},returnMap:null},{cx:0,cy:0,w:3.4,a:0}));
+ await page.getByRole('button',{name:'Layers',exact:true}).click();
+ assert.match(await panel.locator('#chaotic-band-status').innerText(),/No separated cycling intervals/);
+ assert.equal(await panel.locator('#chaotic-band-select').isHidden(),true);
+}));
+test('Chaotic Path Finder reaches the selected bulb limit, with native band overlay and clock',()=>phone(M,async(page,panel)=>{
+ await openPath(page);await select(page,-1,0);
+ await panel.locator('[data-start-info]').filter({hasText:'period 2 '}).waitFor();
+ await panel.locator('[data-rule]').selectOption('chaotic');await panel.locator('[data-find]').click();
+ await panel.locator('[data-summary]').filter({hasText:'Chaotic side · 2 → 4 → 8'}).waitFor();
+ assert.match(await panel.locator('[data-copy]').innerText(),/^-1\.543689/);
+ const name=await panel.locator('[data-landmark] option').allInnerTexts();
+ assert.ok(name.includes('4 chaotic bands'));
+ await panel.locator('[data-landmark]').selectOption({label:'4 chaotic bands'});
+ await panel.locator('[data-plane]').click();
+ assert.deepEqual(await page.evaluate(()=>[cfg.fractal,cfg.pathClock.p,cfg.pathClock.m,ChaoticBandOverlay.result(cfg).period]),['julia',2,2,4]);
+ await panel.locator('[data-fold]').click();
+ await panel.locator('[data-renormalize]').click();
+ await panel.locator('#renorm-step').waitFor();
+ assert.equal(await page.evaluate(()=>cfg.pathClock.p),2);
+ assert.equal(await page.evaluate(()=>cfg.returnMap?.period),4,'use the band return clock');
+}));
+test('Complex bulb reverse path labels sampled phases honestly and stops at its own limit',()=>phone(M,async(page,panel)=>{
+ await openPath(page);await select(page,-.122561166876654,.744861766619744);
+ await panel.locator('[data-start-info]').filter({hasText:'period 3 '}).waitFor();
+ await panel.locator('[data-rule]').selectOption('chaotic');await panel.locator('[data-find]').click();
+ await panel.locator('[data-summary]').filter({hasText:'complex postcritical phases (not interval bands)'}).waitFor();
+ const landmarks=panel.locator('[data-landmark]');await landmarks.selectOption({label:'3 phases · repelling landing sample'});
+ await panel.locator('[data-plane]').click();
+ assert.deepEqual(await page.evaluate(()=>[ChaoticBandOverlay.result(cfg).status,ChaoticBandOverlay.result(cfg).period,cfg.pathClock.p]),['postcritical',3,3]);
+ await panel.locator('[data-fold]').click();await landmarks.selectOption(String(await landmarks.locator('option').count()-3));
+ await panel.locator('[data-play]').click();
+ await page.waitForFunction(()=>document.querySelector('[data-play]').textContent==='Play'&&document.querySelector('[data-global]').value===document.querySelector('[data-global]').max);
+ assert.ok(await page.evaluate(()=>Math.abs(cfg.seed.im-.894944826)<1e-7&&ChaoticBandOverlay.result(cfg).status==='unresolved'));
+}));
