@@ -386,6 +386,9 @@ test('First Band Entry overlays real gaps independently and follows the native c
  const toggle=panel.locator('#band-entry-toggle'),status=panel.locator('#band-entry-status');
  assert.equal(await toggle.isChecked(),false);
  await toggle.check();assert.match(await status.innerText(),/^2 real bands/);
+ assert.equal(await panel.locator('#band-entry-settings').evaluate(e=>e.open),false);
+ await panel.locator('#band-entry-settings > summary').click();
+ assert.equal(await page.evaluate(()=>BandEntryOverlay.observation(cfg).geometry.curves.length),254);
  await panel.locator('#chaotic-band-toggle').uncheck();
  assert.equal(await toggle.isChecked(),true);
  assert.equal(await page.evaluate(()=>cfg.mode),'escape');
@@ -393,6 +396,9 @@ test('First Band Entry overlays real gaps independently and follows the native c
  const data=await page.evaluate(()=>{const o=BandEntryOverlay.observation(cfg);return {counts:o.sample.counts,scope:[o.sample.lo,o.sample.hi],pin:BandEntryOverlay.lines({re:-.9,im:0},cfg),complex:BandEntryOverlay.lines({re:-.9,im:.01},cfg)};});
  assert.ok(data.counts['1']>0&&data.counts['2']>0&&data.counts['3–4']>0);
  assert.match(data.pin[0],/2 steps/);assert.deepEqual(data.complex,[]);
+ assert.match(await page.evaluate(()=>BandEntryOverlay.lines({re:0,im:.2},cfg)[0]),/4 steps.*axis \+1/);
+ await panel.locator('#band-entry-depth').selectOption('4');
+ assert.equal(await page.evaluate(()=>BandEntryOverlay.observation(cfg).geometry.curves.length),30);
  assert.match(await panel.locator('#band-entry-distribution').innerText(),/512 uniform samples/);
  await panel.locator('#band-entry-focus').click();
  assert.ok(await page.evaluate(()=>Math.abs(view.cx-(-.9375-.62109375)/2)<1e-10));
@@ -409,4 +415,12 @@ test('First Band Entry overlays real gaps independently and follows the native c
  await page.evaluate(()=>applyConfig({...clone(cfg),seed:{re:-.1,im:.65},returnMap:null},{cx:0,cy:0,w:3.4,a:0}));
  await page.getByRole('button',{name:'Layers',exact:true}).click();
  assert.match(await status.innerText(),/Real parameters only/);
+ await panel.getByRole('button',{name:'Close panel'}).click();
+ await page.evaluate(()=>applyConfig({...clone(cfg),seed:{re:FeigenbaumDirections.center,im:0},returnMap:null},{cx:0,cy:.35,w:.1,a:0}));
+ await page.getByRole('button',{name:'Layers',exact:true}).click();
+ assert.match(await status.innerText(),/Accumulation.*bounded real-axis arrival/);
+ const axis=await page.evaluate(()=>{const o=BandEntryOverlay.observation(cfg),p=BandEntryOverlay.curvePaths(cfg,o,spots);return {axis:o.axis,visibleReal:!!o.sample,curves:o.geometry.curves.length,visibleSegments:p[0].buckets['1'].length,pin:BandEntryOverlay.lines({re:0,im:.35},cfg)};});
+ assert.equal(axis.axis,true);assert.equal(axis.visibleReal,false);assert.equal(axis.curves,30);
+ assert.ok(axis.visibleSegments>0,'axis not in view, but the imaginary antenna is still drawn');
+ assert.match(axis.pin[0],/Real-axis arrival: 1 step/);
 }));
