@@ -54,6 +54,42 @@ function real(c,{maxBands=MAX_BANDS,expected}={}){
  }
  return fail('No separated cycling intervals with positive finite-time expansion resolved (periodic window, limit or numerical budget).');
 }
+// First entry into the union of detected *real* bands. A bounded orbit
+// outside the union is not an escape, and a finite observation cannot
+// distinguish a repeller from an orbit whose entry simply takes longer.
+const ENTRY_BUCKETS=['0','1','2','3–4','5–8','9–16','17–32','33+','escaped','unresolved'];
+function entryBucket(r){
+ if(r.kind!=='entered')return r.kind;
+ const n=r.n;
+ return n<=2?String(n):n<=4?'3–4':n<=8?'5–8':n<=16?'9–16':n<=32?'17–32':'33+';
+}
+function entryClassifier(c,r,horizon=128){
+ if(!Number.isFinite(c)||r?.status!=='intervals'||!Number.isInteger(horizon)||horizon<0||horizon>4096)return null;
+ const bands=r.bands.slice().sort((a,b)=>a.lo-b.lo);
+ if(!bands.length||bands.some((b,i)=>!Number.isFinite(b.lo)||!Number.isFinite(b.hi)||b.lo>b.hi||i&&b.lo<=bands[i-1].hi))return null;
+ const bound=Math.max(2,Math.abs(c));
+ function classify(x){
+  if(!Number.isFinite(x))return {kind:'unresolved',n:0};
+  for(let n=0;n<=horizon;n++){
+   if(Math.abs(x)>bound)return {kind:'escaped',n};
+   let l=0,h=bands.length;
+   while(l<h){const m=(l+h)>>1;if(bands[m].hi<x)l=m+1;else h=m;}
+   if(l<bands.length&&x>=bands[l].lo)return {kind:'entered',n,phase:bands[l].phase};
+   if(n<horizon)x=x*x+c;
+  }
+  return {kind:'unresolved',n:horizon};
+ }
+ function sample(lo,hi,count=512){
+  if(!Number.isFinite(lo)||!Number.isFinite(hi)||!(hi>lo)||!Number.isInteger(count)||count<1||count>4096)return null;
+  const counts=Object.fromEntries(ENTRY_BUCKETS.map(k=>[k,0])),values=[];
+  for(let i=0;i<count;i++){
+   const x=lo+(hi-lo)*(i+.5)/count,bucket=entryBucket(classify(x));
+   values.push(bucket);counts[bucket]++;
+  }
+  return {lo,hi,count,counts,values};
+ }
+ return {classify,sample,horizon};
+}
 // f^(L+P-1)(0) = -f^(L-1)(0) forces first landing at L,
 // excluding the same-sign inherited relation. The landing must be
 // primitive period P and repelling; L is tested independently.
@@ -178,5 +214,5 @@ function discover(input,options={}){
  if(!mergers.length)return fail(stop);
  return {status:'verified',realAxis,points,mergers,basePeriod:p,centers:centers.map(canonical),periods,accumulation:{...accumulation,limit},stop};
 }
-return {inspect,real,realIntervals,realEvidence,verify,solve,phases,discover,image,MAX_BANDS};
+return {inspect,real,realIntervals,realEvidence,verify,solve,phases,discover,image,entryClassifier,entryBucket,ENTRY_BUCKETS,MAX_BANDS};
 });
