@@ -159,7 +159,12 @@ const atlasFrames=[
 }));
 const fourViews={...signature,id:'four-views',title:'One Orbit · Four Views',frames:atlasFrames,
  segments:atlasFrames.slice(1).map(f=>({type:'hold',at:f.at,duration:6}))};
-const scenarios=[make('inside','Through cardioid',.92),make('boundary','Cardioid boundary',1),make('direct','Straight line',null),{schemaVersion:1,id:'survival',title:'Survival of Dynamics',family:'composition',initialState:{iterations:1,zoom:1},segments:[{type:'orbit-time',from:0,to:16,duration:32}]},fibonacci,twoSided,directional,regeneration,clocks,memory,signature,fourViews];
+const galleryMath=typeof module==='object'&&module.exports?require('../../shared/universality/feigenbaum-gallery.js'):root.FeigenbaumGallery;
+const galleryFrames=galleryMath.frames();
+const gallery={schemaVersion:1,id:'feigenbaum-two-directions',title:'Two Directions · One Scale',family:'quadratic',baseLayer:'escape',labelSteps:true,frames:galleryFrames,frameMs:3500,
+ initialState:{iterations:galleryFrames[0].iterations,zoom:1},
+ segments:galleryFrames.slice(1).map(f=>({type:'hold',at:f.at,duration:3.5}))};
+const scenarios=[make('inside','Through cardioid',.92),make('boundary','Cardioid boundary',1),make('direct','Straight line',null),{schemaVersion:1,id:'survival',title:'Survival of Dynamics',family:'composition',initialState:{iterations:1,zoom:1},segments:[{type:'orbit-time',from:0,to:16,duration:32}]},fibonacci,twoSided,directional,regeneration,clocks,memory,signature,fourViews,gallery];
 function duration(s){return s.segments.reduce((sum,x)=>sum+x.duration,0)}
 function sampleSegment(s,t){switch(s.type){
 case 'orbit-time':return [Math.round(lerp(s.from,s.to,t)),0];
