@@ -38,6 +38,7 @@ function show(p,zoom=null){
  const i=4*(y*N+x),v=k===M?0:Math.min(1,Math.log1p(k)/Math.log(25));
  img.data[i]=k===M?4:15+85*v;img.data[i+1]=k===M?8:30+160*v;img.data[i+2]=k===M?13:48+170*v;img.data[i+3]=255;
  }g.putImageData(img,0,0);
+ if(polynomialPlane()&&d===2)window.ChaoticBandOverlay?.draw(g,{fractal:"julia",juliaPower:2,seed:selected},(x,y)=>{if(zoom)[x,y]=[x*zoom.re-y*zoom.im,x*zoom.im+y*zoom.re];return [{x:N*(.5+x/(2*extent)),y:N*(.5-y/(2*extent)),x0:0,y0:0,w:N,h:N}];},{mini:true});
  });
 }
 function picked(p){if(!lensFractal())return;if(live||!panel.hidden)show(p);}
