@@ -273,12 +273,16 @@ window.PathViewer=(()=>{
    <small data-satellite-summary role="status"></small>
    <label>Satellite <span data-satellite-label></span><input data-satellite-period aria-label="Satellite period" type="range" min="0" max="${rows.length-1}" step="1" value="0"></label>
    <label>Doubling generation <span data-generation-label></span><input data-satellite-generation aria-label="Doubling generation" type="range" min="0" step="1" value="0"></label>
-   <div class="path-row"><button data-satellite-lock aria-pressed="false">Accumulation</button><button data-satellite-pin>Pin accumulation</button></div>
-   <button data-satellite-renormalize>Renormalize accumulation</button>
+   <button data-satellite-lock aria-pressed="false">Accumulation</button>
+   <details class="satellite-options" data-satellite-view><summary>View &amp; actions</summary><div>
    <div class="path-row" data-chart-controls><label><input type="checkbox" data-satellite-normalized checked> Normalized plane</label><label><input type="checkbox" data-satellite-overlay> Previous contour</label><button data-satellite-reset>Fit bulb</button></div>
+   <button data-satellite-pin>Pin accumulation</button><button data-satellite-renormalize>Renormalize accumulation</button>
+   </div></details>
+   <details class="satellite-options" data-satellite-details><summary>Measurements &amp; export</summary><div>
    <small data-satellite-coordinate></small><small data-satellite-camera></small><small data-satellite-metrics></small>
    <div class="path-row"><button data-copy>Copy parameter</button><button data-copy-normalized>Copy normalized w</button></div>
-   <small data-satellite-evidence></small><button data-satellite-export>Export comparison JSON</button>`;
+   <small data-satellite-evidence></small><button data-satellite-export>Export comparison JSON</button>
+   </div></details>`;
   const missing=result.requested.filter(n=>!rows.some(r=>r.n===n));
   q('satellite-export').onclick=()=>{const url=URL.createObjectURL(new Blob([JSON.stringify({format:'satellite-geometry-v1',...result},null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download='satellite-geometry.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
   q('satellite-summary').textContent=rows.length+' / '+result.requested.length+' verified sibling bulbs · parent P'+result.parent.period+(missing.length?' · unresolved: '+missing.map(n=>n+' ('+(result.rows.find(r=>r.n===n)?.reason||'not reached')+')').join('; '):'');
