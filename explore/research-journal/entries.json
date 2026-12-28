@@ -1,6 +1,75 @@
 {
   "entries": [
     {
+      "date": "2026-12-28",
+      "title": "Chaotic band scaling, satellite accumulation and Fibonacci returns",
+      "sections": [
+        {
+          "heading": "Established mathematics",
+          "paragraphs": [
+            "For the real quadratic map at c = −2, the invariant interval is [−2,2], and each half maps onto the whole interval. The substitution x = 2 cos θ conjugates the dynamics to angle doubling with folding. The invariant probability density is the arcsine density. For real c < −2 the Julia set is a Cantor set; on the other side, the reverse period-doubling band-merging cascade occurs at distinct parameters, not at −2 itself.",
+            "Fibonacci return lengths obey an additive recurrence. Composing two iterates of the same map adds their return lengths. This algebraic identity alone does not establish a Siegel renormalization operator: return domains, coordinate changes and normalization must also be specified."
+          ],
+          "formulas": [
+            "f_c(x)=x^2+c,\\qquad f_{-2}(2\\cos\\theta)=2\\cos(2\\theta)",
+            "\\rho(x)=\\frac{1}{\\pi\\sqrt{4-x^2}},\\qquad -2<x<2",
+            "F_{n+2}=F_{n+1}+F_n,\\qquad \\frac{F_{n+1}}{F_n}\\to\\varphi=\\frac{1+\\sqrt5}{2}",
+            "(A_n,B_n)=(f^{\\circ F_n},f^{\\circ F_{n+1}}),\\qquad (A_{n+1},B_{n+1})=(B_n,A_n\\circ B_n)"
+          ]
+        },
+        {
+          "heading": "Reported numerical observations: reverse cascades",
+          "paragraphs": [
+            "Reverse-cascade parameter scaling estimates reported today were 4.66944 for the main cardioid cascade, 4.66924 for the Basilica cascade and 4.66940 for the real period-three cascade. These are consistent with classical quadratic Feigenbaum parameter scaling, but no independent recomputation or error bounds were obtained in this journal run.",
+            "Reported band-count checks covered 1, 2, 4, 8 and 16 bands, and 12 bands for a period-three case. The first major real band-merging boundary encountered moving rightward from −2 was discussed near c = −1.543689."
+          ],
+          "formulas": [
+            "\\delta\\approx4.669201609"
+          ]
+        },
+        {
+          "heading": "Reported numerical observations: satellite accumulation",
+          "paragraphs": [
+            "We compared the period-doubling accumulation points associated with the 1/q satellite limbs for q = 2, 3, 4, 5. The following are coordinates reported in the conversation, not certified enclosures.",
+            "The reported normalized positions were 2.604621, 2.576661−0.098427i, 2.602195−0.152398i and 2.626191−0.194418i. The precise normalization must be recovered before reproducing these values.",
+            "For successive complex displacements, the reported ratios had magnitudes 0.350875 and 0.445376, and rotations −70.40° and −35.51°, respectively. Two ratios are insufficient to infer an asymptotic scaling law."
+          ],
+          "formulas": [
+            "A_2\\approx-1.401155189092",
+            "A_3\\approx-0.109331648481+0.894944826548i",
+            "A_4\\approx0.338557620370+0.573305476118i",
+            "A_5\\approx0.417745436673+0.340836040441i",
+            "r_q=\\frac{A_{q+2}-A_{q+1}}{A_{q+1}-A_q}"
+          ]
+        },
+        {
+          "heading": "Golden rotation and external rays",
+          "paragraphs": [
+            "The golden rotation sequence 1/2, 2/3, 3/5, 5/8, … approaches the reciprocal golden ratio. A proposed external-ray path used pairs (1/3, 2/3), (5/7, 6/7), (21/31, 22/31), and (181/255, 182/255), with a reported limiting parameter near −0.390541−0.586788i. The ray combinatorics and limiting identification need independent validation; the listed pairs are not asserted to be certified golden Siegel landing data.",
+            "The paired-map construction is an experimental way to represent Fibonacci returns, rather than a proof of convergence to a universal Siegel fixed point."
+          ],
+          "formulas": [
+            "\\theta=\\varphi^{-1}\\approx0.6180339887",
+            "c(\\theta)=\\frac{e^{2\\pi i\\theta}}2-\\frac{e^{4\\pi i\\theta}}4"
+          ]
+        },
+        {
+          "heading": "Conjectures and open questions",
+          "paragraphs": [
+            "Do satellite accumulation points converge to a common normalized location as q increases? Extend the sequence, specify the affine normalization and compare against the cusp geometry of the main cardioid before fitting a scaling law.",
+            "Can chaotic band boundaries supply a geometric parameter ruler analogous to superstable parameters on the attracting side? Compare ratios across cascades using the same boundary definition and quantify numerical error.",
+            "For Fibonacci returns, identify certified return domains and the correct normalization; distinguish golden rotation on the cardioid boundary from a nested sequence of satellite attachments. Check the proposed external-ray pairs against their actual combinatorics."
+          ]
+        },
+        {
+          "heading": "Bottom line",
+          "paragraphs": [
+            "Universality can be tested from both attracting and chaotic sides through parameter scaling. Satellite displacement and Fibonacci return experiments introduce different combinatorics; their apparent geometric patterns require explicit normalization and independent verification before they can be called universal."
+          ]
+        }
+      ]
+    },
+    {
       "date": "2026-12-27",
       "title": "Extracting spatial universality from critical-orbit geometry",
       "sections": [
