@@ -164,3 +164,41 @@ test('Four Views advances left through the main band mergers into period three',
  const F=x=>r*x*(1-x);
  assert.ok(Math.abs(F(F(F(.5)))-.5)<1e-12);
 });
+
+test('Feigenbaum gallery alternates the two actual attractors using the same critical-return camera',()=>{
+ const B=require('../../shared/universality/chaotic-bands.js'),G=require('../../shared/universality/feigenbaum-gallery.js');
+ const s=E.scenarios.find(s=>s.id==='feigenbaum-two-directions');
+ assert.equal(s.baseLayer,'escape');assert.equal(s.frames.length,15);assert.deepEqual(s.frames,G.frames());
+ let shrink=Infinity;
+ for(let level=0;level<7;level++){
+  const [a,b]=s.frames.slice(2*level,2*level+2),N=2**level;
+  assert.deepEqual([a.side,b.side],['chaotic','periodic']);
+  assert.equal(a.period,N);assert.equal(b.period,N);
+  assert.equal(a.width,b.width);assert.equal(a.scale,b.scale);assert.equal(a.cameraAngle,b.cameraAngle);
+  assert.equal(a.width,3.2*a.scale,'same normalized window at every level');
+  // The native Cartesian portrait camera clamps to 2.2 × its home width.
+  // Verify both requested widths fit even on the smallest (portrait) home view.
+  for(const f of [a,b]){
+   const rad=(1+Math.sqrt(1+4*Math.abs(f.at[0])))/2;
+   assert.ok(f.width<=2.2*2.08*rad,'camera would clamp '+f.label);
+  }
+  assert.equal(a.cameraAngle,level%2?Math.PI:0);
+  assert.ok(a.width<shrink);shrink=a.width;
+  assert.deepEqual(a.fixed,[0,0]);assert.deepEqual(b.fixed,[0,0]);
+  assert.ok(Math.abs(a.at[0]-(G.limit-.45/G.delta**level))<3e-15);
+  assert.ok(a.at[0]<G.limit&&b.at[0]>G.limit);
+  const bands=B.real(a.at[0]);assert.equal(bands.status,'intervals');assert.equal(bands.period,N);assert.ok(bands.lyapunov>0);
+  let z=0,d=0;
+  for(let k=1;k<=N;k++){
+   z=z*z+b.at[0];d=d*d+G.limit;
+   if(k<N)assert.ok(Math.abs(z)>1e-7,'shorter cycle at level '+level);
+  }
+  assert.ok(Math.abs(z)<1e-10,'critical return at level '+level);
+  assert.ok(Math.abs(Math.abs(d)-a.scale)<2e-11,'critical scale at level '+level);
+  assert.equal(B.real(b.at[0]).status,'unresolved');
+ }
+ const end=s.frames.at(-1);
+ assert.equal(end.side,'limit');assert.equal(end.period,null);assert.deepEqual(end.at,[G.limit,0]);
+ assert.equal(end.width,s.frames.at(-2).width);
+ for(const [i,f] of s.frames.entries())assert.deepEqual(E.sample(s,i/(s.frames.length-1)),f.at);
+});
