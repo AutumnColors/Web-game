@@ -613,10 +613,17 @@ test('PR smoke: touch navigation stays anchored with Green potential and contour
      const released=camera();await wait(350);const later=camera(),stillGliding=!!glide;
      // Wheel zoom has the same anchor and supersedes any single-tap timer.
      send('pointerdown',1,x,y);send('pointerup',1,x,y);
-     const wheelBefore=camera(),wheelAnchor=at(x,y);
-     cv.dispatchEvent(new WheelEvent('wheel',{clientX:ox+x,clientY:oy+y,deltaY:-120,bubbles:true,cancelable:true}));
-     const wheel=camera(),wheelAfterAnchor=at(x,y),wheelTap=tapT;
-     out.push({mode,initial,afterCancel,cancelGlide,cancelTap,anchor,panAnchor,pan,afterPan,panGlide,mid,beforePinch,pinch,pinchAnchor,released,later,glide:stillGliding,overlay:cfg.contourOverlay,wheelBefore,wheel,wheelAnchor,wheelAfterAnchor,wheelTap});
+     const wheelRect=cv.getBoundingClientRect(),wheelRequested=[wheelRect.left+x,wheelRect.top+y];
+     const event=new WheelEvent('wheel',{clientX:wheelRequested[0],clientY:wheelRequested[1],deltaY:-120,bubbles:true,cancelable:true});
+     // A synthetic WheelEvent can quantize fractional client coordinates.
+     // Measure the actual input anchor, not the unrounded constructor arguments
+     // (PointerEvent coordinates above need not have the same precision).
+     const wheelDelivered=[event.clientX,event.clientY],wx=event.clientX-wheelRect.left,wy=event.clientY-wheelRect.top;
+     const wheelBefore=camera(),wheelAnchor=at(wx,wy),nominalBefore=at(x,y);
+     cv.dispatchEvent(event);
+     const wheel=camera(),wheelAfterAnchor=at(wx,wy),nominalAfter=at(x,y),wheelTap=tapT;
+     await wait(350);
+     out.push({mode,initial,afterCancel,cancelGlide,cancelTap,anchor,panAnchor,pan,afterPan,panGlide,mid,beforePinch,pinch,pinchAnchor,released,later,glide:stillGliding,overlay:cfg.contourOverlay,wheelBefore,wheel,wheelAnchor,wheelAfterAnchor,wheelTap,wheelRequested,wheelDelivered,nominalBefore,nominalAfter,wheelLater:camera(),wheelGlide:!!glide});
     }
     return out;
    }finally{cv.setPointerCapture=capture;}
@@ -630,12 +637,18 @@ test('PR smoke: touch navigation stays anchored with Green potential and contour
    assert.ok(near(r.pinch.w,r.beforePinch.w/2),r.mode+' pinch did not halve width');
    assert.ok(r.mid.every((v,i)=>near(v,r.pinchAnchor[i])),r.mode+' pinch lost midpoint');
    assert.deepEqual(r.released,r.pinch);assert.deepEqual(r.later,r.released);assert.equal(r.glide,false);
-   assert.ok(near(r.wheel.w,r.wheelBefore.w/Math.exp(.216)));
-   assert.ok(r.wheelAnchor.every((v,i)=>near(v,r.wheelAfterAnchor[i])));
+   assert.ok(near(r.wheel.w,r.wheelBefore.w/Math.exp(.216)),r.mode+' incorrect wheel zoom factor');
+   assert.ok(r.wheelRequested.every((v,i)=>Math.abs(v-r.wheelDelivered[i])<=1),r.mode+' unexpected wheel input coordinates');
+   assert.ok(r.wheelAnchor.every((v,i)=>near(v,r.wheelAfterAnchor[i])),r.mode+' wheel lost anchor: '+JSON.stringify({requested:r.wheelRequested,delivered:r.wheelDelivered,before:r.wheelAnchor,after:r.wheelAfterAnchor}));
+   // Diagnose the old fractional-coordinate assertion separately, without
+   // relaxing the exact anchor tolerance for the delivered event.
+   if(r.wheelRequested.some((v,i)=>v!==r.wheelDelivered[i]))console.log(r.mode+' WheelEvent coordinates: '+JSON.stringify({requested:r.wheelRequested,delivered:r.wheelDelivered,nominalAnchorDrift:r.nominalAfter.map((v,i)=>v-r.nominalBefore[i])}));
    assert.equal(r.wheelTap,0);
+   assert.deepEqual(r.wheelLater,r.wheel,r.mode+' camera moved after wheel render');assert.equal(r.wheelGlide,false);
  }
  assert.equal(result[1].overlay,true);
  await page.waitForFunction(()=>settled()&&base.contourSegments.length>0,null,{timeout:15000});
+ assert.deepEqual(await page.evaluate(()=>({...view})),result.at(-1).wheel,'completed contour render moved camera');
 },URL+'#f=julia&jp=2&c=-1,0&m=potential&co=1&it=64&x=.5&y=.35&w=3.8'));
 
 journey('independent ray and equipotential overlays persist with a primary measurement',()=>phone(async page=>{
