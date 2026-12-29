@@ -286,6 +286,7 @@ $('balanceHorizontal').onclick=()=>setBalanceAngle(0);
 $('balanceVertical').onclick=()=>setBalanceAngle(90);
 const logDerivativeAllowed=(c,m=c.mode)=>diffMode(m)&&c.fractal==='julia'&&c.polar&&c.logPolar&&!c.bottcher&&['sensitivity','escape'].includes(scalarSourceFor(c.fractal,c.scalarSource));
 function setMode(m){
+  if(m!==cfg.mode&&allowedFor(cfg,m)&&(FamilyKernels.joukResponseMode(cfg.fractal,m)||FamilyKernels.joukResponseMode(cfg.fractal,cfg.mode))){const was=FamilyKernels.joukResponseMode(cfg.fractal,cfg.mode);applyConfig({...cfg,mode:m,iter:was?cfg.iter:16},{...view});return;}
   if(m==='firstReturn'||cfg.mode==='firstReturn'){if(!allowedFor(cfg,m)){notify('First return is available at a verified Fibonacci level with two return times.');return;}applyConfig({...cfg,mode:m},{...view});return;}
   if(cfg.fractal==='generalparam'&&m!==cfg.mode&&allowedFor(cfg,m)&&(m==='fcriticalset'||cfg.mode==='fcriticalset')){applyConfig({...cfg,mode:m},{...view});return;}
   if(['even','angle','split'].includes(cfg.degreeLens)&&m!=='escape'){toast('This lens supports escape time only');return;}
@@ -365,10 +366,12 @@ function group(el,items,get,set){
 function syncGroups(root){ root.querySelectorAll('.grp').forEach(g=>[...g.children].forEach(b=>b.classList.toggle('on',b._v===g._get()))); }
 group($('qMode'),[MODES.find(m=>m.v==='xexplore'),...MODES.filter(m=>m.v!=='xexplore'&&m.v!=='externalRays')],()=>cfg.mode,v=>setMode(v));
 group($('qPal'),Object.keys(PALETTES).map(v=>({v,t:PALETTES[v].t})),()=>cfg.palette,v=>setPalette(v));
-function syncQuick(){window.syncRidgeColorControls?.();syncBalanceControls();for(const b of $('qMode').children)b.hidden=!allowedFor(cfg,b._v);$('qContours').hidden=!!eng.geometry||cfg.fractal==='mandelbrot'||(coordinateSpaceSupported(cfg)&&gridOverlayAvailable());syncGeometryOverlayControls(); $('dldOptions').style.display=cfg.mode==='dld'?'block':'none'; $('dldContrast').value=cfg.dldContrast; $('dldContrastOut').textContent=cfg.dldContrast.toFixed(1)+'×'; $('dldIterations').value=String(cfg.dldIterations); syncPolarButton(); syncGroups($('pop')); $('qClean').classList.toggle('on',cfg.clean); $('qContours').classList.toggle('on',cfg.contours); }
+function syncQuick(){const response=FamilyKernels.joukResponseMode(cfg.fractal,cfg.mode);$('joukResponseOptions').hidden=!response;if(response){const n=FamilyKernels.joukResponseIterations(cfg.iter);$('joukResponseIterations').value=String(FamilyKernels.JOUK_RESPONSE_STEPS.indexOf(n));$('joukResponseTime').textContent=String(n);}window.syncRidgeColorControls?.();syncBalanceControls();for(const b of $('qMode').children)b.hidden=!allowedFor(cfg,b._v);$('qContours').hidden=!!eng.geometry||cfg.fractal==='mandelbrot'||(coordinateSpaceSupported(cfg)&&gridOverlayAvailable());syncGeometryOverlayControls(); $('dldOptions').style.display=cfg.mode==='dld'?'block':'none'; $('dldContrast').value=cfg.dldContrast; $('dldContrastOut').textContent=cfg.dldContrast.toFixed(1)+'×'; $('dldIterations').value=String(cfg.dldIterations); syncPolarButton(); syncGroups($('pop')); $('qClean').classList.toggle('on',cfg.clean); $('qContours').classList.toggle('on',cfg.contours); }
 const closePop=()=>{ $('pop').classList.remove('on'); $('bView').classList.remove('on'); };
 $('dldContrast').oninput=ev=>{cfg.dldContrast=+ev.target.value; $('dldContrastOut').textContent=cfg.dldContrast.toFixed(1)+'×';repaint();};
 $('dldContrast').onchange=()=>writeHash();
+$('joukResponseIterations').oninput=ev=>{$('joukResponseTime').textContent=String(FamilyKernels.JOUK_RESPONSE_STEPS[+ev.target.value]);};
+$('joukResponseIterations').onchange=ev=>{if(FamilyKernels.joukResponseMode(cfg.fractal,cfg.mode))applyConfig({...cfg,iter:FamilyKernels.JOUK_RESPONSE_STEPS[+ev.target.value]},{...view});};
 $('dldIterations').onchange=ev=>{cfg.dldIterations=+ev.target.value;dirty=true;needDraw=true;writeHash();};
 $('bView').onclick=()=>{ const on=!$('pop').classList.contains('on'); $('pop').classList.toggle('on',on); $('bView').classList.toggle('on',on); syncQuick(); };
 // Vector arrows have no viewer control; vectorOverlay stays available to expeditions that draw direction glyphs.
@@ -427,6 +430,7 @@ function applyConfig(next,cam){
   }
   if(next.returnMap)next={...next,stopMode:'outward',polar:false,logPolar:false,bottcher:false};
   next={...next,...mandelSelections(next)};if(!supportsExpCoord(next))next.expCoord=false;if(next.fractal!=='composition')next.relativeBranch=0;if(next.relativeBranch){next.polar=false;next.logPolar=false;next.bottcher=false;next.expCoord=false;}if(next.expCoord){next.polar=false;next.logPolar=false;next.bottcher=false;}if(!allowedFor(next,next.mode))next.mode=isGeometry(next.fractal)?'construction':next.fractal==='expparam'?'xperiodic':SPACE_REGISTRY[next.fractal]?.kernel?SPACE_REGISTRY[next.fractal].defaultLayer:'escape';
+  if(FamilyKernels.joukResponseMode(next.fractal,next.mode))next={...next,iter:FamilyKernels.joukResponseIterations(next.iter)};
   if(next.mode==='externalRays'){next={...next,mode:'binary',rayOverlay:true,polar:false,logPolar:false,bottcher:false,stopMode:'outward'};}
   if(!coordinateSpaceSupported(next)&&next.panels.some(coordinateMode))next={...next,panels:next.panels.map(m=>coordinateMode(m)?'escape':m)};
   if(needCoordinate(next))next={...next,stopMode:'outward'};
@@ -680,6 +684,7 @@ function readHash(hash=location.hash){
   if(c.fractal==='exponential'){Object.assign(c,expoFromHash(q));if(!q.m)c.mode='xexplore';c.expCoord=q.xc==='1'&&supportsExpCoord(c);}
   if(c.fractal==='expparam'){c.expParamCoord=q.ec==='add'?'additive':'multiplicative';c.expBoundary=q.eb==='1';if(!q.m)c.mode='xperiodic';}
   if(SPACE_REGISTRY[c.fractal]?.kernel)FamilyKernels.fromHash(q,c);
+  if(FamilyKernels.joukResponseMode(c.fractal,c.mode))c.iter=FamilyKernels.joukResponseIterations(c.iter);
   if(c.fractal==='henon'){
     c.henonZ=FamilyKernels.parseComplex(q.khz)||{re:0,im:0};
     c.henonView=['present','memory'].includes(q.khv)?q.khv:'both';
