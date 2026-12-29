@@ -63,6 +63,8 @@ jobs:
         run: node --test shared/universality/attachment-finder.test.cjs shared/universality/chaotic-bands.test.cjs
       - name: Kernel families (sine, McMullen, tangent, Newton, elliptic) mathematical regression
         run: node --test explore/birth-of-structure-lab/family-kernels.test.cjs
+      - name: Orbit history diagnostics and shared legend
+        run: node --test explore/birth-of-structure-lab/orbit-history.test.cjs
       - name: Physics dynamics mathematics
         run: node --test explore/birth-of-structure-lab/physics-dynamics.test.cjs
       - name: Universal fixed points (Feigenbaum) mathematics

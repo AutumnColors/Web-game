@@ -75,3 +75,30 @@ Apply the root [AGENTS.md](../../AGENTS.md) rules even when no new family is add
 - Run the relevant smoke suites and verify mobile behavior using the workflow instructions in section 3. Inspect regression scope and the final diff.
 
 Lesson from PR #178 (2026-12-08): adding a Universal polynomials link made the broad `#familyLanding a` locator match two links. The correct fix was to identify each link by its accessible name and verify both destinations, not remove the check or select an arbitrary first match.
+
+### Shared orbit-history layers and the layer legend
+
+Orbit destination, journey and decision time are native **dynamical** base
+layers, not parameter-plane layers or independent overlays. To add another
+family, extend the adapters in `orbit-history.js` with a native step,
+derivative modulus, marked critical seeds, a conservative family-specific
+escape region and diagnostic landmark neighborhoods. Register that native
+space in the availability/parameter adapters and geometry layer registry.
+Do not reuse a polynomial radial escape bound for rational maps. If the
+family lacks reliable destination evidence, keep its unfinished orbit
+unresolved; crossing a finite radius alone is not sufficient.
+
+The worker fills a common four-channel integer buffer. Switching among these
+three layers only recolors it; switching into or out of history computes a
+fresh field. The same sampler powers the pinned-point description. The
+critical/pole/distant thresholds are observational neighborhoods, not
+mathematical basin boundaries. Cycles are numerical (discovered from critical
+orbits, periods up to 256); unconfirmed cycles and exhausted budgets remain
+unresolved. These first adapters are native integer powers 2–10 and Joukowsky.
+
+`layer-legend.js` is the common legend descriptor/renderer. A base layer
+contributes its actual palette ramp/range or category entries, plus any
+necessary explanation. It never changes the selected measurement or its
+colors. Legacy bespoke encodings use their registry descriptions until an
+exact structured descriptor is added. The details element preserves open or
+closed state across layer changes; it is hidden with clean view.

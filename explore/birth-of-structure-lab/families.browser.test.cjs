@@ -58,7 +58,8 @@ for(const F of FAMILIES) test(F.id+' family: landing, configuration, layers, sen
       const ok=await page.evaluate(v=>cfg.mode===v&&!!base.imgs[0]&&base.imgs[0].width===base.W,m); assert.ok(ok,'layer '+m+' paints');
       // a layer switch repaints the same numbers; the Lab re-renders on entering or leaving its full-field sensitivity
       // or its Green potential (setMode, unchanged behaviour) and the McMullen orbit comparison computes a second orbit
-      if(![m,previous].some(v=>['waves','potential','fdisagree'].includes(v))) assert.equal(await page.evaluate(()=>cur.id),job,'layer '+m+' reuses the computed orbits'); previous=m; }
+      if(await page.evaluate(([m,prev])=>OrbitHistory.isMode(m)!==OrbitHistory.isMode(prev),[m,previous]))assert.notEqual(await page.evaluate(()=>cur.id),job,'entering or leaving orbit history computes a different numeric field');
+      else if(![m,previous].some(v=>['waves','potential','fdisagree','fjoukeucl','fjouksph'].includes(v))) assert.equal(await page.evaluate(()=>cur.id),job,'layer '+m+' reuses the computed orbits'); previous=m; }
     // custom configuration through Layers → Computation (former fractal controls); the old picture is not kept
     await page.evaluate(()=>setMode(SPACE_REGISTRY[cfg.fractal].defaultLayer)); await settle(page);
     const before=await page.evaluate(()=>FamilyKernels.systemKey(cfg));
