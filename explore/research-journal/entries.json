@@ -1,6 +1,65 @@
 {
   "entries": [
     {
+      "date": "2026-12-29",
+      "title": "Different global worlds, one local universality",
+      "sections": [
+        {
+          "heading": "Established mathematics",
+          "paragraphs": [
+            "The Joukowsky transformation intertwines squaring with the Chebyshev quadratic map. This identity is a semiconjugacy, not a conjugacy between the entire additive rational family and the quadratic polynomial family. The rational family has simple critical points at ±1; near either, its leading nonconstant term is quadratic. Under suitable period-doubling renormalization hypotheses, quadratic criticality supports the classical Feigenbaum universality class."
+          ],
+          "formulas": [
+            "J(z)=z+z^{-1},\\qquad J(z^2)=J(z)^2-2",
+            "F_c(z)=z+z^{-1}+c,\\qquad F_c'(z)=1-z^{-2}",
+            "\\mathcal R[g_*]=g_*,\\qquad D\\mathcal R_{g_*}[h]=\\delta h"
+          ]
+        },
+        {
+          "heading": "Reported numerical observations",
+          "paragraphs": [
+            "The rational-family cascade was reported at c=1, 1.5, 1.600104829, 1.621658590, 1.626270685, 1.627258492 and 1.627470046 for periods 1 through 64. The reported accumulation estimate is 1.627527702270077, compared with the quadratic accumulation near −1.401155189. Reported spatial and parameter scaling agree with classical Feigenbaum values. The normalized-return comparison reportedly showed a roughly 580-fold reduction in sampled discrepancy by return length 256; the global pictures remain different. These calculations have not been independently reproduced for this entry."
+          ],
+          "formulas": [
+            "\\alpha\\approx-2.502907875,\\qquad\\delta\\approx4.669201609"
+          ]
+        },
+        {
+          "heading": "Chaotic bands and candidate invariant",
+          "paragraphs": [
+            "We investigated heavy and light chaotic bands A and B and their intervening gap G. Normalize by S=A+G+B. A reported comparison across logistic, sine and quartic families yielded a candidate normalized point at a selected sampling phase. Alternate sampling gave a different point, so a universal phase-dependent curve is a more cautious hypothesis than a single phase-independent constant. The gap fraction 34.36% is distinct from the gap-pressure ratio G/(A+B). The reported deformation tangent depends on the chosen perturbation parameter and normalization; its components are not established universal eigenvalues."
+          ],
+          "formulas": [
+            "S=A+G+B,\\qquad P=\\frac{G}{A+B}",
+            "(A,G,B)/S\\approx(0.1976224146,0.3435751074,0.4588024779)",
+            "V\\approx(9.6382,-31.9558,22.3175)"
+          ]
+        },
+        {
+          "heading": "Critical ray experiment",
+          "paragraphs": [
+            "A strong direction was observed near the critical point. The proposed experiment samples logarithmically along the negative real ray from the critical point, comparing return lengths 1 through 256 and measuring response magnitude, sensitivity and phase without imposing alpha. A simple critical point has a quadratic local expansion, but the observed preferred direction may depend on coordinates, normalization and the chosen observable."
+          ],
+          "formulas": [
+            "F(z_*+u)=F(z_*)+\\tfrac12F''(z_*)u^2+O(u^3)",
+            "u=r e^{i\\theta},\\qquad\\theta=\\pi"
+          ]
+        },
+        {
+          "heading": "Conjectures and open questions",
+          "paragraphs": [
+            "Test convergence of normalized rational and polynomial return maps with matched domains, critical points, orientation and error norms. Determine whether the band-gap trajectory and its deformation are invariant under family changes at matched renormalization phase. Distinguish the candidate geometric tangent from the unstable eigenfunction of the full renormalization operator. Determine whether the critical ray is intrinsic or a coordinate-dependent representation. The observed hidden Mandelbrot-like copies motivate a search for polynomial-like restrictions; visual resemblance alone is not proof of a straightening equivalence."
+          ]
+        },
+        {
+          "heading": "Bottom line",
+          "paragraphs": [
+            "Different global dynamical systems can share local quadratic critical geometry and period-doubling scaling. The next distinction is between genuine renormalization invariants and measurements that depend on phase, coordinates or normalization."
+          ]
+        }
+      ]
+    },
+    {
       "date": "2026-12-28",
       "title": "Chaotic band scaling, satellite accumulation and Fibonacci returns",
       "sections": [
