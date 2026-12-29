@@ -6,8 +6,8 @@ const test=require('node:test'), assert=require('node:assert/strict'), fs=requir
 const FK=require('./family-kernels.js'), K=FK.kernel, C=FK.C;
 const close=(a,b,tol,msg)=>assert.ok(Math.hypot(a[0]-b[0],a[1]-b[1])<=tol*Math.max(1,Math.hypot(b[0],b[1])),msg+': '+JSON.stringify(a)+' vs '+JSON.stringify(b));
 const cm=(a,b)=>[a[0]*b[0]-a[1]*b[1],a[0]*b[1]+a[1]*b[0]];
-const FAMS=['sine','mcmullen','tangent','newton','feignewton','elliptic'];
-const PARAM={feignewton:C(.8,.1),sine:C(0.9,0.4),mcmullen:C(0.05,0.03),tangent:C(0.6,0.5),newton:C(0.35,0.45),elliptic:C(-0.3,0.2)};
+const FAMS=['joukowski','sine','mcmullen','tangent','newton','feignewton','elliptic'];
+const PARAM={joukowski:C(.3,.4),feignewton:C(.8,.1),sine:C(0.9,0.4),mcmullen:C(0.05,0.03),tangent:C(0.6,0.5),newton:C(0.35,0.45),elliptic:C(-0.3,0.2)};
 function fkWith(fam,value,extra={}){ const fk=FK.defaults(); fk[fam]={...fk[fam],...extra,[FK.paramKey(fam)]:value}; return fk; }
 const dynP=(fam,value,extra,opt)=>FK.workerParams(FK.FAMILIES[fam].spaces.dynamical.id,fkWith(fam,value,extra),opt);
 const parP=(fam,value,extra,opt)=>{ const P=FK.workerParams(FK.FAMILIES[fam].spaces.parameter.id,fkWith(fam,value,extra),opt); K.familySetParam(P,value.re,value.im); return P; };
@@ -36,7 +36,7 @@ test('analytic spatial and parameter derivatives match finite differences',()=>{
 
 test('seed derivatives of the distinguished orbits',()=>{
   const h=1e-7;
-  for(const fam of ['sine','tangent','mcmullen']){
+  for(const fam of ['joukowski','sine','tangent','mcmullen']){
     const lam=PARAM[fam], P=parP(fam,lam), Pa=parP(fam,C(lam.re+h,lam.im)), Pb=parP(fam,C(lam.re-h,lam.im));
     close([P.sdx,P.sdy],[(Pa.sx-Pb.sx)/(2*h),(Pa.sy-Pb.sy)/(2*h)],1e-7,fam+' seed derivative');
   }
@@ -631,4 +631,28 @@ test('general cubic satellite chain, fixed points and critical cycles',()=>{
  assert.ok(pre.some(q=>Math.abs(q.x-8.66951317596)<1e-8));
  assert.equal(FK.markers(c,'fixed-points').length,3);
  assert.ok(FK.markers(c,'attractors').some(q=>q.x===0&&q.y===0));
+});
+
+test('Joukowsky: reciprocal symmetry, critical portrait, parabolic infinity and pole',()=>{
+  const c=C(.3,.4), P=dynP('joukowski',c);
+  const z=[.6,.8], r=z[0]**2+z[1]**2;
+  close(K.familyEval(P,...z).f,K.familyEval(P,z[0]/r,-z[1]/r).f,1e-14,'reciprocal pair');
+  for(const sign of [-1,1]){
+    const q=K.familyEval(P,sign,0);
+    close(q.d,[0,0],1e-15,'critical point');
+    close(q.f,[c.re+2*sign,c.im],1e-15,'critical value');
+  }
+  assert.equal(K.familyEval(P,0,0).status,1);
+  for(const [c,code] of [[-1,9],[0,5],[1,6]]){
+    const p=parP('joukowski',C(c),{},{maxIt:400});
+    assert.equal(K.sampleFamily(c,0,p,new Float64Array(20))[13],code);
+  }
+  assert.equal(K.sampleFamily(.001,.001,parP('joukowski',C(.001,.001),{},{maxIt:1}),new Float64Array(20))[13],0,'budget does not resolve critical fates');
+  assert.equal(K.familyRunOrbit(dynP('joukowski',C(1)),3,0,1,0,false,10).state,1);
+  assert.notEqual(K.familyRunOrbit(dynP('joukowski',C(1)),-1000000,0,1,0,false,3).state,1,'large magnitude alone is not escape');
+  assert.equal(K.familyRunOrbit(dynP('joukowski',C(0)),0,1,1,0,false,10).state,4,'i maps to the pole');
+  const fk=fkWith('joukowski',C(-1)), cfg={fractal:'joukowski',fk,mode:'fjoukbasin'};
+  assert.deepEqual(FK.markers(cfg,'critical-points').map(q=>q.x),[1,-1]);
+  assert.equal(FK.markers(cfg,'poles')[0].x,0);
+  assert.equal(FK.markers(cfg,'fixed-points')[0].x,1);
 });

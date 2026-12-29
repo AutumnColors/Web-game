@@ -10,6 +10,7 @@ const settle=page=>page.waitForFunction(()=>typeof settled==='function'&&settled
 const FAMILIES=[
   {id:'feignewton',param:'feignewtonparam',dyn:'feignewton',preset:'Ordinary Newton',custom:['Relaxation λ','0.8'],probe:{re:1,im:0},probeState:3},
   {id:'rational',param:'rationalparam',dyn:'rational',preset:'Basilica · b = 0',custom:['Family parameter b','0.1+0.02i'],probe:{re:0,im:0},probeState:2,planePreset:true},
+  {id:'joukowski',param:'joukowskiparam',dyn:'joukowski',preset:'+1 superattracting fixed point',custom:['Parameter c','0.3+0.4i'],probe:{re:-1,im:0},probeState:2},
   {id:'anti',param:'antiparam',dyn:'anti',preset:'Tricorn · Basilica orbit',custom:['Parameter c','-0.4'],probe:{re:-1,im:0},probeState:2,planePreset:true},
   {id:'cubic',param:'cubicparam',dyn:'cubic',preset:'Symmetric critical period two',custom:['Parameter a','0.5'],probe:{re:-1.5,im:0},probeState:2},
   {id:'sine',param:'sineparam',dyn:'sine',preset:'Critical point π/2 fixed',custom:['Parameter λ','0.5'],probe:{re:0.5,im:0},probeState:2},

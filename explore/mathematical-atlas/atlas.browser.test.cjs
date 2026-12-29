@@ -100,3 +100,14 @@ test('polynomial builder: start from g*, sweep, combine with H, and open exactly
 test('a polynomial page opens its renormalization replay',()=>phone(async page=>{
   await open(page,'#id=poly:sin-7'); await page.locator('[data-open=renorm]').click(); await page.waitForFunction(()=>window.RenormalizationStages?.status().ready); const s=await page.evaluate(()=>RenormalizationStages.status().system); assert.equal(s.d,7); assert.equal(s.normalization,'fixed'); assert.equal(s.title,'Sine · degree 7');
 }));
+
+
+test('Joukowsky Atlas systems open in both native planes',()=>phone(async page=>{
+  await open(page,'#space=joukowski'); assert.ok(await fits(page));
+  await page.locator('[data-id="system:joukowski:joukowski-plus"]').click();
+  await page.locator('[data-open=dyn]').click(); await lab(page);
+  assert.deepEqual(await page.evaluate(()=>[cfg.fractal,cfg.fk.joukowski.c.re,cfg.mode]),['joukowski',-1,'fjoukbasin']);
+  await open(page,'#id=fk:joukowski-plus'); await page.locator('[data-open=param]').click(); await lab(page);
+  assert.deepEqual(await page.evaluate(()=>[cfg.fractal,pin.re,pin.im,cfg.mode]),['joukowskiparam',-1,0,'fjoukportrait']);
+  assert.match(await page.evaluate(()=>FamilyKernels.classifyPoint(cfg,-1,0).text),/\+1: finite attracting cycle · −1: approaches parabolic infinity/);
+}));
