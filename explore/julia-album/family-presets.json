@@ -2,6 +2,11 @@
  "version": 1,
  "description": "Named configurations for the sine, McMullen, tangent, Newton and elliptic families. Single source of truth for the Julia Album and the Universal Lab configuration screen. status: exact (verified by a closed-form argument and checked numerically), theorem + certified condition, certified condition with an unchecked hypothesis, numerical (Lab classifier), comparison (no claim). Names describe the configuration; none is established terminology unless a reference is given.",
  "entries": [
+  {"id": "joukowski-origin", "family": "joukowski", "name": "Unshifted Joukowsky · c = 0", "params": {"c": {"re": 0, "im": 0}}, "layer": "fjoukbasin", "tags": ["rational", "parabolic", "reciprocal"]},
+  {"id": "joukowski-plus", "family": "joukowski", "name": "+1 superattracting fixed point", "params": {"c": {"re": -1, "im": 0}}, "layer": "fjoukbasin", "tags": ["rational", "parabolic", "reciprocal"], "classification": {"label": "Superattracting fixed point 1", "status": "exact"}, "check": {"type": "cycle", "points": [{"re": 1, "im": 0}], "multiplier": {"re": 0, "im": 0}}},
+  {"id": "joukowski-minus", "family": "joukowski", "name": "−1 superattracting fixed point", "params": {"c": {"re": 1, "im": 0}}, "layer": "fjoukbasin", "tags": ["rational", "parabolic", "reciprocal"], "classification": {"label": "Superattracting fixed point -1", "status": "exact"}, "check": {"type": "cycle", "points": [{"re": -1, "im": 0}], "multiplier": {"re": 0, "im": 0}}},
+  {"id": "joukowski-complex", "family": "joukowski", "name": "Complex shift · c = 0.5 + 0.5i", "params": {"c": {"re": 0.5, "im": 0.5}}, "layer": "fjoukbasin", "tags": ["rational", "parabolic", "reciprocal"]},
+
   {"id": "feignewton-0", "family": "feignewton", "name": "Ordinary Newton", "params": {"lambda": {"re": 1, "im": 0}}, "tags": ["Newton", "Feigenbaum"], "layer": "fgroot", "classification": {"label": "Fixed probe reaches a numerical zero of g₂", "status": "numerical"}, "check": {"type": "classify", "space": "feignewtonparam", "state": 3}},
   {"id": "feignewton-1", "family": "feignewton", "name": "Damped step", "params": {"lambda": {"re": 0.75, "im": 0}}, "tags": ["Newton", "Feigenbaum"], "layer": "fgroot", "classification": {"label": "Fixed probe reaches a numerical zero of g₂", "status": "numerical"}, "check": {"type": "classify", "space": "feignewtonparam", "state": 3}},
   {"id": "feignewton-2", "family": "feignewton", "name": "Overrelaxed step", "params": {"lambda": {"re": 1.25, "im": 0}}, "tags": ["Newton", "Feigenbaum"], "layer": "fgroot", "classification": {"label": "Fixed probe reaches a numerical zero of g₂", "status": "numerical"}, "check": {"type": "classify", "space": "feignewtonparam", "state": 3}},
@@ -1739,3 +1744,4 @@
   {"id": "henon-memory-5", "family": "henon", "name": "Basilica · memory a = 1", "params": {"c": {"re": -1, "im": 0}, "memory": 1, "w": {"re": 0, "im": 0}}, "tags": ["memory", "parameter comparison"], "layer": "fhenonplus"}
  ]
 }
+

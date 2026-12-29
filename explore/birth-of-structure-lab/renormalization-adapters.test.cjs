@@ -18,6 +18,7 @@ const INDEPENDENT={
   sine:[{lambda:C(1.5,.2)},p=>z=>mul(p.lambda,sin(z))],
   tangent:[{lambda:C(.4,.6)},p=>z=>mul(p.lambda,div(sin(z),cos(z)))],
   cubic:[{lambda:C(-1.5,.1)},p=>z=>add(pow(z,3),mul(p.lambda,z))],
+  joukowski:[{c:C(-.8,.1)},p=>z=>add(add(z,div(C(1),z)),p.c)],
   rational:[{c:C(-.6,.1),b:C(.1,.05)},p=>z=>div(add(mul(z,z),p.c),add(C(1),mul(p.b,mul(z,z))))],
   mcmullen:[{lambda:C(-.01,.004),n:3,m:2},p=>z=>add(pow(z,p.n),div(p.lambda,pow(z,p.m)))],
   newton:[{lambda:C(0,.3247)},p=>z=>{const h=C(z.re+.5,z.im),g=R.sub(mul(h,h),mul(p.lambda,p.lambda)),q=C(z.re-1,z.im),v=mul(q,g),d=add(g,mul(q,C(2*h.re,2*h.im)));return R.sub(z,div(v,d));}],
