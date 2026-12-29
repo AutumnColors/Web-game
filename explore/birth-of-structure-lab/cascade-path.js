@@ -123,6 +123,25 @@ function fromDiscovery(result,options=[]){
 }
 // Additive centers are separate hyperbolic components. Chords are navigation
 // segments, not attachment rays. The camera follows measured gaps, not δ.
+function fromMultiplier(result){
+ const {centers,periods,steps,accumulation:e}=result,points=[];
+ function push(c,kind,label,n,via){
+  const last=points.at(-1),line=via|| (last?[last.c,c]:[c]);let length=last?.length||0;
+  const track=line.map((q,i)=>({c:q,length:i?length+=abs(sub(q,line[i-1])):length}));
+  points.push({c,kind,label,n,length,...(last?{track}:{})});
+ }
+ push(centers[0],'center','Period '+periods[0]+' center · λ=0',0);
+ steps.forEach((step,i)=>{
+  push(step.attachment,'fork',periods[i]+' → '+periods[i+1]+' attachment · λ=−1',i+.5,step.ray);
+  push(centers[i+1],'center','Period '+periods[i+1]+' center · λ=0',i+1,step.childRay);
+ });
+ const estimated=e.status==='estimated',alpha=estimated?e.alpha:null,delta=estimated?e.delta:null;
+ if(estimated)push(e.limit,'limit','Accumulation · numerical estimate',steps.length+1);
+ return {points,rows:centers.map((c,n)=>({c,n,N:periods[n]})),source:'multiplier',result,
+  cls:{criticalDegree:2,repetition:2,levels:{max:steps.length},alpha:{value:alpha},delta:{value:delta}},
+  constants:{alpha:{value:alpha,source:alpha?'measured':'unavailable'},delta:{value:delta,source:delta?'measured':'unavailable'}},
+  width:Math.min(3.2,6*abs(sub(centers[1],centers[0]))),limit:estimated?points.length-1:null,stop:points.length-1};
+}
 function fromFibonacci(result,reference){
  const rows=result.centers.map((c,n)=>({c,n,N:result.periods[n]})),points=[];
  const push=(c,kind,label,n)=>points.push({c,kind,label,n,length:(points.at(-1)?.length||0)+(points.length?abs(sub(c,points.at(-1).c)):0)});
@@ -183,5 +202,5 @@ function position(path,key,x){
  const a=pts[i-1][key];
  return i-1+(x-a)/(pts[i][key]-a);
 }
-return {attachment,choices,build,savedRoute,routeIdentity,scalingConstants,fromDiscovery,fromFibonacci,fromGolden,fromChaotic,sample,position};
+return {attachment,choices,build,savedRoute,routeIdentity,scalingConstants,fromDiscovery,fromMultiplier,fromFibonacci,fromGolden,fromChaotic,sample,position};
 });

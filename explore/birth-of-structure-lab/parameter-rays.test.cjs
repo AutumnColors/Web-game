@@ -187,3 +187,63 @@ test('Cartesian Julia and Mandelbrot equipotential rendering records the exact d
   }else assert.equal(L.contourSegments.length,0);
  }
 });
+
+test('adaptive Green contours keep common world-valued levels across pans and density changes',()=>{
+ const levels=new Function(s.slice(s.indexOf('function greenContourLevels'),s.indexOf('function drawGreenContours'))+';return greenContourLevels')();
+ const a=levels(-9,-1,8),b=levels(-8.8,-.8,8),finer=levels(-9,-1,16);
+ assert.ok(a.length>=4);
+ assert.deepEqual(a.filter(x=>x> -8.8&&x<-.8), b.filter(x=>x> -9&&x< -1));
+ assert.ok(a.every(x=>finer.includes(x)));
+ assert.deepEqual(levels(1,1,8),[]);
+ // Precision-limited data must not create a huge integer loop or nonfinite levels.
+ assert.ok(levels(-10000,-10000+1e-10,20).every(Number.isFinite));
+});
+
+test('camera gesture handlers ignore cancelled taps and stationary pinches even when input delivery is batched',()=>{
+ const lab=fs.readFileSync(require('node:path').join(__dirname,'lab.js'),'utf8');
+ const gestures=lab.slice(lab.indexOf('let gOrigin='),lab.indexOf('const anySheet='));
+ const harness=new Function(`
+  const window={},cfg={clean:false,polar:false},Wd=390,Hd=844,DPR=1,cmp=()=>false;
+  const view={cx:.5,cy:.35,w:3.8,a:0},handlers={},back=null,performance={now:()=>5000};
+  let rotAnim=null,pin=null,secTool=false,labelBox=null,tagBoxes=[],pinned=0;
+  const cv={getBoundingClientRect:()=>({left:0,top:0}),setPointerCapture(){},classList:{add(){},remove(){}},addEventListener:(name,fn)=>handlers[name]=fn};
+  const circularLog=()=>false,closePop=()=>{},snapCameraCenter=()=>{},snapNorth=()=>{},compassPos=()=>[-100,-100],COMPASS_R=10,wrap=x=>x;
+  const panGesture=(a,b)=>{view.cx-=(b[0]-a[0])*view.w/Wd;view.cy+=(b[1]-a[1])*view.w/Wd;};
+  const zoomAt=(x,y,f)=>{const old=view.w;view.w/=f;view.cx+=(x-Wd/2)*(old-view.w)/Wd;view.cy-=(y-Hd/2)*(old-view.w)/Wd;};
+  const rotateAt=()=>{},placePin=()=>pinned++,setClean=()=>{},toast=()=>{};
+  let seq=0;const pending=new Map(),setTimeout=fn=>{pending.set(++seq,fn);return seq;},clearTimeout=id=>pending.delete(id);
+  ${gestures}
+  function event(type,pointerId,x,y,timeStamp){handlers[type]({type,pointerId,pointerType:'touch',button:0,clientX:x,clientY:y,timeStamp,preventDefault(){}});}
+  return {event,view,state:()=>({tapT,glide:!!glide,velocity:Math.hypot(vel.x,vel.y),pending:pending.size,pinned}),wheel:()=>handlers.wheel({deltaY:-120,deltaMode:0,clientX:160,clientY:200,preventDefault(){}})};
+ `)();
+ const {event,view,state,wheel}=harness,initial={...view};
+ event('pointerdown',1,160,200,100);
+ event('pointercancel',1,160,200,120);
+ event('pointerdown',1,160,200,140);
+ event('pointerdown',2,180,200,150);
+ event('pointerup',2,180,200,160);
+ event('pointerup',1,160,200,170);
+ assert.deepEqual(view,initial);
+ assert.deepEqual(state(),{tapT:0,glide:false,velocity:0,pending:0,pinned:0});
+ event('pointerdown',1,160,200,180);event('pointermove',1,162,200,190);
+ assert.deepEqual(view,initial,'tap jitter must not pan');
+ event('pointercancel',1,162,200,195);
+ event('pointerdown',1,160,200,200);
+ event('pointermove',1,180,212,300);
+ assert.ok(state().velocity<.2,'velocity must use event time, not handler delivery time');
+ const panned={...view};event('pointerup',1,180,212,450);
+ assert.deepEqual(view,panned);assert.equal(state().glide,false);
+ event('pointerdown',1,160,200,500);event('pointerdown',2,163,200,510);
+ event('pointermove',2,260,200,520);
+ assert.equal(view.w,panned.w,'nearly coincident fingers must not magnify');
+ event('pointerup',2,260,200,530);event('pointerup',1,160,200,540);
+ event('pointerdown',1,160,200,600);event('pointerup',1,160,200,610);
+ assert.equal(state().pending,1);
+ wheel();
+ assert.equal(state().tapT,0);assert.equal(state().pending,0);
+ assert.ok(Math.abs(view.w-panned.w/Math.exp(.216))<1e-12);
+ // Genuine two taps still opt in to the intentional zoom animation.
+ event('pointerdown',1,160,200,700);event('pointerup',1,160,200,710);
+ event('pointerdown',1,160,200,800);event('pointerup',1,160,200,810);
+ assert.equal(state().glide,true);assert.equal(state().pending,0);
+});

@@ -14,18 +14,19 @@ function mountFractalControls(root,close,{embedded=false}={}){
  else {
   if(family==='julia'){addSelect('Exponent','juliaPower',[...new Set([...JULIA_EXPONENTS,next.juliaPower])].map(v=>[v,juliaPowerLabel(v)]),next.juliaPower);const row=document.createElement('label');row.style.cssText='display:grid;gap:5px;font-size:13px';seedInput=document.createElement('input');seedInput.type='text';seedInput.setAttribute('aria-label','Julia parameter c');seedInput.value=initialSeedText=juliaSeedParts(next.seed).join(',');seedInput.style.cssText='width:100%;background:#18232d;color:#fff;padding:8px;border:1px solid #66738c;border-radius:8px';row.append('Julia parameter c',seedInput);form.append(row);}
   if(family==='multibrot')addSelect('Polynomial degree','power',[3,4,5,6,7,8].map(v=>[v,String(v)]),next.power);
-  const kernel=!!SPACE_REGISTRY[family]?.kernel;
+  const kernel=!!SPACE_REGISTRY[family]?.kernel,history=OrbitHistory.isMode(cfg.mode);
   if(kernel){note.textContent=FamilyKernels.FAMILIES[SPACE_REGISTRY[family].family].distinguished;applyKernel=window.FamilyUI.mountControls(form,next,kernelMsg);}
   if(family==='mandelbrot')note.textContent='The quadratic Mandelbrot rule is fixed. These controls change the finite-orbit calculation, not the mathematical set.';
   const iterations=[0,100,250,500,1000,2000,4000,8000,16000,40000];if(!iterations.includes(next.iter))iterations.push(next.iter);iterations.sort((a,b)=>a-b);
   addSelect('Iteration limit','iter',iterations.map(v=>[v,v===0?'Auto':String(v)]),next.iter);
   const radii=[.5,1,2,4,8,16,32,256];if(!radii.includes(next.radius))radii.push(next.radius);radii.sort((a,b)=>a-b);
-  if(family==='julia'&&!next.returnMap){
+  if(history){const help=document.createElement('p');help.className='note';help.textContent='Orbit history uses native double precision and family-specific destination tests. The iteration limit is the observation horizon; stopping radius and precision mode do not apply.';form.append(help);}
+  if(family==='julia'&&!next.returnMap&&!history){
    const row=document.createElement('label'),input=document.createElement('input'),help=document.createElement('small');
    row.style.cssText='display:grid;grid-template-columns:auto 1fr;gap:6px;font-size:13px;align-items:center';input.type='checkbox';input.checked=!!next.fullOrbit;input.setAttribute('aria-label','Precision mode');input.onchange=()=>{next.fullOrbit=input.checked;};
    help.className='note';help.style.gridColumn='2';help.textContent='Disable early convergence. Detailed integer-degree Julia views adapt arithmetic precision to pixel scale and degree (up to 180 digits). Coarse previews and specialized phase/coordinate kernels may use standard arithmetic. Enter full decimal digits for c, or -cbrt(2) for the exact quartic cross. May be slower.';row.append(input,document.createTextNode('Precision mode'),help);form.append(row);
   }
-  if(!kernel)addSelect('Stopping radius','radius',radii.map(v=>[v,String(v)]),next.radius);   // kernel families use their own escape or cutoff rules
+  if(!kernel&&!history)addSelect('Stopping radius','radius',radii.map(v=>[v,String(v)]),next.radius);   // kernel families use their own escape or cutoff rules
  }
  const msg=document.createElement('p');msg.className='note';msg.setAttribute('role','status');root.append(msg);
  const kernelMsgText=()=>kernelMsg.textContent;

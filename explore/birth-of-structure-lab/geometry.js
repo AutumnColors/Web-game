@@ -21,7 +21,8 @@ const EXPO_LAYERS=['xexplore','xclass','xbasin','xchannel','xfilament','xperiod'
 const EXPO_PARAM_LAYERS=['xperiodic','xclass','waves','ridges','ridgephase','ridgemagnitude','phase','escape','binary'];
 // Family descriptors are code-side registrations, not viewer controls.
 const coordinateLayer=m=>['coordStretch','coordRotation','coordField','coordBalance'].includes(m);
-const polynomialLayer=m=>!coordinateLayer(m)&&!/^x(explore|class|basin|channel|filament|period|periodic|nonlin|drift)$/.test(m)&&m!=='construction'&&m!=='mandelLayers'&&m!=='externalRays'&&!FAMILY_KERNELS?.MODE_IDS.has(m);
+const historyLayer=m=>['orbitDestination','orbitJourney','orbitTime'].includes(m);
+const polynomialLayer=m=>!historyLayer(m)&&!coordinateLayer(m)&&!/^x(explore|class|basin|channel|filament|period|periodic|nonlin|drift)$/.test(m)&&m!=='construction'&&m!=='mandelLayers'&&m!=='externalRays'&&!FAMILY_KERNELS?.MODE_IDS.has(m);
 const DYNAMICAL_FAMILIES=[
  {id:'polynomial',title:'Polynomial',album:'../mathematical-atlas/#space=unicritical',rule:'zᵈ + c',spaces:[
   {id:'mandelbrot',title:'Mandelbrot',description:'z → z² + c',space:'parameter',defaultLayer:'escape',allows:m=>coordinateLayer(m)||m==='mandelLayers'||m==='externalRays'||polynomialLayer(m),julia:'julia'},
@@ -36,9 +37,9 @@ const DYNAMICAL_FAMILIES=[
 const FAMILY_KERNELS=typeof FamilyKernels!=='undefined'?FamilyKernels:typeof require==='function'?require('./family-kernels.js'):null;
 if(FAMILY_KERNELS) for(const f of Object.values(FAMILY_KERNELS.FAMILIES)) DYNAMICAL_FAMILIES.push({id:f.id,title:f.title,album:f.album,rule:f.rule,category:f.category,kernel:true,
   spaces:Object.keys(f.spaces).map(kind=>{const s=f.spaces[kind],own=f.params.some(p=>p.family);return {id:s.id,title:s.title,catalogTitle:s.catalogTitle,description:s.description,space:kind,defaultLayer:s.defaultLayer,
-    allows:m=>s.layers.includes(m),kernel:true,thumbnail:s.thumbnail,picker:kind==='dynamical'&&f.params.length||own?'kernel:'+f.id+':'+kind:undefined,julia:kind==='parameter'?f.spaces.dynamical.id:undefined};})});
+    allows:m=>FAMILY_KERNELS.viewerLayerAllowed(s.id,m),kernel:true,thumbnail:s.thumbnail,picker:kind==='dynamical'&&f.params.length||own?'kernel:'+f.id+':'+kind:undefined,julia:kind==='parameter'?f.spaces.dynamical.id:undefined};})});
 const SPACE_REGISTRY=Object.fromEntries(DYNAMICAL_FAMILIES.flatMap(f=>f.spaces.map(s=>[s.id,{...s,family:f.id}])));
-const layerAllowed=(f,m)=>SPACE_REGISTRY[f]?SPACE_REGISTRY[f].allows(m):isGeometry(f)?['construction','binary','scalar','distance','sgrad','sdiv','scurl','shess'].includes(m):polynomialLayer(m);
+const layerAllowed=(f,m)=>historyLayer(m)&&f==='julia'?true:SPACE_REGISTRY[f]?SPACE_REGISTRY[f].allows(m):isGeometry(f)?['construction','binary','scalar','distance','sgrad','sdiv','scurl','shess'].includes(m):polynomialLayer(m);
 
 const GEOMETRY_CONTROLS={
  koch:[{key:'kochHeight',label:'Bump height',min:.25,max:1,step:.05,value:1}],

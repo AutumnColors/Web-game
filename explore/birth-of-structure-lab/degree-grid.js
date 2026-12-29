@@ -94,9 +94,10 @@
   }
   function sync(){
     const picking=!!(saved&&cfg.gridPicker&&cfg.fractal==='mandelbrot');
+    const wasPicking=!dock.querySelector('[data-picker]').hidden;
     dock.querySelector('[data-picker]').hidden=!picking;
     dock.querySelector('[data-controls]').hidden=picking;
-    if(picking){document.body.classList.add('degree-grid-active');TutorialShell.sync();return;}
+    if(picking){document.body.classList.add('degree-grid-active');TutorialShell.flush();return;}
     saved=null;
     if(cfg.degreeMode!=='grid'){if(!dock.hidden)stop();return;}
     if(dock.hidden){TutorialShell.activate(id);dock.hidden=false;}
@@ -115,7 +116,7 @@
     message.textContent='';
     dock.querySelector('summary').textContent=(cfg.gridFollow?'Shared c ≈ ':'Shared c = ')+field.value;
     if(i>=0)discard();
-    TutorialShell.sync();needDraw=true;
+    if(wasPicking)TutorialShell.flush();else TutorialShell.sync();needDraw=true;
   }
   function change(i=cfg.degreeGrid[3],reset=false){
     clearTimeout(timer);timer=null;

@@ -10,6 +10,7 @@ const settle=page=>page.waitForFunction(()=>typeof settled==='function'&&settled
 const FAMILIES=[
   {id:'feignewton',param:'feignewtonparam',dyn:'feignewton',preset:'Ordinary Newton',custom:['Relaxation λ','0.8'],probe:{re:1,im:0},probeState:3},
   {id:'rational',param:'rationalparam',dyn:'rational',preset:'Basilica · b = 0',custom:['Family parameter b','0.1+0.02i'],probe:{re:0,im:0},probeState:2,planePreset:true},
+  {id:'joukowski',param:'joukowskiparam',dyn:'joukowski',preset:'+1 superattracting fixed point',custom:['Parameter c','0.3+0.4i'],probe:{re:-1,im:0},probeState:2},
   {id:'anti',param:'antiparam',dyn:'anti',preset:'Tricorn · Basilica orbit',custom:['Parameter c','-0.4'],probe:{re:-1,im:0},probeState:2,planePreset:true},
   {id:'cubic',param:'cubicparam',dyn:'cubic',preset:'Symmetric critical period two',custom:['Parameter a','0.5'],probe:{re:-1.5,im:0},probeState:2},
   {id:'sine',param:'sineparam',dyn:'sine',preset:'Critical point π/2 fixed',custom:['Parameter λ','0.5'],probe:{re:0.5,im:0},probeState:2},
@@ -57,7 +58,8 @@ for(const F of FAMILIES) test(F.id+' family: landing, configuration, layers, sen
       const ok=await page.evaluate(v=>cfg.mode===v&&!!base.imgs[0]&&base.imgs[0].width===base.W,m); assert.ok(ok,'layer '+m+' paints');
       // a layer switch repaints the same numbers; the Lab re-renders on entering or leaving its full-field sensitivity
       // or its Green potential (setMode, unchanged behaviour) and the McMullen orbit comparison computes a second orbit
-      if(![m,previous].some(v=>['waves','potential','fdisagree'].includes(v))) assert.equal(await page.evaluate(()=>cur.id),job,'layer '+m+' reuses the computed orbits'); previous=m; }
+      if(await page.evaluate(([m,prev])=>OrbitHistory.isMode(m)!==OrbitHistory.isMode(prev),[m,previous]))assert.notEqual(await page.evaluate(()=>cur.id),job,'entering or leaving orbit history computes a different numeric field');
+      else if(![m,previous].some(v=>['waves','potential','fdisagree','fjoukeucl','fjouksph'].includes(v))) assert.equal(await page.evaluate(()=>cur.id),job,'layer '+m+' reuses the computed orbits'); previous=m; }
     // custom configuration through Layers → Computation (former fractal controls); the old picture is not kept
     await page.evaluate(()=>setMode(SPACE_REGISTRY[cfg.fractal].defaultLayer)); await settle(page);
     const before=await page.evaluate(()=>FamilyKernels.systemKey(cfg));
@@ -178,4 +180,30 @@ test('General Polynomial: the viewer shows it, the Atlas edits it, and both plan
   await page.getByLabel('Coefficient a3').fill('0.2i');await page.locator('#explore').click();
   await page.waitForFunction(()=>typeof cfg!=='undefined'&&cfg.fk?.general?.coeff[3]?.[1]===.2);
  }finally{await browser.close()}
+});
+
+test('Joukowsky pole response: exact time, metric switch, slider and link on mobile',async()=>{
+ const browser=await chromium.launch({headless:true,...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{})});
+ try{
+  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.goto(BASE+'birth-of-structure-lab/#f=joukowski&m=fjoukeucl&kp=0,0&x=0&y=0&w=5&r=0',{waitUntil:'load'});
+  await settle(page);
+  assert.deepEqual(await page.evaluate(()=>[cfg.mode,cfg.iter,base.maxIt,view.cx,view.cy,view.w]),['fjoukeucl',16,16,0,0,5]);
+  await page.getByRole('button',{name:'Layers',exact:true}).click();
+  await page.getByRole('button',{name:'Pole response · spherical',exact:true}).click();await settle(page);
+  assert.deepEqual(await page.evaluate(()=>[cfg.mode,cfg.iter,base.maxIt,view.cx,view.cy,view.w]),['fjouksph',16,16,0,0,5]);
+  await page.getByRole('button',{name:'Layers',exact:true}).click();
+  const slider=page.getByRole('slider',{name:'Pole response iterations'});
+  await slider.scrollIntoViewIfNeeded();assert.ok(await slider.isVisible());
+  await slider.fill('5');
+  await settle(page);
+  assert.deepEqual(await page.evaluate(()=>[cfg.iter,base.maxIt,document.getElementById('joukResponseTime').textContent]),[32,32,'32']);
+  await page.waitForFunction(()=>location.hash.includes('it=32')&&location.hash.includes('m=fjouksph'));
+  await page.reload({waitUntil:'load'});await settle(page);
+  assert.deepEqual(await page.evaluate(()=>[cfg.mode,cfg.iter,base.maxIt]),['fjouksph',32,32]);
+  await page.evaluate(()=>setMode('fjoukbasin'));await settle(page);
+  assert.equal(await page.evaluate(()=>document.getElementById('joukResponseOptions').hidden),true);
+  assert.deepEqual(errors,[]);
+ }finally{await browser.close();}
 });

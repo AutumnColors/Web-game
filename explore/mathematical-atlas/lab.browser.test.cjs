@@ -12,7 +12,13 @@ test('the launcher is short: explore, Atlas, families; notes and duplicates are 
   assert.deepEqual(await page.locator('#familyLanding > :visible').evaluateAll(e=>e.map(x=>x.id)),['landingExplore','multibrot-start','atlas-entry','all-families']);
   const top=await page.evaluate(()=>['familyLanding','landing-courses','landing-tutorials','landing-expeditions'].map(i=>document.getElementById(i).getBoundingClientRect().top)); assert.deepEqual(top,[...top].sort((a,b)=>a-b)); assert.ok(top[3]<844,'the whole launcher fits one phone screen');
   assert.equal(await page.locator('#landing-research-notes,#landing-renormalization,#landing-album-links').count(),0);
-  await openFamilies(page); assert.equal(await page.locator('#familyLanding [data-family]').count(),19); assert.ok(await page.evaluate(()=>document.querySelector('#cfg').scrollWidth<=innerWidth));
+  await openFamilies(page);
+  const actual=await page.locator('#familyLanding [data-family]').evaluateAll(e=>e.map(x=>x.dataset.family));
+  // Cross-check the independent Atlas registry, including Modular Worlds; no
+  // duplicate magic count to update whenever a new native family is registered.
+  const expected=await page.evaluate(()=>AtlasSpaces.SPACES.filter(s=>s.lab).map(s=>s.lab));
+  assert.deepEqual([...actual].sort(),[...expected].sort(),'launcher has exactly one row for every Atlas family with a Lab instrument');
+  assert.ok(await page.evaluate(()=>document.querySelector('#cfg').scrollWidth<=innerWidth));
   // a saved view can be reopened from here
   await page.locator('#landingExplore').click(); await page.waitForFunction(()=>!!base); await page.evaluate(()=>{ FractalLab.apply({...FractalLab.clone(cfg),fractal:'mandelbrot',mode:'escape'},{cx:-.5,cy:.25,w:.5,a:0}); LabRecall.save(); });
   await page.goto(LAB,{waitUntil:'load'}); await page.locator('#landingResume').click(); assert.deepEqual(await page.evaluate(()=>[cfg.fractal,view.cx,view.cy,view.w]),['mandelbrot',-.5,.25,.5]);

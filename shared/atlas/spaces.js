@@ -16,6 +16,7 @@ const SPACES=[
  {id:'composition',lab:'composition',kernel:true,title:'Composition',formula:'a exp(z²) + (1 − a) exp(2z)',group:'Transcendental',vary:'lambda',coords:[c('lambda','Mixing parameter a')],about:'Squaring before or after the exponential, and everything between.'},
  {id:'zeta',lab:'zeta',kernel:true,title:'Riemann zeta',launcherTitle:'Riemann Zeta',formula:'z → ζ(z)',group:'Transcendental',vary:null,coords:[],about:'Iteration of the zeta function itself.'},
  {id:'rational',lab:'rational',kernel:true,title:'Rational quadratics',launcherTitle:'Rational quadratic',formula:'(z² + c)/(1 + bz²)',group:'Rational',vary:'c',coords:[c('b','Family parameter b'),c('c','Parameter c')],about:'Quadratic polynomials at b = 0, deformed by a pole pair.'},
+ {id:'joukowski',lab:'joukowski',kernel:true,title:'Joukowsky',formula:'z + 1/z + c',group:'Rational',vary:'c',coords:[c('c','Parameter c')],about:'Reciprocal symmetry f(z) = f(1/z); two independent critical points ±1 and a persistent parabolic fixed point at infinity. The unit circle maps to c + [−2,2].'},
  {id:'mcmullen',lab:'mcmullen',kernel:true,title:'McMullen',formula:'zⁿ + λ/zᵐ',group:'Rational',vary:'lambda',coords:[i('n','Degree n',2,8),i('m','Pole order m',1,8),c('lambda','Parameter λ')],about:'Cantor sets, Cantor circles and Sierpiński curves.'},
  {id:'newton',lab:'newton',kernel:true,title:'Newton (cubics)',launcherTitle:'Newton',formula:'Newton for (z − 1)[(z + ½)² − λ²]',group:'Rational',vary:'lambda',coords:[c('lambda','Parameter λ (roots 1, −½ ± λ)')],about:'Root finding as a dynamical system.'},
  {id:'feignewton',lab:'feignewton',kernel:true,title:'Feigenbaum Newton',launcherTitle:'Feigenbaum Newton · quadratic',formula:'z − λ g₂(z)/g₂′(z)',group:'Rational',vary:'lambda',coords:[c('lambda','Relaxation λ')],about:'Relaxed Newton iteration for the zeros of the Feigenbaum function.'},
@@ -32,3 +33,4 @@ const byId=Object.fromEntries(SPACES.map(x=>[x.id,x]));
 const fromLab=id=>SPACES.find(x=>x.lab===id)||(/fp$/.test(id)?byId.universal:null);
 return {SPACES,byId,fromLab,groups:[...new Set(SPACES.map(x=>x.group))]};
 });
+

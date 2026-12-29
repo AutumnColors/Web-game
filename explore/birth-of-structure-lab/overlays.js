@@ -304,6 +304,10 @@ function juliaAttractingCycle(pw,cr,ci){
   return cacheProbeCycle(key,result.kind==='inside'?result.cycle:null);
 }
 function classify(pr,pq,e){
+  if(OrbitHistory.isMode(cfg.mode)){
+    const spec=OrbitHistory.forConfig(cfg);
+    if(spec){const limit=base?.OH&&base.job===cur?.id?base.maxIt:itFor(view.w),q=OrbitHistory.inspect(spec,pr,pq,limit);return {kind:'family',n:q.step,text:OrbitHistory.describe(q)};}
+  }
   if(e.firstReturn){const q=FibonacciReturn.sample(pr,pq,e.firstReturn);return {kind:'first-return',n:q,text:FibonacciReturn.text(q,e.firstReturn)};}
   if(e.even||e.angle){const q=orbit(pr,pq,itFor(view.w),e);return {kind:q.esc?'escape':'open',n:q.n};}
   if(e.fam) return FamilyKernels.classifyPoint(cfg,pr,pq,FamilyKernels.isHMap(cfg)?itFor(view.w):Math.max(4000,itFor(view.w)))||{kind:'open',n:0};

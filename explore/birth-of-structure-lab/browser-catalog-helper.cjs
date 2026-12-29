@@ -16,6 +16,25 @@ async function openFamilies(page){
  const list=page.locator('#all-families');
  if(!await list.evaluate(e=>e.open))await list.locator(':scope > summary').click();
 }
+// Coordinate gestures must be based on the displayed canvas, not a stale
+// bounding box captured while a tutorial dock/header is changing size.
+async function stableCanvasPoint(page,fx=.5,fy=.5){
+ const handle=await page.waitForFunction(async({fx,fy})=>{
+  const sample=()=>{
+   const c=document.getElementById('c'),r=c.getBoundingClientRect();
+   const x=r.left+r.width*fx,y=r.top+r.height*fy;
+   if(!r.width||!r.height||Math.abs(r.width*DPR-Wd)>1||Math.abs(r.height*DPR-Hd)>1||
+      document.elementFromPoint(x,y)!==c)return null;
+   return {x,y,rect:[r.left,r.top,r.width,r.height],buffer:[Wd,Hd,DPR]};
+  };
+  const a=sample();
+  await new Promise(requestAnimationFrame);
+  await new Promise(requestAnimationFrame);
+  const b=sample();
+  return a&&b&&JSON.stringify(a)===JSON.stringify(b)?b:false;
+ },{fx,fy},{timeout:9000,polling:'raf'});
+ try{return await handle.jsonValue();}finally{await handle.dispose();}
+}
 // Read the same catalog metadata and allocator as the viewer. No fixed ranks in CI.
 const {readFileSync,readdirSync}=require('node:fs');
 const path=require('node:path');
@@ -49,4 +68,4 @@ function latestSuites(){
  return suites;
 }
 if(require.main===module)console.log(latestSuites().join(' '));
-module.exports={openExpedition,openFamilies,expeditionTest,latestExpeditions,latestSuites};
+module.exports={openExpedition,openFamilies,stableCanvasPoint,expeditionTest,latestExpeditions,latestSuites};

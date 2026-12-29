@@ -73,6 +73,36 @@ test('PR smoke: Explore opens viewer and mobile toolbar',()=>phone(async page=>{
  assert.equal(await page.locator('#unified-panel').isVisible(),false);
 }));
 
+test('PR smoke: shared orbit history legend follows the Julia base layer',()=>phone(async page=>{
+ const legend=page.locator('#layerLegend');
+ assert.deepEqual(await page.evaluate(()=>[cfg.fractal,cfg.mode,cfg.iter]),['joukowski','orbitDestination',40],'deep link must restore the requested layer before rendering');
+ await page.waitForFunction(()=>settled()&&base.OH&&base.maxIt===40,null,{timeout:15000});
+ assert.equal(await legend.evaluate(e=>e.open),false);
+ await legend.locator('summary').click();
+ assert.match(await legend.innerText(),/Finite attracting cycle/);
+ assert.match(await legend.innerText(),/Infinity/);
+ const job=await page.evaluate(()=>{window.__orbitHistoryTestBuffer=base.OH;return cur.id;});
+ await page.getByRole('button',{name:'Layers',exact:true}).click();
+ await page.getByRole('button',{name:'Orbit journey',exact:true}).click();
+ assert.equal(await legend.evaluate(e=>e.open),true);
+ assert.match(await legend.innerText(),/Pole → distant → critical/);
+ await page.getByRole('button',{name:'Layers',exact:true}).click();
+ await page.getByRole('button',{name:'Orbit decision time',exact:true}).click();
+ assert.match(await legend.innerText(),/40/);
+ assert.match(await legend.innerText(),/logarithmic/);
+ // The address bar intentionally updates after the shared 250 ms hash debounce.
+ await page.waitForFunction(()=>new URLSearchParams(location.hash.slice(1)).get('m')==='orbitTime');
+ assert.equal(await page.evaluate(()=>readHash(location.hash).c.mode),'orbitTime','the selected diagnostic survives the URL reader');
+ assert.equal(await page.evaluate(j=>cur.id===j&&base.OH===window.__orbitHistoryTestBuffer,job),true);
+ await legend.locator('summary').click();
+ await page.evaluate(()=>setMode('orbitDestination'));
+ assert.equal(await legend.evaluate(e=>e.open),false);
+ await page.evaluate(()=>applyConfig({...cfg,fractal:'julia',juliaPower:2,seed:{re:-1,im:0},mode:'orbitJourney'},{cx:0,cy:0,w:4,a:0}));
+ await page.waitForFunction(()=>settled()&&base.OH&&cfg.fractal==='julia',null,{timeout:15000});
+ await legend.locator('summary').click();assert.doesNotMatch(await legend.innerText(),/Pole neighborhood/);
+ assert.equal(await page.evaluate(()=>OrbitHistory.MODES.every(({v})=>!allowedFor({...cfg,fractal:'mandelbrot'},v)&&!allowedFor({...cfg,fractal:'joukowskiparam'},v))),true);
+},URL+'#f=joukowski&m=orbitDestination&kp=-1,0&it=40&x=2&y=0&w=7&r=0'));
+
 journey('colored sensitivity ridges share geometry and lock range',()=>phone(async page=>{
  await page.waitForFunction(()=>settled(),null,{timeout:15000});
  await page.getByRole('button',{name:'Layers',exact:true}).click();
@@ -573,6 +603,83 @@ journey('circular ruler resolution remains conservative at both annulus edges',(
   assert.ok(e.pix>=e.largest*(1-1e-12)&&e.pix<e.largest*10,JSON.stringify(e));
  }
 },URL+'#f=julia&jp=2&c=-1,0&m=escape&it=64&x=0&y=0&w=4&polar=1&lp=1&ld=circular&lo=0.693147181&ls=4.605170186'));
+
+test('PR smoke: touch navigation stays anchored with Green potential and contours',()=>phone(async page=>{
+ await page.waitForFunction(()=>settled()&&base.contourSegments.length>0,null,{timeout:15000});
+ // Dispatch controlled input times: unlike event delivery times they remain
+ // spaced even when the full contour grid occupies the main thread.
+ const result=await page.evaluate(async()=>{
+   const cv=document.getElementById('c'),rect=cv.getBoundingClientRect(),ox=rect.left,oy=rect.top;
+   const x=rect.width*.48,y=rect.height*.44;
+   const capture=cv.setPointerCapture;cv.setPointerCapture=()=>{};
+   const camera=()=>({...view}),at=(x,y)=>toWorld(x*DPR,y*DPR);
+   const wait=ms=>new Promise(r=>setTimeout(r,ms)),out=[];
+   let stamp=performance.now();
+   const send=(type,id,x,y,ms=16)=>{
+    stamp+=ms;const e=new PointerEvent(type,{pointerId:id,pointerType:'touch',clientX:ox+x,clientY:oy+y,bubbles:true,cancelable:true});
+    Object.defineProperty(e,'timeStamp',{value:stamp});cv.dispatchEvent(e);
+   };
+   try{
+    for(const mode of ['potential','escape']){
+     if(mode==='escape')setMode(mode);
+     // A cancelled touch and a stationary two-finger gesture must never
+     // be converted into a delayed pin or an accidental 2.5x zoom.
+     const initial=camera();
+     send('pointerdown',1,x,y);send('pointercancel',1,x,y);
+     send('pointerdown',1,x,y);send('pointerdown',2,x+45,y);send('pointerup',2,x+45,y);send('pointerup',1,x,y);
+     const afterCancel=camera(),cancelGlide=!!glide,cancelTap=tapT;
+     // Pan with real elapsed input time. Releasing after a pause must not fling.
+     send('pointerdown',1,x,y);const anchor=at(x,y);
+     send('pointermove',1,x+20,y+12,100);const panAnchor=at(x+20,y+12);
+     const pan=camera();send('pointerup',1,x+20,y+12,100);
+     const afterPan=camera(),panGlide=!!glide;
+     // A symmetric pinch doubles the pixel separation around its midpoint.
+     const mid=at(x,y),beforePinch=camera();
+     send('pointerdown',1,x-30,y);send('pointerdown',2,x+30,y);
+     send('pointermove',1,x-60,y);send('pointermove',2,x+60,y);
+     const pinch=camera(),pinchAnchor=at(x,y);
+     send('pointerup',2,x+60,y);send('pointerup',1,x-60,y);
+     // A fresh render must preserve the camera, not overwrite it with a tile camera.
+     const released=camera();await wait(350);const later=camera(),stillGliding=!!glide;
+     // Wheel zoom has the same anchor and supersedes any single-tap timer.
+     send('pointerdown',1,x,y);send('pointerup',1,x,y);
+     const wheelRect=cv.getBoundingClientRect(),wheelRequested=[wheelRect.left+x,wheelRect.top+y];
+     const event=new WheelEvent('wheel',{clientX:wheelRequested[0],clientY:wheelRequested[1],deltaY:-120,bubbles:true,cancelable:true});
+     // A synthetic WheelEvent can quantize fractional client coordinates.
+     // Measure the actual input anchor, not the unrounded constructor arguments
+     // (PointerEvent coordinates above need not have the same precision).
+     const wheelDelivered=[event.clientX,event.clientY],wx=event.clientX-wheelRect.left,wy=event.clientY-wheelRect.top;
+     const wheelBefore=camera(),wheelAnchor=at(wx,wy),nominalBefore=at(x,y);
+     cv.dispatchEvent(event);
+     const wheel=camera(),wheelAfterAnchor=at(wx,wy),nominalAfter=at(x,y),wheelTap=tapT;
+     await wait(350);
+     out.push({mode,initial,afterCancel,cancelGlide,cancelTap,anchor,panAnchor,pan,afterPan,panGlide,mid,beforePinch,pinch,pinchAnchor,released,later,glide:stillGliding,overlay:cfg.contourOverlay,wheelBefore,wheel,wheelAnchor,wheelAfterAnchor,wheelTap,wheelRequested,wheelDelivered,nominalBefore,nominalAfter,wheelLater:camera(),wheelGlide:!!glide});
+    }
+    return out;
+   }finally{cv.setPointerCapture=capture;}
+ });
+ const near=(a,b)=>Math.abs(a-b)<1e-10;
+ for(const r of result){
+   assert.deepEqual(r.afterCancel,r.initial,r.mode+' cancelled gesture moved camera');
+   assert.equal(r.cancelGlide,false);assert.equal(r.cancelTap,0);
+   assert.ok(r.anchor.every((v,i)=>near(v,r.panAnchor[i])),r.mode+' pan lost finger anchor');
+   assert.deepEqual(r.afterPan,r.pan);assert.equal(r.panGlide,false);
+   assert.ok(near(r.pinch.w,r.beforePinch.w/2),r.mode+' pinch did not halve width');
+   assert.ok(r.mid.every((v,i)=>near(v,r.pinchAnchor[i])),r.mode+' pinch lost midpoint');
+   assert.deepEqual(r.released,r.pinch);assert.deepEqual(r.later,r.released);assert.equal(r.glide,false);
+   assert.ok(near(r.wheel.w,r.wheelBefore.w/Math.exp(.216)),r.mode+' incorrect wheel zoom factor');
+   assert.ok(r.wheelRequested.every((v,i)=>Math.abs(v-r.wheelDelivered[i])<=1),r.mode+' unexpected wheel input coordinates');
+   assert.ok(r.wheelAnchor.every((v,i)=>near(v,r.wheelAfterAnchor[i])),r.mode+' wheel lost anchor: '+JSON.stringify({requested:r.wheelRequested,delivered:r.wheelDelivered,before:r.wheelAnchor,after:r.wheelAfterAnchor}));
+   // Diagnose the old fractional-coordinate assertion separately, without
+   // relaxing the exact anchor tolerance for the delivered event.
+   if(r.wheelRequested.some((v,i)=>v!==r.wheelDelivered[i]))console.log(r.mode+' WheelEvent coordinates: '+JSON.stringify({requested:r.wheelRequested,delivered:r.wheelDelivered,nominalAnchorDrift:r.nominalAfter.map((v,i)=>v-r.nominalBefore[i])}));
+   assert.equal(r.wheelTap,0);
+   assert.deepEqual(r.wheelLater,r.wheel,r.mode+' camera moved after wheel render');assert.equal(r.wheelGlide,false);
+ }
+ assert.equal(result[1].overlay,true);
+ await page.waitForFunction(()=>settled()&&base.contourSegments.length>0,null,{timeout:15000});
+ assert.deepEqual(await page.evaluate(()=>({...view})),result.at(-1).wheel,'completed contour render moved camera');
+},URL+'#f=julia&jp=2&c=-1,0&m=potential&co=1&it=64&x=.5&y=.35&w=3.8'));
 
 journey('independent ray and equipotential overlays persist with a primary measurement',()=>phone(async page=>{
  await page.waitForFunction(()=>settled(),null,{timeout:15000});

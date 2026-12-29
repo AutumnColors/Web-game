@@ -72,6 +72,7 @@ MODES.push(
  {v:'xnonlin',t:'Nonlinear response',s:'N_R(u) = (F(z* + Ru) − z* − μRu) / R^e at the selected anchor; a derived field, not a Julia boundary',tag:'Nonlinear response'},
  {v:'xdrift',t:'Return drift',s:'D_q,R(u) = (F^q(z* + Ru) − z* − Ru) / R^m; multiplicity m measured by Taylor composition',tag:'Return drift'});
 MODES.push({v:'construction',t:'Construction depth',s:'Colour by finite construction or removal generation',tag:'Construction depth'});
+MODES.push(...OrbitHistory.MODES);
 MODES.push(...FamilyKernels.MODES);   // sine, McMullen, tangent, Newton, elliptic layers (registry in family-kernels.js)
 MODES.push({v:'externalRays',t:'External rays',s:'Equally spaced exterior Böttcher angles; traced exterior curves, ending at the numerical potential limit',tag:'External rays'});
 MODES.push({v:'mandelLayers',t:'Interior / exterior layers',s:'Independent bounded and escaping measurements with common overlay',tag:'Mandelbrot layers'});
@@ -540,21 +541,21 @@ function monomialCoherence(x,y,d,N,R2,stopMode,sigma){
 onmessage=e=>{
   const m=e.data, {W,y0row,rows,or,oi,exr,exi,eyr,eyi,maxIt,kind,pw,kr,ki,R2,stopMode,needD,needDLD,dldIterations,polar,polarCx,polarCy,polarRadius,polarH,polarAngle,logPolar,logAngleSpan,logOuter,logSpan,bottcher,bottcherGMin,bottcherGMax,bottcherCritical}=m;
   const escapeR2=stopMode==='outward'&&!m.coherence?certifiedEscapeR2(R2,kind,pw,kr,ki):R2;
-  const N=W*rows, T=new Uint16Array(N), F=new Float32Array(N), S=needD?new Float64Array(N):null, DLD=needDLD?new Float32Array(N):null, A=needD?new Float64Array(N):null, C=m.coherence?new Float64Array(N):null;
+  const N=W*rows, OH=m.orbitHistory?new Uint16Array(N*4):null, history=OH?OrbitHistory.sampler(m.orbitHistory):null, T=new Uint16Array(N), F=new Float32Array(N), S=needD?new Float64Array(N):null, DLD=needDLD?new Float32Array(N):null, A=needD?new Float64Array(N):null, C=m.coherence?new Float64Array(N):null;
   const G=bottcher||m.needCoordinate||m.needReturnGreen?new Float64Array(N).fill(NaN):null;
   const CQ=m.needCoordinate?new Float64Array(N).fill(NaN):null,CA=m.needCoordinate?new Float64Array(N).fill(NaN):null;
   const M=m.mandel?new Float32Array(N*4).fill(NaN):null;
   if(m.expo) m.expo.maxIt=maxIt;
   if(m.expparam) m.expparam.maxIt=maxIt;
   if(m.fam) m.fam.maxIt=maxIt;
-  const K=m.expo||m.expparam||m.fam?new Uint8Array(N):null, Pd=K?new Uint16Array(N):null, X=K?new Float64Array(2*N):null, nch=m.fam?m.fam.nch:0, Y=m.fam?new Float32Array(N*nch):null, FQ=m.fam?new Float64Array(20):null;
+  const K=!OH&&(m.expo||m.expparam||m.fam)?new Uint8Array(N):null, Pd=K?new Uint16Array(N):null, X=K?new Float64Array(2*N):null, nch=m.fam?m.fam.nch:0, Y=!OH&&m.fam?new Float32Array(N*nch):null, FQ=!OH&&m.fam?new Float64Array(20):null;
   const julia=kind===1, eps=julia?1e-13:0, quick=!julia&&pw===2, add=julia?0:1, ilp=pw>1?1/Math.log(pw):0;
   let minN=1e9;
   const monomial=m.coherence&&julia&&!polar&&!bottcher&&kr===0&&ki===0&&Number.isInteger(pw)&&pw>=2;
   const pixelStep=Math.max(Math.hypot(exr,exi),Math.hypot(eyr,eyi));
   // Use degree-aware arithmetic for detailed native integer-degree views.
   // Home thumbnails and inverse/specialized coordinate kernels are unchanged.
-  const nativePrecision=typeof JuliaPrecision!=='undefined'&&!!m.fullOrbit&&julia&&Number.isInteger(pw)&&pw>=2&&pw<=10&&!bottcher&&!m.fam&&!m.expo&&!m.returnMap&&!m.geometry&&m.tag!=='home';
+  const nativePrecision=!OH&&typeof JuliaPrecision!=='undefined'&&!!m.fullOrbit&&julia&&Number.isInteger(pw)&&pw>=2&&pw<=10&&!bottcher&&!m.fam&&!m.expo&&!m.returnMap&&!m.geometry&&m.tag!=='home';
   const exactCross=nativePrecision&&pw===4&&m.seedText?.[0]===JuliaPrecision.crossSeed&&ki===0;
   const precise=nativePrecision&&(pixelStep<1e-7||JuliaPrecision.digitsFor(pixelStep,pw)>30||(exactCross&&pixelStep<1e-4))?JuliaPrecision.create(pixelStep,pw,kr,ki,m.seedText):null;
   const rayStates=bottcher?Array.from({length:W},()=>({})):null;
@@ -569,6 +570,7 @@ onmessage=e=>{
         [pr,pq]=kind===1?bottcherInverse(u,theta,kr,ki,pw,bottcherCritical||0,rayStates[x]):pw===2?parameterInverse(u,theta,rayStates[x]):[NaN,NaN];
         if(Number.isFinite(pr)&&Number.isFinite(pq)){const measured=kind===1?bottcherPotential(pr,pq,kr,ki,pw):bottcherPotential(pr,pq,pr,pq,2);if(measured>0&&Number.isFinite(measured))G[i]=Math.log(measured);}
       } else if(polar){ const theta=polarAngle+(logPolar?(logAngleSpan||2*Math.PI):2*Math.PI)*((x+0.5)/W-0.5), radius=logPolar?Math.exp(logOuter-logSpan*(Rw+0.5)/polarH):polarRadius*(Rw+0.5)/polarH; pr=polarCx+radius*Math.cos(theta); pq=polarCy+radius*Math.sin(theta); }
+      if(OH){history.sample(pr,pq,maxIt,OH,i*4);T[i]=65535;F[i]=NaN;continue;}
       if(!Number.isFinite(pr)||!Number.isFinite(pq)){T[i]=65535;F[i]=NaN;if(S)S[i]=NaN;if(A)A[i]=NaN;if(DLD)DLD[i]=NaN;continue;}
       if(m.firstReturn){T[i]=65535;F[i]=sampleFirstReturn(pr,pq,m.firstReturn);continue;}
       if(m.returnMap){if(m.needReturnGreen&&G){const {scale:s,c,degree=2}=m.returnMap;const g=bottcherPotential(s.re*pr-s.im*pq,s.re*pq+s.im*pr,c.re,c.im,degree);if(g>0&&Number.isFinite(g))G[i]=Math.log(g);}const q=sampleReturnMap(pr,pq,maxIt,m.returnMap);T[i]=q.esc?q.n:65535;F[i]=0;if(S){S[i]=q.S;A[i]=q.angle;}if(C)C[i]=NaN;if(DLD)DLD[i]=NaN;if(q.esc)minN=Math.min(minN,q.n);continue;}
@@ -659,7 +661,7 @@ onmessage=e=>{
       if(needD){S[i]=preciseZ?(logD>40?logD:Math.log1p(Math.exp(logD))):Math.log1p(Math.hypot(dr,di));A[i]=preciseZ?(logD===-Infinity?NaN:Math.atan2(Math.sin(phaseD),Math.cos(phaseD))):(dr===0&&di===0)?NaN:Math.atan2(di,dr);if(C)C[i]=monomial?calibrated:phaseCount>=2?Math.min(1,Math.hypot(sumCos,sumSin)/phaseCount):NaN;}
     }
   }
-  postMessage({tag:m.tag,id:m.id,job:m.job,pass:m.pass,y0row,rows,T,F,S,A,C,DLD,G,CQ,CA,M,K,Pd,X,Y,minN},[T.buffer,F.buffer,...(CQ?[CQ.buffer,CA.buffer]:[]),...(K?[K.buffer,Pd.buffer,X.buffer]:[]),...(Y?[Y.buffer]:[]),...(M?[M.buffer]:[]),...(G?[G.buffer]:[]),...(S?[S.buffer,A.buffer]:[]),...(C?[C.buffer]:[]),...(DLD?[DLD.buffer]:[])]);
+  postMessage({tag:m.tag,id:m.id,job:m.job,pass:m.pass,y0row,rows,T,F,S,A,C,DLD,G,CQ,CA,M,K,Pd,X,Y,OH,minN},[T.buffer,F.buffer,...(OH?[OH.buffer]:[]),...(CQ?[CQ.buffer,CA.buffer]:[]),...(K?[K.buffer,Pd.buffer,X.buffer]:[]),...(Y?[Y.buffer]:[]),...(M?[M.buffer]:[]),...(G?[G.buffer]:[]),...(S?[S.buffer,A.buffer]:[]),...(C?[C.buffer]:[]),...(DLD?[DLD.buffer]:[])]);
 };`;
 // Principal branch: z^p = exp(p (ln|z| + i Arg(z))), Arg in (-pi,pi].
 // For noninteger p this map is discontinuous across the negative real axis.
@@ -671,7 +673,7 @@ function principalPower(zr,zi,p){
 }
 const EMBEDDED=/(?:^\?|&)embed=1(?:&|$)/.test(location.search);   // one screen of a multi-screen layout: fewer workers each
 const NW=EMBEDDED?2:Math.max(2,Math.min(8,(navigator.hardwareConcurrency||4)));
-const workerURL=URL.createObjectURL(new Blob(['('+installJuliaPrecision.toString()+')(self);\n','('+FamilyKernels.kernelSource+')(self);\n',sampleReturnMap.toString(),'\n',FibonacciReturn.sample.toString(),'\n',geometrySample.toString(),'\n',ExponentialMath.exponentialLift.toString(),'\n',ExponentialMath.sampleExponential.toString(),'\n',ExponentialMath.sampleExponentialParameter.toString(),'\n',(typeof mandelProbe==='function'?mandelProbe.toString():''),'\n',coordinateLogDerivative.toString(),'\n',juliaCoordinateLogDerivative.toString(),'\n',WORKER_SRC],{type:'text/javascript'}));
+const workerURL=URL.createObjectURL(new Blob(['('+installOrbitHistory.toString()+')(self);\n','('+installJuliaPrecision.toString()+')(self);\n','('+FamilyKernels.kernelSource+')(self);\n',sampleReturnMap.toString(),'\n',FibonacciReturn.sample.toString(),'\n',geometrySample.toString(),'\n',ExponentialMath.exponentialLift.toString(),'\n',ExponentialMath.sampleExponential.toString(),'\n',ExponentialMath.sampleExponentialParameter.toString(),'\n',(typeof mandelProbe==='function'?mandelProbe.toString():''),'\n',coordinateLogDerivative.toString(),'\n',juliaCoordinateLogDerivative.toString(),'\n',WORKER_SRC],{type:'text/javascript'}));
 const idle=[]; let queue=[];
 for(let i=0;i<NW;i++){ const w=new Worker(workerURL); w.onmessage=onStrip; idle.push(w); }
 function pump(){ while(idle.length && queue.length){ idle.pop().postMessage(queue.shift()); } }
@@ -960,11 +962,12 @@ function gridFor(v,W,H,sx){
 function newLayer(v,W,H,maxIt,withS){
   return {W,H,sx:v.w/W,cx:v.cx,cy:v.cy,a:v.a||0,w:v.w,maxIt,ring:!!(cfg.polar||cfg.bottcher),bottcher:!!cfg.bottcher,bottcherGMin:cfg.bottcherGMin,bottcherGMax:cfg.bottcherGMax,logPolar:!!cfg.logPolar,logAngleSpan:cfg.logAngleSpan||TAU,logOuter:cfg.logOuter,logSpan:cfg.logSpan,left:H,minN:1e9,T:new Uint16Array(W*H),F:new Float32Array(W*H),G:cfg.bottcher||needCoordinate()?new Float64Array(W*H).fill(NaN):null,CQ:needCoordinate()?new Float64Array(W*H).fill(NaN):null,CA:needCoordinate()?new Float64Array(W*H).fill(NaN):null,S:withS?new Float64Array(W*H):null,A:withS?new Float64Array(W*H):null,C:(cfg.mode==='coherence'||(cfg.mode==='compare'&&cfg.panels.includes('coherence')))?new Float64Array(W*H):null,DLD:cfg.mode==='dld'?new Float32Array(W*H):null,K:null,Pd:null,X:null,imgs:[],rng:{},g:{}};
 }
-function fill(L,m){ if(L.M&&m.M)L.M.set(m.M,4*m.y0row*L.W); L.T.set(m.T,m.y0row*L.W); L.F.set(m.F,m.y0row*L.W);if(L.G&&m.G)L.G.set(m.G,m.y0row*L.W);if(L.CQ&&m.CQ){L.CQ.set(m.CQ,m.y0row*L.W);L.CA.set(m.CA,m.y0row*L.W);} if(L.S&&m.S) L.S.set(m.S,m.y0row*L.W);if(L.A&&m.A)L.A.set(m.A,m.y0row*L.W);if(L.C&&m.C)L.C.set(m.C,m.y0row*L.W);if(L.DLD&&m.DLD)L.DLD.set(m.DLD,m.y0row*L.W); if(m.K){ if(!L.K){L.K=new Uint8Array(L.W*L.H);L.Pd=new Uint16Array(L.W*L.H);L.X=new Float64Array(2*L.W*L.H);} L.K.set(m.K,m.y0row*L.W);L.Pd.set(m.Pd,m.y0row*L.W);L.X.set(m.X,2*m.y0row*L.W); } if(m.Y){ if(!L.Y)L.Y=new Float32Array(L.W*L.H*L.nch); L.Y.set(m.Y,m.y0row*L.W*L.nch); } L.left-=m.rows; if(m.minN<L.minN) L.minN=m.minN; }
+function fill(L,m){ if(m.OH){if(!L.OH)L.OH=new Uint16Array(L.W*L.H*4);L.OH.set(m.OH,4*m.y0row*L.W);} if(L.M&&m.M)L.M.set(m.M,4*m.y0row*L.W); L.T.set(m.T,m.y0row*L.W); L.F.set(m.F,m.y0row*L.W);if(L.G&&m.G)L.G.set(m.G,m.y0row*L.W);if(L.CQ&&m.CQ){L.CQ.set(m.CQ,m.y0row*L.W);L.CA.set(m.CA,m.y0row*L.W);} if(L.S&&m.S) L.S.set(m.S,m.y0row*L.W);if(L.A&&m.A)L.A.set(m.A,m.y0row*L.W);if(L.C&&m.C)L.C.set(m.C,m.y0row*L.W);if(L.DLD&&m.DLD)L.DLD.set(m.DLD,m.y0row*L.W); if(m.K){ if(!L.K){L.K=new Uint8Array(L.W*L.H);L.Pd=new Uint16Array(L.W*L.H);L.X=new Float64Array(2*L.W*L.H);} L.K.set(m.K,m.y0row*L.W);L.Pd.set(m.Pd,m.y0row*L.W);L.X.set(m.X,2*m.y0row*L.W); } if(m.Y){ if(!L.Y)L.Y=new Float32Array(L.W*L.H*L.nch); L.Y.set(m.Y,m.y0row*L.W*L.nch); } L.left-=m.rows; if(m.minN<L.minN) L.minN=m.minN; }
 function strips(L,v,tag,extra,e,front){
   const g=gridFor(v,L.W,L.H,L.sx), polarExtra=(tag==='main'&&(cfg.polar||cfg.bottcher))?{bottcher:!!cfg.bottcher,bottcherGMin:cfg.bottcherGMin,bottcherGMax:cfg.bottcherGMax,bottcherCritical:cfg.bottcher?bottcherCriticalPotential():0,polar:true,polarCx:v.cx,polarCy:v.cy,polarRadius:v.w/2,polarH:L.H,polarAngle:v.a||0,logPolar:!!cfg.logPolar,logAngleSpan:cfg.logAngleSpan||TAU,logOuter:cfg.logOuter,logSpan:cfg.logSpan}:{}, rows=cfg.bottcher&&tag==='main'?Math.max(8,Math.ceil(L.H/(NW*2))):Math.max(1,Math.floor(12000/L.W)), items=[]; L.pw=e.pw;L.kind=e.kind;L.kr=e.kr;L.ki=e.ki;L.juliaRays=!e.angle&&!e.even&&e.kind===1&&!e.returnMap&&!e.fam&&!e.expo&&!e.geometry&&Number.isInteger(e.pw)&&e.pw>=2&&e.pw<=10;L.mandel=cfg.fractal==='mandelbrot'&&cfg.mode==='mandelLayers'&&e.kind===0&&e.pw===2&&!e.geometry?mandelSelections(cfg):null;L.M=L.mandel?new Float32Array(L.W*L.H*4).fill(NaN):null;L.stopMode=engMsg(e).stopMode;L.geometry=e.geometry;L.geometryDepth=e.geometryDepth;L.expo=!!e.expo;L.expparam=!!e.expparam;L.fam=e.fam||null;L.nch=e.fam?FamilyKernels.nchOf(e.famSpace):0;
+  L.orbitHistory=(tag==='main'||tag==='home')&&OrbitHistory.isMode(cfg.mode)?OrbitHistory.forConfig(cfg):null;
   L.returnMap=!!e.returnMap;L.firstReturn=e.firstReturn||null;if(L.returnMap&&cfg.mode==='potential')L.G=new Float64Array(L.W*L.H).fill(NaN);
-  for(let y=0;y<L.H;y+=rows) items.push({tag,W:L.W,y0row:y,rows:Math.min(rows,L.H-y),...g,...polarExtra,maxIt:L.maxIt,needD:!!L.S,needDLD:!!L.DLD,needCoordinate:!!L.CQ,needReturnGreen:!!e.returnMap&&!!L.G,coordinateOnly:coordinateMode(cfg.mode),dldIterations:cfg.dldIterations,...engMsg(e),mandel:L.mandel,...extra});
+  for(let y=0;y<L.H;y+=rows) items.push({tag,W:L.W,y0row:y,rows:Math.min(rows,L.H-y),...g,...polarExtra,maxIt:L.maxIt,needD:!!L.S,needDLD:!!L.DLD,needCoordinate:!!L.CQ,needReturnGreen:!!e.returnMap&&!!L.G,coordinateOnly:coordinateMode(cfg.mode),dldIterations:cfg.dldIterations,...engMsg(e),mandel:L.mandel,orbitHistory:L.orbitHistory,...extra});
   if(front) queue.unshift(...items); else queue.push(...items);
 }
 // one-shot renders (backdrop, thumbnails)
@@ -986,6 +989,7 @@ const OVERSCAN=1.3;
 // Session state is deliberately not part of cfg or any serialized record.
 let timeSession=null;
 function timeSupported(){
+  if(OrbitHistory.isMode(cfg.mode))return false;
   return window.LabTimeMeasurement?.supported(cfg,eng,{
     locked:window.CornPhysicalAnchors?.lockedIterations()>0,
     expedition:!!window.birthExpeditionActive?.()||!!window.birthRecordingActive?.(),
@@ -1025,7 +1029,7 @@ function startJob(){
   timeCheck();
   const time=timeSession?.clock.snapshot();
   job++; queue=queue.filter(q=>q.tag!=='main'); dirty=false; lastStart=performance.now();
-  const v= back ? backView(performance.now()+Math.min(500,Math.max(50,roughMs*1.15))) : {...view}, coherence=engMsg(eng).coherence, budget=time?time.requested:itFor(v.w), maxIt=time?budget:window.birthPreviewQuality?Math.min(budget,window.birthPreviewQuality.iterations):budget, div=cmp()?2:1, d=needD();
+  const v= back ? backView(performance.now()+Math.min(500,Math.max(50,roughMs*1.15))) : {...view}, coherence=engMsg(eng).coherence, budget=time?time.requested:itFor(v.w), maxIt=time?budget:window.birthPreviewQuality?Math.min(budget,window.birthPreviewQuality.iterations):budget, div=cmp()?2:1, d=!OrbitHistory.isMode(cfg.mode)&&needD();
   if(eng.geometry)eng.geometryDepth=budget;
   cur={id:job,v,maxIt,coherence,passes:[],...(time?{timeRevision:time.revision}: {})};
   const passes=window.HenonPlanes?.active()?[8]:window.birthPreviewQuality?[window.birthPreviewQuality.divisor]:back?[6]:PASSES, ring=cfg.polar||cfg.bottcher;
@@ -1055,7 +1059,7 @@ function mainStrip(m){
   const L=cur.passes[m.pass]; fill(L,m);
   if(L.left>0) return;
   if(m.pass===0) roughMs=0.6*roughMs+0.4*(performance.now()-lastStart);
-  if(cur.timeRevision===undefined&&!L.firstReturn&&cfg.mode!=='mandelLayers'&&!cfg.bottcher&&!eng.geometry&&!eng.expo&&!eng.expparam&&!eng.fam&&!cfg.iter&&!window.birthPreviewQuality&&!cur.coherence&&!distanceActive()&&m.pass===cur.passes.length-1){
+  if(cur.timeRevision===undefined&&!L.firstReturn&&!L.OH&&cfg.mode!=='mandelLayers'&&!cfg.bottcher&&!eng.geometry&&!eng.expo&&!eng.expparam&&!eng.fam&&!cfg.iter&&!window.birthPreviewQuality&&!cur.coherence&&!distanceActive()&&m.pass===cur.passes.length-1){
     if(L.minN<1e9){ lastMin=L.minN; boost=1; }
     else if(!back){
       if(cur.maxIt<CAP){ boost*=3; dirty=true; }
@@ -1069,16 +1073,16 @@ function mainStrip(m){
     const playback=window.birthRecordingActive?.()||['running','paused'].includes(window.birthExpeditionStatus?.()?.stage);
     if(!playback)ridgePlaybackRange=null;
     else if(cfg.mode==='ridgemagnitude'&&!ridgePlaybackRange)ridgePlaybackRange=lastRidgeRange||(final&&L.S?RidgeColors.range(L.S,RidgeColors.mask(L)):null);
-    paintLayer(L); base=L; needDraw=true;
+    paintLayer(L); base=L; needDraw=true;if(typeof syncLayerLegend==='function')syncLayerLegend();
     if(final&&cfg.mode==='ridgemagnitude'&&L.rng.ridgemagnitude)lastRidgeRange=L.rng.ridgemagnitude;
-    if(final){window.syncRidgeColorControls?.();if(cur.timeRevision!==undefined)timeSession?.clock.settle(cur.timeRevision);}
-    if(m.pass===cur.passes.length-1 && !back && !window.birthPreviewQuality?.spatial){ stats=L.firstReturn?null:measure(L); if(cur.timeRevision===undefined)writeHash(); if(infoOpen) fillInfo(); }
+    if(final){if(L.OH&&pin)pin.r=classify(pin.re,pin.im,eng);window.syncRidgeColorControls?.();if(cur.timeRevision!==undefined)timeSession?.clock.settle(cur.timeRevision);}
+    if(m.pass===cur.passes.length-1 && !back && !window.birthPreviewQuality?.spatial){ stats=L.firstReturn||L.OH?null:measure(L); if(cur.timeRevision===undefined)writeHash(); if(infoOpen) fillInfo(); }
   }
 }
 function renderHome(){ if(window.birthPreviewQuality||cfg.fractal==='henon'&&!cfg.polar)return; // the whole universe as a backdrop, wide enough to fill the corners of a turned, zoomed-out view
   cancel(homeId); home=null;
   const w=3*HOME.w*Math.max(1,Hd/Wd), v={cx:eng.cxm===undefined?HOME.cx:eng.cxm,cy:HOME.cy,w,a:0};
-  homeId=render('home',v,440,440,cfg.iter||300,eng.geometry?{...eng,geometryDepth:geometryDepth(cfg,w,440)}:eng,true,L=>{ L.ring=false; home=L; paintLayer(L); needDraw=true; });   // always a flat (Cartesian) picture
+  homeId=render('home',v,440,440,cfg.iter||300,eng.geometry?{...eng,geometryDepth:geometryDepth(cfg,w,440)}:eng,!OrbitHistory.isMode(cfg.mode),L=>{ L.ring=false; home=L; paintLayer(L); needDraw=true; });   // always a flat (Cartesian) picture
 }
 
 /* ---------- from numbers to colour ---------- */
@@ -1127,6 +1131,15 @@ function coordinatePaletteColor(mode,t,angle,P){
   return (0xff000000|(Math.round(((color>>>16)&255)*brightness)<<16)|(Math.round(((color>>>8)&255)*brightness)<<8)|Math.round((color&255)*brightness))>>>0;
 }
 function paint(L,mode){
+  if(OrbitHistory.isMode(mode)){
+    if(!L.OH)return null;
+    const c=document.createElement('canvas');c.width=L.W;c.height=L.H;
+    const img=new ImageData(L.W,L.H),P=globalThis.birthLayerPalette?.(mode)||PALETTES[cfg.palette];
+    OrbitHistory.colorize(L.OH,mode,L.maxIt,P.seq,new Uint32Array(img.data.buffer),L.orbitHistory);
+    c.getContext('2d').putImageData(img,0,0);return c;
+  }
+  if(L.OH)return null; // orbit-history codes are not escape/sensitivity data
+
   if(mode==='none'){const c=document.createElement('canvas');c.width=L.W;c.height=L.H;const g=c.getContext('2d');g.fillStyle='#000';g.fillRect(0,0,L.W,L.H);return c;}
   if(mode==='firstReturn'){
     if(!L.firstReturn)return null;
@@ -1312,54 +1325,84 @@ function paintExponential(L,mode){
 }
 
 function gridLayerAvailable(L){return !L.ring&&(L.kind===0&&L.pw===2||L.juliaRays===true);}
+// Nested, world-valued log(G) levels. Sliding the window no longer changes
+// every curve's value; when the density changes, finer levels subdivide coarser
+// ones. The requested density is approximate, not an exact count in each tile.
+function greenContourLevels(low,high,count){
+  if(!(high>low)||!Number.isFinite(low)||!Number.isFinite(high))return [];
+  const span=high-low, floor=4*Number.EPSILON*Math.max(Math.abs(low),Math.abs(high),Number.MIN_VALUE);
+  let step=2**Math.ceil(Math.log2(Math.max(span/Math.max(1,count),floor)));
+  if(!(step>0&&Number.isFinite(step)))return [];
+  let first=Math.floor(low/step)+1,last=Math.ceil(high/step)-1;
+  if(first>last&&step/2>=floor){step/=2;first=Math.floor(low/step)+1;last=Math.ceil(high/step)-1;}
+  if(!Number.isSafeInteger(first)||!Number.isSafeInteger(last))return [];
+  const levels=[];
+  for(let k=first;k<=last;k++){const level=k*step;if(level>low&&level<high)levels.push(level);}
+  return levels;
+}
 function drawGreenContours(canvas,L){
   L.contourSegments=[];
-  if(!cfg.contours)return;
-  const {W,H,T,F,pw}=L, N=W*H, v=new Float64Array(N), samples=[];
-  const lp=Math.log(pw), offset=Math.log(Math.LN2);
+  if(!cfg.contours||cfg.contourOpacity===0)return;
+  const {W,H}=L,N=W*H,v=new Float64Array(N),stride=Math.max(1,Math.ceil(N/40000)),samples=new Float64Array(Math.ceil(N/stride));
+  let n=0,ns=0;
   for(let i=0;i<N;i++){
-    v[i]=greenLogAt(L,i);
-    if(Number.isFinite(v[i]))samples.push(v[i]);
+    const value=v[i]=greenLogAt(L,i);
+    if(Number.isFinite(value)&&n++%stride===0)samples[ns++]=value;
   }
-  if(samples.length<8)return;
-  samples.sort((a,b)=>a-b);
-  const low=samples[Math.floor(samples.length*.02)], high=samples[Math.floor(samples.length*.98)];
-  if(!(high>low))return;
-  const ctx=canvas.getContext('2d');
-  ctx.save();ctx.strokeStyle=cfg.contourColor==='black'?'#000':cfg.contourColor==='colored'?'#50e5de':cfg.contourColor==='green'?'#51e879':'#fff';
-  ctx.globalAlpha=cfg.contourOpacity/100;ctx.lineWidth=1;
-  for(let k=1;k<=cfg.contourLevels;k++){
-    const level=low+(high-low)*k/(cfg.contourLevels+1);
-    ctx.beginPath();
-    for(let y=0;y<H-1;y++)for(let x=0;x<W-1;x++){
-      const i=y*W+x, a=[v[i],v[i+1],v[i+W+1],v[i+W]];
-      if(!a.every(Number.isFinite))continue;
-      const p=[[x,y],[x+1,y],[x+1,y+1],[x,y+1]], cross=[];
+  if(n<8)return;
+  // Sample the exterior percentiles, as for colour scaling. If there are
+  // very few exterior pixels, use them all instead of losing thin features.
+  let sorted=samples.subarray(0,ns);
+  if(ns<8){sorted=new Float64Array(n);let j=0;for(const value of v)if(Number.isFinite(value))sorted[j++]=value;}
+  sorted.sort();
+  const levels=greenContourLevels(sorted[Math.floor(sorted.length*.02)],sorted[Math.floor(sorted.length*.98)],cfg.contourLevels);
+  if(!levels.length)return;
+  const ctx=canvas.getContext('2d'),pickable=gridLayerAvailable(L),segments=levels.map(()=>[]);
+  // One grid walk, looking up just the levels that actually cross each cell.
+  // Keep segments grouped by level so painting and hit-testing use the same geometry.
+  for(let y=0;y<H-1;y++)for(let x=0;x<W-1;x++){
+    const i=y*W+x,a0=v[i],a1=v[i+1],a2=v[i+W+1],a3=v[i+W];
+    if(!Number.isFinite(a0)||!Number.isFinite(a1)||!Number.isFinite(a2)||!Number.isFinite(a3))continue;
+    const min=Math.min(a0,a1,a2,a3),max=Math.max(a0,a1,a2,a3);
+    if(min>=levels[levels.length-1]||max<levels[0]||min===max)continue;
+    let lo=0,hi=levels.length;
+    while(lo<hi){const mid=(lo+hi)>>1;if(levels[mid]<=min)lo=mid+1;else hi=mid;}
+    if(lo===levels.length||levels[lo]>max)continue;
+    const a=[a0,a1,a2,a3],p=[[x,y],[x+1,y],[x+1,y+1],[x,y+1]];
+    for(let k=lo;k<levels.length&&levels[k]<=max;k++){
+      const level=levels[k],cross=[];
       for(let j=0;j<4;j++){
         const t=(j+1)%4;
         if((a[j]<level)===(a[t]<level))continue;
         const f=(level-a[j])/(a[t]-a[j]);
         cross.push([p[j][0]+f*(p[t][0]-p[j][0]),p[j][1]+f*(p[t][1]-p[j][1]),j]);
       }
-      const line=(a,b)=>{ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);if(gridLayerAvailable(L))L.contourSegments.push([a[0],a[1],b[0],b[1],level]);};
+      const line=(a,b)=>segments[k].push([a[0],a[1],b[0],b[1],level]);
       if(cross.length===2)line(cross[0],cross[1]);
       else if(cross.length===4){
-        const mid=(a[0]+a[1]+a[2]+a[3])/4;
+        const mid=(a0+a1+a2+a3)/4;
         const edge=j=>cross.find(q=>q[2]===j);
-        if((a[0]>=level)===(mid>=level)){line(edge(0),edge(1));line(edge(2),edge(3));}
+        if((a0>=level)===(mid>=level)){line(edge(0),edge(1));line(edge(2),edge(3));}
         else{line(edge(0),edge(3));line(edge(1),edge(2));}
       }
     }
+  }
+  ctx.save();ctx.strokeStyle=cfg.contourColor==='black'?'#000':cfg.contourColor==='colored'?'#50e5de':cfg.contourColor==='green'?'#51e879':'#fff';
+  ctx.globalAlpha=cfg.contourOpacity/100;ctx.lineWidth=1;
+  for(const group of segments){
+    ctx.beginPath();
+    for(const seg of group){ctx.moveTo(seg[0],seg[1]);ctx.lineTo(seg[2],seg[3]);if(pickable)L.contourSegments.push(seg);}
     ctx.stroke();
   }
   ctx.restore();
 }
 
 const shown=()=>cmp()?cfg.panels:[cfg.mode];
-function gridOverlayAvailable(c=cfg){return coordinateSpaceSupported(c)&&!c.polar&&!c.bottcher&&!c.expCoord&&c.mode!=='compare'&&c.stopMode==='outward';}
+function gridOverlayAvailable(c=cfg){return !OrbitHistory.isMode(c.mode)&&coordinateSpaceSupported(c)&&!c.polar&&!c.bottcher&&!c.expCoord&&c.mode!=='compare'&&c.stopMode==='outward';}
 function contourVisible(c=cfg){return c.contours&&(c.mode==='potential'||(c.contourOverlay&&gridOverlayAvailable(c)));}
 function paintLayer(L){
  if(cfg.mode==='mandelLayers'&&!L.M)return;
+ if(OrbitHistory.isMode(cfg.mode)!==!!L.OH)return;
  L.contourSegments=[];
  L.imgs=shown().map((m,k)=>{
   const img=paint(L,m);
@@ -1386,7 +1429,7 @@ function pickGreenContour(px,py,L=base,tolerance=10){
  const u=(best.x-L.W/2)*L.sx,v=(best.y-L.H/2)*L.sx;
  return {re:L.cx+u*c+v*s,im:L.cy+u*s-v*c,label:'Equipotential · G ≈ '+Math.exp(best.level).toExponential(5)};
 }
-function repaint(){ if(home) paintLayer(home); if(under) paintLayer(under); if(base){paintLayer(base);if(cfg.mode==='ridgemagnitude'&&base.rng.ridgemagnitude&&cur&&base.pass===cur.passes.length-1)lastRidgeRange=base.rng.ridgemagnitude;} needDraw=true; }
+function repaint(){ if(home) paintLayer(home); if(under) paintLayer(under); if(base){paintLayer(base);if(cfg.mode==='ridgemagnitude'&&base.rng.ridgemagnitude&&cur&&base.pass===cur.passes.length-1)lastRidgeRange=base.rng.ridgemagnitude;} needDraw=true;if(typeof syncLayerLegend==='function')syncLayerLegend(); }
 
 // descriptive numbers of the finished frame (recomputed for every frame: they depend on the grid)
 function corr(n,sa,sb,saa,sbb,sab){ const va=saa-sa*sa/n, vb=sbb-sb*sb/n; return n>2&&va>0&&vb>0 ? (sab-sa*sb/n)/Math.sqrt(va*vb) : NaN; }

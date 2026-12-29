@@ -48,7 +48,7 @@ function restoredReturnMap(c,period,scale){
   const m=Math.hypot(scale.re,scale.im);
   return m>0&&Number.isFinite(1/m)?{c:{...c.seed},degree:c.juliaPower,period,scale:{re:scale.re,im:scale.im}}:null;
 }
-function allowedFor(c,m){if(m==='none')return !isGeometry(c.fractal)&&!['even','angle','split'].includes(c.degreeLens);if(m==='firstReturn')return !!FibonacciReturn.spec(c);if((m==='hbasin'||m==='htime')&&!FamilyKernels.isHMap(c))return false;return (!['even','angle','split'].includes(c.degreeLens)||m==='escape')&&(!coordinateMode(m)||coordinateSpaceSupported(c))&&layerAllowed(c.fractal,m)&&(!isReturnMap(c)||RETURN_MAP_LAYERS.includes(m))&&(!FamilyKernels.returnOf(c)||FamilyKernels.RETURN_LAYERS.has(m));}
+function allowedFor(c,m){if(OrbitHistory.isMode(m))return layerAllowed(c.fractal,m)&&OrbitHistory.supports(c);if(m==='none')return !isGeometry(c.fractal)&&!['even','angle','split'].includes(c.degreeLens);if(m==='firstReturn')return !!FibonacciReturn.spec(c);if((m==='hbasin'||m==='htime')&&!FamilyKernels.isHMap(c))return false;return (!['even','angle','split'].includes(c.degreeLens)||m==='escape')&&(!coordinateMode(m)||coordinateSpaceSupported(c))&&layerAllowed(c.fractal,m)&&(!isReturnMap(c)||RETURN_MAP_LAYERS.includes(m))&&(!FamilyKernels.returnOf(c)||FamilyKernels.RETURN_LAYERS.has(m));}
 function bottcherLayerAllowed(c=cfg,m=c.mode){return !diffMode(m)&&!['mandelLayers','externalRays','distance','vdiv','vcurl','jointmag','jointphase','gradt','gradmu','compare'].includes(m)&&!(m==='scalar'&&scalarSourceFor(c.fractal,c.scalarSource)==='distance');}
 function supportsBottcher(c=cfg){return !['even','angle','split'].includes(c.degreeLens)&&!isReturnMap(c)&&(c.fractal==='mandelbrot'||c.fractal==='julia'&&Number.isInteger(c.juliaPower)&&c.juliaPower>=2);}
 let bottcherCriticalKey='',bottcherCriticalValue=0;
@@ -89,6 +89,7 @@ function clampView(){
   view.w=Math.max(view.w,cameraLimit().width); updateZoomLimit();
 }
 function zoomAt(px,py,f){
+  if(!Number.isFinite(px)||!Number.isFinite(py)||!(f>0&&Number.isFinite(f)))return;
   if(zeroLog()){logPlaying=false;magnifyLog(px,py,f);return;}
   if(cfg.bottcher){if(!(f>0&&Number.isFinite(f)))return;const {lo,hi}=bottcherBounds(),t=py/Hd,top=Math.log(cfg.bottcherGMax),span=Math.log(cfg.bottcherGMax/cfg.bottcherGMin),next=Math.max(.001,Math.min(Math.log(hi/lo),span/f)),newTop=top+t*(next-span);cfg.bottcherGMax=Math.exp(newTop);cfg.bottcherGMin=Math.exp(newTop-next);syncBottcherCamera();dirty=true;needDraw=true;updateZoomLimit();return;}
   if(cfg.polar){if(cfg.logPolar)cfg.logSpan=Math.max(.05,Math.min(36,cfg.logSpan/f));else view.w=Math.max(1e-12,Math.min(maxW(),view.w/f));dirty=true;needDraw=true;return;}
@@ -128,10 +129,15 @@ let gOrigin=[0,0];
 const panelOf=(x,y)=>window.HenonPlanes?.active()?window.HenonPlanes.hit(x,y):(cmp()||window.DegreeGrid?.active())?[x>=Wd/2?Wd/2:0, y>=Hd/2?Hd/2:0]:[0,0];
 const mapPt=(x,y,o)=>window.HenonPlanes?.active()?window.HenonPlanes.map(x,y,o):(cmp()||window.DegreeGrid?.active())?[(x-o[0])*2,(y-o[1])*2]:[x,y];
 const ptrs=new Map(); let blocked=false;
-const vel={x:0,y:0}; let lastMove=0, tapT=0, tapX=0, tapY=0, moved=0, glide=null, twist=0, twisting=false, pinTimer=0, holdT=0;
+const vel={x:0,y:0}; let lastMove=0, tapT=0, tapX=0, tapY=0, moved=0, glide=null, twist=0, twisting=false, pinTimer=0, holdT=0, multiTouch=false, singleStart=null;
+const tapSlop=()=>6*DPR*(cmp()||window.DegreeGrid?.active()?2:1);
+function clearPendingTap(){clearTimeout(pinTimer);tapT=0;}
+function gestureTime(e){return Number.isFinite(e.timeStamp)?e.timeStamp:performance.now();}
 const P=e=>mapPt((e.clientX-cv.getBoundingClientRect().left)*DPR,(e.clientY-cv.getBoundingClientRect().top)*DPR,gOrigin);
-function endGesture(){ ptrs.clear(); cv.classList.remove('drag'); blocked=true; }
-function cancelSpatialCameraMotion(){endGesture();back=null;glide=null;rotAnim=null;vel.x=vel.y=0;clearTimeout(pinTimer);clearTimeout(holdT);tapT=0;}
+let gestureSurface='';
+function currentGestureSurface(){const r=cv.getBoundingClientRect();return [r.left,r.top,Wd,Hd,DPR].join(',');}
+function endGesture(){ ptrs.clear(); cv.classList.remove('drag'); blocked=true; clearPendingTap(); clearTimeout(holdT); }
+function cancelSpatialCameraMotion(){endGesture();back=null;glide=null;rotAnim=null;vel.x=vel.y=0;}
 cv.addEventListener('pointerdown',e=>{
   e.preventDefault(); closePop();
   if(back||window.MandelbrotSpatial?.locked()) return;
@@ -139,30 +145,45 @@ cv.addEventListener('pointerdown',e=>{
   if(e.button===2&&e.pointerType!=='touch'){ if(!cfg.clean&&window.LabMeasure){ const rx=(e.clientX-cv.getBoundingClientRect().left)*DPR, ry=(e.clientY-cv.getBoundingClientRect().top)*DPR, [x,y]=mapPt(rx,ry,panelOf(rx,ry)); window.LabMeasure.tap(x,y,'right'); } return; }
   if(blocked && ptrs.size===0) blocked=false;
   if(blocked) return;
-  if(ptrs.size===0) gOrigin=panelOf((e.clientX-cv.getBoundingClientRect().left)*DPR,(e.clientY-cv.getBoundingClientRect().top)*DPR);
+  if(ptrs.size===0){gestureSurface=currentGestureSurface();gOrigin=panelOf((e.clientX-cv.getBoundingClientRect().left)*DPR,(e.clientY-cv.getBoundingClientRect().top)*DPR);}
+  else if(gestureSurface!==currentGestureSurface()){endGesture();return;}
   if(window.HenonPlanes?.active()&&!gOrigin)return;
   cv.setPointerCapture(e.pointerId);
   ptrs.set(e.pointerId,P(e)); cv.classList.add('drag');
-  glide=null; rotAnim=null; vel.x=vel.y=0; lastMove=performance.now();
-  if(ptrs.size===1){ moved=0; twist=0; twisting=false;
-    clearTimeout(holdT); if(cfg.clean) holdT=setTimeout(()=>{ if(cfg.clean && moved<12 && ptrs.size===1){ endGesture(); setClean(false); toast('Tools are back'); } },650); }
+  glide=null; rotAnim=null; vel.x=vel.y=0; lastMove=gestureTime(e);clearTimeout(cv._snap);
+  clearTimeout(pinTimer); clearTimeout(holdT);
+  if(ptrs.size===1){ moved=0; twist=0; twisting=false; multiTouch=false;singleStart=ptrs.get(e.pointerId);
+    if(cfg.clean) holdT=setTimeout(()=>{ if(cfg.clean && moved<tapSlop() && ptrs.size===1){ endGesture(); setClean(false); toast('Tools are back'); } },650);
+  }else{multiTouch=true; moved=Math.max(moved,tapSlop());clearPendingTap();}
 });
 cv.addEventListener('pointermove',e=>{
   if(!ptrs.has(e.pointerId) || back || blocked) return;
+  // Mobile browser chrome / orientation can resize the canvas between input events.
+  // Coordinates from different surfaces cannot be used as one pinch baseline.
+  if(gestureSurface!==currentGestureSurface()){endGesture();vel.x=vel.y=0;return;}
   const ids=[...ptrs.keys()].slice(0,2), before=ids.map(id=>ptrs.get(id));
   ptrs.set(e.pointerId,P(e));
-  const after=ids.map(id=>ptrs.get(id)), now=performance.now();
+  const after=ids.map(id=>ptrs.get(id)), now=gestureTime(e);
   if(ptrs.size===1){
-    const dx=after[0][0]-before[0][0], dy=after[0][1]-before[0][1]; moved+=Math.abs(dx)+Math.abs(dy);
-    panGesture(before[0],after[0]);
-    const dt=Math.max(1,now-lastMove), a=0.75; vel.x=a*dx/dt+(1-a)*vel.x; vel.y=a*dy/dt+(1-a)*vel.y; lastMove=now;
+    const dx=after[0][0]-before[0][0], dy=after[0][1]-before[0][1],wasTap=!multiTouch&&moved<tapSlop(); moved+=Math.abs(dx)+Math.abs(dy);
+    // Do not drag the camera for tap jitter; when the threshold is crossed
+    // catch up to the original finger anchor in one step.
+    if(wasTap&&moved<tapSlop()){lastMove=now;return;}
+    clearPendingTap();
+    panGesture(wasTap?singleStart:before[0],after[0]);
+    // Render work can delay delivery and bunch multiple pointermove events together.
+    // Use the input clock, not the JS execution clock, and bound kinetic motion.
+    const dt=now-lastMove;
+    if(dt>0){const a=.75,limit=1.25*DPR*(cmp()?2:1);vel.x=a*dx/dt+(1-a)*vel.x;vel.y=a*dy/dt+(1-a)*vel.y;const speed=Math.hypot(vel.x,vel.y);if(speed>limit){vel.x*=limit/speed;vel.y*=limit/speed;}}
+    lastMove=now;
   } else {
     if(!ids.includes(e.pointerId)) return;
     const mid=q=>[(q[0][0]+q[1][0])/2,(q[0][1]+q[1][1])/2], dist=q=>Math.hypot(q[0][0]-q[1][0],q[0][1]-q[1][1]), ang=q=>Math.atan2(q[1][1]-q[0][1],q[1][0]-q[0][0]);
     const m0=mid(before), m1=mid(after), d0=dist(before), d1=dist(after);
     moved+=99; vel.x=vel.y=0;
     panGesture(m0,m1);
-    if(d0>2 && d1>2 && !back) zoomAt(m1[0],m1[1],d1/d0);
+    // A nearly coincident pair (including fingers crossing) is not a usable zoom baseline.
+    if(d0>=12*DPR && d1>=12*DPR && !back) zoomAt(m1[0],m1[1],d1/d0);
     if(d0>20*DPR && d1>20*DPR && !back){
       const dA=wrap(ang(after)-ang(before));
       if(twisting) rotateAt(m1[0],m1[1],dA);
@@ -174,12 +195,14 @@ const hit=(b,px,py)=>{ const x=px/DPR, y=py/DPR; return b && x>=b.x && x<=b.x+b.
 function hitCompass(px,py){ const [x,y]=compassPos(); return Math.hypot(px/DPR-x,py/DPR-y)<COMPASS_R+8; }
 function up(e){
   if(!ptrs.has(e.pointerId)) return;
+  // Cancellation/lost capture must never complete a tap, zoom or fling.
+  if(e.type!=='pointerup'||gestureSurface!==currentGestureSurface()){endGesture();glide=null;rotAnim=null;vel.x=vel.y=0;return;}
   const was=ptrs.size; ptrs.delete(e.pointerId); clearTimeout(holdT);
-  const now=performance.now();
+  const now=gestureTime(e);
   if(was===1){
     cv.classList.remove('drag');
     if(twisting){ twisting=false; if(!cfg.polar)snapNorth(); }
-    if(moved<12){
+    if(!multiTouch&&moved<tapSlop()){
       const rx=(e.clientX-cv.getBoundingClientRect().left)*DPR, ry=(e.clientY-cv.getBoundingClientRect().top)*DPR, [x,y]=mapPt(rx,ry,gOrigin);
       if(window.HenonPlanes?.active()){
         if(e.type==='pointerup'&&!cfg.clean&&window.HenonPlanes.hit(rx,ry)?.plane===gOrigin?.plane)window.HenonPlanes.select(gOrigin.plane,toWorld(x,y));
@@ -197,7 +220,7 @@ function up(e){
         if(window.LabMeasure?.hitLabel(rx,ry)){ tapT=0; return; }
         if(hit(labelBox,rx,ry)&&pin){ copyPin(); tapT=0; return; }
         const tg=tagBoxes.find(b=>hit(b,rx,ry));
-        if(tg){ const order=MODES.filter(m=>!['compare','firstReturn'].includes(m.v)&&(!coordinateMode(m.v)||coordinateSpaceSupported(cfg))).map(m=>m.v); const next=clone(cfg); next.panels[tg.k]=order[(order.indexOf(cfg.panels[tg.k])+1)%order.length]; applyConfig(next,{...view}); tapT=0; return; }
+        if(tg){ const order=MODES.filter(m=>!['compare','firstReturn'].includes(m.v)&&!OrbitHistory.isMode(m.v)&&(!coordinateMode(m.v)||coordinateSpaceSupported(cfg))).map(m=>m.v); const next=clone(cfg); next.panels[tg.k]=order[(order.indexOf(cfg.panels[tg.k])+1)%order.length]; applyConfig(next,{...view}); tapT=0; return; }
       }
       if(circularLog()){const {t}=circularLogUV(x,y,Wd,Hd);if(t<0||t>1){tapT=0;return;}}
       // Measurement is a two-point action, not a delayed pin or double-tap zoom.
@@ -206,20 +229,22 @@ function up(e){
         if(e.type==='pointerup'&&!cfg.clean) window.LabMeasure.tap(x,y);
         return;
       }
-      if(now-tapT<320 && Math.hypot(x-tapX,y-tapY)<40*DPR*(cmp()?2:1)){ clearTimeout(pinTimer); glide={px:tapX,py:tapY,f:2.5,t0:now,dur:280,done:1}; tapT=0; }
+      if(tapT>0 && now>=tapT && now-tapT<320 && Math.hypot(x-tapX,y-tapY)<40*DPR*(cmp()?2:1)){ clearPendingTap(); glide={px:tapX,py:tapY,f:2.5,t0:performance.now(),dur:280,done:1}; }
       else { tapT=now; tapX=x; tapY=y; clearTimeout(pinTimer);
-        pinTimer=setTimeout(()=>{ if(back||cfg.clean) return; if(secTool) sectionTap(tapX,tapY); else placePin(tapX,tapY); },300); }
-    } else if(!cfg.polar && now-lastMove<60 && Math.hypot(vel.x,vel.y)>0.15){ glide={fling:true,magnetic:e.type==='pointerup'}; }
-    else if(e.type==='pointerup')snapCameraCenter();
+        pinTimer=setTimeout(()=>{ tapT=0;if(back||cfg.clean||ptrs.size||glide) return; if(secTool) sectionTap(x,y); else placePin(x,y); },320); }
+    } else if(!multiTouch && !cfg.polar && now-lastMove>=0 && now-lastMove<60 && Math.hypot(vel.x,vel.y)>0.15){ glide={fling:true,magnetic:true}; }
+    else if(!multiTouch)snapCameraCenter();
   } else if(was>=2){ vel.x=vel.y=0; }
 }
-cv.addEventListener('pointerup',up); cv.addEventListener('pointercancel',up);
+cv.addEventListener('pointerup',up); cv.addEventListener('pointercancel',up); cv.addEventListener('lostpointercapture',up);
 cv.addEventListener('wheel',e=>{
   e.preventDefault(); if(back||window.MandelbrotSpatial?.locked()) return;
   const d=e.deltaMode===1?16:1, rx=(e.clientX-cv.getBoundingClientRect().left)*DPR, ry=(e.clientY-cv.getBoundingClientRect().top)*DPR, [x,y]=mapPt(rx,ry,panelOf(rx,ry));
   if(window.HenonPlanes?.active()&&!window.HenonPlanes.hit(rx,ry))return;
+  // Explicit wheel navigation supersedes an older tap or inertial gesture.
+  clearPendingTap();glide=null;rotAnim=null;vel.x=vel.y=0;clearTimeout(cv._snap);
   if(e.shiftKey || e.altKey){ rotateAt(x,y,(e.deltaY||e.deltaX)*d*0.0025); clearTimeout(cv._snap); cv._snap=setTimeout(snapNorth,250); return; }
-  zoomAt(x,y,Math.exp(-e.deltaY*d*0.0018));
+  zoomAt(x,y,Math.exp(Math.max(-Math.LN2,Math.min(Math.LN2,-e.deltaY*d*0.0018))));
 },{passive:false});
 const anySheet=()=>document.querySelector('.sheet.on');
 addEventListener('keydown',e=>{
@@ -261,6 +286,12 @@ $('balanceHorizontal').onclick=()=>setBalanceAngle(0);
 $('balanceVertical').onclick=()=>setBalanceAngle(90);
 const logDerivativeAllowed=(c,m=c.mode)=>diffMode(m)&&c.fractal==='julia'&&c.polar&&c.logPolar&&!c.bottcher&&['sensitivity','escape'].includes(scalarSourceFor(c.fractal,c.scalarSource));
 function setMode(m){
+  if(OrbitHistory.isMode(m)||OrbitHistory.isMode(cfg.mode)){
+    if(!allowedFor(cfg,m)){notify('Orbit history requires a supported native dynamical plane.');return;}
+    if(OrbitHistory.isMode(m)!==OrbitHistory.isMode(cfg.mode)){applyConfig({...cfg,mode:m},{...view});return;}
+    cfg.mode=m;repaint();updateChip();syncQuick();writeHash();return;
+  }
+  if(m!==cfg.mode&&allowedFor(cfg,m)&&(FamilyKernels.joukResponseMode(cfg.fractal,m)||FamilyKernels.joukResponseMode(cfg.fractal,cfg.mode))){const was=FamilyKernels.joukResponseMode(cfg.fractal,cfg.mode);applyConfig({...cfg,mode:m,iter:was?cfg.iter:16},{...view});return;}
   if(m==='firstReturn'||cfg.mode==='firstReturn'){if(!allowedFor(cfg,m)){notify('First return is available at a verified Fibonacci level with two return times.');return;}applyConfig({...cfg,mode:m},{...view});return;}
   if(cfg.fractal==='generalparam'&&m!==cfg.mode&&allowedFor(cfg,m)&&(m==='fcriticalset'||cfg.mode==='fcriticalset')){applyConfig({...cfg,mode:m},{...view});return;}
   if(['even','angle','split'].includes(cfg.degreeLens)&&m!=='escape'){toast('This lens supports escape time only');return;}
@@ -284,6 +315,7 @@ function setMode(m){
 }
 const coordOf=c=>c.fractal==='composition'&&c.relativeBranch?(c.relativeBranch===1?'relative-plus':'relative-minus'):c.expCoord?'exponential':c.bottcher?'bottcher':c.polar?(c.logPolar?'logpolar':'polar'):'cartesian';
 function setCoord(c,type){
+  if(OrbitHistory.isMode(c.mode)&&type==='bottcher'){toast('Orbit history requires finite starting points, not exterior Böttcher coordinates');return false;}
   if(c.mode==='externalRays'&&type!=='cartesian'){toast('External rays are shown in Cartesian coordinates',2700);return false;}
   if(type.startsWith('relative-')&&c.fractal!=='composition')return false;
   if(type==='exponential'&&!supportsExpCoord(c)){toast('Exponential coordinates require a classical or centered exponential orbit layer');return false;}
@@ -326,9 +358,15 @@ $('coordPickerQuick').onchange=e=>{
 
 function setPalette(p){ cfg.palette=p; repaint(); syncQuick(); writeHash(); }
 function setClean(on){ if(on)window.MandelbrotSpatial?.stop(); cfg.clean=on; document.body.classList.toggle('clean',on); closePop(); if(on){ closeSec(); setSecTool(false); toast('Clean view. Press and hold the map to bring the tools back.',3200); } needDraw=true; syncQuick(); writeHash(); }
-function updateChip(){ const legend=$('firstReturnLegend'),r=eng.firstReturn;legend.hidden=!r;if(r){
-  legend.replaceChildren();for(const [kind,label] of [['previous',r.p+' steps'],['current',r.q+' steps'],['other','Other'],['escaped','Escaped'],['unresolved','No return ≤ '+r.limit],['outside','Outside disk']]){const b=document.createElement('span'),swatch=document.createElement('i');swatch.style.background=FibonacciReturn.colors[kind];b.append(swatch,label);legend.append(b);}
- } $('chipT').textContent=eng.name+' · '+eng.rule; $('chipS').textContent=(cfg.relativeBranch?'RELATIVE EXPONENT '+(cfg.relativeBranch===1?'+':'−')+' · ':cfg.expCoord?'EXPONENTIAL u · ':cfg.bottcher?'BÖTTCHER · ':cfg.polar?(cfg.logPolar?'LOG-POLAR · ':'POLAR · '):'') +modeOf(cfg.mode).t+(scalarMode(cfg.mode)&&cfg.mode!=='distance'?' · '+SCALAR_SOURCES[activeScalarSource()]:'')+(cfg.fractal==='julia'&&cfg.fullOrbit&&!cfg.returnMap?' · PRECISION MODE':'')+(cfg.fractal==='julia'?' · c = '+cText(cfg.seed.re,cfg.seed.im,6):''); }
+function syncLayerLegend(){
+  const node=$('layerLegend');if(!node||typeof cfg==='undefined'||!eng)return;
+  const mode=cfg.mode,override=globalThis.birthLayerPalette?.(mode),palette=override||PALETTES[cfg.palette];
+  const history=OrbitHistory.isMode(mode)?OrbitHistory.forConfig(cfg):null;
+  const layer=Boolean(base?.OH)===Boolean(history)?base:null;
+  const descriptor=LayerLegend.describe({mode,definition:modeOf(mode),layer,config:cfg,palette,override,palettes:PALETTES,history,budget:history?layer?.maxIt||itFor(view.w):itFor(view.w),firstReturn:eng.firstReturn,firstReturnColors:FibonacciReturn.colors,states:FamilyKernels.STATES,stateColors:FamilyKernels.STATE_RGB,ridgeColors:RidgeColors,balancePalette,panels:cfg.panels.map(m=>modeOf(m).t)});
+  LayerLegend.update(node,descriptor);
+}
+function updateChip(){ syncLayerLegend(); $('chipT').textContent=eng.name+' · '+eng.rule; $('chipS').textContent=(cfg.relativeBranch?'RELATIVE EXPONENT '+(cfg.relativeBranch===1?'+':'−')+' · ':cfg.expCoord?'EXPONENTIAL u · ':cfg.bottcher?'BÖTTCHER · ':cfg.polar?(cfg.logPolar?'LOG-POLAR · ':'POLAR · '):'') +modeOf(cfg.mode).t+(scalarMode(cfg.mode)&&cfg.mode!=='distance'?' · '+SCALAR_SOURCES[activeScalarSource()]:'')+(cfg.fractal==='julia'&&cfg.fullOrbit&&!cfg.returnMap&&!OrbitHistory.isMode(cfg.mode)?' · PRECISION MODE':'')+(cfg.fractal==='julia'?' · c = '+cText(cfg.seed.re,cfg.seed.im,6):''); }
 function group(el,items,get,set){
   el.replaceChildren(); el._get=get;
   items.forEach(it=>{ const b=document.createElement('button'); b.type='button'; b.className='opt'; b._v=it.v;
@@ -340,10 +378,12 @@ function group(el,items,get,set){
 function syncGroups(root){ root.querySelectorAll('.grp').forEach(g=>[...g.children].forEach(b=>b.classList.toggle('on',b._v===g._get()))); }
 group($('qMode'),[MODES.find(m=>m.v==='xexplore'),...MODES.filter(m=>m.v!=='xexplore'&&m.v!=='externalRays')],()=>cfg.mode,v=>setMode(v));
 group($('qPal'),Object.keys(PALETTES).map(v=>({v,t:PALETTES[v].t})),()=>cfg.palette,v=>setPalette(v));
-function syncQuick(){window.syncRidgeColorControls?.();syncBalanceControls();for(const b of $('qMode').children)b.hidden=!allowedFor(cfg,b._v);$('qContours').hidden=!!eng.geometry||cfg.fractal==='mandelbrot'||(coordinateSpaceSupported(cfg)&&gridOverlayAvailable());syncGeometryOverlayControls(); $('dldOptions').style.display=cfg.mode==='dld'?'block':'none'; $('dldContrast').value=cfg.dldContrast; $('dldContrastOut').textContent=cfg.dldContrast.toFixed(1)+'×'; $('dldIterations').value=String(cfg.dldIterations); syncPolarButton(); syncGroups($('pop')); $('qClean').classList.toggle('on',cfg.clean); $('qContours').classList.toggle('on',cfg.contours); }
+function syncQuick(){const response=FamilyKernels.joukResponseMode(cfg.fractal,cfg.mode);$('joukResponseOptions').hidden=!response;if(response){const n=FamilyKernels.joukResponseIterations(cfg.iter);$('joukResponseIterations').value=String(FamilyKernels.JOUK_RESPONSE_STEPS.indexOf(n));$('joukResponseTime').textContent=String(n);}window.syncRidgeColorControls?.();syncBalanceControls();for(const b of $('qMode').children)b.hidden=!allowedFor(cfg,b._v);$('qContours').hidden=!!eng.geometry||cfg.fractal==='mandelbrot'||(coordinateSpaceSupported(cfg)&&gridOverlayAvailable());syncGeometryOverlayControls(); $('dldOptions').style.display=cfg.mode==='dld'?'block':'none'; $('dldContrast').value=cfg.dldContrast; $('dldContrastOut').textContent=cfg.dldContrast.toFixed(1)+'×'; $('dldIterations').value=String(cfg.dldIterations); syncPolarButton(); syncGroups($('pop')); $('qClean').classList.toggle('on',cfg.clean); $('qContours').classList.toggle('on',cfg.contours); }
 const closePop=()=>{ $('pop').classList.remove('on'); $('bView').classList.remove('on'); };
 $('dldContrast').oninput=ev=>{cfg.dldContrast=+ev.target.value; $('dldContrastOut').textContent=cfg.dldContrast.toFixed(1)+'×';repaint();};
 $('dldContrast').onchange=()=>writeHash();
+$('joukResponseIterations').oninput=ev=>{$('joukResponseTime').textContent=String(FamilyKernels.JOUK_RESPONSE_STEPS[+ev.target.value]);};
+$('joukResponseIterations').onchange=ev=>{if(FamilyKernels.joukResponseMode(cfg.fractal,cfg.mode))applyConfig({...cfg,iter:FamilyKernels.JOUK_RESPONSE_STEPS[+ev.target.value]},{...view});};
 $('dldIterations').onchange=ev=>{cfg.dldIterations=+ev.target.value;dirty=true;needDraw=true;writeHash();};
 $('bView').onclick=()=>{ const on=!$('pop').classList.contains('on'); $('pop').classList.toggle('on',on); $('bView').classList.toggle('on',on); syncQuick(); };
 // Vector arrows have no viewer control; vectorOverlay stays available to expeditions that draw direction glyphs.
@@ -402,7 +442,9 @@ function applyConfig(next,cam){
   }
   if(next.returnMap)next={...next,stopMode:'outward',polar:false,logPolar:false,bottcher:false};
   next={...next,...mandelSelections(next)};if(!supportsExpCoord(next))next.expCoord=false;if(next.fractal!=='composition')next.relativeBranch=0;if(next.relativeBranch){next.polar=false;next.logPolar=false;next.bottcher=false;next.expCoord=false;}if(next.expCoord){next.polar=false;next.logPolar=false;next.bottcher=false;}if(!allowedFor(next,next.mode))next.mode=isGeometry(next.fractal)?'construction':next.fractal==='expparam'?'xperiodic':SPACE_REGISTRY[next.fractal]?.kernel?SPACE_REGISTRY[next.fractal].defaultLayer:'escape';
+  if(FamilyKernels.joukResponseMode(next.fractal,next.mode))next={...next,iter:FamilyKernels.joukResponseIterations(next.iter)};
   if(next.mode==='externalRays'){next={...next,mode:'binary',rayOverlay:true,polar:false,logPolar:false,bottcher:false,stopMode:'outward'};}
+  if(next.panels.some(OrbitHistory.isMode))next={...next,panels:next.panels.map(m=>OrbitHistory.isMode(m)?'escape':m)};
   if(!coordinateSpaceSupported(next)&&next.panels.some(coordinateMode))next={...next,panels:next.panels.map(m=>coordinateMode(m)?'escape':m)};
   if(needCoordinate(next))next={...next,stopMode:'outward'};
   if(next.mode==='mandelLayers'){next.bottcher=false;next.stopMode='outward';}
@@ -413,6 +455,7 @@ function applyConfig(next,cam){
   if(next.bottcher&&!supportsBottcher(next))next={...next,bottcher:false};
   // a universal fixed point's dynamical mode (native g / scaled g(λz)) is a new system on the same plane: camera, selected coordinate and layer stay
   const keepPin=started&&next.fractal===cfg.fractal&&!!FamilyKernels.FAMILIES[SPACE_REGISTRY[next.fractal]?.family]&&FamilyKernels.isUfp(SPACE_REGISTRY[next.fractal].family)?pin:null;
+  const orbitHistoryChange=OrbitHistory.isMode(cfg.mode)!==OrbitHistory.isMode(next.mode);
   const firstReturnChange=JSON.stringify(next.mode==='firstReturn'?FibonacciReturn.spec(next):null)!==JSON.stringify(cfg.mode==='firstReturn'?FibonacciReturn.spec(cfg):null);
   const returnGreenChange=Boolean(next.returnMap&&next.mode==='potential')!==Boolean(cfg.returnMap&&cfg.mode==='potential');
   const oldDistance=distanceActive(),coordinateChange=needCoordinate(next)!==needCoordinate(); const mandelChange=(cfg.mode==='mandelLayers')!==(next.mode==='mandelLayers')||next.mode==='mandelLayers'&&JSON.stringify(mandelSelections(cfg))!==JSON.stringify(mandelSelections(next));
@@ -428,7 +471,7 @@ function applyConfig(next,cam){
   if(world){ if(!window.birthRecordingActive?.()&&!['running','paused'].includes(window.birthExpeditionStatus?.()?.stage))lastRidgeRange=ridgePlaybackRange=null; externalZoomLimit='';pin=keepPin?{...keepPin,r:classify(keepPin.re,keepPin.im,eng)}:null; if(!keepPin)window.LabMeasure?.clear(); sections=[]; secSel=-1; closeSec(); base=null; under=null; cur=null; queue=queue.filter(q=>q.tag!=='main'); cancel(homeId); home=null; back=null; rotAnim=null; glide=null; lastMin=0; boost=1; stats=null; Object.assign(view,HOME); }
   if(cam){if(cam.w>view.w*(1+1e-8))externalZoomLimit=''; view.cx=cam.cx; view.cy=cam.cy; view.w=cam.w; view.a=wrap(cam.a||0); lastMin=0; boost=1; }
   if(oldDistance!==distanceActive()){base=null;under=null;}if(mandelChange||coordinateChange){base=null;under=null;cur=null;}if(world||numeric||mandelChange||coordinateChange||oldDistance!==distanceActive()){ renderHome(); if(pin) pin.r=classify(pin.re,pin.im,eng); }
-  if((returnGreenChange||firstReturnChange)&&!world){base=null;under=null;cur=null;stats=null;queue=queue.filter(q=>q.tag!=='main');renderHome();if(pin)pin.r=classify(pin.re,pin.im,eng);}
+  if((returnGreenChange||firstReturnChange||orbitHistoryChange)&&!world){base=null;under=null;cur=null;stats=null;queue=queue.filter(q=>q.tag!=='main');renderHome();if(pin)pin.r=classify(pin.re,pin.im,eng);}
   logPlaying=false;if(oldCoord!==coordOf(cfg)){base=null;under=null;cur=null;if(zeroLog()&&!cam)resetLogAngular();if(cfg.bottcher&&!cam)view.a=Math.PI;}if(zeroLog()&&oldCoord==='logpolar'&&oldDomain!==logDomainSpan()){resetLogAngular();base=null;under=null;cur=null;}clampView(); dirty=true; repaint(); updateChip(); syncQuick(); writeHash();window.ContinuousDegree?.sync();window.DegreeGrid?.sync();window.FunctionSpace?.sync();
 }
 
@@ -440,7 +483,7 @@ const JULIA_EXPONENTS=[2,3,4,5,6,7,8,9,10,-1,-2,-3,-4,-5,-6,-7,-8,0.5,0.75,0.9,1
 const juliaPowerLabel=p=>p===Math.PI?'π':p===Math.E?'e':String(p);
 group($('gJuliaPower'),JULIA_EXPONENTS.map(v=>({v,t:juliaPowerLabel(v)})),()=>draft.juliaPower,v=>{draft.juliaPower=v;syncCfg();thumbs();});
 group($('gPower'),[3,4,5,6,7,8].map(v=>({v,t:'n = '+v})),()=>draft.power,v=>{ draft.power=v; syncCfg(); thumbs(); });
-const CONTROL_LAYER_IDS=['none',...FamilyKernels.MODES.map(m=>m.v),'xexplore','xperiodic','xclass','xbasin','xchannel','xfilament','xperiod','xnonlin','xdrift','mandelLayers','construction','binary','escape','potential','firstReturn','coordStretch','coordRotation','coordField','coordBalance','sens','waves','ridges','ridgephase','ridgemagnitude','distance','scalar','sgrad','sdiv','shess','scurl','vdiv','vcurl','phase','coherence'];
+const CONTROL_LAYER_IDS=['none',...OrbitHistory.MODES.map(m=>m.v),...FamilyKernels.MODES.map(m=>m.v),'xexplore','xperiodic','xclass','xbasin','xchannel','xfilament','xperiod','xnonlin','xdrift','mandelLayers','construction','binary','escape','potential','firstReturn','coordStretch','coordRotation','coordField','coordBalance','sens','waves','ridges','ridgephase','ridgemagnitude','distance','scalar','sgrad','sdiv','shess','scurl','vdiv','vcurl','phase','coherence'];
 const CONTROL_LAYERS=CONTROL_LAYER_IDS.map(v=>MODES.find(m=>m.v===v)).filter(Boolean).map(m=>m.v==='waves'?{...m,t:'Orbit sensitivity — full field'}:m);
 group($('gMode'),CONTROL_LAYERS,()=>draft.mode,v=>{ draft.mode=v; syncCfg(); });
 group($('gPal'),Object.keys(PALETTES).map(v=>({v,t:PALETTES[v].t})),()=>draft.palette,v=>{ draft.palette=v; syncCfg(); thumbs(); });
@@ -564,7 +607,7 @@ function fillInfo(){
     ['Rotation', 'camera '+sg(deg)+' <i>· the plane appears turned '+sg(-deg)+'</i>'],
     ['Zoom depth', 'D = '+minus(D.toFixed(2))+' <i>· ×'+sci(Math.pow(2,D),3)+' · limit '+(cfg.depth||'none')+'</i>'],
     eng.firstReturn?null:[eng.geometry?'Construction depth':'Iteration limit', num(itFor(view.w))+' <i>· '+(eng.geometry?'finite recursion':cfg.iter?'fixed':'auto, rises with depth')+'</i>'],
-    (eng.firstReturn||eng.geometry||eng.fam==='henon')?null:['Escape radius', String(+Math.sqrt(eng.R2).toFixed(4))],
+    (OrbitHistory.isMode(cfg.mode)||eng.firstReturn||eng.geometry||eng.fam==='henon')?null:['Escape radius', String(+Math.sqrt(eng.R2).toFixed(4))],
     s ? ['Image', num(s.W)+' × '+num(s.H)+' px'+(cmp()?' <i>per panel</i>':'')+' <i>· pixel</i> '+sci(s.pix,3)] : null,
     eng.fam==='henon'?['Memory diagnostic','G+ and G− are finite-horizon estimates; zero means unresolved. ΔG+ compares a with a=0 at fixed coordinates.']:eng.geometry&&s?['Covered pixels',(100*s.esc/s.N).toFixed(2)+'% · finite construction']:s ? ['Escaped', (100*s.esc/s.N).toFixed(s.esc===s.N?0:2)+' % <i>of '+num(s.N)+' pixels. Black means no escape detected in '+num(s.maxIt)+' steps, not proven membership.</i>'] : null,
     !eng.geometry&&eng.fam!=='henon'&&s&&s.esc ? ['Escape step T', num(s.tmin)+' … '+num(s.tmax)] : null,
@@ -655,13 +698,14 @@ function readHash(hash=location.hash){
   if(c.fractal==='exponential'){Object.assign(c,expoFromHash(q));if(!q.m)c.mode='xexplore';c.expCoord=q.xc==='1'&&supportsExpCoord(c);}
   if(c.fractal==='expparam'){c.expParamCoord=q.ec==='add'?'additive':'multiplicative';c.expBoundary=q.eb==='1';if(!q.m)c.mode='xperiodic';}
   if(SPACE_REGISTRY[c.fractal]?.kernel)FamilyKernels.fromHash(q,c);
+  if(FamilyKernels.joukResponseMode(c.fractal,c.mode))c.iter=FamilyKernels.joukResponseIterations(c.iter);
   if(c.fractal==='henon'){
     c.henonZ=FamilyKernels.parseComplex(q.khz)||{re:0,im:0};
     c.henonView=['present','memory'].includes(q.khv)?q.khv:'both';
     c.henonTime=Number.isSafeInteger(+q.kht)?+q.kht:0;
   }
   if(!supportsBottcher(c))c.bottcher=false;
-  if(q.ps){ const ps=q.ps.split('.'); if(ps.length===4 && ps.every(p=>MODES.some(m=>m.v===p&&!['compare','firstReturn'].includes(p)))) c.panels=ps; }
+  if(q.ps){ const ps=q.ps.split('.'); if(ps.length===4 && ps.every(p=>MODES.some(m=>m.v===p&&!['compare','firstReturn'].includes(p)&&!OrbitHistory.isMode(p)))) c.panels=ps; }
   if(q.co!==undefined)c.contours=q.co==='1';
   c.returnContourReal=(Number(q.rc)&1)!==0;c.returnContourImag=(Number(q.rc)&2)!==0;c.returnContourAuto=q.rca==='1';
   c.contourOverlay=q.go==='1';c.rayOverlay=q.er==='1';if(q.en!==undefined)c.rayCount=ParameterRays.normalizeCount(q.en);

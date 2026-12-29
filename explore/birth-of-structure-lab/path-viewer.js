@@ -8,10 +8,19 @@ window.PathViewer=(()=>{
  const P=CascadePath,Z=UniversalityReturnField.complex;
  const colors={center:'#66ebbf',fork:'#ffb464',limit:'#ce98ff',tip:'#66ebbf',band:'#22d3ee',merger:'#ffb464'};
  let session=null,library;
+ function family(){
+  if(cfg.fractal==='joukowskiparam'||session?.julia&&cfg.fractal==='joukowski')return 'joukowski';
+  if(cfg.fractal==='multibrot')return 'polynomial:'+cfg.power;
+  if(cfg.fractal==='mandelbrot')return 'quadratic';
+  if(session?.julia&&cfg.fractal==='julia'&&cfg.juliaPower===session.d&&session.family!=='joukowski')return session.family;
+  return null;
+ }
+ function same(s){return s.d===degree()&&s.family===family();}
  function degree(){
   if(!started||window.modularViewer||cfg.polar||cfg.logPolar||cfg.bottcher||cfg.expCoord||cfg.clean||cmp()||
      window.birthExpeditionActive?.()||window.birthRecordingActive?.())return 0;
-  if(session?.julia&&cfg.fractal==='julia'&&cfg.juliaPower===session.d)return session.d;
+  if(session?.julia&&cfg.fractal==='julia'&&cfg.juliaPower===session.d&&session.family!=='joukowski')return session.d;
+  if(cfg.fractal==='joukowskiparam'||session?.julia&&session.family==='joukowski'&&cfg.fractal==='joukowski')return 2;
   return cfg.fractal==='mandelbrot'?2:cfg.fractal==='multibrot'?cfg.power:0;
  }
  function stop(){
@@ -22,8 +31,8 @@ window.PathViewer=(()=>{
   session=null;needDraw=true;
  }
  function draw(g,spots){
-  if(session?.satellite&&!session.julia&&session.d===degree()){drawSatellites(g,spots,session.satellite);return;}
-  if(session?.julia||!session?.path||session.d!==degree())return;
+  if(session?.satellite&&!session.julia&&same(session)){drawSatellites(g,spots,session.satellite);return;}
+  if(session?.julia||!session?.path||!session.current||!same(session))return;
   const {path,current}=session,project=c=>spots(c.re,c.im)[0];
   const dots=path.points.map(p=>project(p.c));
   g.save();g.lineWidth=2;g.shadowColor='#000';g.shadowBlur=3;
@@ -48,31 +57,37 @@ window.PathViewer=(()=>{
  // The component under the selected point; without a selection, the main component.
  // `key` identifies the selection and the family: a component is usable only while its key is the current one.
  function startInput(d){
-  const family=cfg.fractal+':'+degree()+':';
-  if(!pin)return {key:family+'main',main:true,input:{degree:d,center:{re:0,im:0},period:1}};
+  const keyPrefix=cfg.fractal+':'+degree()+':';
+  if(cfg.fractal==='joukowskiparam'){
+   const choice=session?.criticalChoice||'auto',critical=choice==='auto'?null:{re:Number(choice),im:0};
+   if(!pin){const u=critical||{re:1,im:0};return {key:keyPrefix+'main:'+choice,main:true,input:{family:'joukowski',center:{re:-u.re,im:0},period:1,critical:u}};}
+   const parameter={re:pin.re,im:pin.im};return {key:keyPrefix+parameter.re+','+parameter.im+':'+choice,input:{family:'joukowski',parameter,...(critical?{critical}:{})}};
+  }
+  if(!pin)return {key:keyPrefix+'main',main:true,input:{degree:d,center:{re:0,im:0},period:1}};
   const c={re:pin.re,im:pin.im};
-  return {key:family+c.re+','+c.im,input:{degree:d,parameter:c,...(pin.r?.kind==='inside'?{period:pin.r.period}:{})}};
+  return {key:keyPrefix+c.re+','+c.im,input:{degree:d,parameter:c,...(pin.r?.kind==='inside'?{period:pin.r.period}:{})}};
  }
  const coordinate=(c,n=8)=>c.re.toPrecision(n)+(Math.abs(c.im)<1e-15?'':(c.im<0?' − ':' + ')+Math.abs(c.im).toPrecision(n)+'i');
  function parseMultiplier(text){const m=Number(text);return Number.isInteger(m)&&m>=2&&m<=4096?m:null;}
- const current=s=>session===s&&degree()===s.d&&!!s.component&&s.component.key===startInput(s.d).key;
+ const current=s=>session===s&&same(s)&&!!s.component&&s.component.key===startInput(s.d).key;
  async function resolveStart(s,show){
   const {key,input,main}=startInput(s.d);
   if(s.startKey===key)return;
   s.startKey=key;s.component=null;show('Reading the selected component…');
-  const k=await AttachmentClient.run('component',input);
+  const k=await AttachmentClient.run(s.family==='joukowski'?'multiplier-component':'component',input);
   if(session!==s||s.startKey!==key)return;                       // a newer selection or panel took over
   if(k.status==='cancelled'){s.startKey=null;return;}             // the next sync reads it again
   if(startInput(s.d).key!==key)return;                           // the selection moved and sync has not run yet
-  if(k.status==='verified'){s.component={...k,key};show('Start: period '+k.period+' · c = '+coordinate(k.center)+(main?' (main component). Tap a bulb to start there.':''));}
+  if(k.status==='verified'){s.component={...k,key};show('Start: period '+k.period+' · c = '+coordinate(k.center)+(k.critical?' · critical '+coordinate(k.critical,2):'')+(main?' (main component). Tap a bulb to start there.':''));}
   else show(k.reason+' Tap inside a bulb.');
  }
  async function mount(root,{finder=false}={}){
-  const s=session={d:degree()},q=id=>root.querySelector('[data-'+id+']');
-  if(finder){window.AttachmentViewer.mount(root,s.d,()=>{window.AttachmentViewer.stop();mount(root);});return;}
+  const s=session={d:degree(),family:family(),criticalChoice:'auto'},q=id=>root.querySelector('[data-'+id+']');
+  if(finder&&s.family!=='joukowski'){window.AttachmentViewer.mount(root,s.d,()=>{window.AttachmentViewer.stop();mount(root);});return;}
   root.innerHTML=`
    <small data-start-info role="status"></small>
-   <label>Path rule<select data-rule aria-label="Path rule"><option value="multiply">Period multiplication</option><option value="fibonacci">Fibonacci · additive returns</option><option value="golden">Golden rotation · Fibonacci rays</option><option value="chaotic">Chaotic side · band splitting (×2)</option><option value="satellites">Satellite sequence · normalized geometry</option></select></label>
+   <label>Path rule<select data-rule aria-label="Path rule"><option value="multiply">Period multiplication</option><option value="multiplier">Multiplier doubling · λ from 0 to −1</option><option value="fibonacci">Fibonacci · additive returns</option><option value="golden">Golden rotation · Fibonacci rays</option><option value="chaotic">Chaotic side · band splitting (×2)</option><option value="satellites">Satellite sequence · normalized geometry</option></select></label>
+   <label data-critical-row hidden>Critical orbit<select data-critical aria-label="Critical orbit"><option value="auto">Auto</option><option value="1">+1</option><option value="-1">−1</option></select></label>
    <div data-satellite-input hidden>
    <small>Visit siblings of the selected parent, then double inside each. No Fibonacci assumption.</small>
    <label>Sequence<select data-satellite-sequence><option value="integers">Consecutive 2–13</option><option value="fibonacci">Fibonacci 2–89</option><option value="custom">Custom denominators</option></select></label>
@@ -97,7 +112,7 @@ window.PathViewer=(()=>{
   input.value=PathViewer.multiplier;
   for(const m of [2,3,4,5,6]){const b=document.createElement('button');b.type='button';b.textContent='×'+m;b.onclick=()=>{if(!input.disabled)input.value=m;};q('presets').append(b);}
   let options=[],fibReference=null;
-  const isFib=()=>q('rule').value==='fibonacci',isGolden=()=>q('rule').value==='golden',isChaotic=()=>q('rule').value==='chaotic',isSatellite=()=>q('rule').value==='satellites',additive=()=>isFib()||isGolden()||isChaotic()||isSatellite();
+  const isMultiplier=()=>q('rule').value==='multiplier',isFib=()=>q('rule').value==='fibonacci',isGolden=()=>q('rule').value==='golden',isChaotic=()=>q('rule').value==='chaotic',isSatellite=()=>q('rule').value==='satellites',additive=()=>isMultiplier()||isFib()||isGolden()||isChaotic()||isSatellite();
   const pair=[null,null],gap=q('fib-gap'),advanced=q('fib-advanced');
   const isReal=k=>!!k&&Math.abs(k.center.im)<=1e-12;
   const validGap=p=>Number.isInteger(+gap.value)&&+gap.value>=1&&p+ +gap.value<=512;
@@ -117,6 +132,12 @@ window.PathViewer=(()=>{
   },showStart=t=>{q('start-info').textContent=t;refresh();};
   // Follow a new selection while this form is open, replacing a reading still in progress. A running search keeps its start.
   q('rule').querySelector('[value=satellites]').disabled=q('rule').querySelector('[value=chaotic]').disabled=q('rule').querySelector('[value=fibonacci]').disabled=q('rule').querySelector('[value=golden]').disabled=s.d!==2;q('rule').parentElement.hidden=s.d!==2;
+  const jouk=s.family==='joukowski';
+  if(jouk){
+   q('rule').replaceChildren(new Option('Multiplier doubling · λ from 0 to −1','multiplier'));
+   q('critical-row').hidden=false;q('attachments').hidden=true;
+  }else if(s.d!==2)q('rule').querySelector('[value=multiplier]').disabled=true;
+  q('critical').onchange=()=>{s.criticalChoice=q('critical').value;s.sync();};
   q('rule').onchange=()=>{
    q('satellite-input').hidden=!isSatellite();q('fib-seeds').hidden=!isFib();q('golden-help').hidden=!isGolden();q('chaotic-help').hidden=!isChaotic();q('multiplier-row').hidden=q('presets').hidden=additive();q('saved').hidden=additive()||!options.length;
    status('');refresh();
@@ -127,12 +148,24 @@ window.PathViewer=(()=>{
   advanced.querySelector('summary').onclick=e=>{if(s.searching)e.preventDefault();};
   q('fib-default').onclick=()=>{advanced.open=false;gapKey=null;setMandelbrotPin({re:0,im:0});s.sync();};
   for(const [i,name] of ['fib-a','fib-b'].entries())q(name).onclick=()=>{if(current(s)&&isReal(s.component)){pair[i]={...s.component};refresh();}};
-  s.sync=()=>{if(s.searching||degree()!==s.d)return;resolveStart(s,showStart);refresh();};
-  s.sync();
-  function searching(on){s.searching=on;gap.disabled=on;q('find').hidden=on;q('cancel').hidden=!on;q('satellite-input').querySelectorAll('input,select').forEach(el=>el.disabled=on);input.disabled=q('rule').disabled=q('fib-default').disabled=q('fib-a').disabled=q('fib-b').disabled=on;if(!on)s.sync();}
+  s.sync=()=>{if(s.searching||!same(s))return;resolveStart(s,showStart);refresh();};
+  q('rule').onchange();s.sync();
+  function searching(on){s.searching=on;gap.disabled=on;q('critical').disabled=on;q('find').hidden=on;q('cancel').hidden=!on;q('satellite-input').querySelectorAll('input,select').forEach(el=>el.disabled=on);input.disabled=q('rule').disabled=q('fib-default').disabled=q('fib-a').disabled=q('fib-b').disabled=on;if(!on)s.sync();}
   q('attachments').onclick=()=>{const m=parseMultiplier(input.value);if(m)PathViewer.multiplier=m;stop();mount(root,{finder:true});};
   q('cancel').onclick=()=>AttachmentClient.cancel();
   q('find').onclick=async()=>{
+   if(isMultiplier()){
+    if(!current(s))return;
+    const k=s.component,seen=[k.period];
+    searching(true);status('Following λ = 0 → −1…');
+    const result=await AttachmentClient.run('multiplier-doubling',{family:jouk?'joukowski':'quadratic',center:k.center,period:k.period,critical:k.critical},{onProgress:p=>{
+     if(session===s){seen.push(p.period);status('Verified '+seen.join(' → '));}
+    }});
+    if(session!==s)return;
+    if(!same(s)){window.closeViewerPanel();return;}
+    if(result.steps?.length&&result.status!=='cancelled'){viewPath(root,s,P.fromMultiplier(result),q);return;}
+    searching(false);status(result.status==='cancelled'?'Cancelled.':result.stop?.reason||result.reason||'No verified doubling.');return;
+   }
    if(isSatellite()){
     if(!current(s))return;
     const choice=q('satellite-sequence').value,denominators=choice==='integers'?Array.from({length:12},(_,i)=>i+2):choice==='fibonacci'?[2,3,5,8,13,21,34,55,89]:q('satellite-custom').value.trim().split(/[\s,]+/).map(Number);
@@ -141,7 +174,7 @@ window.PathViewer=(()=>{
     searching(true);status('Finding sibling attachments and their doubling cascades…');
     const result=await AttachmentClient.run('satellites',{degree:2,center:k.center,period:k.period,denominators,side},{onProgress:p=>{if(session===s)status('Satellite '+p.n+' · '+p.done+' / '+p.total);}});
     if(session!==s)return;
-    if(degree()!==s.d){s.searching=false;window.closeViewerPanel();return;}
+    if(!same(s)){s.searching=false;window.closeViewerPanel();return;}
     if(result.rows?.some(r=>r.status==='verified')){viewSatellites(root,s,result);return;}
     searching(false);status(result.reason||result.rows?.map(r=>r.n+': '+r.reason).join(' · ')||'No verified satellites.');return;
    }
@@ -154,7 +187,7 @@ window.PathViewer=(()=>{
      else if(p.stage==='generation')status('Finding limit · period '+p.period);
     }});
     if(session!==s)return;
-    if(degree()!==s.d){s.searching=false;window.closeViewerPanel();return;}
+    if(!same(s)){s.searching=false;window.closeViewerPanel();return;}
     if(result.status==='verified'){viewPath(root,s,P.fromChaotic(result,options),q);return;}
     searching(false);status(result.reason||'Chaotic-side path unresolved.');return;
    }
@@ -163,7 +196,7 @@ window.PathViewer=(()=>{
     searching(true);status('Solving golden multiplier and Fibonacci attachments…');
     const result=await AttachmentClient.run('golden',{degree:s.d,center:s.component.center,period:s.component.period},{onProgress:r=>{if(session===s)status('Rotation '+r.numerator+'/'+r.denominator);}});
     if(session!==s)return;
-    if(degree()!==s.d){s.searching=false;window.closeViewerPanel();return;}
+    if(!same(s)){s.searching=false;window.closeViewerPanel();return;}
     if(result.status==='verified'){viewPath(root,s,P.fromGolden(result),q);return;}
     searching(false);status(result.reason||'Golden limit unresolved.');return;
    }
@@ -180,7 +213,7 @@ window.PathViewer=(()=>{
      status('Checking '+seen.join(' → '));
     }});
     if(session!==s)return;
-    if(degree()!==s.d){s.searching=false;window.closeViewerPanel();return;}
+    if(!same(s)){s.searching=false;window.closeViewerPanel();return;}
     if(result.centers?.length>2){
      if(!fibReference&&library)try{const [data]=await library;fibReference=data.mandelbrotPoints?.find(x=>x.id==='fibonacci');}catch(e){}
      if(session!==s)return;
@@ -201,12 +234,13 @@ window.PathViewer=(()=>{
     seen.push(p.period);status('Generation '+p.generation+' · '+seen.join(' → '));
    }});
    if(session!==s)return;
-   if(degree()!==s.d){s.searching=false;window.closeViewerPanel();return;}   // the family changed: this result belongs to another map
+   if(!same(s)){s.searching=false;window.closeViewerPanel();return;}   // the family changed: this result belongs to another map
    if(result.steps?.length&&result.status!=='cancelled'){viewPath(root,s,{...P.fromDiscovery(result,options),result},q);return;}
    searching(false);                                              // back to the form, which reads a selection made meanwhile
    if(result.status==='cancelled'){status('Cancelled.');return;}
    status('From period '+component.period+' × '+m+': '+((result.stop?.status||result.status)==='ambiguous'?'Ambiguous: '+(result.stop?.reason||result.reason):result.stop?.reason||result.reason));
   };
+  if(jouk)return;
   try{
    library??=Promise.all(['classes','cascade-estimates'].map(name=>
     fetch('../../shared/universality/'+name+'.json').then(r=>r.json())));
@@ -214,7 +248,7 @@ window.PathViewer=(()=>{
    if(session!==s||!q('saved'))return;
    options=P.choices(saved,s.d,extra.paths);fibReference=saved.mandelbrotPoints?.find(x=>x.id==='fibonacci');
   }catch(e){library=null;if(session===s&&q('saved-body'))q('saved-body').textContent='Could not load the saved cascades. Reopen to retry.';return;}
-  if(!options.length){q('saved').hidden=true;return;}if(additive())q('saved').hidden=true;
+  if(!options.length){q('saved').hidden=true;return;}q('saved').hidden=additive();
   q('saved-body').innerHTML=`
     <label>Cascade<select data-route></select></label>
     <label>Start<select data-start></select></label>
@@ -360,6 +394,10 @@ window.PathViewer=(()=>{
   }
   if(path.golden)return 'Golden rotation · '+path.result.rows.map(r=>r.numerator+'/'+r.denominator).join(' → ')+' → ω. Period '+path.golden.p+' parent; limit solved independently (numerical). Chords are navigation, not external rays.';
   if(path.source==='fibonacci')return 'Fibonacci · '+path.result.periods.join(' → ')+'. '+path.result.stop.reason+' '+(path.limit===null?'No accumulation estimate.':path.fibonacci.limitSource==='library'?'Matched the saved Fibonacci accumulation point.':'Accumulation is a numerical extrapolation (uncertainty ≈ '+path.fibonacci.uncertainty.toExponential(1)+', not certified).')+' No constant α or δ. Segments connect centers, not attachment rays.';
+  if(path.source==='multiplier'){
+   const r=path.result,e=r.accumulation;
+   return 'Multiplier doubling · '+r.periods.join(' → ')+'. '+(r.family==='joukowski'?'Critical orbit '+coordinate(r.critical,2)+'. ':'')+r.stop.reason+' '+(e.status==='estimated'?'Numerical accumulation (successive-estimate change ≈ '+e.uncertainty.toExponential(1)+'). δ ≈ '+coordinate(e.delta,9)+(e.alpha?' · α ≈ '+coordinate(e.alpha,7):'')+'. No stored constants.':'No accumulation estimate: '+e.reason);
+  }
   if(path.source==='library')return 'Saved cascade · α and δ from the library.';
   const {alpha,delta}=path.constants,say=(name,x)=>name+' '+(x.source==='library'?'from the library':x.source);
   const constants=alpha.source===delta.source?'α and δ '+(alpha.source==='library'?'from the library':alpha.source):say('α',alpha)+(alpha.reason?' ('+alpha.reason+')':'')+', '+say('δ',delta);
@@ -387,19 +425,23 @@ window.PathViewer=(()=>{
   window.PeriodicCyclesOverlay?.mount(root,{path:true});
   q('summary').textContent=summary(path);
   if(limit===null){q('jump').disabled=true;q('jump').title='No reliable accumulation estimate';}
-  q('renormalize').hidden=!(path.chaotic||path.golden&&path.golden.p<=2048||path.fibonacci?.maxLevel>=1)||limit===null;
+  q('renormalize').hidden=!(path.source==='multiplier'||path.chaotic||path.golden&&path.golden.p<=2048||path.fibonacci?.maxLevel>=1)||limit===null;
   if(path.chaotic){q('legend').textContent='Cyan: band / phase sample · orange: merger · purple: limit';q('renormalize').textContent='Renormalize selected parameter';q('chaotic-detail').hidden=false;for(const pt of points)window.ChaoticBandOverlay?.remember(pt);}
   q('save-limit').hidden=!(path.golden||path.chaotic);
   if(path.chaotic)q('save-limit').textContent='Pin accumulation';
   q('save-limit').onclick=()=>{if(!s.julia&&!JuliaAlbumMarkers.isSaved(points[limit].c))JuliaAlbumMarkers.toggle(points[limit].c);q('save-limit').textContent=path.chaotic?'Accumulation pinned':'Golden limit pinned';};
   if(path.golden)q('save-limit').onclick();
-  q('alpha').disabled=!path.constants.alpha.value;q('alpha').parentElement.title=path.constants.alpha.value?'α '+path.constants.alpha.source:'α unavailable';
-  JuliaAlbumMarkers.setComputed(path.chaotic?points.map(p=>({...p.c,label:p.label,kind:p.kind==='limit'?'accumulation':p.landing?'misiurewicz':'landmark',accumulation:p.kind==='limit'})):path.golden?points.map(p=>({...p.c,label:p.label,...(p.kind==='limit'?{accumulation:true,kind:'accumulation'}:{kind:p.kind==='fork'?'bifurcation':'superstable'})})):(path.source==='discovered'||path.source==='fibonacci')?points.filter(p=>p.kind==='center'||p.kind==='fork').map(p=>({...p.c,kind:p.kind==='fork'?'bifurcation':'superstable',label:p.kind==='fork'?p.label.split(' attach')[0]:'P'+path.rows[p.n].N})):null);
+  q('alpha').disabled=path.source==='multiplier'||!path.constants.alpha.value;q('alpha').parentElement.title=path.source==='multiplier'?'Measured scaling; use native renormalization controls':path.constants.alpha.value?'α '+path.constants.alpha.source:'α unavailable';
+  JuliaAlbumMarkers.setComputed(path.chaotic?points.map(p=>({...p.c,label:p.label,kind:p.kind==='limit'?'accumulation':p.landing?'misiurewicz':'landmark',accumulation:p.kind==='limit'})):path.golden?points.map(p=>({...p.c,label:p.label,...(p.kind==='limit'?{accumulation:true,kind:'accumulation'}:{kind:p.kind==='fork'?'bifurcation':'superstable'})})):(path.source==='discovered'||path.source==='fibonacci'||path.source==='multiplier'&&s.family!=='joukowski')?points.filter(p=>p.kind==='center'||p.kind==='fork').map(p=>({...p.c,kind:p.kind==='fork'?'bifurcation':'superstable',label:p.kind==='fork'?p.label.split(' attach')[0]:'P'+path.rows[p.n].N})):null);
   const parameter=clone(cfg);
   // Saved paths retain earlier rows even when the first visible center is a child.
-  const p=path.rows[points[0].n].N,m=cls.repetition,fib=path.fibonacci,golden=path.golden,chaotic=path.chaotic,variable=!!(fib||golden||chaotic);
+  const p=path.rows[points[0].n].N,m=cls.repetition,fib=path.fibonacci,golden=path.golden,chaotic=path.chaotic,variable=!!(fib||golden||chaotic||path.source==='multiplier');
   const rotations=chaotic?Array(path.result.mergers.length).fill(1):path.result?.steps?.map(step=>step.rotation.k)||[];
   function juliaFrame(base,c){
+   if(s.family==='joukowski'){
+    const d=FamilyKernels.dynamicalConfig(parameter,c);
+    return {...clone(base),fractal:d.fractal,fk:d.fk,mode:d.mode,returnMap:null,pathClock:null};
+   }
    return {...clone(base),fractal:'julia',juliaPower:s.d,seed:{...c},returnMap:null,
     pathClock:golden?(golden.p<=2048&&c.re===points[limit].c.re&&c.im===points[limit].c.im?{rule:'golden',degree:2,p:golden.p,z:golden.z,re:c.re,im:c.im,level:0,member:'raw'}:null):fib?(limit!==null&&fib.maxLevel>=1&&c.re===points[limit].c.re&&c.im===points[limit].c.im?{rule:'fibonacci',p:fib.p,q:fib.q,maxLevel:fib.maxLevel,degree:s.d,re:c.re,im:c.im}:null):{p,m,rotations,degree:s.d,re:c.re,im:c.im}};
   }
@@ -412,7 +454,7 @@ window.PathViewer=(()=>{
   function plane(){
    if(!s.julia){
     window.LabPlaces?.leave(s.current.c);opened=t;camera={...view};s.julia=true;JuliaLens.clear();
-    applyConfig({...juliaFrame(parameter,s.current.c),mode:'escape'},juliaCamera);
+    const frame=juliaFrame(parameter,s.current.c);applyConfig(s.family==='joukowski'?frame:{...frame,mode:'escape'},juliaCamera);
    }else{
     juliaCamera={...view};s.julia=false;window.LabPlaces?.returned();
     applyConfig(clone(parameter),camera);
@@ -434,7 +476,7 @@ window.PathViewer=(()=>{
   }
   function resetFine(){
    width=view.w;
-   const local=variable?gapAt(chaotic?t:s.current.n):total/Z.abs(cls.delta.value)**(Math.min(s.current.n,points[end].n)-points[0].n);
+   const local=variable?gapAt(chaotic||path.source==='multiplier'?t:s.current.n):total/Z.abs(cls.delta.value)**(Math.min(s.current.n,points[end].n)-points[0].n);
    range=fineWindow(s.current.length,Math.max(1e-13,Math.min(width/3,local)/mag),0,total);
    fine.value=10000*(s.current.length-range.start)/range.span;
    q('span').textContent='Δc '+range.span.toPrecision(3);
@@ -462,7 +504,7 @@ window.PathViewer=(()=>{
    for(const el of [global,fine])el.setAttribute('aria-valuetext',a.label+' '+label);
    if(!s.julia&&q('follow').checked){
     cancelSpatialCameraMotion();view.cx=c.re;view.cy=c.im;
-    view.w=variable?Math.min(3.2,6*gapAt(chaotic?t:a.n)):baseWidth/Z.abs(cls.delta.value)**Math.min(a.n,points[end].n);
+    view.w=variable?Math.min(3.2,6*gapAt(chaotic||path.source==='multiplier'?t:a.n)):baseWidth/Z.abs(cls.delta.value)**Math.min(a.n,points[end].n);
     clampView();dirty=true;
    }
    if(!keep)resetFine();
@@ -484,13 +526,17 @@ window.PathViewer=(()=>{
   q('copy').onclick=()=>copyText(s.current.c.re+' '+s.current.c.im,'Copied parameter');
   q('jump').onclick=()=>seek(limit);
   q('renormalize').onclick=()=>{
-   if(limit===null||!chaotic&&!golden&&(!fib||fib.maxLevel<1))return;
+   if(limit===null||path.source!=='multiplier'&&!chaotic&&!golden&&(!fib||fib.maxLevel<1))return;
    const target=chaotic?t:limit,landmark=points[target];
    seek(target);if(!s.julia)plane();move(target);
    // A resolved band sample has natural clock p·2^n. At other frames open the existing controls without asserting a band count.
    window.closeViewerPanel();
    if(chaotic&&landmark?.kind==='band'){const note=window.RenormalizationPanel?.set({n:Math.round(Math.log2(landmark.N/p)),raw:false});if(note&&note!=='blocked')notify(note);}
    document.querySelector('#tools [aria-label="Renormalization"]')?.click();
+   if(path.source==='multiplier'&&s.family==='joukowski'){
+    const note=window.RenormalizationPanel?.set({center:path.result.critical.re>0?'c0':'c1',p,m:2,n:0,raw:true});
+    if(note&&note!=='blocked')notify(note);
+   }
   };
   landmark.onchange=()=>seek(+landmark.value);
   q('prev').onclick=()=>seek(Math.ceil(t)-1);
@@ -532,11 +578,12 @@ window.PathViewer=(()=>{
    },chaotic?550:60);
   };
   s.sync=()=>{if(!s.timer&&view.w!==width&&!fine.matches(':active'))resetFine();};
+  if(path.source==='multiplier')q('follow').checked=true;
   move(0);
  }
  function sync(){
-  if(session&&session.d!==degree())window.closeViewerPanel();
+  if(session&&!same(session))window.closeViewerPanel();
   session?.sync?.();window.AttachmentViewer?.sync();
  }
- return {mount,stop,leaveJulia:()=>!!session?.leaveJulia?.(),degree,draw,sync,satelliteState:()=>session?.satellite||null,activeSatelliteChart:()=>session?.satellite?.normalized&&!session.julia&&degree()===2?session.satellite.chart:null,multiplier:2,startInput,parseMultiplier,coordinate};
+ return {mount,stop,leaveJulia:()=>!!session?.leaveJulia?.(),degree,family,draw,sync,satelliteState:()=>session?.satellite||null,activeSatelliteChart:()=>session?.satellite?.normalized&&!session.julia&&degree()===2?session.satellite.chart:null,multiplier:2,startInput,parseMultiplier,coordinate};
 })();
