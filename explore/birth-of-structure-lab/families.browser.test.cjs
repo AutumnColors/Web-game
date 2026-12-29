@@ -180,3 +180,29 @@ test('General Polynomial: the viewer shows it, the Atlas edits it, and both plan
   await page.waitForFunction(()=>typeof cfg!=='undefined'&&cfg.fk?.general?.coeff[3]?.[1]===.2);
  }finally{await browser.close()}
 });
+
+test('Joukowsky pole response: exact time, metric switch, slider and link on mobile',async()=>{
+ const browser=await chromium.launch({headless:true,...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{})});
+ try{
+  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.goto(BASE+'birth-of-structure-lab/#f=joukowski&m=fjoukeucl&kp=0,0&x=0&y=0&w=5&r=0',{waitUntil:'load'});
+  await settle(page);
+  assert.deepEqual(await page.evaluate(()=>[cfg.mode,cfg.iter,base.maxIt,view.cx,view.cy,view.w]),['fjoukeucl',16,16,0,0,5]);
+  await page.getByRole('button',{name:'Layers',exact:true}).click();
+  await page.getByRole('button',{name:'Pole response · spherical',exact:true}).click();await settle(page);
+  assert.deepEqual(await page.evaluate(()=>[cfg.mode,cfg.iter,base.maxIt,view.cx,view.cy,view.w]),['fjouksph',16,16,0,0,5]);
+  await page.getByRole('button',{name:'Layers',exact:true}).click();
+  const slider=page.getByRole('slider',{name:'Pole response iterations'});
+  await slider.scrollIntoViewIfNeeded();assert.ok(await slider.isVisible());
+  await slider.fill('5');
+  await settle(page);
+  assert.deepEqual(await page.evaluate(()=>[cfg.iter,base.maxIt,document.getElementById('joukResponseTime').textContent]),[32,32,'32']);
+  await page.waitForFunction(()=>location.hash.includes('it=32')&&location.hash.includes('m=fjouksph'));
+  await page.reload({waitUntil:'load'});await settle(page);
+  assert.deepEqual(await page.evaluate(()=>[cfg.mode,cfg.iter,base.maxIt]),['fjouksph',32,32]);
+  await page.evaluate(()=>setMode('fjoukbasin'));await settle(page);
+  assert.equal(await page.evaluate(()=>document.getElementById('joukResponseOptions').hidden),true);
+  assert.deepEqual(errors,[]);
+ }finally{await browser.close();}
+});

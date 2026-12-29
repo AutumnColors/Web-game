@@ -656,3 +656,46 @@ test('Joukowsky: reciprocal symmetry, critical portrait, parabolic infinity and 
   assert.equal(FK.markers(cfg,'poles')[0].x,0);
   assert.equal(FK.markers(cfg,'fixed-points')[0].x,1);
 });
+
+test('Joukowsky fixed-time pole response agrees with independent affine derivatives and sphere metric',()=>{
+  function read(c,x,y,n,mode){
+    const P=dynP('joukowski',c,{}, {maxIt:n,...FK.computeFlags('joukowski',mode)});
+    return K.sampleFamily(x,y,P,new Float64Array(20))[13];
+  }
+  // Direct complex arithmetic, independent of the homogeneous recurrence.
+  function reference(c,x,y,n){
+    const initial=Math.hypot(x,y,1);let log=0;
+    for(let j=0;j<n;j++){
+      const r=x*x+y*y, a=x/r,b=-y/r;
+      log+=Math.log(Math.hypot(1-a*a+b*b,-2*a*b));
+      x+=a+c.re;y+=b+c.im;
+    }
+    return [log,log+2*Math.log(initial/Math.hypot(x,y,1))];
+  }
+  for(const c of [C(0),C(1),C(1.627527702270077),C(.3,.4)])
+    for(const n of FK.JOUK_RESPONSE_STEPS){
+      const ref=reference(c,.37,.42,n);
+      assert.ok(Math.abs(read(c,.37,.42,n,'fjoukeucl')-ref[0])<1e-9);
+      assert.ok(Math.abs(read(c,.37,.42,n,'fjouksph')-ref[1])<1e-9);
+    }
+  for(const n of [1,2,16,128]){
+    assert.equal(read(C(0),0,0,n,'fjoukeucl'),Infinity);
+    assert.equal(read(C(0),0,0,n,'fjouksph'),0);
+    assert.equal(read(C(0),1,0,n,'fjoukeucl'),-Infinity);
+    assert.equal(read(C(0),1,0,n,'fjouksph'),-Infinity);
+  }
+  assert.ok(Math.abs(read(C(0),0,1,2,'fjouksph')-Math.log(4))<1e-12);
+  assert.equal(read(C(0),0,1,2,'fjoukeucl'),Infinity);
+  const fk=fkWith('joukowski',C(0)),view={cx:0,cy:0,w:5};
+  for(const mode of ['fjoukeucl','fjouksph']){
+    const tile=FK.renderTile('joukowski',fk,view,8,8,mode,16);
+    assert.ok(Math.abs(tile.L.Y[5]-read(C(0),-2.1875,2.1875,16,mode))<1e-5);
+    assert.deepEqual(FK.colorize(tile.L,mode).rng,[-16,16]);
+    const q=new URLSearchParams(FK.hashFor('joukowski',fk.joukowski,{layer:mode}));
+    assert.equal(q.get('m'),mode);assert.equal(q.get('it'),'16');
+    assert.ok(FK.FAMILIES.joukowski.spaces.dynamical.layers.includes(mode));
+    assert.ok(!FK.FAMILIES.joukowski.spaces.parameter.layers.includes(mode));
+    assert.ok(!FK.RETURN_LAYERS.has(mode));
+  }
+  assert.notEqual(FK.systemKey({fractal:'joukowski',fk,mode:'fjoukeucl'}),FK.systemKey({fractal:'joukowski',fk,mode:'fjouksph'}));
+});
