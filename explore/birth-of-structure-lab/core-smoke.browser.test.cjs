@@ -73,6 +73,36 @@ test('PR smoke: Explore opens viewer and mobile toolbar',()=>phone(async page=>{
  assert.equal(await page.locator('#unified-panel').isVisible(),false);
 }));
 
+test('PR smoke: shared orbit history legend follows the Julia base layer',()=>phone(async page=>{
+ const legend=page.locator('#layerLegend');
+ assert.deepEqual(await page.evaluate(()=>[cfg.fractal,cfg.mode,cfg.iter]),['joukowski','orbitDestination',40],'deep link must restore the requested layer before rendering');
+ await page.waitForFunction(()=>settled()&&base.OH&&base.maxIt===40,null,{timeout:15000});
+ assert.equal(await legend.evaluate(e=>e.open),false);
+ await legend.locator('summary').click();
+ assert.match(await legend.innerText(),/Finite attracting cycle/);
+ assert.match(await legend.innerText(),/Infinity/);
+ const job=await page.evaluate(()=>{window.__orbitHistoryTestBuffer=base.OH;return cur.id;});
+ await page.getByRole('button',{name:'Layers',exact:true}).click();
+ await page.getByRole('button',{name:'Orbit journey',exact:true}).click();
+ assert.equal(await legend.evaluate(e=>e.open),true);
+ assert.match(await legend.innerText(),/Pole → distant → critical/);
+ await page.getByRole('button',{name:'Layers',exact:true}).click();
+ await page.getByRole('button',{name:'Orbit decision time',exact:true}).click();
+ assert.match(await legend.innerText(),/40/);
+ assert.match(await legend.innerText(),/logarithmic/);
+ // The address bar intentionally updates after the shared 250 ms hash debounce.
+ await page.waitForFunction(()=>new URLSearchParams(location.hash.slice(1)).get('m')==='orbitTime');
+ assert.equal(await page.evaluate(()=>readHash(location.hash).c.mode),'orbitTime','the selected diagnostic survives the URL reader');
+ assert.equal(await page.evaluate(j=>cur.id===j&&base.OH===window.__orbitHistoryTestBuffer,job),true);
+ await legend.locator('summary').click();
+ await page.evaluate(()=>setMode('orbitDestination'));
+ assert.equal(await legend.evaluate(e=>e.open),false);
+ await page.evaluate(()=>applyConfig({...cfg,fractal:'julia',juliaPower:2,seed:{re:-1,im:0},mode:'orbitJourney'},{cx:0,cy:0,w:4,a:0}));
+ await page.waitForFunction(()=>settled()&&base.OH&&cfg.fractal==='julia',null,{timeout:15000});
+ await legend.locator('summary').click();assert.doesNotMatch(await legend.innerText(),/Pole neighborhood/);
+ assert.equal(await page.evaluate(()=>OrbitHistory.MODES.every(({v})=>!allowedFor({...cfg,fractal:'mandelbrot'},v)&&!allowedFor({...cfg,fractal:'joukowskiparam'},v))),true);
+},URL+'#f=joukowski&m=orbitDestination&kp=-1,0&it=40&x=2&y=0&w=7&r=0'));
+
 journey('colored sensitivity ridges share geometry and lock range',()=>phone(async page=>{
  await page.waitForFunction(()=>settled(),null,{timeout:15000});
  await page.getByRole('button',{name:'Layers',exact:true}).click();

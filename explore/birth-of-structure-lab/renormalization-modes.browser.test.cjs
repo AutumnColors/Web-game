@@ -142,8 +142,11 @@ test('Fibonacci: first-return layer renders the inherited native clock, survives
    });
    assert.deepEqual([check.mode,check.pair,check.both],['firstReturn',[21,34],true]);assert.deepEqual(check.bad,[]);
    assert.equal(check.pin.n,34);assert.match(check.pin.text,/34 native steps/);
-   assert.equal(await page.locator('#firstReturnLegend').isVisible(),true);
-   assert.match(await page.locator('#firstReturnLegend').innerText(),/21 steps.*34 steps/s);
+   const legend=page.locator('#layerLegend');
+   assert.equal(await legend.isVisible(),true);
+   if(!(await legend.evaluate(el=>el.open)))await legend.locator('summary').click();
+   assert.equal(await legend.locator('[data-legend-body]').isVisible(),true);
+   assert.match(await legend.locator('[data-legend-body]').innerText(),/21 steps.*34 steps/s);
    const panel=await open(page);
    assert.equal(await panel.locator('#renorm-first-return-open').textContent(),'Fit first-return disk');
    const pair=()=>page.evaluate(()=>[cfg.mode,eng.firstReturn?.p??null,eng.firstReturn?.q??null]);

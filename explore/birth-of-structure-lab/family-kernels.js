@@ -1319,6 +1319,11 @@ const FAMILIES={
 };
 const SPACES={};
 for(const f of Object.values(FAMILIES)) for(const [kind,s] of Object.entries(f.spaces)){ if(s.layers.includes('ridges'))s.layers=[...s.layers.slice(0,s.layers.indexOf('ridges')+1),...(f.id==='ikeda'?[]:['ridgephase']),'ridgemagnitude',...s.layers.slice(s.layers.indexOf('ridges')+1)]; s.family=f.id; s.kind=kind; s.thumbnail='family-thumbs/'+s.id+'.png'; SPACES[s.id]=s; }
+// Native viewer diagnostics have their own worker data and painter; they are not
+// part of the kernel's colorize/renderTile contract. Use this registry whenever
+// validating a layer for the viewer or a saved/deep-linked configuration.
+const VIEWER_ONLY_LAYERS=Object.freeze({joukowski:Object.freeze(['orbitDestination','orbitJourney','orbitTime'])});
+const viewerLayerAllowed=(spaceId,mode)=>!!SPACES[spaceId]&&(SPACES[spaceId].layers.includes(mode)||!!VIEWER_ONLY_LAYERS[spaceId]?.includes(mode));
 const paramKey=f=>['moonshine','elliptic','anti','rational','joukowski','ikeda','henon'].includes(f)?'c':'lambda';
 
 /* ---------- layer catalogue (merged into the Lab's MODES) ---------- */
@@ -1627,7 +1632,7 @@ const returnLayer=id=>[SPACES[id].defaultLayer,...SPACES[id].layers].find(m=>RET
 function familyFromHash(q,c){
   const s=SPACES[c.fractal]; if(!s) return c;
   const fam=s.family, k=paramKey(fam), p={...normalized(fam,c.fk?.[fam])};
-  if(isUfp(fam)){ c.fk=cloneParams(c.fk); c.fk[fam]=normalized(fam,{mode:q.kfm}); if(!q.m||!s.layers.includes(c.mode)) c.mode=s.defaultLayer; return c; }
+  if(isUfp(fam)){ c.fk=cloneParams(c.fk); c.fk[fam]=normalized(fam,{mode:q.kfm}); if(!q.m||!viewerLayerAllowed(s.id,c.mode)) c.mode=s.defaultLayer; return c; }
   if(fam==='universality'){p.model=q.ku;delete p.imported;if(q.kui&&q.kui.length<4096)try{p.imported=JSON.parse(q.kui)}catch(_){}}
   if(fam==='general'&&q.kpoly?.length<4096)try{[p.active,p.coeff]=JSON.parse(q.kpoly);}catch{}
   const z=parseComplex(q.kp); if(z) p[k]=z;
@@ -1641,13 +1646,13 @@ function familyFromHash(q,c){
   const fk=cloneParams(c.fk); fk[fam]=validate(fam,p)?normalized(fam,fam==='elliptic'?{...p,lattice:'square'}:FAMILIES[fam].defaults):normalized(fam,p);
   c.fk=fk;
   if(s.id==='composition')c.relativeBranch=[1,-1].includes(+q.kb)?+q.kb:0;
-  if(!q.m||!s.layers.includes(c.mode)) c.mode=isHMap(c)?'hbasin':s.defaultLayer;
+  if(!q.m||!viewerLayerAllowed(s.id,c.mode)) c.mode=isHMap(c)?'hbasin':s.defaultLayer;
   return c;
 }
 // A full Lab link for a family configuration (used by the album; single place that knows the hash format)
 function hashFor(spaceId,params,opt={}){
   const s=SPACES[spaceId], fk=defaults(); fk[s.family]=normalized(s.family,params);
-  const v=opt.view||homeView(spaceId,fk), mode=opt.layer&&s.layers.includes(opt.layer)?opt.layer:s.defaultLayer;
+  const v=opt.view||homeView(spaceId,fk), mode=opt.layer&&viewerLayerAllowed(s.id,opt.layer)?opt.layer:s.defaultLayer;
   const q={f:spaceId,m:mode,...hashParts({fractal:spaceId,fk,relativeBranch:opt.relativeBranch}),x:fmt(v.cx),y:fmt(v.cy),w:fmt(v.w),r:0};
   if(joukResponseMode(spaceId,mode))q.it=joukResponseIterations(opt.iterations);else if(opt.iterations) q.it=opt.iterations;
   return Object.entries(q).map(([k,x])=>k+'='+x).join('&');
@@ -2249,7 +2254,7 @@ function writePixel(L,i,q){
   if(L.nch>6){ L.Y[b+6]=q[14]; L.Y[b+7]=q[15]; L.Y[b+8]=q[16]; L.Y[b+9]=q[17]; L.Y[b+10]=q[18]; L.Y[b+11]=q[19]; }
 }
 
-return {relativeLift:K.relativeLift,relativeForward:K.relativeForward,kernelSource:familyKernel.toString(),familyKernel,kernel:K,UNIVERSAL_MODELS,UFP_MODELS,UFP_LAYERS,UFP_UNRESTRICTED_LAYERS,isUfp,ufpModel,ufpUnrestricted,ufpFixedPointsIn,ufpEvaluate,ufpCriticalPoints,ufpFixedPoints,FAMILIES,SPACES,MODES,MODE_IDS,STATES,STATE_RGB,ROUTES,LATTICES,MARKERS,HASH_KEYS,
+return {relativeLift:K.relativeLift,relativeForward:K.relativeForward,kernelSource:familyKernel.toString(),familyKernel,kernel:K,UNIVERSAL_MODELS,UFP_MODELS,UFP_LAYERS,UFP_UNRESTRICTED_LAYERS,isUfp,ufpModel,ufpUnrestricted,ufpFixedPointsIn,ufpEvaluate,ufpCriticalPoints,ufpFixedPoints,FAMILIES,SPACES,MODES,MODE_IDS,viewerLayerAllowed,STATES,STATE_RGB,ROUTES,LATTICES,MARKERS,HASH_KEYS,
   isHMap,defaults,cloneParams,normalized,validate,workerParams,nchOf,computeFlags,joukResponseMode,joukResponseIterations,JOUK_RESPONSE_STEPS,systemKey,homeView,ruleText,engine,iterations,hashParts,fromHash,hashFor,parseComplex,
   MAX_RETURN,RETURN_LAYERS,returnLayer,returnKey,returnBlocked,returnOf,fromReturn,toReturn,nativeMarkers,
   otherSpace,dynamicalConfig,parameterConfig,classifyPoint,distinguishedOrbit,selectedCycle,verifyPreset,orbit,markers,colorize,renderTile,writePixel,latticeOf,ellipticParams,weierstrass,spaceOf,familyOf,paramKey,C};

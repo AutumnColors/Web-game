@@ -2,7 +2,7 @@ const test=require('node:test'),assert=require('node:assert/strict'),vm=require(
 const source=fs.readFileSync(process.env.LAB_ENGINE||__dirname+'/engine.js','utf8');
 const part=source.slice(source.indexOf('const OVERSCAN=1.3;'),source.indexOf('function renderHome()'));
 function harness(){
- const context={window:{LabTimeClock:require('./time-clock.js'),LabTimeMeasurement:require('./time-measurement.js')},performance:{now:()=>0}};
+ const context={OrbitHistory:require('./orbit-history.js'),window:{LabTimeClock:require('./time-clock.js'),LabTimeMeasurement:require('./time-measurement.js')},performance:{now:()=>0}};
  vm.createContext(context);
  vm.runInContext(`
  let cfg={fractal:'mandelbrot',mode:'escape',stopMode:'outward',iter:0},eng={kind:0,pw:2},view={w:3},Wd=16,Hd=16,back=false;
@@ -31,4 +31,16 @@ test('live job path dispatches exact nonzero horizon and bypasses worker at zero
 test('camera change exits clock rather than mutating legacy configuration',()=>{
  const {run,api}=harness();api.begin();api.request(5);run('view.w=2; timeCheck()');
  assert.equal(api.state(),null);assert.equal(run('cfg.iter'),0);assert.equal(run('dirty'),true);
+});
+
+test('orbit decision time is a base layer, not a native-time clock session',()=>{
+ const {run,api}=harness();
+ for(const mode of ['orbitDestination','orbitJourney','orbitTime']){
+   run('cfg={...cfg,fractal:"julia",mode:'+JSON.stringify(mode)+'};eng={kind:1,pw:2}');
+   assert.equal(api.supported(),false);assert.equal(api.begin(),false);
+ }
+ run('cfg.mode="escape"');
+ assert.equal(api.supported(),true);assert.equal(api.begin(),true);
+ run('cfg.mode="orbitTime";timeCheck()');assert.equal(api.state(),null);
+ assert.equal(run('dirty'),true);assert.equal(run('cfg.iter'),0);
 });
