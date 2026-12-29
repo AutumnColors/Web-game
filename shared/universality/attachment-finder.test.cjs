@@ -398,3 +398,45 @@ test('Satellite sequence solves siblings, normalized landmarks and equally sampl
  assert.equal(A.discoverSatellites({degree:3,period:1,center:C(0),denominators:[2]}).status,'unsupported');
  assert.equal(A.discoverSatellites({degree:2,period:1,center:C(0),denominators:[2,2]}).status,'unsupported');
 });
+
+test('Multiplier continuation independently discovers both principal doubling cascades',()=>{
+ const M=require('./attachment-multiplier.js');
+ for(const [family,c,u,limit,firstRoot] of [['quadratic',0,0,-1.40115518909205,-.75],['joukowski',-1,1,-1.62752770227008,-Math.sqrt(2)],['joukowski',1,-1,1.62752770227008,Math.sqrt(2)]]){
+  const result=M.discover({family,center:C(c),period:1,critical:C(u)});
+  assert.deepEqual(result.periods,Array.from({length:11},(_,i)=>2**i),result.stop.reason);
+  assert.equal(result.accumulation.status,'estimated');
+  assert.ok(Math.abs(result.accumulation.limit.re-limit)<1e-10);
+  assert.ok(Math.abs(result.accumulation.delta.re-4.669201609)<1e-4);
+  assert.ok(Math.abs(result.accumulation.alpha.re+2.502907875)<.002);
+  assert.ok(Math.abs(result.steps[0].attachment.re-firstRoot)<1e-11);
+  for(const [i,step] of result.steps.entries()){
+   const f=M.families[family],p=result.periods[i],j=M.jet(f,step.rootCycle,step.attachment,p);
+   assert.ok(X.abs(X.sub(j.w,step.rootCycle))<1e-9);
+   assert.ok(X.abs(X.sub(j.A,C(-1)))<1e-6);
+   const child=M.jet(f,C(u),result.centers[i+1],2*p),parent=M.jet(f,C(u),result.centers[i+1],p);
+   assert.ok(X.abs(X.sub(child.w,C(u)))<1e-7);
+   assert.ok(X.abs(child.A)<1e-12);
+   assert.ok(X.abs(X.sub(parent.w,C(u)))>1e-8,'primitive doubled period');
+  }
+  const path=P.fromMultiplier(result);
+  assert.equal(path.points.at(-1).kind,'limit');
+  assert.equal(path.points[1].label,'1 → 2 attachment · λ=−1');
+  assert.deepEqual(P.sample(path,path.limit).c,result.accumulation.limit);
+ }
+});
+
+test('Multiplier continuation resolves selected bulbs and never substitutes a missing critical orbit',()=>{
+ const M=require('./attachment-multiplier.js');
+ const k=M.resolve({family:'joukowski',parameter:C(-1.51,.015)});
+ assert.equal(k.status,'verified');assert.equal(k.period,2);assert.deepEqual(k.critical,C(1));
+ assert.ok(X.abs(X.sub(k.center,C(-1.5)))<1e-10);
+ const path=M.discover(k,{maxGenerations:4});
+ assert.deepEqual(path.periods,[2,4,8,16,32]);
+ assert.equal(M.resolve({family:'joukowski',parameter:C(-1.51,.015),critical:C(-1)}).status,'unresolved');
+ const q=M.resolve({family:'quadratic',parameter:C(-.1,.72)});
+ assert.equal(q.period,3);
+ assert.deepEqual(M.discover(q,{maxGenerations:3}).periods,[3,6,12,24]);
+ const short=M.discover({family:'joukowski',center:C(-1),period:1,critical:C(1)},{maxGenerations:1});
+ assert.equal(short.accumulation.status,'unresolved');
+ assert.equal(P.fromMultiplier(short).limit,null);
+});

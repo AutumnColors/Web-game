@@ -2,8 +2,10 @@
 'use strict';
 const mathURL=new URL('attachment-finder.js?v=satellite-1',self.location.href),fresh=new URL(self.location.href).searchParams.get('fresh');
 if(fresh)mathURL.searchParams.set('fresh',fresh);
-importScripts('return-field.js?v=paths-1',mathURL.href,'chaotic-bands.js?v=1');
+importScripts('return-field.js?v=paths-1',mathURL.href,'chaotic-bands.js?v=1','attachment-multiplier.js?v=1');
 const PROTOCOL=4,OPS={
+  'multiplier-component':(input,o)=>MultiplierPath.resolve(input,o),
+  'multiplier-doubling':(input,o)=>MultiplierPath.discover(input,o),
   component(input,o){try{const k=AttachmentFinder.resolveParentComponent(input,o);return {status:'verified',degree:k.degree,period:k.period,center:k.center,radius:k.radius};}catch(e){return {status:e.status||'unresolved',reason:e.message};}},
   satellites:(input,o)=>AttachmentFinder.discoverSatellites(input,o),
   chaotic:(input,o)=>ChaoticBands.discover(input,o),
