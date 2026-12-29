@@ -1,5 +1,5 @@
 const {expectedAccumulation}=require('./degree-assertions.cjs');
-const {expeditionTest,openExpedition}=require('./browser-catalog-helper.cjs');
+const {expeditionTest,openExpedition,stableCanvasPoint}=require('./browser-catalog-helper.cjs');
 const assert=require('node:assert/strict'),{chromium}=require('playwright');
 expeditionTest(["degree-grid-entry"],'Independent sliders change only the expected panels and preserve the camera',async()=>{
  const browser=await chromium.launch({executablePath:process.env.CHROME_PATH||undefined});
@@ -29,8 +29,8 @@ expeditionTest(["degree-grid-entry"],'Independent sliders change only the expect
   await angle.fill('2.6');
   assert.equal(await mag.inputValue(),'2.6');
   await page.evaluate(()=>applyConfig(cfg,{...view,w:1.7}));
-  const box=await page.locator('#c').boundingBox();
-  await page.touchscreen.tap(box.x+box.width*.75,box.y+box.height*.25);
+  const box=await stableCanvasPoint(page,.75,.25);
+  await page.touchscreen.tap(box.x,box.y);
   assert.deepEqual(await page.evaluate(()=>[eng.pw,eng.angle,view.w]),[2,2.6,1.7]);
   await dock.getByRole('button',{name:'All four'}).click();
   assert.deepEqual(await page.evaluate(()=>[DegreeGrid.active(),view.w]),[true,1.7]);
@@ -45,10 +45,13 @@ expeditionTest(["degree-grid-entry"],'Independent sliders change only the expect
   await dock.getByText('Cancel',{exact:true}).click();
   assert.deepEqual(await seed(),[-.8,.156,1.7]);
   await dock.getByText('Pick from Mandelbrot').click();
-  const map=await page.locator('#c').boundingBox();
-  await page.touchscreen.tap(map.x+map.width/2,map.y+map.height/2);
+  await dock.locator('[data-picker]').waitFor({state:'visible'});
+  assert.deepEqual(await page.evaluate(()=>[cfg.fractal,cfg.gridPicker,view.cx,view.cy,view.w]),['mandelbrot',true,-.5,0,3.6]);
+  const map=await stableCanvasPoint(page);
+  await page.touchscreen.tap(map.x,map.y);
+  await page.waitForFunction(()=>cfg.fractal==='julia'&&!cfg.gridPicker,null,{timeout:9000});
   const [real,imag,width]=await seed();
-  assert.ok(Math.abs(real+.5)<.02&&Math.abs(imag)<.02);
+  assert.ok(Math.abs(real+.5)<.02&&Math.abs(imag)<.02,JSON.stringify({real,imag,width,tap:map}));
   assert.equal(width,1.7);
   await mode.selectOption('follow');
   assert.deepEqual(await seed(),[await expectedAccumulation(page,2.6),0,1.7]);

@@ -20,6 +20,9 @@ function sync(){
  if(size!==lastSize){lastSize=size;resize();}
 }
 function schedule(){if(!frame)frame=requestAnimationFrame(()=>{frame=0;sync();});}
+// Explicit mode transitions can replace a tall dock with a short one. Commit the
+// canvas layout and backing dimensions together before accepting the next tap.
+function flush(){if(frame){cancelAnimationFrame(frame);frame=0;}sync();}
 const observer=new ResizeObserver(schedule);observer.observe(canvas);
 const header=document.getElementById('site-common-chrome');if(header)observer.observe(header);
 new MutationObserver(schedule).observe(document.body,{attributes:true,attributeFilter:['class']});
@@ -30,5 +33,5 @@ function activate(id){const entry=entries.get(id);if(!entry)throw Error('Unknown
 function deactivate(id){if(current?.id!==id)return;current=null;document.body.classList.remove('tutorial-running');root.style.removeProperty('--tutorial-canvas-height');schedule();}
 function navigation(dock,titles,onSelect){const select=document.createElement('select');select.className='tutorial-jump';select.setAttribute('aria-label','Jump to lesson');titles.forEach((title,i)=>select.add(new Option((i+1)+' · '+title,i)));select.onchange=()=>onSelect(Number(select.value));const controls=dock.querySelector('details:nth-of-type(2)');controls.insertBefore(select,controls.children[1]||null);return i=>{select.value=String(i);};}
 function experiment(lesson,label,action){const box=document.createElement('div');box.className='tutorial-experiment';const button=document.createElement('button');button.type='button';box.append(button);lesson.append(box);return (text,fn)=>{box.hidden=!text;button.textContent=text||label;button.onclick=fn||action||null;};}
-window.TutorialShell={register,activate,deactivate,sync:schedule,navigation,experiment,stopActive:()=>current?.stop(),activeDock:()=>current?.dock??null};
+window.TutorialShell={register,activate,deactivate,sync:schedule,flush,navigation,experiment,stopActive:()=>current?.stop(),activeDock:()=>current?.dock??null};
 })();
