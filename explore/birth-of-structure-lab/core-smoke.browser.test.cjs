@@ -90,6 +90,8 @@ test('PR smoke: shared orbit history legend follows the Julia base layer',()=>ph
  await page.getByRole('button',{name:'Orbit decision time',exact:true}).click();
  assert.match(await legend.innerText(),/40/);
  assert.match(await legend.innerText(),/logarithmic/);
+ // The address bar intentionally updates after the shared 250 ms hash debounce.
+ await page.waitForFunction(()=>new URLSearchParams(location.hash.slice(1)).get('m')==='orbitTime');
  assert.equal(await page.evaluate(()=>readHash(location.hash).c.mode),'orbitTime','the selected diagnostic survives the URL reader');
  assert.equal(await page.evaluate(j=>cur.id===j&&base.OH===window.__orbitHistoryTestBuffer,job),true);
  await legend.locator('summary').click();
