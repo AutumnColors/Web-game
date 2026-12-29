@@ -444,6 +444,26 @@ test('First Band Entry overlays real gaps independently and follows the native c
  assert.match(axis.pin[0],/Real-axis arrival: 1 step/);
 }));
 
+test('Periodic Cycles follows native Julia Path Finder checkpoints without changing the base layer',()=>phone(M,async(page,panel)=>{
+ await openPath(page);await select(page,-1,0);
+ await panel.locator('[data-start-info]').filter({hasText:'period 2 '}).waitFor();
+ await panel.locator('[data-find]').click();
+ await panel.locator('[data-plane]').click();
+ const toggle=panel.locator('#path-periodic-cycles-toggle');
+ assert.equal(await toggle.isChecked(),false);await toggle.check();
+ const ready=()=>page.waitForFunction(()=>PeriodicCyclesOverlay.result(cfg).status==='ready');
+ await ready();
+ assert.ok(await page.evaluate(()=>PeriodicCyclesOverlay.groups(cfg).some(q=>q.period===2&&q.kind==='attracting')));
+ await panel.locator('[data-fold]').click();
+ await panel.locator('[data-landmark]').selectOption('2'); // next center P4
+ await ready();
+ assert.ok(await page.evaluate(()=>PeriodicCyclesOverlay.groups(cfg).some(q=>q.period===4&&q.kind==='attracting')&&PeriodicCyclesOverlay.groups(cfg).some(q=>q.period===2&&q.kind==='repelling')));
+ assert.equal(await page.evaluate(()=>cfg.mode),'escape');
+ await panel.locator('[data-landmark]').selectOption('0');await ready();
+ assert.ok(await page.evaluate(()=>PeriodicCyclesOverlay.groups(cfg).some(q=>q.period===2&&q.kind==='attracting')));
+ await panel.locator('[data-plane]').click();assert.equal(await toggle.isVisible(),false);
+}));
+
 test('Multiplier doubling is shared by Mandelbrot and Joukowsky, including native Julia playback',async()=>{
  await phone(M,async(page,panel)=>{
   await openPath(page);
