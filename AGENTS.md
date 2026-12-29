@@ -58,6 +58,7 @@ Give each new expedition a stable unique ID and `data-added-at` (ISO creation da
 
 ### PR regression scope and layer contracts
 
+- Selected targeted browser probes run even if an earlier browser smoke or targeted probe fails, provided dependency installation succeeded and the workflow was not cancelled. This exposes independent failures in one CI cycle without expanding the selected test set, weakening a required check, or masking failures. Do not use `continue-on-error` for these checks.
 - Keep core smoke and the three production-ranked expeditions unconditional; the full browser suite stays on full dispatch. The additional PR suites are routed by `scripts/pr-regression-scope.py`. Cache-only script URL version changes are routed as changes to those scripts; only recognized return-map-local edits narrow shared files. Unknown shared edits retain their existing broad probes. Test any change to this mechanism with `python3 scripts/pr-regression-scope.test.py`.
 - When exposing a layer, search **all** tests for the layer name, allowlists and refused-mode assertions (including the full-dispatch suites). Update the real feature contract and verify that a genuinely unsupported layer still falls back and restores. Keep the expected available/refused modes explicit; do not remove a relevant assertion or suppress a failed suite to make a new layer green.
 - The standalone four-stage replay and the viewer's interactive return-map layers are independently routed. Changes to parameter registries or the shared renormalization panel still verify parameter journeys.
