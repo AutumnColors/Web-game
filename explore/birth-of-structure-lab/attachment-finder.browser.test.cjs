@@ -443,3 +443,35 @@ test('First Band Entry overlays real gaps independently and follows the native c
  assert.ok(axis.visibleSegments>0,'axis not in view, but the imaginary antenna is still drawn');
  assert.match(axis.pin[0],/Real-axis arrival: 1 step/);
 }));
+
+test('Multiplier doubling is shared by Mandelbrot and Joukowsky, including native Julia playback',async()=>{
+ await phone(M,async(page,panel)=>{
+  await openPath(page);
+  await panel.locator('[data-rule]').selectOption('multiplier');
+  await panel.locator('[data-find]').click();
+  await panel.locator('[data-summary]').filter({hasText:'Multiplier doubling'}).waitFor();
+  await panel.locator('[data-jump]').click();
+  assert.match(await panel.locator('[data-copy]').innerText(),/^-1\.401155189/);
+ });
+ await phone('#f=joukowskiparam&x=-1.3&y=0&w=2&m=fjoukportrait',async(page,panel)=>{
+  await openPath(page);
+  assert.equal(await panel.locator('[data-rule]').inputValue(),'multiplier');
+  await panel.locator('[data-start-info]').filter({hasText:'period 1'}).waitFor();
+  await panel.locator('[data-find]').click();
+  await panel.locator('[data-summary]').filter({hasText:'1024'}).waitFor();
+  await panel.locator('[data-jump]').click();
+  assert.match(await panel.locator('[data-copy]').innerText(),/^-1\.627527702/);
+  await panel.locator('[data-plane]').click();
+  assert.equal(await page.evaluate(()=>cfg.fractal),'joukowski');
+  assert.ok(Math.abs(await page.evaluate(()=>cfg.fk.joukowski.c.re)+1.62752770227)<1e-9);
+  await panel.locator('[data-plane]').click();
+  assert.equal(await page.evaluate(()=>cfg.fractal),'joukowskiparam');
+  await panel.locator('[data-back]').click();
+  await panel.locator('[data-critical]').selectOption('-1');
+  await panel.locator('[data-start-info]').filter({hasText:'critical -1.0'}).waitFor();
+  await panel.locator('[data-find]').click();
+  await panel.locator('[data-summary]').filter({hasText:'1024'}).waitFor();
+  await panel.locator('[data-jump]').click();
+  assert.match(await panel.locator('[data-copy]').innerText(),/^1\.627527702/);
+ });
+});
