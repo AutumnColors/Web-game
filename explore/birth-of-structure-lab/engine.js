@@ -1312,44 +1312,73 @@ function paintExponential(L,mode){
 }
 
 function gridLayerAvailable(L){return !L.ring&&(L.kind===0&&L.pw===2||L.juliaRays===true);}
+// Nested, world-valued log(G) levels. Sliding the window no longer changes
+// every curve's value; when the density changes, finer levels subdivide coarser
+// ones. The requested density is approximate, not an exact count in each tile.
+function greenContourLevels(low,high,count){
+  if(!(high>low)||!Number.isFinite(low)||!Number.isFinite(high))return [];
+  const span=high-low, floor=4*Number.EPSILON*Math.max(Math.abs(low),Math.abs(high),Number.MIN_VALUE);
+  let step=2**Math.ceil(Math.log2(Math.max(span/Math.max(1,count),floor)));
+  if(!(step>0&&Number.isFinite(step)))return [];
+  let first=Math.floor(low/step)+1,last=Math.ceil(high/step)-1;
+  if(first>last&&step/2>=floor){step/=2;first=Math.floor(low/step)+1;last=Math.ceil(high/step)-1;}
+  if(!Number.isSafeInteger(first)||!Number.isSafeInteger(last))return [];
+  const levels=[];
+  for(let k=first;k<=last;k++){const level=k*step;if(level>low&&level<high)levels.push(level);}
+  return levels;
+}
 function drawGreenContours(canvas,L){
   L.contourSegments=[];
-  if(!cfg.contours)return;
-  const {W,H,T,F,pw}=L, N=W*H, v=new Float64Array(N), samples=[];
-  const lp=Math.log(pw), offset=Math.log(Math.LN2);
+  if(!cfg.contours||cfg.contourOpacity===0)return;
+  const {W,H}=L,N=W*H,v=new Float64Array(N),stride=Math.max(1,Math.ceil(N/40000)),samples=new Float64Array(Math.ceil(N/stride));
+  let n=0,ns=0;
   for(let i=0;i<N;i++){
-    v[i]=greenLogAt(L,i);
-    if(Number.isFinite(v[i]))samples.push(v[i]);
+    const value=v[i]=greenLogAt(L,i);
+    if(Number.isFinite(value)&&n++%stride===0)samples[ns++]=value;
   }
-  if(samples.length<8)return;
-  samples.sort((a,b)=>a-b);
-  const low=samples[Math.floor(samples.length*.02)], high=samples[Math.floor(samples.length*.98)];
-  if(!(high>low))return;
-  const ctx=canvas.getContext('2d');
-  ctx.save();ctx.strokeStyle=cfg.contourColor==='black'?'#000':cfg.contourColor==='colored'?'#50e5de':cfg.contourColor==='green'?'#51e879':'#fff';
-  ctx.globalAlpha=cfg.contourOpacity/100;ctx.lineWidth=1;
-  for(let k=1;k<=cfg.contourLevels;k++){
-    const level=low+(high-low)*k/(cfg.contourLevels+1);
-    ctx.beginPath();
-    for(let y=0;y<H-1;y++)for(let x=0;x<W-1;x++){
-      const i=y*W+x, a=[v[i],v[i+1],v[i+W+1],v[i+W]];
-      if(!a.every(Number.isFinite))continue;
-      const p=[[x,y],[x+1,y],[x+1,y+1],[x,y+1]], cross=[];
+  if(n<8)return;
+  // Sample the exterior percentiles, as for colour scaling. If there are
+  // very few exterior pixels, use them all instead of losing thin features.
+  let sorted=samples.subarray(0,ns);
+  if(ns<8){sorted=new Float64Array(n);let j=0;for(const value of v)if(Number.isFinite(value))sorted[j++]=value;}
+  sorted.sort();
+  const levels=greenContourLevels(sorted[Math.floor(sorted.length*.02)],sorted[Math.floor(sorted.length*.98)],cfg.contourLevels);
+  if(!levels.length)return;
+  const ctx=canvas.getContext('2d'),pickable=gridLayerAvailable(L),segments=levels.map(()=>[]);
+  // One grid walk, looking up just the levels that actually cross each cell.
+  // Keep segments grouped by level so painting and hit-testing use the same geometry.
+  for(let y=0;y<H-1;y++)for(let x=0;x<W-1;x++){
+    const i=y*W+x,a0=v[i],a1=v[i+1],a2=v[i+W+1],a3=v[i+W];
+    if(!Number.isFinite(a0)||!Number.isFinite(a1)||!Number.isFinite(a2)||!Number.isFinite(a3))continue;
+    const min=Math.min(a0,a1,a2,a3),max=Math.max(a0,a1,a2,a3);
+    if(min>=levels[levels.length-1]||max<levels[0]||min===max)continue;
+    let lo=0,hi=levels.length;
+    while(lo<hi){const mid=(lo+hi)>>1;if(levels[mid]<=min)lo=mid+1;else hi=mid;}
+    if(lo===levels.length||levels[lo]>max)continue;
+    const a=[a0,a1,a2,a3],p=[[x,y],[x+1,y],[x+1,y+1],[x,y+1]];
+    for(let k=lo;k<levels.length&&levels[k]<=max;k++){
+      const level=levels[k],cross=[];
       for(let j=0;j<4;j++){
         const t=(j+1)%4;
         if((a[j]<level)===(a[t]<level))continue;
         const f=(level-a[j])/(a[t]-a[j]);
         cross.push([p[j][0]+f*(p[t][0]-p[j][0]),p[j][1]+f*(p[t][1]-p[j][1]),j]);
       }
-      const line=(a,b)=>{ctx.moveTo(a[0],a[1]);ctx.lineTo(b[0],b[1]);if(gridLayerAvailable(L))L.contourSegments.push([a[0],a[1],b[0],b[1],level]);};
+      const line=(a,b)=>segments[k].push([a[0],a[1],b[0],b[1],level]);
       if(cross.length===2)line(cross[0],cross[1]);
       else if(cross.length===4){
-        const mid=(a[0]+a[1]+a[2]+a[3])/4;
+        const mid=(a0+a1+a2+a3)/4;
         const edge=j=>cross.find(q=>q[2]===j);
-        if((a[0]>=level)===(mid>=level)){line(edge(0),edge(1));line(edge(2),edge(3));}
+        if((a0>=level)===(mid>=level)){line(edge(0),edge(1));line(edge(2),edge(3));}
         else{line(edge(0),edge(3));line(edge(1),edge(2));}
       }
     }
+  }
+  ctx.save();ctx.strokeStyle=cfg.contourColor==='black'?'#000':cfg.contourColor==='colored'?'#50e5de':cfg.contourColor==='green'?'#51e879':'#fff';
+  ctx.globalAlpha=cfg.contourOpacity/100;ctx.lineWidth=1;
+  for(const group of segments){
+    ctx.beginPath();
+    for(const seg of group){ctx.moveTo(seg[0],seg[1]);ctx.lineTo(seg[2],seg[3]);if(pickable)L.contourSegments.push(seg);}
     ctx.stroke();
   }
   ctx.restore();
