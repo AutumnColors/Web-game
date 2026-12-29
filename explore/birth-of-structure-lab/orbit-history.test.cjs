@@ -69,3 +69,18 @@ test('actual worker strip transfers orbit history without interpreting it as esc
   ctx.onmessage({data:{tag:'main',W:1,rows:1,y0row:0,or:2.582,oi:1.707,exr:0,exi:0,eyr:0,eyi:0,kind:1,pw:2,kr:-1,ki:0,R2:4,maxIt:300,needD:false,needDLD:false,stopMode:'outward',orbitHistory:j,fam:{nch:6}}});
   assert.deepEqual(Array.from(result.OH),[1,10,18,1]);assert.equal(result.T[0],65535);assert.ok(Number.isNaN(result.F[0]));assert.ok(transfer.includes(result.OH.buffer));assert.equal(result.K,null);assert.equal(result.Y,null);
 });
+
+test('Joukowsky viewer-only layers survive generation and reading of deep links without becoming kernel colorize modes',()=>{
+ const FK=require('./family-kernels.js');
+ for(const {v} of O.MODES){
+   assert.equal(FK.viewerLayerAllowed('joukowski',v),true);
+   assert.equal(FK.viewerLayerAllowed('joukowskiparam',v),false);
+   assert.equal(FK.SPACES.joukowski.layers.includes(v),false);
+   assert.equal(FK.MODE_IDS.has(v),false);
+   const q=Object.fromEntries(new URLSearchParams(FK.hashFor('joukowski',{c:{re:-1,im:0}},{layer:v,iterations:40})));
+   assert.equal(q.m,v);assert.equal(q.it,'40');
+   const cfg=FK.fromHash(q,{fractal:q.f,mode:q.m,fk:FK.defaults()});
+   assert.equal(cfg.mode,v);assert.deepEqual(cfg.fk.joukowski.c,{re:-1,im:0});
+   assert.equal(FK.fromHash({...q,f:'joukowskiparam'},{fractal:'joukowskiparam',mode:v,fk:FK.defaults()}).mode,'fjoukportrait');
+ }
+});

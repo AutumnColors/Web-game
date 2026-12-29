@@ -75,6 +75,7 @@ test('PR smoke: Explore opens viewer and mobile toolbar',()=>phone(async page=>{
 
 test('PR smoke: shared orbit history legend follows the Julia base layer',()=>phone(async page=>{
  const legend=page.locator('#layerLegend');
+ assert.deepEqual(await page.evaluate(()=>[cfg.fractal,cfg.mode,cfg.iter]),['joukowski','orbitDestination',40],'deep link must restore the requested layer before rendering');
  await page.waitForFunction(()=>settled()&&base.OH&&base.maxIt===40,null,{timeout:15000});
  assert.equal(await legend.evaluate(e=>e.open),false);
  await legend.locator('summary').click();
@@ -89,6 +90,7 @@ test('PR smoke: shared orbit history legend follows the Julia base layer',()=>ph
  await page.getByRole('button',{name:'Orbit decision time',exact:true}).click();
  assert.match(await legend.innerText(),/40/);
  assert.match(await legend.innerText(),/logarithmic/);
+ assert.equal(await page.evaluate(()=>readHash(location.hash).c.mode),'orbitTime','the selected diagnostic survives the URL reader');
  assert.equal(await page.evaluate(j=>cur.id===j&&base.OH===window.__orbitHistoryTestBuffer,job),true);
  await legend.locator('summary').click();
  await page.evaluate(()=>setMode('orbitDestination'));
