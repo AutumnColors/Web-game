@@ -89,6 +89,7 @@ function clampView(){
   view.w=Math.max(view.w,cameraLimit().width); updateZoomLimit();
 }
 function zoomAt(px,py,f){
+  if(!Number.isFinite(px)||!Number.isFinite(py)||!(f>0&&Number.isFinite(f)))return;
   if(zeroLog()){logPlaying=false;magnifyLog(px,py,f);return;}
   if(cfg.bottcher){if(!(f>0&&Number.isFinite(f)))return;const {lo,hi}=bottcherBounds(),t=py/Hd,top=Math.log(cfg.bottcherGMax),span=Math.log(cfg.bottcherGMax/cfg.bottcherGMin),next=Math.max(.001,Math.min(Math.log(hi/lo),span/f)),newTop=top+t*(next-span);cfg.bottcherGMax=Math.exp(newTop);cfg.bottcherGMin=Math.exp(newTop-next);syncBottcherCamera();dirty=true;needDraw=true;updateZoomLimit();return;}
   if(cfg.polar){if(cfg.logPolar)cfg.logSpan=Math.max(.05,Math.min(36,cfg.logSpan/f));else view.w=Math.max(1e-12,Math.min(maxW(),view.w/f));dirty=true;needDraw=true;return;}
@@ -128,10 +129,15 @@ let gOrigin=[0,0];
 const panelOf=(x,y)=>window.HenonPlanes?.active()?window.HenonPlanes.hit(x,y):(cmp()||window.DegreeGrid?.active())?[x>=Wd/2?Wd/2:0, y>=Hd/2?Hd/2:0]:[0,0];
 const mapPt=(x,y,o)=>window.HenonPlanes?.active()?window.HenonPlanes.map(x,y,o):(cmp()||window.DegreeGrid?.active())?[(x-o[0])*2,(y-o[1])*2]:[x,y];
 const ptrs=new Map(); let blocked=false;
-const vel={x:0,y:0}; let lastMove=0, tapT=0, tapX=0, tapY=0, moved=0, glide=null, twist=0, twisting=false, pinTimer=0, holdT=0;
+const vel={x:0,y:0}; let lastMove=0, tapT=0, tapX=0, tapY=0, moved=0, glide=null, twist=0, twisting=false, pinTimer=0, holdT=0, multiTouch=false, singleStart=null;
+const tapSlop=()=>6*DPR*(cmp()||window.DegreeGrid?.active()?2:1);
+function clearPendingTap(){clearTimeout(pinTimer);tapT=0;}
+function gestureTime(e){return Number.isFinite(e.timeStamp)?e.timeStamp:performance.now();}
 const P=e=>mapPt((e.clientX-cv.getBoundingClientRect().left)*DPR,(e.clientY-cv.getBoundingClientRect().top)*DPR,gOrigin);
-function endGesture(){ ptrs.clear(); cv.classList.remove('drag'); blocked=true; }
-function cancelSpatialCameraMotion(){endGesture();back=null;glide=null;rotAnim=null;vel.x=vel.y=0;clearTimeout(pinTimer);clearTimeout(holdT);tapT=0;}
+let gestureSurface='';
+function currentGestureSurface(){const r=cv.getBoundingClientRect();return [r.left,r.top,Wd,Hd,DPR].join(',');}
+function endGesture(){ ptrs.clear(); cv.classList.remove('drag'); blocked=true; clearPendingTap(); clearTimeout(holdT); }
+function cancelSpatialCameraMotion(){endGesture();back=null;glide=null;rotAnim=null;vel.x=vel.y=0;}
 cv.addEventListener('pointerdown',e=>{
   e.preventDefault(); closePop();
   if(back||window.MandelbrotSpatial?.locked()) return;
@@ -139,30 +145,45 @@ cv.addEventListener('pointerdown',e=>{
   if(e.button===2&&e.pointerType!=='touch'){ if(!cfg.clean&&window.LabMeasure){ const rx=(e.clientX-cv.getBoundingClientRect().left)*DPR, ry=(e.clientY-cv.getBoundingClientRect().top)*DPR, [x,y]=mapPt(rx,ry,panelOf(rx,ry)); window.LabMeasure.tap(x,y,'right'); } return; }
   if(blocked && ptrs.size===0) blocked=false;
   if(blocked) return;
-  if(ptrs.size===0) gOrigin=panelOf((e.clientX-cv.getBoundingClientRect().left)*DPR,(e.clientY-cv.getBoundingClientRect().top)*DPR);
+  if(ptrs.size===0){gestureSurface=currentGestureSurface();gOrigin=panelOf((e.clientX-cv.getBoundingClientRect().left)*DPR,(e.clientY-cv.getBoundingClientRect().top)*DPR);}
+  else if(gestureSurface!==currentGestureSurface()){endGesture();return;}
   if(window.HenonPlanes?.active()&&!gOrigin)return;
   cv.setPointerCapture(e.pointerId);
   ptrs.set(e.pointerId,P(e)); cv.classList.add('drag');
-  glide=null; rotAnim=null; vel.x=vel.y=0; lastMove=performance.now();
-  if(ptrs.size===1){ moved=0; twist=0; twisting=false;
-    clearTimeout(holdT); if(cfg.clean) holdT=setTimeout(()=>{ if(cfg.clean && moved<12 && ptrs.size===1){ endGesture(); setClean(false); toast('Tools are back'); } },650); }
+  glide=null; rotAnim=null; vel.x=vel.y=0; lastMove=gestureTime(e);clearTimeout(cv._snap);
+  clearTimeout(pinTimer); clearTimeout(holdT);
+  if(ptrs.size===1){ moved=0; twist=0; twisting=false; multiTouch=false;singleStart=ptrs.get(e.pointerId);
+    if(cfg.clean) holdT=setTimeout(()=>{ if(cfg.clean && moved<tapSlop() && ptrs.size===1){ endGesture(); setClean(false); toast('Tools are back'); } },650);
+  }else{multiTouch=true; moved=Math.max(moved,tapSlop());clearPendingTap();}
 });
 cv.addEventListener('pointermove',e=>{
   if(!ptrs.has(e.pointerId) || back || blocked) return;
+  // Mobile browser chrome / orientation can resize the canvas between input events.
+  // Coordinates from different surfaces cannot be used as one pinch baseline.
+  if(gestureSurface!==currentGestureSurface()){endGesture();vel.x=vel.y=0;return;}
   const ids=[...ptrs.keys()].slice(0,2), before=ids.map(id=>ptrs.get(id));
   ptrs.set(e.pointerId,P(e));
-  const after=ids.map(id=>ptrs.get(id)), now=performance.now();
+  const after=ids.map(id=>ptrs.get(id)), now=gestureTime(e);
   if(ptrs.size===1){
-    const dx=after[0][0]-before[0][0], dy=after[0][1]-before[0][1]; moved+=Math.abs(dx)+Math.abs(dy);
-    panGesture(before[0],after[0]);
-    const dt=Math.max(1,now-lastMove), a=0.75; vel.x=a*dx/dt+(1-a)*vel.x; vel.y=a*dy/dt+(1-a)*vel.y; lastMove=now;
+    const dx=after[0][0]-before[0][0], dy=after[0][1]-before[0][1],wasTap=!multiTouch&&moved<tapSlop(); moved+=Math.abs(dx)+Math.abs(dy);
+    // Do not drag the camera for tap jitter; when the threshold is crossed
+    // catch up to the original finger anchor in one step.
+    if(wasTap&&moved<tapSlop()){lastMove=now;return;}
+    clearPendingTap();
+    panGesture(wasTap?singleStart:before[0],after[0]);
+    // Render work can delay delivery and bunch multiple pointermove events together.
+    // Use the input clock, not the JS execution clock, and bound kinetic motion.
+    const dt=now-lastMove;
+    if(dt>0){const a=.75,limit=1.25*DPR*(cmp()?2:1);vel.x=a*dx/dt+(1-a)*vel.x;vel.y=a*dy/dt+(1-a)*vel.y;const speed=Math.hypot(vel.x,vel.y);if(speed>limit){vel.x*=limit/speed;vel.y*=limit/speed;}}
+    lastMove=now;
   } else {
     if(!ids.includes(e.pointerId)) return;
     const mid=q=>[(q[0][0]+q[1][0])/2,(q[0][1]+q[1][1])/2], dist=q=>Math.hypot(q[0][0]-q[1][0],q[0][1]-q[1][1]), ang=q=>Math.atan2(q[1][1]-q[0][1],q[1][0]-q[0][0]);
     const m0=mid(before), m1=mid(after), d0=dist(before), d1=dist(after);
     moved+=99; vel.x=vel.y=0;
     panGesture(m0,m1);
-    if(d0>2 && d1>2 && !back) zoomAt(m1[0],m1[1],d1/d0);
+    // A nearly coincident pair (including fingers crossing) is not a usable zoom baseline.
+    if(d0>=12*DPR && d1>=12*DPR && !back) zoomAt(m1[0],m1[1],d1/d0);
     if(d0>20*DPR && d1>20*DPR && !back){
       const dA=wrap(ang(after)-ang(before));
       if(twisting) rotateAt(m1[0],m1[1],dA);
@@ -174,12 +195,14 @@ const hit=(b,px,py)=>{ const x=px/DPR, y=py/DPR; return b && x>=b.x && x<=b.x+b.
 function hitCompass(px,py){ const [x,y]=compassPos(); return Math.hypot(px/DPR-x,py/DPR-y)<COMPASS_R+8; }
 function up(e){
   if(!ptrs.has(e.pointerId)) return;
+  // Cancellation/lost capture must never complete a tap, zoom or fling.
+  if(e.type!=='pointerup'||gestureSurface!==currentGestureSurface()){endGesture();glide=null;rotAnim=null;vel.x=vel.y=0;return;}
   const was=ptrs.size; ptrs.delete(e.pointerId); clearTimeout(holdT);
-  const now=performance.now();
+  const now=gestureTime(e);
   if(was===1){
     cv.classList.remove('drag');
     if(twisting){ twisting=false; if(!cfg.polar)snapNorth(); }
-    if(moved<12){
+    if(!multiTouch&&moved<tapSlop()){
       const rx=(e.clientX-cv.getBoundingClientRect().left)*DPR, ry=(e.clientY-cv.getBoundingClientRect().top)*DPR, [x,y]=mapPt(rx,ry,gOrigin);
       if(window.HenonPlanes?.active()){
         if(e.type==='pointerup'&&!cfg.clean&&window.HenonPlanes.hit(rx,ry)?.plane===gOrigin?.plane)window.HenonPlanes.select(gOrigin.plane,toWorld(x,y));
@@ -206,20 +229,22 @@ function up(e){
         if(e.type==='pointerup'&&!cfg.clean) window.LabMeasure.tap(x,y);
         return;
       }
-      if(now-tapT<320 && Math.hypot(x-tapX,y-tapY)<40*DPR*(cmp()?2:1)){ clearTimeout(pinTimer); glide={px:tapX,py:tapY,f:2.5,t0:now,dur:280,done:1}; tapT=0; }
+      if(tapT>0 && now>=tapT && now-tapT<320 && Math.hypot(x-tapX,y-tapY)<40*DPR*(cmp()?2:1)){ clearPendingTap(); glide={px:tapX,py:tapY,f:2.5,t0:performance.now(),dur:280,done:1}; }
       else { tapT=now; tapX=x; tapY=y; clearTimeout(pinTimer);
-        pinTimer=setTimeout(()=>{ if(back||cfg.clean) return; if(secTool) sectionTap(tapX,tapY); else placePin(tapX,tapY); },300); }
-    } else if(!cfg.polar && now-lastMove<60 && Math.hypot(vel.x,vel.y)>0.15){ glide={fling:true,magnetic:e.type==='pointerup'}; }
-    else if(e.type==='pointerup')snapCameraCenter();
+        pinTimer=setTimeout(()=>{ tapT=0;if(back||cfg.clean||ptrs.size||glide) return; if(secTool) sectionTap(x,y); else placePin(x,y); },320); }
+    } else if(!multiTouch && !cfg.polar && now-lastMove>=0 && now-lastMove<60 && Math.hypot(vel.x,vel.y)>0.15){ glide={fling:true,magnetic:true}; }
+    else if(!multiTouch)snapCameraCenter();
   } else if(was>=2){ vel.x=vel.y=0; }
 }
-cv.addEventListener('pointerup',up); cv.addEventListener('pointercancel',up);
+cv.addEventListener('pointerup',up); cv.addEventListener('pointercancel',up); cv.addEventListener('lostpointercapture',up);
 cv.addEventListener('wheel',e=>{
   e.preventDefault(); if(back||window.MandelbrotSpatial?.locked()) return;
   const d=e.deltaMode===1?16:1, rx=(e.clientX-cv.getBoundingClientRect().left)*DPR, ry=(e.clientY-cv.getBoundingClientRect().top)*DPR, [x,y]=mapPt(rx,ry,panelOf(rx,ry));
   if(window.HenonPlanes?.active()&&!window.HenonPlanes.hit(rx,ry))return;
+  // Explicit wheel navigation supersedes an older tap or inertial gesture.
+  clearPendingTap();glide=null;rotAnim=null;vel.x=vel.y=0;clearTimeout(cv._snap);
   if(e.shiftKey || e.altKey){ rotateAt(x,y,(e.deltaY||e.deltaX)*d*0.0025); clearTimeout(cv._snap); cv._snap=setTimeout(snapNorth,250); return; }
-  zoomAt(x,y,Math.exp(-e.deltaY*d*0.0018));
+  zoomAt(x,y,Math.exp(Math.max(-Math.LN2,Math.min(Math.LN2,-e.deltaY*d*0.0018))));
 },{passive:false});
 const anySheet=()=>document.querySelector('.sheet.on');
 addEventListener('keydown',e=>{

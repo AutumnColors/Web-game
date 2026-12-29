@@ -574,6 +574,70 @@ journey('circular ruler resolution remains conservative at both annulus edges',(
  }
 },URL+'#f=julia&jp=2&c=-1,0&m=escape&it=64&x=0&y=0&w=4&polar=1&lp=1&ld=circular&lo=0.693147181&ls=4.605170186'));
 
+test('PR smoke: touch navigation stays anchored with Green potential and contours',()=>phone(async page=>{
+ await page.waitForFunction(()=>settled()&&base.contourSegments.length>0,null,{timeout:15000});
+ // Dispatch controlled input times: unlike event delivery times they remain
+ // spaced even when the full contour grid occupies the main thread.
+ const result=await page.evaluate(async()=>{
+   const cv=document.getElementById('c'),rect=cv.getBoundingClientRect(),ox=rect.left,oy=rect.top;
+   const x=rect.width*.48,y=rect.height*.44;
+   const capture=cv.setPointerCapture;cv.setPointerCapture=()=>{};
+   const camera=()=>({...view}),at=(x,y)=>toWorld(x*DPR,y*DPR);
+   const wait=ms=>new Promise(r=>setTimeout(r,ms)),out=[];
+   let stamp=performance.now();
+   const send=(type,id,x,y,ms=16)=>{
+    stamp+=ms;const e=new PointerEvent(type,{pointerId:id,pointerType:'touch',clientX:ox+x,clientY:oy+y,bubbles:true,cancelable:true});
+    Object.defineProperty(e,'timeStamp',{value:stamp});cv.dispatchEvent(e);
+   };
+   try{
+    for(const mode of ['potential','escape']){
+     if(mode==='escape')setMode(mode);
+     // A cancelled touch and a stationary two-finger gesture must never
+     // be converted into a delayed pin or an accidental 2.5x zoom.
+     const initial=camera();
+     send('pointerdown',1,x,y);send('pointercancel',1,x,y);
+     send('pointerdown',1,x,y);send('pointerdown',2,x+45,y);send('pointerup',2,x+45,y);send('pointerup',1,x,y);
+     const afterCancel=camera(),cancelGlide=!!glide,cancelTap=tapT;
+     // Pan with real elapsed input time. Releasing after a pause must not fling.
+     send('pointerdown',1,x,y);const anchor=at(x,y);
+     send('pointermove',1,x+20,y+12,100);const panAnchor=at(x+20,y+12);
+     const pan=camera();send('pointerup',1,x+20,y+12,100);
+     const afterPan=camera(),panGlide=!!glide;
+     // A symmetric pinch doubles the pixel separation around its midpoint.
+     const mid=at(x,y),beforePinch=camera();
+     send('pointerdown',1,x-30,y);send('pointerdown',2,x+30,y);
+     send('pointermove',1,x-60,y);send('pointermove',2,x+60,y);
+     const pinch=camera(),pinchAnchor=at(x,y);
+     send('pointerup',2,x+60,y);send('pointerup',1,x-60,y);
+     // A fresh render must preserve the camera, not overwrite it with a tile camera.
+     const released=camera();await wait(350);const later=camera(),stillGliding=!!glide;
+     // Wheel zoom has the same anchor and supersedes any single-tap timer.
+     send('pointerdown',1,x,y);send('pointerup',1,x,y);
+     const wheelBefore=camera(),wheelAnchor=at(x,y);
+     cv.dispatchEvent(new WheelEvent('wheel',{clientX:ox+x,clientY:oy+y,deltaY:-120,bubbles:true,cancelable:true}));
+     const wheel=camera(),wheelAfterAnchor=at(x,y),wheelTap=tapT;
+     out.push({mode,initial,afterCancel,cancelGlide,cancelTap,anchor,panAnchor,pan,afterPan,panGlide,mid,beforePinch,pinch,pinchAnchor,released,later,glide:stillGliding,overlay:cfg.contourOverlay,wheelBefore,wheel,wheelAnchor,wheelAfterAnchor,wheelTap});
+    }
+    return out;
+   }finally{cv.setPointerCapture=capture;}
+ });
+ const near=(a,b)=>Math.abs(a-b)<1e-10;
+ for(const r of result){
+   assert.deepEqual(r.afterCancel,r.initial,r.mode+' cancelled gesture moved camera');
+   assert.equal(r.cancelGlide,false);assert.equal(r.cancelTap,0);
+   assert.ok(r.anchor.every((v,i)=>near(v,r.panAnchor[i])),r.mode+' pan lost finger anchor');
+   assert.deepEqual(r.afterPan,r.pan);assert.equal(r.panGlide,false);
+   assert.ok(near(r.pinch.w,r.beforePinch.w/2),r.mode+' pinch did not halve width');
+   assert.ok(r.mid.every((v,i)=>near(v,r.pinchAnchor[i])),r.mode+' pinch lost midpoint');
+   assert.deepEqual(r.released,r.pinch);assert.deepEqual(r.later,r.released);assert.equal(r.glide,false);
+   assert.ok(near(r.wheel.w,r.wheelBefore.w/Math.exp(.216)));
+   assert.ok(r.wheelAnchor.every((v,i)=>near(v,r.wheelAfterAnchor[i])));
+   assert.equal(r.wheelTap,0);
+ }
+ assert.equal(result[1].overlay,true);
+ await page.waitForFunction(()=>settled()&&base.contourSegments.length>0,null,{timeout:15000});
+},URL+'#f=julia&jp=2&c=-1,0&m=potential&co=1&it=64&x=.5&y=.35&w=3.8'));
+
 journey('independent ray and equipotential overlays persist with a primary measurement',()=>phone(async page=>{
  await page.waitForFunction(()=>settled(),null,{timeout:15000});
  await page.getByRole('button',{name:'Layers',exact:true}).click();
