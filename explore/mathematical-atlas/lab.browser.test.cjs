@@ -79,3 +79,22 @@ test('the Lab defines no coefficients: the picker and Fractal controls lead to t
   await page.goto(LAB,{waitUntil:'load'}); await openFamilies(page); await page.locator('#familyLanding [data-space=general]').click(); assert.equal(await page.locator('#systemPicker form').count(),0);
   await page.locator('#createInAtlas').click(); await page.waitForFunction(()=>document.querySelector('#page h1')?.textContent==='Edit a polynomial'); assert.equal(await page.getByLabel('Coefficient a3').inputValue(),'-0.1');
 }));
+
+test('McMullen c-plane: pin, save, reopen and compare planes keep the same map; old ambiguous pins are explained',()=>phone(async page=>{
+  const L='&kn=3&km=2&x=0&y=0&w=4&r=0', cPlane='#f=mcmparam&kp=0.1,0&kmc=0,0'+L, lPlane='#f=mcmparam&kp=0.1,0'+L, at={re:-1,im:0};
+  const has=async hash=>{ await lab(page,hash); return page.evaluate(q=>JuliaAlbumMarkers.isSaved(q),at); };
+  await lab(page,cPlane); await page.evaluate(q=>JuliaAlbumMarkers.toggle(q),at); await saved(page);
+  const o=await page.evaluate(()=>AtlasStore.list()[0]); assert.deepEqual(o.coords,{n:3,m:2,lambda:{re:.1,im:0},c:{re:-1,im:0}}); assert.match(o.title,/\+ c · .*c = −1/);
+  assert.equal(await has(cPlane),true); assert.equal(await has(lPlane),false); assert.equal(await has(cPlane.replace('kp=0.1','kp=0.2')),false);
+  await atlas(page,'#id='+o.id); assert.match(await page.locator('.facts').first().innerText(),/Added constant c/); assert.equal(await page.locator('#history-note').count(),0);
+  const [dyn,param]=await Promise.all(['dyn','param'].map(id=>page.locator('[data-open="'+id+'"]').getAttribute('href')));
+  for(const href of [dyn,param]){ await lab(page,href.slice(href.indexOf('#'))); assert.deepEqual(await page.evaluate(()=>{ const p=pin&&cfg.fractal==='mcmparam'?{re:pin.re,im:pin.im}:undefined; return AtlasLinks.fromConfig(cfg,p).coords; }),o.coords); }
+  assert.equal(await page.evaluate(()=>JuliaAlbumMarkers.isSaved({re:-1,im:0})),true);
+  // the same picture-panel path that saves from the dynamical plane
+  await lab(page,dyn.slice(dyn.indexOf('#'))); assert.deepEqual(await page.evaluate(()=>AtlasLinks.fromConfig(clone(cfg),null).coords),o.coords);
+  // a record from the faulty version, written directly as it was then
+  await page.evaluate(()=>new Promise((ok,no)=>{ const r=indexedDB.open('mathematical-atlas-v1'); r.onsuccess=()=>{ const tx=r.result.transaction('objects','readwrite'), t='2026-12-30T11:00:00.000Z'; tx.objectStore('objects').put({schemaVersion:1,id:'user:old',kind:'system',category:'systems',space:'mcmullen',title:'Old pin',coords:{n:3,m:2,lambda:{re:-1,im:0}},origin:'user',status:'unclassified',created:t,updated:t,pins:[{plane:'mcmullen|n=3|m=2',re:-1,im:0}]}); tx.oncomplete=()=>{ r.result.close(); ok(); }; tx.onerror=no; }; r.onerror=no; }));
+  assert.equal(await has(lPlane),false,'an ambiguous pin is not shown as λ');
+  await atlas(page,'#id=user:old'); assert.match(await page.locator('#history-note').innerText(),/cannot say which/); assert.equal(await page.getByRole('button',{name:/^Unpin saved plane/}).count(),1);
+  assert.deepEqual(await page.evaluate(()=>AtlasStore.get('user:old').coords),{n:3,m:2,lambda:{re:-1,im:0}});
+}));
