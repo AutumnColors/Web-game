@@ -130,3 +130,22 @@ test('Mandelbrot and Joukowsky family pages share the mobile degree launcher lay
   await page.locator('#page [data-open=param8]').click();await lab(page);
   assert.deepEqual(await page.evaluate(()=>[cfg.fractal,cfg.fk.joukowski.n,cfg.mode]),['joukowskiparam',4,'fjoukportrait']);
 }));
+
+test('Featured families are removable favorites that survive reload',()=>phone(async page=>{
+  const id='space:expinversion';
+  await open(page,'#cat=favorites');
+  await page.locator('[data-id="'+id+'"]').waitFor();
+  assert.equal(await page.evaluate(()=>AtlasStore.favorite('space:joukowski')),true);
+  await page.locator('[data-id="'+id+'"]').click();
+  assert.match(await page.locator('[data-open=param]').getAttribute('href'),/f=expinvparam/);
+  assert.match(await page.locator('[data-open=dyn]').getAttribute('href'),/f=expinversion/);
+  await page.getByRole('button',{name:'★ Favorite',exact:true}).click();
+  await page.waitForFunction(id=>!AtlasStore.favorite(id),id);
+  await open(page,'#cat=favorites');
+  assert.equal(await page.locator('[data-id="'+id+'"]').count(),0);
+  await open(page,'#id='+id);
+  await page.getByRole('button',{name:'☆ Favorite',exact:true}).click();
+  await page.waitForFunction(id=>AtlasStore.favorite(id),id);
+  await open(page,'#cat=favorites');
+  await page.locator('[data-id="'+id+'"]').waitFor();
+}));

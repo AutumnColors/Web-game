@@ -4,7 +4,8 @@
    Built-in records are never written here. Record formats are in README.md. */
 (function(root,factory){ if(typeof module==='object'&&module.exports)module.exports=factory(root,require('./atlas.js')); else root.AtlasStore=factory(root,root.Atlas); })(typeof globalThis!=='undefined'?globalThis:this,function(root,Atlas){
 const NAME='mathematical-atlas-v1', STORES=['objects','views','images','meta'], FORMAT='mathematical-atlas-export', MAX_IMAGE=20*1024*1024;
-let db=null, opening=null, channel=null, revision=0; const mem={objects:new Map(),views:new Map(),favorites:new Set()}, listeners=new Set();
+const featuredIds=Atlas.Spaces.SPACES.filter(s=>s.featured).map(s=>'space:'+s.id);
+let db=null, opening=null, channel=null, revision=0; const mem={objects:new Map(),views:new Map(),favorites:new Set(featuredIds)}, listeners=new Set();
 const wait=r=>new Promise((ok,no)=>{ r.onsuccess=()=>ok(r.result); r.onerror=()=>no(r.error); });
 function open(){
   return opening||=(async()=>{
@@ -21,7 +22,7 @@ async function load(){
   const tx=db.transaction(['objects','views','meta']), [o,v,f]=await Promise.all([wait(tx.objectStore('objects').getAll()),wait(tx.objectStore('views').getAll()),wait(tx.objectStore('meta').get('favorites'))]);
   // V1 records stay on disk unchanged. Fill new defaults/context in memory only;
   // preserve unreadable records for export/removal instead of silently deleting them.
-  mem.objects=new Map(o.map(x=>{try{return [x.id,cleanObject(x)];}catch(e){return [x.id,{...x,invalid:e.message}];}})); mem.views=new Map(v.map(x=>[x.id,x])); mem.favorites=new Set(f?.list||[]);
+  mem.objects=new Map(o.map(x=>{try{return [x.id,cleanObject(x)];}catch(e){return [x.id,{...x,invalid:e.message}];}})); mem.views=new Map(v.map(x=>[x.id,x])); mem.favorites=new Set([...(f?.list||[]),...featuredIds.filter(id=>!(f?.featuredSeen||[]).includes(id))]);
 }
 function emit(){ revision++; for(const fn of listeners)try{fn();}catch(e){ console.error(e); } }
 async function write(stores,fn){
@@ -81,7 +82,7 @@ async function save(draft){
   if(old&&(old.kind!==o.kind||objectKey(old)!==objectKey(o)))throw Error('A saved object keeps its coordinates. Save a new one instead.');
   await write(['objects'],s=>s('objects').put(o)); return o;
 }
-async function remove(id){ await open(); const views=[...mem.views.values()].filter(v=>v.object===id); await write(['objects','views','images','meta'],s=>{ s('objects').delete(id); for(const v of views){ s('views').delete(v.id); s('images').delete(v.id); } s('meta').put({id:'favorites',list:[...mem.favorites].filter(x=>x!==id)}); }); }
+async function remove(id){ await open(); const views=[...mem.views.values()].filter(v=>v.object===id); await write(['objects','views','images','meta'],s=>{ s('objects').delete(id); for(const v of views){ s('views').delete(v.id); s('images').delete(v.id); } s('meta').put({id:'favorites',list:[...mem.favorites].filter(x=>x!==id),featuredSeen:featuredIds}); }); }
 /* ---------- pins ---------- */
 let cacheRev=-1, cache=new Map();
 function pins(plane){ if(cacheRev!==revision){ cacheRev=revision; cache=new Map(); for(const o of mem.objects.values())for(const p of o.pins||[]){ if(!cache.has(p.plane))cache.set(p.plane,[]); cache.get(p.plane).push({re:p.re,im:p.im,object:o.id,title:o.title}); } } return cache.get(plane)||NONE; }
@@ -98,7 +99,7 @@ async function removeView(id){ await write(['views','images'],s=>{ s('views').de
 async function image(id){ await open(); return (await wait(db.transaction('images').objectStore('images').get(id)))?.blob||null; }
 /* ---------- favourites ---------- */
 const favorite=id=>mem.favorites.has(id);
-async function setFavorite(id,on){ await open(); const l=new Set(mem.favorites); if(on)l.add(id); else l.delete(id); await write(['meta'],s=>s('meta').put({id:'favorites',list:[...l]})); }
+async function setFavorite(id,on){ await open(); const l=new Set(mem.favorites); if(on)l.add(id); else l.delete(id); await write(['meta'],s=>s('meta').put({id:'favorites',list:[...l],featuredSeen:featuredIds})); }
 /* ---------- backup ---------- */
 const toText=b=>new Promise((ok,no)=>{ const r=new root.FileReader(); r.onload=()=>ok(r.result); r.onerror=()=>no(r.error); r.readAsDataURL(b); });
 async function exportData({images=true}={}){
@@ -113,7 +114,7 @@ async function importData(data,{dryRun=false}={}){
   for(const v of data.views)try{ const c=cleanView(v); if(viewIds.has(c.id)){ report.existing++; continue; } const p=data.images?.[c.id]; if(c.image&&typeof p==='string'){ const m=/^data:(image\/(?:png|webp|jpeg));base64,([A-Za-z0-9+/=]+)$/.exec(p); if(!m||m[2].length>MAX_IMAGE*4/3+4)throw Error('Invalid picture'); pics.push({id:c.id,blob:new root.Blob([Uint8Array.from(root.atob(m[2]),x=>x.charCodeAt(0))],{type:m[1]})}); } else c.image=false; viewIds.add(c.id);vs.push(c); }catch(e){ report.rejected.push({id:String(v?.id).slice(0,90),reason:e.message}); }
   const fav=(Array.isArray(data.favorites)?data.favorites:[]).filter(x=>typeof x==='string'&&x.length<200&&!mem.favorites.has(x));
   Object.assign(report,{objects:objects.length,views:vs.length,images:pics.length,favorites:fav.length});
-  if(!dryRun&&objects.length+vs.length+fav.length)await write(STORES,s=>{ for(const o of objects)s('objects').put(o); for(const v of vs)s('views').put(v); for(const p of pics)s('images').put(p); s('meta').put({id:'favorites',list:[...mem.favorites,...fav]}); });
+  if(!dryRun&&objects.length+vs.length+fav.length)await write(STORES,s=>{ for(const o of objects)s('objects').put(o); for(const v of vs)s('views').put(v); for(const p of pics)s('images').put(p); s('meta').put({id:'favorites',list:[...mem.favorites,...fav],featuredSeen:featuredIds}); });
   return report;
 }
 /* Pictures saved earlier in the Julia Album, copied (never moved) as objects with a view. Running it twice adds nothing. */

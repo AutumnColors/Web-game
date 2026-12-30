@@ -27,9 +27,9 @@ function renderList(){
   // the families lead the unfiltered page; everything else follows
   const f={query:s.query,space:s.space,status:s.status,minor,category:mine||fav?'':s.category,origin:mine?'user':'',limit:1e9};
   const r=atlas.search(f); let items=r.items;
-  if(fav)items=items.concat(minor?[]:atlas.search({...f,minor:true}).items.filter(o=>o.minor)).filter(o=>Store.favorite(o.id));
+  if(fav)items=items.concat(minor?[]:atlas.search({...f,minor:true}).items.filter(o=>o.minor)).filter(o=>Store.favorite(o.id)).sort((a,b)=>Number(b.kind==='family')-Number(a.kind==='family'));
   shown=0; $('list').replaceChildren(table?el('div',{class:'scroll'},el('table',{class:'list-table'},el('thead',{},el('tr',{},['Object','Where','Family','Period','Status'].map(t=>el('th',{},t)))),el('tbody'))):el('div',{class:'grid'}));
-  const n=items.length; $('count').replaceChildren(n?n+(n===1?' object':' objects'):s.query?'Nothing matches “'+s.query+'”.':mine?'Nothing saved yet.':fav?'No favorites yet. Tap ☆ on any object.':'Nothing here.');
+  const n=items.length; $('count').replaceChildren(n?n+(n===1?' object':' objects'):s.query?'Nothing matches “'+s.query+'”.':mine?'Nothing saved yet.':fav?'No favorites yet. Tap ☆ on any family or object.':'Nothing here.');
   if(r.landmarks&&!fav)$('count').append(button('+ '+r.landmarks.toLocaleString('en')+' computed points',()=>{ minor=true; renderList(); }));
   if(minor)$('count').append(button('Hide computed points',()=>{ minor=false; renderList(); }));
   if(!n&&s.query)$('count').append(button('Clear search',()=>{ $('q').value=''; go({q:''}); }));
@@ -229,7 +229,7 @@ async function begin(){
   const source=filename=>fetch('../../shared/universality/'+filename).then(r=>{if(!r.ok)throw Error(filename);return r.json();});
   const [classes,landmarks,cascades]=await Promise.allSettled([source('classes.json'),library(),source('cascade-estimates.json')]);
   renormContext={atlas,classes:classes.value,landmarks:landmarks.value,cascades:cascades.value?.paths};
-  for(const [id,label] of [['','All'],...A.CATEGORIES,['favorites','★ Favorites'],['mine','Mine']]){ const b=button(label,()=>go({cat:id,space:id==='families'?'':state().space})); b.dataset.cat=id; $('cats').append(b); }
+  for(const [id,label] of [['','All'],...A.CATEGORIES,['favorites','★ Favorites'],['mine','Mine']]){ const b=button(label,()=>go({cat:id,space:['families','favorites'].includes(id)?'':state().space})); b.dataset.cat=id; $('cats').append(b); }
   $('space').append(el('option',{value:''},'All families')); for(const g of A.Spaces.groups)$('space').append(el('optgroup',{label:g},A.Spaces.SPACES.filter(s=>s.group===g).map(s=>el('option',{value:s.id},s.title))));
   $('status').append(el('option',{value:''},'Any'),...Object.entries(A.STATUS).map(([k,v])=>el('option',{value:k},v))); $('mode').setAttribute('aria-pressed',String(table));
   const sync=()=>{ atlas.setPersonal(Store.list()); if(!$('page').hidden){ dirty=true; if(route().has('id'))renderPage(); } else renderList(); };

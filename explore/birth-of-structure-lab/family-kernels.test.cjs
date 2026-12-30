@@ -780,3 +780,29 @@ test('McMullen translated slice preserves λ and c in hashes and plane navigatio
  assert.equal(FK.hashParts(legacy).kmc,undefined);
  assert.deepEqual(FK.dynamicalConfig(legacy,C(.2,.1)).fk.mcmullen.lambda,C(.2,.1));
 });
+
+test('Exponential Inversion: direct map, analytic derivative, phase and singularity semantics',()=>{
+  const fk=fkWith('expinversion',C(-.4,.2),{lambda:C(.7,.3),m:2});
+  const p=FK.workerParams('expinversion',fk,{maxIt:100});
+  const v=K.familyEval(p,1,0);
+  close(v.f,[.7*Math.E-.4,.3*Math.E+.2],1e-14,'translated map');
+  close(v.d,[-1.4*Math.E,-.6*Math.E],1e-14,'inverse-square derivative');
+  close(v.g,[1,0],1e-14,'c derivative');
+  const z=K.familyEval(p,.8,.3), h=1e-6, a=K.familyEval(p,.8+h,.3), b=K.familyEval(p,.8-h,.3);
+  close(z.d,a.f.map((v,i)=>(v-b.f[i])/(2*h)),1e-8,'complex spatial derivative');
+  assert.equal(K.familyRunOrbit(p,0,0,1,0,false,100).state,13);
+  assert.equal(K.familyEval(p,1e-4,0).status,3,'overflow is unresolved, not escape');
+  const constant=dynP('expinversion',C(.5),{lambda:C(0),m:1});
+  close(K.familyEval(constant,0,0).f,[.5,0],1e-15,'constant map extends through zero');
+  const par=parP('expinversion',C(-.4,.2),{lambda:C(.7,.3),m:2});
+  assert.deepEqual([par.sx,par.sy,par.sdx,par.sdy],[-.4,.2,1,0]);
+  const cfg={fractal:'expinversion',fk,mode:'fessentialphase'};
+  const hash=Object.fromEntries(new URLSearchParams(FK.hashFor('expinversion',fk.expinversion)));
+  assert.deepEqual(FK.fromHash(hash,{...cfg,fk:FK.defaults()}).fk.expinversion,fk.expinversion);
+  const direct=FK.workerParams('expinversion',fk,{...FK.computeFlags('expinversion','fessentialphase')});
+  const out=K.sampleFamily(1,0,direct,new Float64Array(20));
+  assert.ok(Math.abs(out[13]-Math.atan2(.3,.7))<1e-12);
+  assert.ok(Math.abs(out[12]-(1+Math.log(Math.hypot(.7,.3))))<1e-12);
+  const tile=FK.renderTile('expinversion',fk,{cx:0,cy:0,w:3},16,16,'fessentialphase',20);
+  assert.ok(new Set(tile.colors.o).size>50);
+});
