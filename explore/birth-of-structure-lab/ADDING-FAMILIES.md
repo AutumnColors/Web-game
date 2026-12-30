@@ -20,7 +20,7 @@ The viewer asks `capabilities.js` whether a layer, the zero contours, periodic c
 
 ### Renormalization
 
-Every family needs a rule in `RULES` of `renormalization-adapters.js`: its status (`classical`, `experimental` or `spatial`), its critical points with their local order, and a reason whenever classical critical-point renormalization does not exist. Return maps, measured scales, class matching, links, markers and the panel are shared and need no change. `renormalization-adapters.test.cjs` fails for a family without a rule; add an independently written formula to its `INDEPENDENT` table before calling the family `classical`. See [RENORMALIZATION.md](RENORMALIZATION.md).
+Renormalization is optional. A family without a rule in `RULES` of `renormalization-adapters.js` receives spatial magnification only, with an explicit reason and no numerical critical-point search or return map. To enable time renormalization, declare a tested rule (`classical` or `experimental`) with the appropriate centers and local orders; `spatial` rules may explain family-specific restrictions. Return maps, measured scales, class matching, links, markers and the panel are shared. `renormalization-adapters.test.cjs` verifies the default refusal and existing rules; add independent formula tests before enabling a new return map. See [RENORMALIZATION.md](RENORMALIZATION.md).
 
 ### Research directions
 
