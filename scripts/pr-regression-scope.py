@@ -118,6 +118,9 @@ def select(paths, read=lambda path: (None, None)):
             selected.add('corn')
         if re.match(r'(time-|engine\.js$|birth\.js$|lab\.js$|overlays\.js$|index\.html$|controls\.browser\.test\.cjs$)', name):
             selected.add('time')
+        # Availability of every layer and three overlays: the same reach as lab.js, which used to hold it.
+        if name.startswith('capabilities'):
+            selected.update(('time', 'ufp', 'parameters', 'returns'))
         if name.startswith(('infinite-', 'course-catalog')):
             selected.add('infinite')
         if name.startswith('golden-bridge'):

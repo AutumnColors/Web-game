@@ -116,7 +116,7 @@ const JuliaAlbumMarkers=(()=>{
   if(!plane||!old&&from.reason){toast(from.reason||'This plane has no pins.');return old;}
   const point=cfg.fractal==='newton'||cfg.fractal==='moonshine',next=old?saved.filter(q=>!equals(q,p)):[...saved,{re:p.re,im:p.im}];
   const draft={kind:point?'point':from.space==='general'?'polynomial':'system',space:from.space,coords:from.coords,active:from.active,text:from.text,context:from.context,...(point?{z:{re:p.re,im:p.im}}:{}),
-   title:(point?'Point z = '+Atlas.complexText(p,8)+' · '+Atlas.Spaces.byId[from.space].title:from.coords?Atlas.Spaces.byId[from.space].formula+' · '+Atlas.coordsText(from,8):'').slice(0,200)};
+   title:(point?'Point z = '+Atlas.complexText(p,8)+' · '+Atlas.Spaces.byId[from.space].title:from.coords?Atlas.formulaOf(from)+' · '+Atlas.coordsText(from,8):'').slice(0,200)};
   waiting.set(plane,next);const done=()=>{if(waiting.get(plane)===next)waiting.delete(plane);revision++;needDraw=true;syncSelected();};
   (old?AtlasStore.unpin(at):AtlasStore.pin(draft,at)).then(done,()=>{done();toast('Could not save pin: browser storage unavailable');});
   revision++;needDraw=true;syncSelected();return !old;

@@ -37,6 +37,9 @@ class Scope(unittest.TestCase):
         unsafe = old.replace("'binary'", "getLayer()")
         self.assertIn('time', chosen([scope.CONFIG], {scope.CONFIG: (old, unsafe)}))
 
+    def test_capability_rules_keep_the_coverage_of_the_viewer_configuration(self):
+        self.assertEqual(chosen([L+'capabilities.js']), chosen([scope.CONFIG]))
+
     def test_return_worker_branch_and_shared_fallback(self):
         old = '      if(m.returnMap){sample();continue;}\n      native();\n'
         new = old.replace('if(m.returnMap){', 'if(m.returnMap){if(m.needReturnGreen&&G){const {scale:s,c,degree=2}=m.returnMap;const g=bottcherPotential(s.re*pr-s.im*pq,s.re*pq+s.im*pr,c.re,c.im,degree);if(g>0&&Number.isFinite(g))G[i]=Math.log(g);}')

@@ -48,11 +48,12 @@ function cleanObject(o){
   }else if(o.space==='moonshine')out.context=Atlas.cleanContext(o.space,o.context);
   if(poly){ out.degree=coords.coeff.length-1; if(o.active!==undefined){ if(!Number.isInteger(o.active)||o.active<0||o.active>256)throw Error('Invalid coefficient index'); out.active=o.active; } }
   else if(coords.d)out.degree=coords.d;
+  if(def.offsetSlice&&o.active!==undefined){ if(o.active!==def.offsetSlice)throw Error('Invalid parameter plane'); out.active=o.active; }
   const notes=str(o.notes,20000,'notes'); if(notes)out.notes=notes;
   if(o.tags!==undefined){ if(!Array.isArray(o.tags)||o.tags.length>50)throw Error('Invalid tags'); const t=o.tags.map(x=>str(x,60,'tag')).filter(Boolean); if(t.length)out.tags=t; }
   // digits exactly as typed, e.g. more than a double can hold, or 1/3
   if(o.text!==undefined){ const t=Atlas.cleanText(o.space,coords,o.text); if(Object.keys(t).length)out.text=t; }
-  if(o.from)out.from=str(o.from,200,'origin'); if(o.pins!==undefined){ if(!Array.isArray(o.pins)||o.pins.length>20)throw Error('Invalid pins'); const p=o.pins.map(cleanPin); if(p.length)out.pins=p; }
+  if(o.from)out.from=str(o.from,200,'origin'); if(o.pins!==undefined){ if(!Array.isArray(o.pins)||o.pins.length>20)throw Error('Invalid pins'); const p=o.pins.map(cleanPin).map(q=>({...q,plane:Atlas.currentPlane(q.plane,o.updated)})); if(p.length)out.pins=p; }
   return out;
 }
 function cleanView(v){

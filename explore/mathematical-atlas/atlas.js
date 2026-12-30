@@ -63,7 +63,7 @@ function coordinateRows(o){
     const pairs=o.coords.coeff.map((z,k)=>A.coordinatePair(o,'a'+k));
     return [fact('P(z)',A.polynomialText(o.coords.coeff,40),JSON.stringify(o.text?pairs:o.coords.coeff)),fact('Coefficients',el('details',{},el('summary',{},pairs.length+' terms, from a₀'),el('div',{class:'in'},el('table',{},pairs.map((t,k)=>fact('a'+k,digits(o,'a'+k),pairText(t))))))),fact('Varied coefficient','a'+(o.active??pairs.length-1))];
   }
-  return A.relevant(o.space,o.coords).map(d=>{ const v=o.coords[d.key]; return d.type==='complex'?fact(d.label,digits(o,d.key),pairText(A.coordinatePair(o,d.key))):fact(d.label,d.type==='select'?d.options.find(x=>x[0]===v)[1]:String(v)); });
+  return A.relevant(o.space,o.coords).filter(d=>o.coords[d.key]!==undefined).map(d=>{ const v=o.coords[d.key]; return d.type==='complex'?fact(d.label,digits(o,d.key),pairText(A.coordinatePair(o,d.key))):fact(d.label,d.type==='select'?d.options.find(x=>x[0]===v)[1]:String(v)); });
 }
 const MEANING={exact:'Exact by formula',solved:'A numerical solution of an exact equation',estimate:'A numerical estimate, not proven',approximation:'A finite approximation of an infinite object',unclassified:'No property has been checked'};
 function rawView(v){ if(v===null||typeof v!=='object')return String(v); const small=JSON.stringify(v); if(small.length<90)return el('span',{},small.replace(/"/g,'')); return el('details',{},el('summary',{},Array.isArray(v)?v.length+' items':Object.keys(v).length+' fields'),el('div',{class:'in'},el('pre',{},JSON.stringify(v,null,1)))); }
@@ -82,6 +82,13 @@ function openButtons(o){
     list.some(l=>l.hash&&!l.reason)&&o.kind!=='family'&&o.kind!=='point'?button(compare.some(x=>x.id===o.id)?'Remove from comparison':'Compare with another',()=>{ toggleCompare(o); renderPage(); }):null);
 }
 const viewsOf=o=>Store.views().filter(v=>v.object&&atlas.get(v.object)===o);
+// McMullen records written before the c-plane was stored: say what is known, never change or relabel them
+function historyNote(o){
+  const x=o.origin==='user'?A.historyIssue(o,viewsOf(o)):null; if(!x)return null;
+  return el('p',{class:'err',id:'history-note'},x.kind==='affected'
+    ?'This record was saved as the wrong map. Its saved view “'+x.view.title+'” shows λ = '+A.complexText(x.lambda)+(x.c?', c = '+A.complexText(x.c):' and an added constant c')+'. Open that view and save it again to get the right object. This record is left as it was.'
+    :'This record comes from a version that did not store the added constant c. Its number may be λ, or c from the c-plane; the record cannot say which. Its old pin is kept here but shown in neither plane. To place it, pin the point again in the plane you meant.');
+}
 function renderPage(){
   const r=route(), o=atlas.get(r.get('id')), page=$('page');
   if(!o){ page.replaceChildren(el('div',{class:'top'},back()),el('h1',{},'Not in this Atlas'),el('p',{},'This object may have been saved in another browser, or deleted.')); return; }
@@ -95,8 +102,8 @@ function renderPage(){
     fact('Uncertainty',o.uncertainty?'± '+o.uncertainty:null),(o.alternatives||[]).map(a=>fact('Another estimate',valueText(a.value)+' · '+a.source)),fact('Also called',o.names?.filter(n=>n!==o.title).join(' · ')),fact('Certainty',o.kind==='family'?null:MEANING[o.status]),fact('Tags',mineHere?o.tags?.join(', '):null)].flat().filter(Boolean);
   const text=[o.description,o.kind==='family'?fam.about:null].filter(Boolean);
   page.replaceChildren(...[el('div',{class:'top'},back(),el('span',{class:'grow'}),star),
-    el('div',{class:'hero'},AtlasPreview.create(o,o.kind==='family'?260:360),el('div',{},el('h1',{},o.title),el('p',{class:'formula'},o.space==='unicritical'&&o.coords&&o.kind!=='family'?A.polynomialText([[o.coords.c.re,o.coords.c.im],...Array.from({length:o.coords.d},(_,k)=>[+(k===o.coords.d-1),0])]):o.formula||fam?.formula||''),statusOf(o),openButtons(o))),
-    text.map(t=>el('p',{},t)),A.hasExtraPrecision(o)?el('p',{class:'muted'},'Exact saved digits or fractions are kept for identity and copying. Lab views use numerical approximations; native Julia can use adaptive precision for decimal inputs.'):null,o.notes?el('p',{style:'white-space:pre-wrap'},o.notes):null,
+    el('div',{class:'hero'},AtlasPreview.create(o,o.kind==='family'?260:360),el('div',{},el('h1',{},o.title),el('p',{class:'formula'},o.space==='unicritical'&&o.coords&&o.kind!=='family'?A.polynomialText([[o.coords.c.re,o.coords.c.im],...Array.from({length:o.coords.d},(_,k)=>[+(k===o.coords.d-1),0])]):o.formula||A.formulaOf(o)),statusOf(o),openButtons(o))),
+    historyNote(o),text.map(t=>el('p',{},t)),A.hasExtraPrecision(o)?el('p',{class:'muted'},'Exact saved digits or fractions are kept for identity and copying. Lab views use numerical approximations; native Julia can use adaptive precision for decimal inputs.'):null,o.notes?el('p',{style:'white-space:pre-wrap'},o.notes):null,
     rows.length?el('div',{class:'scroll'},el('table',{class:'facts'},rows)):null,
     o.kind==='family'?familyBlock(o,fam):null,
     related.length?el('div',{},el('h2',{},'Related'),relatedList(related)):null,

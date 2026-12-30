@@ -48,3 +48,10 @@ Pins of the previous version (`universal-lab-*-pins*` in localStorage) are neith
 - Exact input decimals and fractions are validated against their numerical projection, reduced to a rational identity, and copied literally. Most viewers still use binary64; native Julia links retain terminating decimals for the adaptive-precision engine. Nonterminating fractions are approximated in viewer links, not in saved identity.
 - Point objects save chart and normalized-return coordinates (period, anchor and scale); the point is in that plane, not necessarily the native z-plane. Coefficient slices retain their selected index even when that coefficient is zero. Exponential polynomial maps save both λ and a.
 - Old V1 records are normalized in memory. Context can be inferred from a unique existing point pin; ambiguous records are preserved for export/deletion but are not replayed as a different map.
+
+### McMullen maps: two parameter planes
+
+- The map is zⁿ + λ/zᵐ + c. `c` is stored only when it is not exactly 0, so records and identities without it are unchanged.
+- `active: 'c'` on a McMullen object means it was chosen in the c-plane (λ fixed). It matters only when c = 0; it is not part of the identity.
+- Pin planes name the varied coordinate and every fixed one: `mcmullen|vary=lambda|n=3|m=2` and `mcmullen|vary=c|n=3|m=2|lambda=0.1,0`.
+- Until 30 December 2026 the c-plane was saved as λ and both planes used `mcmullen|n=…|m=…`. Old pins last saved before the c-plane existed (`MCMULLEN_C_SLICE`) are read as λ-plane pins. Later ones are ambiguous: they keep their key, show in neither plane, and the Atlas page says so. `Atlas.historyIssue` also reports a record whose own saved view shows a different map. No record is corrected automatically.

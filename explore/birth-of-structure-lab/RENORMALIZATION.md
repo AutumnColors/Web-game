@@ -26,7 +26,7 @@ p > 1 starts from the base return f^p, for a cascade inside a periodic window. I
 | Sine | classical | π/2 + kπ | 2 |
 | Symmetric cubic | classical | ±√(−a/3), merged at a = 0 | 2, or 3 when merged |
 | Rational quadratic | classical | 0 (∞ has no chart here) | 2 |
-| McMullen | classical | q^(n+m) = mλ/n | 2 |
+| McMullen | classical | q^(n+m) = mλ/n; in the c-slice at λ = 0 (the polynomial zⁿ + c): 0 | 2; n at λ = 0 |
 | Elliptic | classical | three half-periods | 2 |
 | Newton (cubic) | classical | 0, unless it is a pole or a root | 2 |
 | Antiholomorphic | classical, even returns holomorphic | 0 | n |
