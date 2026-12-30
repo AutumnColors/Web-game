@@ -118,3 +118,43 @@ test('McMullen important points and magnets follow the selected parameter slice'
   assert.equal(result.snapped,null,'no magnetic target in the c slice');
   assert.deepEqual(result.restored,result.initial);
 }));
+
+test('Laurent family configuration opens either plane, saves exact coefficients and keeps presets',()=>phone(async page=>{
+  await atlas(page,'#id=space:laurent');
+  const defaultLinks=await page.locator('.opens [data-open]').evaluateAll(a=>a.map(x=>x.getAttribute('href')));
+  assert.ok(defaultLinks.some(h=>h.includes('f=laurentparam'))&&defaultLinks.some(h=>h.includes('f=laurent&')));
+  const presets=await page.locator('.grid [data-id]').evaluateAll(a=>a.map(x=>x.dataset.id));
+  assert.ok(presets.length>=4);
+  await page.getByRole('link',{name:/Configure family/}).click();
+  await page.getByRole('heading',{name:'Configure Laurent family'}).waitFor();
+  const field=k=>page.locator('[data-key="'+k+'"] input');
+  await field('n').fill('3'); await field('m').fill('2');
+  await field('a').fill('0.8+0.2i'); await field('b').fill('0.04-0.01i'); await field('c').fill('-0.6+0.15i');
+  const coords={a:{re:.8,im:.2},b:{re:.04,im:-.01},n:3,m:2,c:{re:-.6,im:.15}};
+  const readLinks=()=>Promise.all(['dyn','param'].map(id=>page.locator('[data-open="'+id+'"]').getAttribute('href')));
+  const [dyn,param]=await readLinks();
+  const expected=await page.evaluate(coords=>AtlasLinks.links({kind:'system',space:'laurent',coords}).slice(0,2).map(l=>l.url),coords);
+  assert.deepEqual([dyn,param],expected);
+  assert.equal(await page.evaluate(()=>AtlasStore.list().length),0,'opening does not require saving');
+  await field('n').fill('0'); assert.equal(await page.locator('#explore,#save,[data-open=param]').count(),0);
+  await field('n').fill('3');
+  await page.getByLabel('Name',{exact:true}).fill('Custom Laurent');
+  await page.getByRole('button',{name:'Save to Atlas'}).click();
+  await page.getByRole('heading',{name:'Custom Laurent'}).waitFor();
+  const saved=await page.evaluate(()=>AtlasStore.list().find(o=>o.title==='Custom Laurent'));
+  assert.deepEqual(saved.coords,coords);
+  assert.deepEqual(await readLinks(),[dyn,param]);
+  await atlas(page,'#id='+saved.id);
+  await page.getByRole('link',{name:/Configure a variation/}).click();
+  await page.getByRole('heading',{name:'Variation of Custom Laurent'}).waitFor();
+  assert.equal(await field('n').inputValue(),'3');
+  assert.deepEqual(await readLinks(),[dyn,param]);
+  for(const [href,space] of [[dyn,'laurent'],[param,'laurentparam']]){
+    await lab(page,href.slice(href.indexOf('#')));
+    assert.equal(await page.evaluate(()=>cfg.fractal),space);
+    assert.deepEqual(await page.evaluate(()=>AtlasLinks.fromConfig(cfg,cfg.fractal==='laurentparam'?{re:pin.re,im:pin.im}:null).coords),coords);
+  }
+  await atlas(page,'#id=space:laurent');
+  assert.deepEqual(await page.locator('.opens [data-open]').evaluateAll(a=>a.map(x=>x.getAttribute('href'))),defaultLinks);
+  for(const id of presets)assert.equal(await page.locator('.grid [data-id="'+id+'"]').count(),1);
+}));
