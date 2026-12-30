@@ -1332,7 +1332,8 @@ test('PR smoke: g* and H open from the Atlas in the native viewer',()=>phone(asy
  assert.match(await page.evaluate(()=>classify(1.1,0,eng).text),/1.245809776.*period 1.*30 steps/);
  assert.match(await page.evaluate(()=>classify(1,0,eng).text),/Undecided after 64/);
  await page.getByRole("button",{name:"Layers",exact:true}).click();
- await page.getByRole("button",{name:"H · Convergence time",exact:true}).click();
+ await page.locator("#instrument-category").selectOption("fate");
+ await page.locator("#instrument-observable").selectOption("htime");
  assert.equal(await page.evaluate(()=>cfg.mode),"htime");
  await page.goto('about:blank'); // Force a new document so startup reads the link.
  await page.goto(URL+'#f=universality&ku=unstable-h&m=ugeometry&x=0&y=0&w=3.2');
@@ -1358,3 +1359,18 @@ test('PR smoke: independent Periodic Cycles overlay and primitive-period filters
  assert.equal(await page.evaluate(()=>PeriodicCyclesOverlay.groups(cfg).length),0);
  await toggle.uncheck();assert.equal(await page.evaluate(()=>PeriodicCyclesOverlay.enabled()),false);
 },URL+'#f=julia&jp=2&c=-1,0&x=0&y=0&w=3.4&m=escape'));
+
+
+test('PR smoke: exponential landmarks are independent of instrument configuration',()=>phone(async page=>{
+ const before=await page.evaluate(()=>({camera:{...view},system:expoSystem(cfg)}));
+ await page.getByRole('button',{name:'Layers',exact:true}).click();
+ const active=await page.evaluate(()=>[...FamilyUI.selected()]);
+ assert.ok(active.includes('asymptotic-values')&&active.includes('distinguished-start'));
+ await page.locator('[data-marker="asymptotic-values"]').uncheck();
+ await page.locator('#instrument-category').selectOption('none');
+ assert.equal(await page.evaluate(()=>cfg.mode),'none');
+ assert.deepEqual(await page.evaluate(()=>({camera:{...view},system:expoSystem(cfg)})),before);
+ assert.equal(await page.locator('[data-marker="asymptotic-values"]').isChecked(),false);
+ assert.equal(await page.locator('[data-marker="distinguished-start"]').isChecked(),true);
+ await page.waitForFunction(()=>location.hash.includes('lm='));
+},URL+'#f=exponential&ef=centered&el=0,1&m=xbasin&x=0&y=0&w=5&it=40'));

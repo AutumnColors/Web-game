@@ -13,7 +13,7 @@
   put('fate','escape binary fcycle fbasin fperiod fspeed froot fgroot fmoon fstate fdisagree xperiodic xclass xbasin hbasin htime ufpoutcome orbitDestination orbitTime orbitJourney');
   put('rotation','coherence normphase stablephase xexplore');
   put('exterior','potential coordStretch coordRotation coordField coordBalance distance externalRays');
-  put('recurrence','firstReturn xdrift');
+  put('recurrence','firstReturn xdrift dld');
   put('singularities','fpole froute fjoukbasin fexcursion fessentialphase xchannel');
   put('none','none');
   const AXES=[
@@ -64,19 +64,19 @@
     },null);
   }
   function summary(r){return r.group==='sensitivity'?[labels[r.group],r.observable,r.metric,r.representation,r.encoding==='Magnitude'?null:r.encoding,r.time==='Fixed iteration count'?'Fixed time':null].filter(Boolean).join(' · '):[labels[r.group]||'Legacy',r.group==='none'?null:r.title].filter(Boolean).join(' · ');}
-  function mount(root,{modes,config,allowed,apply}){
+  function mount(root,{modes,config,allowed,apply,prefix=''}){
     const doc=root.ownerDocument, el=(tag,text)=>{const n=doc.createElement(tag);if(text!==undefined)n.textContent=text;return n;};
-    const panel=el('details');panel.id='instrument-panel';panel.open=true;
+    const panel=el('details');panel.id=prefix+'instrument-panel';panel.open=true;
     const heading=el('summary'), controls=el('div'), status=el('small');
     controls.className='instrument-controls';status.setAttribute('role','status');panel.append(heading,controls,status);root.append(panel);
-    try{panel.open=localStorage.getItem('lab.instrument.collapsed')!=='1';}catch{}
-    panel.ontoggle=()=>{try{localStorage.setItem('lab.instrument.collapsed',panel.open?'0':'1');}catch{}};
+    try{panel.open=localStorage.getItem('lab.'+prefix+'instrument.collapsed')!=='1';}catch{}
+    panel.ontoggle=()=>{try{localStorage.setItem('lab.'+prefix+'instrument.collapsed',panel.open?'0':'1');}catch{}};
     let active=config().mode, remembered={};
-    try{remembered=JSON.parse(sessionStorage.getItem('lab.instrument.memory')||'{}')||{};}catch{}
-    const remember=r=>{remembered[r.group]=r.id;try{sessionStorage.setItem('lab.instrument.memory',JSON.stringify(remembered));}catch{}};
+    try{remembered=JSON.parse(sessionStorage.getItem('lab.'+prefix+'instrument.memory')||'{}')||{};}catch{}
+    const remember=r=>{remembered[r.group]=r.id;try{sessionStorage.setItem('lab.'+prefix+'instrument.memory',JSON.stringify(remembered));}catch{}};
     const choose=r=>{if(!r)return;if(r.id!==config().mode){apply(r.id);if(config().mode!==r.id){status.textContent='This measurement is unavailable in the current chart.';render();return;}}active=config().mode;remember(r);status.textContent='';render();};
     function select(parent,name,id,options,value,change){
-      const label=el('label',name), sel=el('select');sel.id=id;sel.setAttribute('aria-label',name);
+      const label=el('label',name), sel=el('select');sel.id=prefix+id;sel.setAttribute('aria-label',name);
       for(const [v,t] of options){const opt=el('option',t);opt.value=v;sel.append(opt);}
       sel.value=value;sel.onchange=()=>change(sel.value);label.append(sel);parent.append(label);return sel;
     }
@@ -111,7 +111,7 @@
       if(def&&def.s){const formula=el('details'), sum=el('summary','Formula / measurement'), note=el('small',def.s);formula.append(sum,note);controls.append(formula);}
       const legacy=rows.filter(r=>r.group==='legacy');
       if(legacy.length&&group!=='legacy'){
-        const hidden=el('details');hidden.id='legacy-layer-controls';hidden.append(el('summary','Advanced / legacy'));
+        const hidden=el('details');hidden.id=prefix+'legacy-layer-controls';hidden.append(el('summary','Advanced / legacy'));
         select(hidden,'Legacy measurement','instrument-legacy',[['','Choose…'],...legacy.map(r=>[r.id,r.title])],'',id=>choose(legacy.find(r=>r.id===id)));controls.append(hidden);
       }
     }

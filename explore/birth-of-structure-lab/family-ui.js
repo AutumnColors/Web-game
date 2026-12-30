@@ -16,8 +16,22 @@ const COLORS={preimages:'#65dfff',attractors:'#7ff597','fixed-points':'#e4acff',
 const SHAPES={'critical-points':'filled','half-periods':'filled','critical-values':'circle','asymptotic-values':'circle',poles:'diamond',lattice:'diamond',essential:'diamond',roots:'square','distinguished-start':'circle'};
 const DEFAULT_KINDS=new Set(['critical-points','critical-values','poles','roots','lattice','half-periods','essential','asymptotic-values','distinguished-start']);
 const markLabel=k=>k==='distinguished-start'?'Distinguished orbit start':k==='critical-search'?'Search additional critical points':FK.MARKERS[k]||k;
+const exponential=()=>cfg.fractal==='exponential';
 const julia=()=>cfg.fractal==='julia'&&Number.isInteger(cfg.juliaPower)&&cfg.juliaPower>=2&&cfg.juliaPower<=64&&!cfg.degreeMode;
-function kinds(){if(julia())return ['critical-points','critical-values','roots','distinguished-start'];const s=space(),k=s?.markers?.filter(k=>k!=='orbit')||[];return s&&FK.isUfp(s.family)&&k.includes('critical-points')?[...k,'critical-search']:k;}
+function kinds(){
+ if(julia())return ['critical-points','critical-values','roots','distinguished-start'];
+ if(exponential()){
+   const f=expoSystem(cfg),nonconstant=!!Math.hypot(f.lambda.re,f.lambda.im)||f.family==='poly'&&!!Math.hypot(f.a.re,f.a.im);
+   if(!nonconstant)return [];
+   const polynomial=['bridge','poly'].includes(f.family),critical=f.family==='bridge'&&f.n>=2&&Math.hypot(f.lambda.re,f.lambda.im)>0||f.family==='poly'&&Math.hypot(f.a.re,f.a.im)>0;
+   return [...(critical?['critical-points','critical-values','distinguished-start']:!polynomial?['asymptotic-values','distinguished-start']:[]),...(f.family==='classical'?[]:['roots'])];
+ }
+ const s=space(),k=s?.markers?.filter(k=>k!=='orbit')||[];
+ if(!s)return k;
+ if(s.kind==='dynamical'&&(FK.otherSpace(s.id)||s.family==='elliptic')&&s.markers?.includes('orbit')&&!k.includes('distinguished-start'))k.push('distinguished-start');
+ if(s.kind==='dynamical'&&s.family==='elliptic')k.push('critical-values');
+ return FK.isUfp(s.family)&&k.includes('critical-points')?[...k,'critical-search']:k;
+}
 function override(){return cfg.landmarkPrefs?.space===cfg.fractal?cfg.landmarkPrefs.kinds:preferences.get(cfg.fractal);}
 function selected(){const opts=kinds(), own=override(), set=new Set(opts.filter(k=>own?own.includes(k):DEFAULT_KINDS.has(k)));enabled.set(cfg.fractal,set);return set;}
 function mountMarkers(root){
@@ -41,8 +55,49 @@ function polynomialMarkers(kind){
  if(scale){const den=scale.re**2+scale.im**2;for(const q of out){const x=q.x,y=q.y;q.x=(x*scale.re+y*scale.im)/den;q.y=(y*scale.re-x*scale.im)/den;}}
  return out;
 }
+function exponentialMarkers(kind,box){
+ const f=expoSystem(cfg),E=ExponentialMath,out=[],add=(z,label)=>{if(z&&[z.re,z.im].every(Number.isFinite))out.push({x:z.re,y:z.im,label});};
+ const nonzero=z=>Math.hypot(z.re,z.im)>0;
+ const critical=f.family==='bridge'&&f.n>=2&&nonzero(f.lambda)||f.family==='poly'&&nonzero(f.a);
+ const values=critical||!['bridge','poly'].includes(f.family)&&nonzero(f.lambda)?E.singularValues(f):[];
+ if(kind==='critical-points')values.forEach(v=>add(v.criticalPoint,'Critical point'));
+ if(kind==='critical-values'||kind==='asymptotic-values'||kind==='distinguished-start')values.forEach(v=>{
+   if(kind==='distinguished-start'||v.kind.startsWith(kind==='critical-values'?'critical':'asymptotic'))add(v.z,kind==='distinguished-start'?'Singular orbit start':v.kind);
+ });
+ if(kind==='roots'){
+   const t=f.family;
+   if(t==='centered'&&nonzero(f.lambda)){
+     const first=Math.ceil(box.y0/(2*Math.PI)),last=Math.floor(box.y1/(2*Math.PI));if(last-first<400)for(let k=first;k<=last;k++)add({re:0,im:2*Math.PI*k},'Zero');
+   }else if(t==='bridge'&&nonzero(f.lambda)){
+     if(f.n<=512)for(let k=0;k<f.n;k++){const u=2*Math.PI*k/f.n;add({re:f.n*(Math.cos(u)-1),im:f.n*Math.sin(u)},'Zero');}
+     else add({re:0,im:0},'Known zero 0');
+   }else if(t==='poly'&&(nonzero(f.lambda)||nonzero(f.a))){
+     add({re:0,im:0},'Zero 0');if(nonzero(f.a)&&nonzero(f.lambda))add(E.div({re:-f.lambda.re,im:-f.lambda.im},f.a),'Second zero');
+   }
+ }
+ return out;
+}
+function distinguishedMarkers(s){
+ const p=FK.normalized(s.family,cfg.fk?.[s.family]);
+ let raw=[];
+ if(s.family==='elliptic'){
+   const E=FK.ellipticParams(p);if(E.error)return [];raw=E.e.map((e,i)=>({x:e.re+p.c.re,y:e.im+p.c.im,label:'Critical value e'+(i+1)+' + c'}));
+ }else{
+   // Reuse the parameter-plane definition, including fixed probes. Never
+   // infer a critical point from the existence of a numerical orbit.
+   const c=FK.parameterConfig(cfg),q=c&&FK.distinguishedOrbit(c,c.probe.re,c.probe.im,0);
+   if(q?.points?.length>=2)raw=[{x:q.points[0],y:q.points[1],label:q.label}];
+ }
+ const r=FK.returnOf(cfg);
+ return raw.map(m=>{let z=[m.x,m.y];if(r)z=FK.toReturn(r,...z);
+   else if(s.family==='moonshine'&&p.chart==='disk'){const [x,y]=z,d=x*x+(y+1)**2;z=[(x*x+y*y-1)/d,-2*x/d];}
+   else if(s.family==='composition'&&cfg.relativeBranch)z=FK.relativeForward(...z);
+   return {...m,x:z[0],y:z[1]};}).filter(m=>Number.isFinite(m.x)&&Number.isFinite(m.y));
+}
 function pointsFor(kind,box){
  if(julia())return polynomialMarkers(kind);
+ if(exponential()){const key=JSON.stringify(['exponential',expoSystem(cfg),kind,kind==='roots'&&cfg.expFamily==='centered'?box:null]);if(markerCache.has(key))return markerCache.get(key);
+  const items=exponentialMarkers(kind,box);if(markerCache.size>=48)markerCache.delete(markerCache.keys().next().value);markerCache.set(key,items);return items;}
  const s=space();if(!s)return [];
  // Do not start a numerical critical-point search merely because a universal
  // fixed point was opened. The known critical origin is always exact.
@@ -53,17 +108,17 @@ function pointsFor(kind,box){
  const dynamicBox=['lattice','half-periods','critical-points','critical-search','poles','fixed-points'].includes(kind)&&(FK.isUfp(s.family)||['sine','tangent','elliptic'].includes(s.family));
  const key=JSON.stringify([cfg.fractal,cfg.fk?.[s.family],cfg.renorm,cfg.relativeBranch,kind,dynamicBox?box:null,kind==='preimages'?pin:null]);
  if(markerCache.has(key))return markerCache.get(key);
- const items=FK.markers(cfg,kind==='critical-search'?'critical-points':kind,kind==='preimages'?{...box,target:pin}:box);
+ const items=kind==='distinguished-start'&&!s.markers?.includes(kind)||kind==='critical-values'&&s.family==='elliptic'?distinguishedMarkers(s):FK.markers(cfg,kind==='critical-search'?'critical-points':kind,kind==='preimages'?{...box,target:pin}:box);
  if(markerCache.size>=48)markerCache.delete(markerCache.keys().next().value);markerCache.set(key,items);return items;
 }
-function visibleLegend(){if(cfg.clean||cfg.polar||cfg.bottcher)return [];return [...selected()].filter(k=>SHAPES[k]).map(k=>({color:COLORS[k],label:markLabel(k),shape:SHAPES[k]}));}
+function visibleLegend(){if(cfg.clean||cfg.polar||cfg.bottcher||cfg.expCoord)return [];return [...selected()].filter(k=>SHAPES[k]).map(k=>({color:COLORS[k],label:markLabel(k),shape:SHAPES[k]}));}
 function worldBox(){
   const pts=[[0,0],[Wd,0],[0,Hd],[Wd,Hd]].map(([x,y])=>toWorld(x,y)).filter(p=>Number.isFinite(p[0]));
   if(!pts.length) return null;
   return {x0:Math.min(...pts.map(p=>p[0])),x1:Math.max(...pts.map(p=>p[0])),y0:Math.min(...pts.map(p=>p[1])),y1:Math.max(...pts.map(p=>p[1]))};
 }
 function draw(g,project){
-  const s=space(); if(!s&&!julia()||cfg.polar||cfg.bottcher) return;
+  const s=space(); if(!s&&!julia()&&!exponential()||cfg.polar||cfg.bottcher||cfg.expCoord) return;
   if(cfg.fractal==='composition'&&chosenCycle?.key===JSON.stringify(cfg.fk.composition.lambda)){
     g.save();g.fillStyle='#ffe08a';g.strokeStyle='#000';g.lineWidth=2;
     for(let z of chosenCycle.cycle.points){if(cfg.relativeBranch)z=FK.relativeForward(...z);for(const p of project(...z)){g.beginPath();g.arc(p.x,p.y,5,0,2*Math.PI);g.fill();g.stroke();}}
@@ -253,7 +308,7 @@ function mountNavigation(root,close){
     const f=el('button','Frame the fundamental cell');f.type='button';f.className='opt';
     f.onclick=()=>{ close(); const E=FK.ellipticParams(FK.normalized('elliptic',cfg.fk?.elliptic)), w2=E.omega.re*E.tau.re-E.omega.im*E.tau.im, w2i=E.omega.re*E.tau.im+E.omega.im*E.tau.re;
       const cx=(E.omega.re+w2)/2, cy=(E.omega.im+w2i)/2, span=Math.max(Math.abs(E.omega.re)+Math.abs(w2),Math.abs(E.omega.im)+Math.abs(w2i));
-      if(!enabled.has(cfg.fractal)) enabled.set(cfg.fractal,new Set()); enabled.get(cfg.fractal).add('cell');
+      const set=selected();set.add('cell');preferences.set(cfg.fractal,[...set]);cfg.landmarkPrefs={space:cfg.fractal,kinds:[...set]};try{localStorage.setItem('lab.landmarks.v1',JSON.stringify(Object.fromEntries(preferences)));}catch{}
       window.FractalLab.apply({...clone(cfg)},{cx,cy,w:1.25*span*Math.max(1,Wd/Hd),a:0}); };
     b.after(f);
   }
@@ -332,6 +387,6 @@ document.body.append(approx);
 function syncApprox(){ const s=space(), m=s&&FK.isUfp(s.family)?FK.ufpModel(s.family):null, text=m?.evaluation==='unrestricted'?m.label+'.':'';
   if(approx.textContent!==text) approx.textContent=text; if(approx.hidden!==!text) approx.hidden=!text; (window.birthSchedulePassiveUI||(f=>setTimeout(f,250)))(syncApprox); }
 setTimeout(syncApprox,0);
-window.FamilyUI={descriptor,space,draw,mountMarkers,lensSpace,lensText,lensDraw,lensPoint:null,openDynamical,openParameter,mountNavigation,mountControls,thumbnail,enabled,visibleLegend,selected};
+window.FamilyUI={descriptor,space,draw,mountMarkers,lensSpace,lensText,lensDraw,lensPoint:null,openDynamical,openParameter,mountNavigation,mountControls,thumbnail,enabled,visibleLegend,selected,explicitPreferences:override};
 })();
 

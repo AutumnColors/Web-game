@@ -96,6 +96,7 @@
     const body=root.querySelector('[data-legend-body]'),doc=root.ownerDocument;
     body.replaceChildren();
     if(descriptor.instrument){const instrument=doc.createElement('small');instrument.textContent=descriptor.instrument;body.append(instrument);}
+    if(descriptor.policy){const policy=doc.createElement('small');policy.textContent=descriptor.policy;body.append(policy);}
     for(const r of descriptor.ramps){
       const box=doc.createElement('div'),caption=doc.createElement('small'),bar=doc.createElement('div'),ends=doc.createElement('div');
       caption.textContent=r.caption;bar.className='legend-ramp';bar.style.background='linear-gradient(to right,'+r.colors.join(',')+')';
