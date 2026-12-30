@@ -806,3 +806,37 @@ test('Exponential Inversion: direct map, analytic derivative, phase and singular
   const tile=FK.renderTile('expinversion',fk,{cx:0,cy:0,w:3},16,16,'fessentialphase',20);
   assert.ok(new Set(tile.colors.o).size>50);
 });
+
+test('parameter slice descriptor follows the typed registry and replaces only the selected coordinate',()=>{
+  // Freeze the legacy primary keys independently; kp links must not change.
+  const cFamilies=new Set(['moonshine','elliptic','anti','rational','joukowski','expinversion','ikeda','henon']);
+  for(const f of Object.values(FK.FAMILIES)){
+    const p=FK.defaults()[f.id], key=cFamilies.has(f.id)?'c':'lambda';
+    assert.equal(FK.paramKey(f.id),key,f.id);
+    if(!f.spaces.parameter){assert.equal(FK.parameterSlice(f.id,p),null);continue;}
+    assert.deepEqual(f.params.filter(d=>d.type==='complex'&&!d.family).map(d=>d.key),[key],f.id);
+    const selected=FK.parameterSlice(f.id,p), point=C(.291,-.137);
+    assert.equal(selected.key,key);
+    assert.deepEqual(selected.value,p[key]);
+    const changed=FK.withParameter(f.id,p,point), next=FK.parameterSlice(f.id,changed);
+    assert.deepEqual(next.fixed,selected.fixed,f.id+' fixed configuration');
+    assert.deepEqual(next.value,point);
+    assert.notDeepEqual(changed,p);
+    const dyn=FK.dynamicalConfig({fractal:f.spaces.parameter.id,fk:{...FK.defaults(),[f.id]:p}},point);
+    assert.deepEqual(dyn.fk[f.id],changed);
+    assert.deepEqual(FK.parameterConfig(dyn).probe,point);
+  }
+  assert.throws(()=>FK.withParameter('sine',{},C(NaN,0)),/finite complex/);
+  const p={n:3,m:2,slice:'c',lambda:C(.1,.2),c:C(0)};
+  const s=FK.parameterSlice('mcmullen',p), changed=FK.withParameter('mcmullen',p,C(-1,.4));
+  assert.equal(s.id,'c');assert.equal(s.active,'c');assert.equal(s.key,'c');assert.deepEqual(s.fixed.lambda,p.lambda);
+  assert.deepEqual(changed.lambda,p.lambda);assert.deepEqual(changed.c,C(-1,.4));assert.deepEqual(p.c,C(0));
+  assert.notDeepEqual(FK.parameterSlice('mcmullen',{...p,lambda:C(.2)}).fixed,s.fixed);
+  const coeff=[[1,0],[.3,.1],[1,0],[.5,0]], poly={coeff,active:1,lambda:C(.3,.1)};
+  const cs=FK.parameterSlice('general',poly), next=FK.withParameter('general',poly,C(.2,.4));
+  assert.equal(cs.id,'a1');assert.equal(cs.active,1);assert.equal(cs.key,'lambda');
+  assert.deepEqual(cs.fixed.coeff,[[1,0],[0,0],[1,0],[.5,0]]);
+  assert.deepEqual(next.coeff,[[1,0],[.2,.4],[1,0],[.5,0]]);assert.deepEqual(coeff[1],[.3,.1]);
+  assert.deepEqual(FK.parameterSlice('general',next).fixed,cs.fixed);
+  assert.notEqual(FK.parameterSlice('general',{coeff,active:2}).id,cs.id);
+});

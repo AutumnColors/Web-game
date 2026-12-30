@@ -15,7 +15,7 @@ const JuliaAlbumMarkers=(()=>{
  // planes with their own landmark list: parameter planes and the Newton and Moonshine dynamical planes
  const newton=c=>moon(c)||c.fractal==='newton'||plane(c);
  const linksPin=c=>c.fractal==='mandelbrot'||!!FamilyKernels.SPACES[c.fractal]?.pinLink||plane(c);
- const planeKey=c=>{const at=IP.locate(c);return c.fractal+':'+JSON.stringify([at.coordinate,Object.entries(at.params).filter(([n])=>n!==at.coordinate)])+(at.additive?':additive':'');};
+ const planeKey=c=>{const at=IP.locate(c);return c.fractal+':'+JSON.stringify([at.coordinate,at.fixed||Object.fromEntries(Object.entries(at.params).filter(([n])=>n!==at.coordinate))])+(at.additive?':additive':'');};
  const landmarkKey=c=>c.fractal+':'+JSON.stringify([c.fk[c.fractal==='newton'||c.fractal==='newtonparam'?'newton':'moonshine'],moon(c)]);
  const hidden=new Set(), waiting=new Map(), NO_PINS=[];   // waiting: planes whose change is on its way to the store
  const planeOf=c=>AtlasLinks.planeKey(c);

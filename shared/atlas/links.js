@@ -166,7 +166,7 @@ function links(o,context){
       for(const [i,p] of (o.pins||[]).entries())if(p.plane==='exponential|map=classical|additive')add('param-additive-'+i,'Additive parameter plane · saved branch','f=expparam&ec=add&m=xperiodic&x='+fmt(p.re)+'&y='+fmt(p.im)+'&w='+fmt(o.span||2)+'&r=0&pc='+fmt(p.re)+','+fmt(p.im));
     }
   } else if(Atlas.Spaces.byId[o.space]?.kernel&&c&&Object.keys(c).length){
-    const fam=F().FAMILIES[o.space], p=params(o), n=F().normalized(o.space,p), vary=Atlas.varied(o.space,c,o.active), z=n[o.space==='general'?F().paramKey(o.space):vary||F().paramKey(o.space)], par=fam.spaces.parameter, offset=Atlas.Spaces.byId[o.space].offsetSlice;
+    const fam=F().FAMILIES[o.space], p=params(o), n=F().normalized(o.space,p), slice=F().parameterSlice(o.space,n), vary=slice?.id, z=slice?.value, par=fam.spaces.parameter, offset=Atlas.Spaces.byId[o.space].offsetSlice;
     add('dyn',o.space==='general'?'Julia set of this polynomial':'Dynamical plane',F().hashFor(fam.spaces.dynamical.id,p,{layer:o.layer,view:o.view,iterations:o.iterations}));
     const plane=(id,label,p,n,z)=>{ const home=F().homeView(par.id,{[o.space]:n}); add(id,label,F().hashFor(par.id,p,{view:{cx:z.re,cy:z.im,w:o.span||home.w/4}})+'&pc='+fmt(z.re)+','+fmt(z.im)); };
     if(par)plane('param',o.space==='general'?'Coefficient plane · a'+n.active:offset&&vary===offset?'Parameter plane · c, λ fixed':'Parameter plane',p,n,z);
@@ -210,11 +210,12 @@ function fromConfig(cfg,pin){
   const s=F().SPACES[f];
   if(s){
     const def=Atlas.Spaces.fromLab(s.family); if(!def||!def.kernel||!def.coords.length)return {space:def?def.id:null,lab:{space:f,params:F().normalized(s.family,cfg.fk?.[s.family])}};
-    const p=F().normalized(s.family,cfg.fk?.[s.family]), slice=def.offsetSlice&&p.slice===def.offsetSlice?def.offsetSlice:null, k=slice||F().paramKey(s.family);
-    if(s.kind==='parameter'){ if(!pin)return {space:def.id,reason:need}; p[k]=C(pin); }
-    if(def.id==='general'){ const coeff=p.coeff.map(z=>[...z]); if(s.kind==='parameter')coeff[p.active]=[pin.re,pin.im]; return make('general',{coeff},{active:p.active}); }
+    let p=F().normalized(s.family,cfg.fk?.[s.family]);
+    const slice=F().parameterSlice(s.family,p);
+    if(s.kind==='parameter'){ if(!pin)return {space:def.id,reason:need}; try{p=F().withParameter(s.family,p,pin);}catch(e){return {space:def.id,reason:e.message};} }
+    if(def.id==='general')return make('general',{coeff:p.coeff},{active:slice.active});
     const r=F().returnOf(cfg), context=Atlas.cleanContext(def.id,{...(def.id==='moonshine'?{chart:p.chart,seed:p.seed,start:p.start}:{}),...((f==='newton'||f==='moonshine')&&r?{returnMap:{period:r.period,q:r.q,scale:r.scale}}:{})});
-    return make(def.id,p,{context,...(slice?{active:slice}:{})});
+    return make(def.id,p,{context,...(slice?.active!==undefined?{active:slice.active}:{})});
   }
   return {space:'geometry',lab:{space:f}};
 }
@@ -225,7 +226,7 @@ function planeKey(cfg){
   if(f==='mandelbrot')return 'unicritical|d=2'; if(f==='multibrot')return 'unicritical|d='+cfg.power;
   if(f==='expparam')return 'exponential|map=classical'+(cfg.expParamCoord==='additive'?'|additive':'');
   const s=F().SPACES[f]; if(!s)return null; const p=F().normalized(s.family,cfg.fk?.[s.family]);
-  if(s.kind==='parameter'){ if(s.family==='general')return Atlas.generalPlane(p.coeff,p.active); const at=Atlas.planeOf(Atlas.Spaces.fromLab(s.family).id,p,p.slice,p); return at&&at.plane; }
+  if(s.kind==='parameter'){ const slice=F().parameterSlice(s.family,p); const at=Atlas.planeOf(Atlas.Spaces.fromLab(s.family).id,p,slice.active,p); return at&&at.plane; }
   if(f!=='newton'&&f!=='moonshine')return null;
   const r=F().returnOf(cfg); return 'z|'+Atlas.identity(f,p)+(f==='moonshine'?'|chart='+p.chart:'')+(r?'|return='+JSON.stringify([cfg.renorm.period,cfg.renorm.q,cfg.renorm.scale]):'');
 }

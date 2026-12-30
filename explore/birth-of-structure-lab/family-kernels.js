@@ -1293,7 +1293,7 @@ const FAMILIES={
         layers:['fcycle','waves','ridges','fradius','fregions','fcalibrated',SPH,'fperiod','fspeed','fstate','fexcursion','fftle'],view:{cx:0,cy:0,w:8},markers:['symmetry','exceptional']},
       dynamical:{id:'sine',title:'Dynamical plane',catalogTitle:'Sine',description:'λ sin z, λ fixed: pixel = z₀',defaultLayer:'waves',
         layers:['waves','ridges','fradius','fregions','fcalibrated','fbasin','fperiod','fspeed','fftle',SPH,'fstate','fexcursion'],view:{cx:0,cy:0,w:4*Math.PI},markers:['critical-points','critical-values','orbit']}}},
-  mcmullen:{id:'mcmullen',title:'McMullen',rule:'zⁿ + λ/zᵐ',album:'../mathematical-atlas/#space=mcmullen',defaults:{lambda:C(-0.01,0),n:3,m:3},
+  mcmullen:{id:'mcmullen',parameterSlices:['c'],title:'McMullen',rule:'zⁿ + λ/zᵐ',album:'../mathematical-atlas/#space=mcmullen',defaults:{lambda:C(-0.01,0),n:3,m:3},
     params:[{key:'n',label:'Degree n',type:'int',min:2,max:8,family:true},{key:'m',label:'Pole order m',type:'int',min:1,max:8,family:true},{key:'lambda',label:'Parameter λ',type:'complex'}],
     distinguished:'free critical points z^(n+m) = mλ/n; f(ωz) = ωⁿ f(z) for ω^(n+m) = 1, so all free critical orbits are rotations of one another and one orbit decides all',
     spaces:{
@@ -1360,7 +1360,7 @@ const FAMILIES={
     spaces:{
       parameter:{id:'cubicparam',title:'Parameter plane',catalogTitle:'Symmetric cubic parameter plane',description:'pixel = a, orbit of a critical value',defaultLayer:'escape',layers:polyLayers,view:{cx:0,cy:0,w:6},markers:['exceptional']},
       dynamical:{id:'cubic',title:'Dynamical plane',catalogTitle:'Symmetric cubic Julia',description:'z³ + az, a fixed',defaultLayer:'escape',layers:polyLayers,view:{cx:0,cy:0,w:4},markers:['critical-points','critical-values','orbit']}}},
-  general:{id:'general',title:'General Polynomial',rule:'Σ aₖ zᵏ',album:'../mathematical-atlas/#space=general',
+  general:{id:'general',coefficientSlice:{array:'coeff',index:'active',prefix:'a'},title:'General Polynomial',rule:'Σ aₖ zᵏ',album:'../mathematical-atlas/#space=general',
     defaults:{lambda:C(-.1),active:3,coeff:[[0,0],[0,0],[1,0],[-.1,0]]},
     params:[{key:'lambda',label:'Active coefficient',type:'complex'}],
     distinguished:'Critical portrait samples all critical orbits numerically. Other parameter layers follow the fixed probe 0.',
@@ -1385,7 +1385,10 @@ for(const f of Object.values(FAMILIES)) for(const [kind,s] of Object.entries(f.s
 // validating a layer for the viewer or a saved/deep-linked configuration.
 const VIEWER_ONLY_LAYERS=Object.freeze({joukowski:Object.freeze(['orbitDestination','orbitJourney','orbitTime'])});
 const viewerLayerAllowed=(spaceId,mode)=>!!SPACES[spaceId]&&(SPACES[spaceId].layers.includes(mode)||!!VIEWER_ONLY_LAYERS[spaceId]?.includes(mode));
-const paramKey=f=>['moonshine','elliptic','anti','rational','joukowski','expinversion','ikeda','henon'].includes(f)?'c':'lambda';
+// The primary complex coordinate is declared by the typed registry: every other
+// complex field is a fixed family parameter. Keep paramKey as the legacy hash
+// key (kp), even when a secondary slice is selected.
+const paramKey=f=>FAMILIES[f]?.params?.find(p=>p.type==='complex'&&!p.family)?.key||'lambda';
 
 /* ---------- layer catalogue (merged into the Lab's MODES) ---------- */
 const MODES=[
@@ -1740,18 +1743,42 @@ function hashFor(spaceId,params,opt={}){
 }
 
 /* ---------- parameter ↔ dynamical ---------- */
+/* One descriptor for the active mathematical coordinate. The logical slice id
+   can differ from the storage key (a_k is stored as lambda in old links).
+   Fixed parameters deliberately omit only the varied coordinate. Both the
+   selected value and fixed fields are copies, not mutable references to cfg. */
+function parameterSlice(fam,raw){
+  const f=FAMILIES[fam]; if(!f?.spaces.parameter)return null;
+  const p=normalized(fam,raw), k=f.parameterSlices?.includes(p.slice)?p.slice:paramKey(fam);
+  const fixed=JSON.parse(JSON.stringify(p)); delete fixed[k];
+  const coeff=f.coefficientSlice;
+  if(coeff){
+    const active=p[coeff.index]; fixed[coeff.array][active]=[0,0];
+    return {id:coeff.prefix+active,key:k,active,value:C(p[k].re,p[k].im),fixed};
+  }
+  return {id:k,key:k,active:k===paramKey(fam)?undefined:k,value:C(p[k].re,p[k].im),fixed};
+}
+/* Replace the parameter of the selected slice, preserving all fixed settings.
+   Normalization synchronizes the legacy coefficient mirror with the array. */
+function withParameter(fam,raw,point){
+  const p=normalized(fam,raw), slice=parameterSlice(fam,p);
+  if(!slice)return p;
+  if(!Number.isFinite(point?.re)||!Number.isFinite(point?.im))throw Error('Parameter must be a finite complex number');
+  return normalized(fam,{...p,[slice.key]:C(point.re,point.im)});
+}
 const otherSpace=spaceId=>{ const s=SPACES[spaceId]; if(!s) return null; return FAMILIES[s.family].spaces[s.kind==='parameter'?'dynamical':'parameter']?.id||null; };
 // The dynamical system of a probed parameter: same family, parameter = the probed point.
 function dynamicalConfig(c,point){
-  const s=SPACES[c.fractal], fam=s.family, fk=cloneParams(c.fk), k=fam==='mcmullen'&&fk[fam].slice==='c'?'c':paramKey(fam);
-  fk[fam]={...fk[fam],[k]:C(point.re,point.im)};
+  const s=SPACES[c.fractal], fam=s.family, fk=cloneParams(c.fk);
+  fk[fam]=withParameter(fam,fk[fam],point);
   const id=FAMILIES[fam].spaces.dynamical.id;
   return {fractal:id,fk,mode:FAMILIES[fam].spaces.dynamical.defaultLayer,view:homeView(id,fk)};
 }
 function parameterConfig(c){
   if(!otherSpace(c.fractal))return null;
-  const s=SPACES[c.fractal], fam=s.family, p=normalized(fam,c.fk?.[fam]), k=fam==='mcmullen'&&p.slice==='c'?'c':paramKey(fam), id=FAMILIES[fam].spaces.parameter.id, home=homeView(id,c.fk);
-  return {fractal:id,fk:cloneParams(c.fk),mode:FAMILIES[fam].spaces.parameter.defaultLayer,view:{cx:p[k].re,cy:p[k].im,w:home.w/4},probe:p[k]};
+  const s=SPACES[c.fractal], fam=s.family, slice=parameterSlice(fam,c.fk?.[fam]); if(!slice)return null;
+  const id=FAMILIES[fam].spaces.parameter.id, home=homeView(id,c.fk), at=slice.value;
+  return {fractal:id,fk:cloneParams(c.fk),mode:FAMILIES[fam].spaces.parameter.defaultLayer,view:{cx:at.re,cy:at.im,w:home.w/4},probe:at};
 }
 
 /* ---------- single points ---------- */
@@ -2358,6 +2385,6 @@ function writePixel(L,i,q){
 return {relativeLift:K.relativeLift,relativeForward:K.relativeForward,kernelSource:familyKernel.toString(),familyKernel,kernel:K,UNIVERSAL_MODELS,UFP_MODELS,UFP_LAYERS,UFP_UNRESTRICTED_LAYERS,isUfp,ufpModel,ufpUnrestricted,ufpFixedPointsIn,ufpEvaluate,ufpCriticalPoints,ufpFixedPoints,FAMILIES,SPACES,MODES,MODE_IDS,viewerLayerAllowed,STATES,STATE_RGB,ROUTES,LATTICES,MARKERS,HASH_KEYS,
   isHMap,defaults,cloneParams,normalized,validate,workerParams,nchOf,computeFlags,joukResponseMode,joukResponseIterations,JOUK_RESPONSE_STEPS,systemKey,homeView,ruleText,engine,iterations,hashParts,fromHash,hashFor,parseComplex,
   MAX_RETURN,RETURN_LAYERS,returnLayer,returnKey,returnBlocked,returnOf,fromReturn,toReturn,nativeMarkers,
-  otherSpace,dynamicalConfig,parameterConfig,classifyPoint,distinguishedOrbit,selectedCycle,verifyPreset,orbit,markers,colorize,renderTile,writePixel,latticeOf,ellipticParams,weierstrass,spaceOf,familyOf,paramKey,C};
+  otherSpace,parameterSlice,withParameter,dynamicalConfig,parameterConfig,classifyPoint,distinguishedOrbit,selectedCycle,verifyPreset,orbit,markers,colorize,renderTile,writePixel,latticeOf,ellipticParams,weierstrass,spaceOf,familyOf,paramKey,C};
 });
 

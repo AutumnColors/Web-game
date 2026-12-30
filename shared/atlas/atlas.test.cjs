@@ -272,3 +272,24 @@ test('old McMullen pins: certain ones keep working, ambiguous ones are kept and 
   assert.equal(A.historyIssue({...after,pins:undefined},view('f=mcmullen&kp=-1,0&kn=3&km=2')),null);
   assert.equal(A.historyIssue({...after,pins:undefined},view('f=mcmullen&kp=-1,0&kn=3&km=2&kmc=0,0')),null,'c = 0 loses nothing');
 });
+
+test('Atlas and the shared engine slice describe the same probes without changing legacy pin identities',()=>{
+  for(const f of Object.values(F.FAMILIES)){
+    const space=A.Spaces.fromLab(f.id);if(!space?.kernel||!f.spaces.parameter)continue;
+    const cfg={fractal:f.spaces.parameter.id,fk:F.defaults()};
+    const point=C(.2,-.3), slice=F.parameterSlice(f.id,cfg.fk[f.id]), object=Links.fromConfig(cfg,point);
+    assert.equal(object.reason,undefined,f.id);
+    const at=A.planeOf(space.id,object.coords,object.active);
+    assert.deepEqual([at.re,at.im],[point.re,point.im],f.id);
+    assert.equal(Links.planeKey(cfg),at.plane,f.id);
+    const changed=F.dynamicalConfig(cfg,point);
+    assert.deepEqual(Links.fromConfig(changed,null).coords,object.coords,f.id);
+    assert.deepEqual(F.parameterSlice(f.id,changed.fk[f.id]).fixed,slice.fixed,f.id);
+  }
+  const cfg={fractal:'mcmparam',fk:F.defaults()};Object.assign(cfg.fk.mcmullen,{slice:'c',c:C(0),lambda:C(.1,.2)});
+  const before=Links.planeKey(cfg), o=Links.fromConfig(cfg,C(-1));
+  assert.equal(before,'mcmullen|vary=c|n=3|m=3|lambda=0.1,0.2');
+  assert.equal(A.planeOf(o.space,o.coords,o.active).plane,before);
+  assert.deepEqual(o.coords,{n:3,m:3,lambda:C(.1,.2),c:C(-1)});
+  assert.match(Links.fromConfig(cfg,C(NaN,0)).reason,/finite complex/);
+});
