@@ -134,7 +134,11 @@ function renderCreate(){
   const choose=el('select',{id:'new-space',onchange:()=>{ space=choose.value; start(null); }}); for(const g of A.Spaces.groups){ const o=el('optgroup',{label:g},A.Spaces.SPACES.filter(s=>s.group===g&&s.coords.length).map(s=>el('option',{value:s.id},s.title+' · '+s.formula))); if(o.childElementCount)choose.append(o); }
   const txt=z=>A.complexText(z).replace(/−/g,'-'); let rows=[], active=from?.active;
   function start(source){
-    choose.value=space; fields.replaceChildren(); const def=A.Spaces.byId[space], init=source?.coords||(def.kernel?FamilyKernels.normalized(space,{}):DEFAULT[space]);
+    choose.value=space; fields.replaceChildren(); const def=A.Spaces.byId[space];let linked=null;
+    if(!source&&space==='laurent'&&r.get('space')==='laurent'){
+      const raw=r.get('coords');if(raw&&raw.length<1024)try{linked=A.normalizeCoords(space,JSON.parse(raw));}catch(e){toast('Invalid linked coordinates; showing defaults');}
+    }
+    const init=source?.coords||linked||(def.kernel?FamilyKernels.normalized(space,{}):DEFAULT[space]);
     for(const k of Object.keys(values))delete values[k];
     if(space==='general'){
       const linked=!source&&readLinked(r.get('coeff')); if(linked&&/^\d{1,2}$/.test(r.get('active')||''))active=+r.get('active');
@@ -142,7 +146,7 @@ function renderCreate(){
       fields.append(...polynomialBuilder()); return;
     }
     for(const d of def.coords){
-      const src=init[d.key], v=d.type==='complex'?(source&&src?pairText(A.coordinatePair(source,d.key)):txt(src||d.default||{re:0,im:1})):String(src??(d.key==='n'?8:0)); values[d.key]=v;
+      const src=init[d.key], v=d.type==='complex'?(source&&src?pairText(A.coordinatePair(source,d.key)):linked&&src?pairText([String(src.re),String(src.im)]):txt(src||d.default||{re:0,im:1})):String(src??(d.key==='n'?8:0)); values[d.key]=v;
       const input=d.type==='select'?el('select',{},d.options.map(([a,b])=>el('option',{value:a},b))):el('input',{inputMode:d.type==='complex'?'text':'decimal',autocapitalize:'off',autocomplete:'off',spellcheck:false}); input.value=v; input.oninput=()=>{ values[d.key]=input.value; update(); };
       const row=el('label',{'data-key':d.key},d.label+(d.type==='complex'?' (complex)':d.min!==undefined?' ('+d.min+'–'+d.max+')':''),input); row._when=d.when; fields.append(row);
     }

@@ -1,7 +1,8 @@
 /* Manual expedition: one live Lab canvas, with a fixed camera during a λ sweep. */
 (()=>{
 'use strict';
-const id='singularity-emergence',F=window.FamilyKernels;
+const id='singularity-emergence',F=window.FamilyKernels,R=window.ResearchSlider;
+const spec=R.views.find(v=>v.spec.id===id).spec;
 const dock=document.createElement('section');
 dock.id=id;dock.hidden=true;
 dock.innerHTML=`
@@ -11,7 +12,7 @@ dock.innerHTML=`
     <button type="button" data-reset>Reset</button>
   </div>
   <div style="display:flex;align-items:center;gap:8px">
-    <span>10⁻⁴</span><input type="range" aria-label="Lambda strength" min="-4" max="0" step=".01"
+    <span>10⁻⁴</span><input type="range" aria-label="Lambda strength" min="${spec.min}" max="${spec.max}" step="${spec.step}"
       style="flex:1;min-width:0;height:34px;accent-color:#d9ad65"><span>1</span>
   </div>
   <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
@@ -35,19 +36,18 @@ const slider=$('[type=range]'),zero=$('[type=checkbox]'),n=$('[aria-label="Polyn
  m=$('[aria-label="Pole order"]'),plane=$('[aria-label="Singularity plane"]'),re=$('[aria-label="Real offset"]'),im=$('[aria-label="Imaginary offset"]');
 for(let k=2;k<=8;k++)n.add(new Option(k,k));
 for(let k=1;k<=8;k++)m.add(new Option(k,k));
-const exponent=-1.46;
-let lastExponent=exponent,pending=0,cameras={};
-const active=()=>['mcmullen','mcmparam'].includes(cfg.fractal)&&cfg.fk?.mcmullen?.slice==='c';
+let memory=null,pending=0,cameras={};
+const active=()=>R.registered(cfg)?.spec.id===id;
 function stop(){
- clearTimeout(pending);pending=0;dock.hidden=true;cameras={};TutorialShell.deactivate(id);
+ clearTimeout(pending);pending=0;dock.hidden=true;cameras={};memory=null;TutorialShell.deactivate(id);
 }
 function sync(){
  if(!active()){if(!dock.hidden)stop();return;}
  const p=F.normalized('mcmullen',cfg.fk.mcmullen);
  if(dock.hidden){TutorialShell.activate(id);dock.hidden=false;}
  const magnitude=Math.hypot(p.lambda.re,p.lambda.im);
- if(magnitude>0)lastExponent=Math.max(-4,Math.min(0,Math.log10(magnitude)));
- slider.value=lastExponent;zero.checked=magnitude===0;slider.disabled=zero.checked;
+ memory=R.observe(spec,p,R.viewFor(cfg));
+ slider.value=memory.position;zero.checked=memory.zero;slider.disabled=zero.checked;
  n.value=p.n;m.value=p.m;plane.value=cfg.fractal;
  re.value=p.c.re;im.value=p.c.im;
  $('[data-offset]').hidden=cfg.fractal==='mcmparam';
@@ -55,33 +55,42 @@ function sync(){
  $('[data-note]').textContent=cfg.fractal==='mcmparam'
    ? 'Fixed λ · pixel = c · principal critical orbit; not an all-critical connectivity test. Tap c, then switch to z.'
    : magnitude===0?'Pole removed · zⁿ + c':'Fixed c · pixel = z₀ · pole at zero';
+ if(memory.outside)$('[data-note]').textContent+=' · Remembered λ is outside the slider range; changing other controls preserves it.';
  TutorialShell.sync();
 }
 function apply(p,target=cfg.fractal,camera={...view}){
  const next=clone(cfg);next.fractal=target;next.fk.mcmullen=F.normalized('mcmullen',p);
+ next.researchView=R.viewFor(next,memory?{version:1,id,lastNonzero:memory.lastNonzero}:null);
  if(target!==cfg.fractal&&next.mode!=='none'&&!F.viewerLayerAllowed(target,next.mode))next.mode=F.SPACES[target].defaultLayer;
  applyConfig(next,camera);
 }
-function update(){
+function update(action){
+ const hadPending=!!pending;
  clearTimeout(pending);pending=0;if(!active()||dock.hidden)return;
  if(!Number.isFinite(re.valueAsNumber)||!Number.isFinite(im.valueAsNumber)){
    FractalLab.toast('Enter finite real and imaginary offsets');sync();return;
  }
- lastExponent=+slider.value;
- const current=cfg.fk.mcmullen, angle=Math.atan2(current.lambda.im,current.lambda.re);
- const magnitude=zero.checked?0:10**lastExponent;
- apply({...current,n:+n.value,m:+m.value,lambda:{re:magnitude*Math.cos(angle),im:magnitude*Math.sin(angle)},c:{re:+re.value,im:+im.value}});
+ let next={...cfg.fk.mcmullen,n:+n.value,m:+m.value,c:{re:+re.value,im:+im.value}};
+ try{
+  if((action==='slider'||hadPending)&&!R.observe(spec,next,memory).zero){
+   next=R.setPosition(spec,next,+slider.value,memory);
+   memory=R.observe(spec,next,memory);
+  }
+  if(action==='zero')next=R.setZero(spec,next,zero.checked,memory);
+  memory=R.observe(spec,next,memory);
+  apply(next);
+ }catch(e){FractalLab.toast(e.message);sync();}
 }
 slider.oninput=()=>{
  $('output').textContent='λ = '+(10**+slider.value).toPrecision(4);
- if(!pending)pending=setTimeout(update,75);
+ if(!pending)pending=setTimeout(()=>update('slider'),75);
 };
-slider.onchange=update;
-for(const input of [zero,n,m,re,im])input.onchange=update;
+slider.onchange=()=>update('slider');zero.onchange=()=>update('zero');
+for(const input of [n,m,re,im])input.onchange=()=>update('fixed');
 plane.onchange=()=>{
  if(!active())return;
  const target=plane.value;
- if(pending)update();if(target===cfg.fractal)return;
+ if(pending)update('slider');if(target===cfg.fractal)return;
  const p=F.normalized('mcmullen',cfg.fk.mcmullen);
  cameras[cfg.fractal]={...view};
  if(cfg.fractal==='mcmparam'&&pin)p.c={re:pin.re,im:pin.im};
@@ -91,12 +100,12 @@ plane.onchange=()=>{
 };
 function start(){
  if(window.birthExpeditionActive?.()||window.birthRecordingActive?.())return FractalLab.toast('Stop the current expedition first');
- clearTimeout(pending);pending=0;cameras={};lastExponent=exponent;
+ clearTimeout(pending);pending=0;cameras={};memory=null;
  window.birthClearInitialCheckpoint?.();
  window.closeViewerPanel?.();
  document.getElementById('cfg').classList.remove('on');
  const next=clone(DEFAULTS);next.fractal='mcmullen';next.mode='escape';next.iter=110;
- next.fk.mcmullen={slice:'c',n:3,m:2,lambda:{re:10**exponent,im:0},c:{re:0,im:0}};
+ next.fk.mcmullen={slice:'c',n:3,m:2,lambda:{re:10**spec.initial,im:0},c:{re:0,im:0}};
  applyConfig(next,{cx:0,cy:0,w:3.2,a:0});
  TutorialShell.flush();window.birthCaptureEntryView?.();
 }

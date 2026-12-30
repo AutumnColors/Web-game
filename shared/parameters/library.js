@@ -17,8 +17,8 @@ function locate(c){
   if(c.fractal==='expparam') return {family:'exponential',params:{},coordinate:c.expParamCoord==='additive'?'c':'lambda',plane:true,additive:c.expParamCoord==='additive'};
   if(!s||!FK.FAMILIES[s.family].spaces.parameter) return null;
   const params=FK.normalized(s.family,c.fk?.[s.family]);
-  const coordinate=s.family==='mcmullen'&&params.slice==='c'?'c':FK.paramKey(s.family);
-  return {family:s.family,params,coordinate,plane:s.kind==='parameter',value:s.kind==='parameter'?undefined:params[coordinate]};
+  const slice=FK.parameterSlice(s.family,params);
+  return {family:s.family,params,coordinate:slice.id,fixed:slice.fixed,plane:s.kind==='parameter',value:s.kind==='parameter'?undefined:slice.value};
 }
 /* The existing McMullen records are λ coordinates for zⁿ + λ/zᵐ, never c coordinates for the translated slice.
    This guard also covers direct forSystem calls (e.g. the renormalization panel). Even at c = 0 the selected

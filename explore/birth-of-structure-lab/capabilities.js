@@ -3,9 +3,9 @@
    FAMILY-CAPABILITY-ARCHITECTURE.md). Pure: no DOM, no globals, no computation of a picture.
 
    The mathematics stays with its owners (family-kernels.js, geometry.js, orbit-history.js, …), which are passed to create().
-   Covered: base layers `layer:<mode>` and the overlays below. Everything else still decides for itself; see CAPABILITIES.md.
+   Covered: base layers `layer:<mode>`, overlays below, and specialized tool eligibility. See CAPABILITIES.md.
 
-   resolve(c,id) -> {status:'available'|'unavailable', adapterId?, reason?}. "Available" means the measurement is defined here. It does
+   resolve(c,id) -> {status:'available'|'experimental'|'unavailable', adapterId?, reason?}. "Available" means the measurement is defined here. It does
    not promise that a computation succeeds, finds anything or proves anything. */
 (function(root,factory){ if(typeof module==='object'&&module.exports)module.exports=factory(); else root.CapabilityResolver=factory(); })(typeof globalThis!=='undefined'?globalThis:this,function(){
 const lens=c=>['even','angle','split'].includes(c.degreeLens), julia=c=>c.fractal==='julia';
@@ -14,8 +14,37 @@ const yes=adapterId=>({status:'available',adapterId}), no=reason=>({status:'unav
 const RETURN_CONTOUR_FAMILIES=Object.freeze(['sine','cubic','general','universality','anti','tangent','mcmullen','rational','composition','newton']);
 const CYCLES='Native Cartesian zᵈ+c only (integer degree 2–64); raw coordinates required.', BANDS='Quadratic Cartesian Julia views only.';
 
+/* The path session is runtime context, not a saved family coordinate. Preserve the
+   existing return-to-Julia behavior without making arbitrary Julia sets launchable. */
+function pathFamily(c,session){
+  if(c.fractal==='joukowskiparam'||session?.julia&&c.fractal==='joukowski')return (c.fk?.joukowski?.n||1)===1?'joukowski':null;
+  if(c.fractal==='multibrot')return 'polynomial:'+c.power;
+  if(c.fractal==='mandelbrot')return 'quadratic';
+  if(session?.julia&&c.fractal==='julia'&&c.juliaPower===session.d&&session.family!=='joukowski')return session.family;
+  return null;
+}
+function pathCapability(c,context={}){
+  const {session,started,modular,expedition,recording}=context;
+  const family=pathFamily(c,session);
+  if(!started||modular||c.polar||c.logPolar||c.bottcher||c.expCoord||c.clean||c.mode==='compare'||expedition||recording)
+    return {...no('Path Finder requires an active, unobstructed Cartesian viewer.'),degree:0,family};
+  let degree=0;
+  if(session?.julia&&c.fractal==='julia'&&c.juliaPower===session.d&&session.family!=='joukowski')degree=session.d;
+  else if(c.fractal==='joukowskiparam'||session?.julia&&session.family==='joukowski'&&c.fractal==='joukowski')degree=(c.fk?.joukowski?.n||1)===1?2:0;
+  else degree=c.fractal==='mandelbrot'?2:c.fractal==='multibrot'?c.power:0;
+  return degree?{...yes(family==='joukowski'?'joukowski-path':'polynomial-path'),degree,family}:{...no('Path Finder is defined for the polynomial parameter planes and degree-one Joukowsky, or their active Julia journey.'),degree:0,family};
+}
+function externalRaysCapability(c){
+  return c.fractal==='mandelbrot'||c.fractal==='julia'&&!c.returnMap&&Number.isInteger(c.juliaPower)&&c.juliaPower>=2&&c.juliaPower<=10
+    ?yes('polynomial-external-rays'):no('Requires the Mandelbrot plane or an unrenormalized Julia set of integer degree 2–10.');
+}
+function yoccozCapability(c,reference){
+  return reference&&c.fractal==='julia'&&c.juliaPower===2&&!c.returnMap&&!c.polar&&!c.bottcher&&!c.logPolar&&c.mode!=='compare'&&Math.abs(c.seed.re-reference.re)<1e-12&&Math.abs(c.seed.im-reference.im)<1e-12
+    ?yes('yoccoz-i'):no('Available for the quadratic Julia set c = i in the Cartesian view.');
+}
+
 function create(deps){
-  const {layerAllowed,isGeometry,coordinateMode,coordinateSpaceSupported,orbitHistory,fibonacciReturn,families,returnMapLayers,maxCycleDegree}=deps;
+  const {layerAllowed,isGeometry,coordinateMode,coordinateSpaceSupported,orbitHistory,fibonacciReturn,families,returnMapLayers,maxCycleDegree,renormalization}=deps;
 
   /* ---------- base layers ---------- */
   function layer(c,m){
@@ -56,18 +85,22 @@ function create(deps){
       offered:c=>julia(c)&&c.juliaPower===2
     }
   };
-  function resolve(c,id){
+  function resolve(c,id,context){
     const cut=id.indexOf(':'), kind=id.slice(0,cut), name=id.slice(cut+1);
     if(kind==='layer'&&name)return layer(c,name);
     if(kind==='overlay'&&Object.hasOwn(OVERLAYS,name))return OVERLAYS[name].check(c);
+    if(kind==='tool'&&name==='renormalization')return renormalization?renormalization(c):no('No renormalization capability provider is registered.');
+    if(kind==='tool'&&name==='pathFinder')return pathCapability(c,context);
+    if(kind==='tool'&&name==='externalRays')return externalRaysCapability(c);
+    if(kind==='tool'&&name==='yoccoz')return yoccozCapability(c,context?.reference);
     return no('Unknown capability '+id+'.');
   }
-  const available=(c,id)=>resolve(c,id).status==='available';
+  const available=(c,id,context)=>['available','experimental'].includes(resolve(c,id,context).status);
   // Clean view hides overlays without changing whether they are defined.
   const drawn=(c,id)=>!c.clean&&available(c,id);
-  const offered=(c,id)=>{ const name=id.replace(/^overlay:/,''); return Object.hasOwn(OVERLAYS,name)&&OVERLAYS[name].offered(c); };
+  const offered=(c,id,context)=>{ if(id.startsWith('tool:'))return available(c,id,context); const name=id.replace(/^overlay:/,''); return Object.hasOwn(OVERLAYS,name)&&OVERLAYS[name].offered(c); };
   const note=id=>OVERLAYS[id.replace(/^overlay:/,'')]?.note||'';   // the standing restriction, whatever the current state
   return {resolve,available,drawn,offered,note,overlays:Object.keys(OVERLAYS).map(k=>'overlay:'+k)};
 }
-return {create,RETURN_CONTOUR_FAMILIES};
+return {create,RETURN_CONTOUR_FAMILIES,pathFamily,externalRaysCapability};
 });

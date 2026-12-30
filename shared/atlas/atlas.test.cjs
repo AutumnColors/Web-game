@@ -272,3 +272,67 @@ test('old McMullen pins: certain ones keep working, ambiguous ones are kept and 
   assert.equal(A.historyIssue({...after,pins:undefined},view('f=mcmullen&kp=-1,0&kn=3&km=2')),null);
   assert.equal(A.historyIssue({...after,pins:undefined},view('f=mcmullen&kp=-1,0&kn=3&km=2&kmc=0,0')),null,'c = 0 loses nothing');
 });
+
+test('Atlas and the shared engine slice describe the same probes without changing legacy pin identities',()=>{
+  for(const f of Object.values(F.FAMILIES)){
+    const space=A.Spaces.fromLab(f.id);if(!space?.kernel||!f.spaces.parameter)continue;
+    const cfg={fractal:f.spaces.parameter.id,fk:F.defaults()};
+    const point=C(.2,-.3), slice=F.parameterSlice(f.id,cfg.fk[f.id]), object=Links.fromConfig(cfg,point);
+    assert.equal(object.reason,undefined,f.id);
+    const at=A.planeOf(space.id,object.coords,object.active);
+    assert.deepEqual([at.re,at.im],[point.re,point.im],f.id);
+    assert.equal(Links.planeKey(cfg),at.plane,f.id);
+    const changed=F.dynamicalConfig(cfg,point);
+    assert.deepEqual(Links.fromConfig(changed,null).coords,object.coords,f.id);
+    assert.deepEqual(F.parameterSlice(f.id,changed.fk[f.id]).fixed,slice.fixed,f.id);
+  }
+  const cfg={fractal:'mcmparam',fk:F.defaults()};Object.assign(cfg.fk.mcmullen,{slice:'c',c:C(0),lambda:C(.1,.2)});
+  const before=Links.planeKey(cfg), o=Links.fromConfig(cfg,C(-1));
+  assert.equal(before,'mcmullen|vary=c|n=3|m=3|lambda=0.1,0.2');
+  assert.equal(A.planeOf(o.space,o.coords,o.active).plane,before);
+  assert.deepEqual(o.coords,{n:3,m:3,lambda:C(.1,.2),c:C(-1)});
+  assert.match(Links.fromConfig(cfg,C(NaN,0)).reason,/finite complex/);
+});
+
+test('native coordinate schema is projected once from the registry, with explicit legacy storage exceptions',()=>{
+  for(const s of A.Spaces.SPACES.filter(s=>s.kernel)){
+    const f=F.FAMILIES[s.id], projected=A.Spaces.nativeSchema(s.id);
+    assert.deepEqual(projected,{vary:s.vary,coords:s.coords},s.id);
+    assert.equal(new Set(s.coords.map(d=>d.key)).size,s.coords.length,s.id);
+    for(const d of s.coords){assert.equal(typeof d.label,'string');assert.ok(['complex','int','number','select','coefficients'].includes(d.type));assert.equal(typeof d.show,'undefined');}
+    // Stored native fields are either the corresponding typed field or an explicit Atlas representation.
+    if(!f.atlasCoordinates)assert.deepEqual(s.coords.map(d=>d.key),[...f.params.filter(d=>d.atlas!==false).map(d=>d.key),...(f.atlasExtra||[]).map(d=>d.key)],s.id);
+    if(s.vary)assert.equal(s.vary,F.paramKey(s.id));
+  }
+  const coords=id=>A.Spaces.byId[id].coords;
+  assert.deepEqual(coords('general'),[{key:'coeff',label:'Coefficients',type:'coefficients'}]);
+  assert.deepEqual(coords('moonshine').map(d=>d.key),['c'],'chart and critical seed are context, not map identity');
+  assert.deepEqual(coords('mcmullen').find(d=>d.key==='c'),{key:'c',label:'Added constant c',type:'complex',optional:true,default:C(0)});
+  assert.deepEqual(A.normalizeCoords('mcmullen',{n:3,m:2,lambda:C(.1),c:C(0)}),{n:3,m:2,lambda:C(.1)});
+  assert.equal(A.normalizeCoords('joukowski',{c:C(-1)}).n,1);
+  const square={lattice:'square',scale:2,angle:0,c:C(0)};
+  assert.deepEqual(A.normalizeCoords('elliptic',{...square,tau:C(0,2)}),square);
+  assert.throws(()=>A.normalizeCoords('elliptic',{...square,scale:0}),/positive/);
+  const ikeda={retention:0,theta:0,kappa:1,c:C(1)};
+  assert.deepEqual(A.normalizeCoords('ikeda',ikeda),ikeda);
+  assert.match(Links.refusal({space:'ikeda',coords:ikeda}),/retention/);
+});
+
+test('research view memory round-trips through Atlas saved hashes without becoming a model coordinate',()=>{
+ const R=require('../../explore/birth-of-structure-lab/research-slider.js'), cfg={fractal:'mcmullen',fk:F.defaults()};
+ Object.assign(cfg.fk.mcmullen,{slice:'c',lambda:C(0),c:C(-1)});
+ cfg.researchView={version:1,id:'singularity-emergence',lastNonzero:C(.003,.004)};
+ const o=Links.fromConfig(cfg,null), original=F.systemKey(cfg);
+ const h=F.hashFor('mcmullen',cfg.fk.mcmullen)+'&rsv='+R.hashFor(cfg);
+ const saved=Store.cleanView({id:'view:research',object:'user:map',hash:h,title:'At exact zero'});
+ const q=Object.fromEntries(new URLSearchParams(saved.hash)), restored={fractal:q.f,fk:F.defaults()};
+ F.fromHash(q,restored);restored.researchView=R.fromHash(restored,q.rsv);
+ assert.deepEqual(restored.researchView,cfg.researchView);
+ assert.equal(F.systemKey(restored),original);
+ assert.deepEqual(Links.fromConfig(restored,null),o);
+ assert.deepEqual(o.coords,{n:3,m:3,lambda:C(0),c:C(-1)});
+ const other={...restored,researchView:{...restored.researchView,lastNonzero:C(.6,.1)}};
+ assert.equal(A.identity(o.space,o.coords),A.identity(o.space,Links.fromConfig(other,null).coords));
+ assert.equal(F.systemKey(other),original);
+ assert.notEqual(R.hashFor(other),R.hashFor(restored),'different saved view, same map');
+});

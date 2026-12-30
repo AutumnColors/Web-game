@@ -49,7 +49,7 @@ function restoredReturnMap(c,period,scale){
   return m>0&&Number.isFinite(1/m)?{c:{...c.seed},degree:c.juliaPower,period,scale:{re:scale.re,im:scale.im}}:null;
 }
 /* Layer and overlay availability: capabilities.js decides, from the rules of the modules named here. */
-const Capabilities=CapabilityResolver.create({layerAllowed,isGeometry,coordinateMode,coordinateSpaceSupported,orbitHistory:OrbitHistory,fibonacciReturn:FibonacciReturn,families:FamilyKernels,returnMapLayers:RETURN_MAP_LAYERS,maxCycleDegree:()=>PeriodicCyclesMath.MAX_DEGREE});
+const Capabilities=CapabilityResolver.create({layerAllowed,isGeometry,coordinateMode,coordinateSpaceSupported,orbitHistory:OrbitHistory,fibonacciReturn:FibonacciReturn,families:FamilyKernels,returnMapLayers:RETURN_MAP_LAYERS,maxCycleDegree:()=>PeriodicCyclesMath.MAX_DEGREE,renormalization:RenormalizationAdapters.capability});
 function allowedFor(c,m){return Capabilities.available(c,'layer:'+m);}
 function bottcherLayerAllowed(c=cfg,m=c.mode){return !diffMode(m)&&!['mandelLayers','externalRays','distance','vdiv','vcurl','jointmag','jointphase','gradt','gradmu','compare'].includes(m)&&!(m==='scalar'&&scalarSourceFor(c.fractal,c.scalarSource)==='distance');}
 function supportsBottcher(c=cfg){return !['even','angle','split'].includes(c.degreeLens)&&!isReturnMap(c)&&(c.fractal==='mandelbrot'||c.fractal==='julia'&&Number.isInteger(c.juliaPower)&&c.juliaPower>=2);}
@@ -367,6 +367,24 @@ function syncLayerLegend(){
   const history=OrbitHistory.isMode(mode)?OrbitHistory.forConfig(cfg):null;
   const layer=Boolean(base?.OH)===Boolean(history)?base:null;
   const descriptor=LayerLegend.describe({mode,definition:modeOf(mode),layer,config:cfg,palette,override,palettes:PALETTES,history,budget:history?layer?.maxIt||itFor(view.w):itFor(view.w),firstReturn:eng.firstReturn,firstReturnColors:FibonacciReturn.colors,states:FamilyKernels.STATES,stateColors:FamilyKernels.STATE_RGB,ridgeColors:RidgeColors,balancePalette,panels:cfg.panels.map(m=>modeOf(m).t)});
+  const instrument=LabInstruments.describe({v:mode,t:mode==='compare'?'Four-panel comparison':modeOf(mode).t});
+  descriptor.instrument=LabInstruments.summary(instrument);
+  if(instrument.group==='sensitivity'){
+    const derivative=instrument.derivative==='Native derivative'?(eng.kind?'Spatial derivative':'Parameter derivative'):instrument.derivative;
+    descriptor.policy=[derivative,instrument.mask,instrument.normalization,instrument.time,instrument.orbit!=='Default orbit'?instrument.orbit:null].filter(Boolean).join(' · ');
+  }
+  descriptor.landmarks=window.FamilyUI?.visibleLegend?.()||[];
+  descriptor.overlays=cfg.clean?[]:[
+    cfg.rayOverlay&&ParameterRays.supportsConfig(cfg)?'External rays':null,
+    (cfg.contourOverlay||mode==='potential'&&cfg.contours)&&coordinateSpaceSupported(cfg)?'Equipotential contours':null,
+    cfg.returnContourReal&&Capabilities.drawn(cfg,'overlay:returnContours')?'Real zero contours':null,
+    cfg.returnContourImag&&Capabilities.drawn(cfg,'overlay:returnContours')?'Imaginary zero contours':null,
+    window.PeriodicCyclesOverlay?.enabled()&&Capabilities.drawn(cfg,'overlay:periodicCycles')?'Periodic cycles':null,
+    window.ChaoticBandOverlay?.enabled()&&Capabilities.drawn(cfg,'overlay:chaoticBands')?'Chaotic bands':null,
+    window.PinOrbit?.enabled?'Orbit trajectory':null,
+    JuliaAlbumMarkers.axesEnabled(cfg)?'Axes and important points':null,
+    pin?'Selected point':null
+  ].filter(Boolean);
   LayerLegend.update(node,descriptor);
 }
 function updateChip(){ syncLayerLegend(); $('chipT').textContent=eng.name+' · '+eng.rule; $('chipS').textContent=(cfg.relativeBranch?'RELATIVE EXPONENT '+(cfg.relativeBranch===1?'+':'−')+' · ':cfg.expCoord?'EXPONENTIAL u · ':cfg.bottcher?'BÖTTCHER · ':cfg.polar?(cfg.logPolar?'LOG-POLAR · ':'POLAR · '):'') +modeOf(cfg.mode).t+(scalarMode(cfg.mode)&&cfg.mode!=='distance'?' · '+SCALAR_SOURCES[activeScalarSource()]:'')+(cfg.fractal==='julia'&&cfg.fullOrbit&&!cfg.returnMap&&!OrbitHistory.isMode(cfg.mode)?' · PRECISION MODE':'')+(cfg.fractal==='julia'?' · c = '+cText(cfg.seed.re,cfg.seed.im,6):''); }
@@ -381,7 +399,7 @@ function group(el,items,get,set){
 function syncGroups(root){ root.querySelectorAll('.grp').forEach(g=>[...g.children].forEach(b=>b.classList.toggle('on',b._v===g._get()))); }
 group($('qMode'),[MODES.find(m=>m.v==='xexplore'),...MODES.filter(m=>m.v!=='xexplore'&&m.v!=='externalRays')],()=>cfg.mode,v=>setMode(v));
 group($('qPal'),Object.keys(PALETTES).map(v=>({v,t:PALETTES[v].t})),()=>cfg.palette,v=>setPalette(v));
-function syncQuick(){const response=FamilyKernels.joukResponseMode(cfg.fractal,cfg.mode);$('joukResponseOptions').hidden=!response;if(response){const n=FamilyKernels.joukResponseIterations(cfg.iter);$('joukResponseIterations').value=String(FamilyKernels.JOUK_RESPONSE_STEPS.indexOf(n));$('joukResponseTime').textContent=String(n);}window.syncRidgeColorControls?.();syncBalanceControls();for(const b of $('qMode').children)b.hidden=!allowedFor(cfg,b._v);$('qContours').hidden=!!eng.geometry||cfg.fractal==='mandelbrot'||(coordinateSpaceSupported(cfg)&&gridOverlayAvailable());syncGeometryOverlayControls(); $('dldOptions').style.display=cfg.mode==='dld'?'block':'none'; $('dldContrast').value=cfg.dldContrast; $('dldContrastOut').textContent=cfg.dldContrast.toFixed(1)+'×'; $('dldIterations').value=String(cfg.dldIterations); syncPolarButton(); syncGroups($('pop')); $('qClean').classList.toggle('on',cfg.clean); $('qContours').classList.toggle('on',cfg.contours); }
+function syncQuick(){window.LabInstrumentPanel?.sync();const response=FamilyKernels.joukResponseMode(cfg.fractal,cfg.mode);$('joukResponseOptions').hidden=!response;if(response){const n=FamilyKernels.joukResponseIterations(cfg.iter);$('joukResponseIterations').value=String(FamilyKernels.JOUK_RESPONSE_STEPS.indexOf(n));$('joukResponseTime').textContent=String(n);}window.syncRidgeColorControls?.();syncBalanceControls();for(const b of $('qMode').children)b.hidden=!allowedFor(cfg,b._v);$('qContours').hidden=!!eng.geometry||cfg.fractal==='mandelbrot'||(coordinateSpaceSupported(cfg)&&gridOverlayAvailable());syncGeometryOverlayControls(); $('dldOptions').style.display=cfg.mode==='dld'?'block':'none'; $('dldContrast').value=cfg.dldContrast; $('dldContrastOut').textContent=cfg.dldContrast.toFixed(1)+'×'; $('dldIterations').value=String(cfg.dldIterations); syncPolarButton(); syncGroups($('pop')); $('qClean').classList.toggle('on',cfg.clean); $('qContours').classList.toggle('on',cfg.contours); }
 const closePop=()=>{ $('pop').classList.remove('on'); $('bView').classList.remove('on'); };
 $('dldContrast').oninput=ev=>{cfg.dldContrast=+ev.target.value; $('dldContrastOut').textContent=cfg.dldContrast.toFixed(1)+'×';repaint();};
 $('dldContrast').onchange=()=>writeHash();
@@ -435,8 +453,10 @@ function pathClockFor(c){
   return !k.rule&&Number.isInteger(k.m)&&k.m>=2&&k.m<=4096&&Array.isArray(k.rotations)&&k.rotations.every(x=>Number.isInteger(x)&&x>0&&x<k.m)?k:null;
 }
 function applyConfig(next,cam){
+  const research=ResearchSlider.viewFor(next);
+  if(research||next.researchView)next={...next,researchView:research};
   if(next.pathClock&&!pathClockFor(next))next={...next,pathClock:null};
-  if(next.renorm){ if(!FamilyKernels.returnOf(next))next={...next,renorm:null}; else { next={...next,polar:false,logPolar:false,bottcher:false,expCoord:false};if(!FamilyKernels.RETURN_LAYERS.has(next.mode))next.mode=FamilyKernels.returnLayer(next.fractal); } }   // a family's return map belongs to one parameter
+  if(next.renorm){ if(!Capabilities.resolve(next,'tool:renormalization').modes?.includes('time')||!FamilyKernels.returnOf(next))next={...next,renorm:null}; else { next={...next,polar:false,logPolar:false,bottcher:false,expCoord:false};if(!FamilyKernels.RETURN_LAYERS.has(next.mode))next.mode=FamilyKernels.returnLayer(next.fractal); } }   // a family's return map belongs to one parameter
   if(next.returnMap&&!returnMapFits(next))next={...next,returnMap:null};   // another system: the return map belonged to the old one
   if(next.degreeMode){
     if(next.fractal!=='julia'||next.returnMap||!(next.juliaPower>=2&&next.juliaPower<=4))
@@ -488,7 +508,7 @@ group($('gJuliaPower'),JULIA_EXPONENTS.map(v=>({v,t:juliaPowerLabel(v)})),()=>dr
 group($('gPower'),[3,4,5,6,7,8].map(v=>({v,t:'n = '+v})),()=>draft.power,v=>{ draft.power=v; syncCfg(); thumbs(); });
 const CONTROL_LAYER_IDS=['none',...OrbitHistory.MODES.map(m=>m.v),...FamilyKernels.MODES.map(m=>m.v),'xexplore','xperiodic','xclass','xbasin','xchannel','xfilament','xperiod','xnonlin','xdrift','mandelLayers','construction','binary','escape','potential','firstReturn','coordStretch','coordRotation','coordField','coordBalance','sens','waves','ridges','ridgephase','ridgemagnitude','distance','scalar','sgrad','sdiv','shess','scurl','vdiv','vcurl','phase','coherence'];
 const CONTROL_LAYERS=CONTROL_LAYER_IDS.map(v=>MODES.find(m=>m.v===v)).filter(Boolean).map(m=>m.v==='waves'?{...m,t:'Orbit sensitivity — full field'}:m);
-group($('gMode'),CONTROL_LAYERS,()=>draft.mode,v=>{ draft.mode=v; syncCfg(); });
+const setupInstrument=LabInstruments.mount($('gMode'),{modes:CONTROL_LAYERS,config:()=>draft,allowed:m=>allowedFor(draft,m),apply:m=>{draft.mode=m;syncCfg();},prefix:'setup-'});
 group($('gPal'),Object.keys(PALETTES).map(v=>({v,t:PALETTES[v].t})),()=>draft.palette,v=>{ draft.palette=v; syncCfg(); thumbs(); });
 $('gClean').onclick=()=>{ draft.clean=!draft.clean; syncCfg(); };
 function syncContourSettings(c){
@@ -545,7 +565,7 @@ function parseC(s,maxMagnitude=10){ // "−0.8 + 0.156i", "-0.8, 0.156", "i", "-
 }
 $('cin').addEventListener('input',()=>{ const c=parseC($('cin').value); $('cin').classList.toggle('bad',!c); if(c){ draft.seed=c; syncSeedPicker(); thumbs(); } });
 function syncCfg(){ if(draft.fractal!=='composition')draft.relativeBranch=0;if(!supportsExpCoord(draft))draft.expCoord=false; $('cin').value=juliaSeedParts(draft.seed).join(','); syncSeedPicker(); syncCoordPickers();
-  const geo=isGeometry(draft.fractal);if(!allowedFor(draft,draft.mode))draft.mode=geo?'construction':SPACE_REGISTRY[draft.fractal]?.defaultLayer||'escape';$('pGeometry').classList.toggle('on',geo);if(geo){const g=GEOMETRIC[draft.fractal];$('geometryDepth').max=g.max;$('geometryDepth').value=draft.geometryDepth||0;$('geometryDepthOut').textContent=draft.geometryDepth||'Auto';}for(const b of $('gMode').children)b.hidden=!allowedFor(draft,b._v)||(!geo&&b._v==='binary'&&draft.fractal!=='mandelbrot');
+  const geo=isGeometry(draft.fractal);if(!allowedFor(draft,draft.mode))draft.mode=geo?'construction':SPACE_REGISTRY[draft.fractal]?.defaultLayer||'escape';$('pGeometry').classList.toggle('on',geo);if(geo){const g=GEOMETRIC[draft.fractal];$('geometryDepth').max=g.max;$('geometryDepth').value=draft.geometryDepth||0;$('geometryDepthOut').textContent=draft.geometryDepth||'Auto';}setupInstrument.render();
   syncGroups($('cfg')); $('gClean').classList.toggle('on',draft.clean);
   $('pJulia').classList.toggle('on',draft.fractal==='julia'); $('juliaPowerNote').textContent=Number.isInteger(draft.juliaPower)&&draft.juliaPower>=2?'Polynomial Julia set (degree '+draft.juliaPower+').':Number.isInteger(draft.juliaPower)&&draft.juliaPower<0?'Rational map with a pole at zero. First-threshold stopping is an experiment, not a reliable Julia membership test.':'Principal-branch complex power; cut on the negative real axis. First-threshold stopping is a finite-orbit diagnostic, not a classical polynomial Julia set.'; $('pMulti').classList.toggle('on',draft.fractal==='multibrot');
   const g=$('palPrev').getContext('2d'), lut=PALETTES[draft.palette].cyc, img=g.createImageData(600,1), o=new Uint32Array(img.data.buffer);
@@ -580,7 +600,7 @@ let infoOpen=false;
 function snapshot(){ // everything needed to reproduce this frame
   const a=view.a*180/Math.PI;
   return {viewer:'Fractal Universe Lab', version:1,
-    config:{fractal:cfg.fractal, geometryDepth:eng.geometry?(cfg.geometryDepth||0):null, resolvedGeometryDepth:eng.geometry?itFor(view.w):null, geometryParameters:eng.geometry?geometryParameters(cfg):null, rule:asciiRule(), power:eng.geometry?null:eng.pw, seed:cfg.fractal==='julia'?{...cfg.seed}:null, returnMap:isReturnMap(cfg)?{degree:returnMapDegree(cfg.returnMap),period:cfg.returnMap.period,scale:{...cfg.returnMap.scale},map:'u ↦ f^'+cfg.returnMap.period+'(s u)/s',status:'finite return-map normalization (global affine conjugacy of f^k); not a certified polynomial-like renormalization'}:null, pathClock:pathClockFor(cfg),renormalization:window.RenormalizationPanel?.snapshot?.()??null, exponential:cfg.fractal==='exponential'?expoSnapshot(cfg):null, family:SPACE_REGISTRY[cfg.fractal]?.kernel?{family:SPACE_REGISTRY[cfg.fractal].family,space:SPACE_REGISTRY[cfg.fractal].space,parameters:FamilyKernels.normalized(SPACE_REGISTRY[cfg.fractal].family,cfg.fk?.[SPACE_REGISTRY[cfg.fractal].family]),distinguished:FamilyKernels.FAMILIES[SPACE_REGISTRY[cfg.fractal].family].distinguished}:null, exponentialParameter:cfg.fractal==='expparam'?{coordinate:cfg.expParamCoord,map:cfg.expParamCoord==='additive'?'w → e^w + c, w₀ = c, λ = e^c':'z → λe^z, z₀ = 0',classification:'attracting: Newton-refined primitive cycle, |μ| < 1, orbit within 1e−6; numerical cutoff at Re > 700 is not proven escape'}:null, measurement:cfg.mode, ...mandelSelections(cfg), scalarSource:cfg.scalarSource, panels:cmp()?[...cfg.panels]:null,
+    config:{fractal:cfg.fractal, geometryDepth:eng.geometry?(cfg.geometryDepth||0):null, resolvedGeometryDepth:eng.geometry?itFor(view.w):null, geometryParameters:eng.geometry?geometryParameters(cfg):null, rule:asciiRule(), power:eng.geometry?null:eng.pw, seed:cfg.fractal==='julia'?{...cfg.seed}:null, returnMap:isReturnMap(cfg)?{degree:returnMapDegree(cfg.returnMap),period:cfg.returnMap.period,scale:{...cfg.returnMap.scale},map:'u ↦ f^'+cfg.returnMap.period+'(s u)/s',status:'finite return-map normalization (global affine conjugacy of f^k); not a certified polynomial-like renormalization'}:null, pathClock:pathClockFor(cfg),renormalization:window.RenormalizationPanel?.snapshot?.()??null, exponential:cfg.fractal==='exponential'?expoSnapshot(cfg):null, family:SPACE_REGISTRY[cfg.fractal]?.kernel?{family:SPACE_REGISTRY[cfg.fractal].family,space:SPACE_REGISTRY[cfg.fractal].space,parameters:FamilyKernels.normalized(SPACE_REGISTRY[cfg.fractal].family,cfg.fk?.[SPACE_REGISTRY[cfg.fractal].family]),distinguished:FamilyKernels.FAMILIES[SPACE_REGISTRY[cfg.fractal].family].distinguished}:null, exponentialParameter:cfg.fractal==='expparam'?{coordinate:cfg.expParamCoord,map:cfg.expParamCoord==='additive'?'w → e^w + c, w₀ = c, λ = e^c':'z → λe^z, z₀ = 0',classification:'attracting: Newton-refined primitive cycle, |μ| < 1, orbit within 1e−6; numerical cutoff at Re > 700 is not proven escape'}:null, measurement:cfg.mode,instrument:LabInstruments.describe({v:cfg.mode,t:modeOf(cfg.mode).t}),landmarks:{space:cfg.fractal,kinds:[...(window.FamilyUI?.selected?.()||[])],labels:!!cfg.landmarkLabels}, ...mandelSelections(cfg), scalarSource:cfg.scalarSource, panels:cmp()?[...cfg.panels]:null,
       palette:cfg.palette, ridgeMagnitudeRange:cfg.ridgeMagnitudeRange, layerSettings:globalThis.birthLayerSettings?.(), contours:{show:cfg.contours,overlay:cfg.contourOverlay,levels:cfg.contourLevels,opacity:cfg.contourOpacity,color:cfg.contourColor},rays:{show:cfg.rayOverlay,count:cfg.rayCount}, iterations:{mode:cfg.iter?'fixed':'auto', limit:itFor(view.w)}, escapeRadius:eng.geometry?null:Math.sqrt(eng.R2), stopMode:cfg.stopMode, fullOrbit:!!cfg.fullOrbit, maxDepth:cfg.depth||null, cleanView:cfg.clean},
     camera:{centre:{re:view.cx, im:view.cy}, width:view.w, cameraAngleDeg:a, planeTurnDeg:-a, depth:depthOf(view.w), homeWidth:HOME.w},
     render: stats ? {width:stats.W, height:stats.H, pixelSize:stats.pix, escaped:eng.geometry?null:stats.esc, covered:eng.geometry?stats.esc:null, pixels:stats.N, Tmin:stats.esc?stats.tmin:null, Tmax:stats.esc?stats.tmax:null,
@@ -650,11 +670,15 @@ function currentLinkHash(){
     if(cfg.fractal==='exponential')Object.assign(q,expoHashParts(cfg),cfg.expCoord?{xc:1}:{});
     if(cfg.fractal==='expparam'){q.ec=cfg.expParamCoord==='additive'?'add':'mul';q.eb=+cfg.expBoundary;}
     if(SPACE_REGISTRY[cfg.fractal]?.kernel)Object.assign(q,FamilyKernels.hashParts(cfg));
+    const research=ResearchSlider.hashFor(cfg);if(research)q.rsv=research;
     if(cfg.fractal==='mandelbrot'){Object.assign(q,mandelSelections(cfg));if(pin)q.pc=pin.re+','+pin.im;}else if(pin&&JuliaAlbumMarkers.linksPin(cfg))q.pc=pin.re+','+pin.im;if(cmp()) q.ps=cfg.panels.join('.'); if(cfg.clean) q.clean=1;
   if(cfg.fractal==='henon'){
     const z=cfg.henonZ||{re:0,im:0};q.khz=z.re+','+z.im;q.khv=cfg.henonView||'both';q.kht=cfg.henonTime||0;
   }
   if(cfg.fullOrbit)q.fo=1;
+  const landmarkPreference=window.FamilyUI?.explicitPreferences?.()??(cfg.landmarkPrefs?.space===cfg.fractal?cfg.landmarkPrefs.kinds:null);
+  if(Array.isArray(landmarkPreference))q.lm=landmarkPreference.join('.')||'-';
+  if(cfg.landmarkLabels)q.ll=1;
   // Keep the switch alongside the pin even during the add-on hash debounce.
   if(window.PinOrbit?.enabled)q.po=1;
   if(RidgeColors.validRange(cfg.ridgeMagnitudeRange))q.rmr=cfg.ridgeMagnitudeRange.join(',');
@@ -663,13 +687,13 @@ function currentLinkHash(){
 function writeHash(){
   if(!started) return; clearTimeout(hashT);
   hashT=setTimeout(()=>{
-    try{ history.replaceState(history.state,'',currentLinkHash()); }catch(_){}
+    try{ history.replaceState(history.state,'',currentLinkHash());syncLayerLegend(); }catch(_){}
   },250);
 }
 function readHash(hash=location.hash){
   const q={}; hash.replace(/^#/,'').split('&').forEach(p=>{ const i=p.indexOf('='); if(i>0) q[p.slice(0,i)]=decodeURIComponent(p.slice(i+1)); });
   if(!q.f || !FRACTALS.some(f=>f.v===q.f)) return null;
-  const c=clone(DEFAULTS); c.fractal=q.f; if(Object.hasOwn(SCALAR_SOURCES,q.sf))c.scalarSource=q.sf; if(isGeometry(c.fractal)){c.geometryDepth=+q.gd||0;Object.assign(c,geometryParameters({...q,fractal:c.fractal}));} c.polar=q.polar==='1'; c.bottcher=q.bt==='1'&&(c.fractal==='julia'||c.fractal==='mandelbrot'); if(Number.isFinite(+q.bg0)&&+q.bg0>=1e-5)c.bottcherGMin=+q.bg0; if(Number.isFinite(+q.bg1)&&+q.bg1>c.bottcherGMin)c.bottcherGMax=+q.bg1; c.logPolar=c.polar&&q.lp==='1';c.logDomain=['fundamental','circular'].includes(q.ld)?q.ld:'full'; if(q.lo!==undefined&&Number.isFinite(+q.lo)&&+q.lo>=-32&&+q.lo<=32)c.logOuter=+q.lo; if(q.ls!==undefined&&Number.isFinite(+q.ls)&&+q.ls>=.001&&+q.ls<=36)c.logSpan=+q.ls; if(q.la!==undefined&&Number.isFinite(+q.la)&&+q.la>=.001&&+q.la<=TAU+1e-8)c.logAngleSpan=Math.min(TAU,+q.la);
+  const c=clone(DEFAULTS); c.fractal=q.f;if(q.lm&&q.lm.length<500&&/^[a-z.-]+$/.test(q.lm))c.landmarkPrefs={space:q.f,kinds:q.lm==='-'?[]:q.lm.split('.')};c.landmarkLabels=q.ll==='1'; if(Object.hasOwn(SCALAR_SOURCES,q.sf))c.scalarSource=q.sf; if(isGeometry(c.fractal)){c.geometryDepth=+q.gd||0;Object.assign(c,geometryParameters({...q,fractal:c.fractal}));} c.polar=q.polar==='1'; c.bottcher=q.bt==='1'&&(c.fractal==='julia'||c.fractal==='mandelbrot'); if(Number.isFinite(+q.bg0)&&+q.bg0>=1e-5)c.bottcherGMin=+q.bg0; if(Number.isFinite(+q.bg1)&&+q.bg1>c.bottcherGMin)c.bottcherGMax=+q.bg1; c.logPolar=c.polar&&q.lp==='1';c.logDomain=['fundamental','circular'].includes(q.ld)?q.ld:'full'; if(q.lo!==undefined&&Number.isFinite(+q.lo)&&+q.lo>=-32&&+q.lo<=32)c.logOuter=+q.lo; if(q.ls!==undefined&&Number.isFinite(+q.ls)&&+q.ls>=.001&&+q.ls<=36)c.logSpan=+q.ls; if(q.la!==undefined&&Number.isFinite(+q.la)&&+q.la>=.001&&+q.la<=TAU+1e-8)c.logAngleSpan=Math.min(TAU,+q.la);
   c.fullOrbit=q.fo==='1';c.balanceAngle=normalizeBalanceAngle(q.cba===undefined?0:Number(q.cba));
   if(q.rmr){const r=q.rmr.split(',').map(Number);if(RidgeColors.validRange(r))c.ridgeMagnitudeRange=r;}
   Object.assign(c,mandelSelections(q));if(MODES.some(m=>m.v===q.m)) c.mode=q.m; if(PALETTES[q.pal]) c.palette=q.pal;
@@ -701,6 +725,7 @@ function readHash(hash=location.hash){
   if(c.fractal==='exponential'){Object.assign(c,expoFromHash(q));if(!q.m)c.mode='xexplore';c.expCoord=q.xc==='1'&&supportsExpCoord(c);}
   if(c.fractal==='expparam'){c.expParamCoord=q.ec==='add'?'additive':'multiplicative';c.expBoundary=q.eb==='1';if(!q.m)c.mode='xperiodic';}
   if(SPACE_REGISTRY[c.fractal]?.kernel)FamilyKernels.fromHash(q,c);
+  const research=ResearchSlider.fromHash(c,q.rsv);if(research)c.researchView=research;
   if(FamilyKernels.joukResponseMode(c.fractal,c.mode))c.iter=FamilyKernels.joukResponseIterations(c.iter);
   if(c.fractal==='henon'){
     c.henonZ=FamilyKernels.parseComplex(q.khz)||{re:0,im:0};

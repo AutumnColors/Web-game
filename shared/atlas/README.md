@@ -34,11 +34,13 @@ All are classic scripts that also load in Node, because the Lab needs them synch
 
 Two things still sit in the archived Album folder and are only code and pictures, not data: `explore/julia-album/systems.js` (old references and compare links) and the stored thumbnails.
 
+Native family editor fields and the primary varied coordinate are projected from the typed kernel registry by `spaces.js`. Only presentation metadata is declared in the Atlas family list. Kernel field metadata can explicitly override Atlas labels, defaults, conditional fields or storage representation. Runtime numerical validation remains distinct from exact saved coordinate identity; the Atlas can preserve a record even when an instrument refuses to launch it.
+
 ## Personal records (schemaVersion 1)
 
 - object `{id:'user:…', kind:'system'|'polynomial'|'point', space, coords, title, notes?, tags?, text?, active?, z?, pins?, from?, created, updated}`. `text` keeps the digits as typed. Coordinates of a saved object never change; a changed copy is a new object.
 - pin `{plane, re, im}` inside its object. `plane` names the family and the fixed coordinates, so a pin shows only where it belongs. Unpinning keeps the object.
-- view `{id:'view:…', object, title, hash, layer?, image, created}`; `hash` is a complete Lab link.
+- view `{id:'view:…', object, title, hash, layer?, image, created}`; `hash` is a complete Lab link. A registered research direction is encoded by `rsv` (version, view id, last nonzero coefficient); the actual coefficient remains in the mathematical hash, and remembered slider state never enters object identity.
 
 Pins of the previous version (`universal-lab-*-pins*` in localStorage) are neither read nor deleted. Modular Worlds still keeps its own τ pins.
 

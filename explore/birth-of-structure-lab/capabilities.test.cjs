@@ -77,3 +77,79 @@ test('the viewer and the three overlays ask the resolver and keep no private cop
   for(const f of ['return-contour-overlay.js','periodic-cycles-overlay.js','chaotic-band-overlay.js']){ const t=read(f); assert.match(t,/Capabilities\.drawn\(/,f); assert.doesNotMatch(t,/juliaPower>=|\.bottcher|\.expCoord|\.degreeMode/,f); }
   const page=read('index.html'), at=s=>page.indexOf(s); assert.ok(at('src="capabilities.js')>0&&at('src="capabilities.js')<at('src="lab.js'));
 });
+
+test('renormalization tool uses a declared provider and preserves explicit experimental and spatial modes',()=>{
+  const A=require('./renormalization-adapters.js'),id='tool:renormalization';
+  for(const [c,status,modes] of [
+    [base('julia'),'available',['time','space']],
+    [base('julia',{juliaPower:17}),'unavailable',[]],
+    [base('mandelbrot'),'unavailable',[]],
+    [base('mcmparam'),'unavailable',[]],
+    [base('sine'),'available',['time','space']],
+    [base('tangent'),'experimental',['time','space']],
+    [base('general'),'experimental',['time','space']],
+    [base('expinversion'),'available',['space']],
+    [base('henon'),'available',['space']]
+  ]){
+    const r=X.resolve(c,id);assert.equal(r.status,status,c.fractal);assert.deepEqual(r.modes,modes,c.fractal);
+    assert.equal(X.available(c,id),status!=='unavailable');assert.equal(X.offered(c,id),status!=='unavailable');
+    if(status==='unavailable')assert.ok(r.reason);
+  }
+  const old=A.RULES.sine,c=base('sine'),before=JSON.stringify(c);
+  try{delete A.RULES.sine;assert.equal(X.offered(c,id),false);assert.match(X.resolve(c,id).reason,/No renormalization provider/);}
+  finally{A.RULES.sine=old;}
+  assert.equal(X.offered(c,id),true);assert.equal(JSON.stringify(c),before);
+});
+
+test('Path Finder capability preserves the old degree and active Julia-session gate',()=>{
+  const old=(c,{session,started,modular,expedition,recording})=>{
+    if(!started||modular||c.polar||c.logPolar||c.bottcher||c.expCoord||c.clean||c.mode==='compare'||expedition||recording)return 0;
+    if(session?.julia&&c.fractal==='julia'&&c.juliaPower===session.d&&session.family!=='joukowski')return session.d;
+    if(c.fractal==='joukowskiparam'||session?.julia&&session.family==='joukowski'&&c.fractal==='joukowski')return (c.fk?.joukowski?.n||1)===1?2:0;
+    return c.fractal==='mandelbrot'?2:c.fractal==='multibrot'?c.power:0;
+  };
+  const sessions=[null,{julia:true,d:2,family:'quadratic'},{julia:true,d:3,family:'polynomial:3'},{julia:true,d:2,family:'joukowski'},{julia:false,d:2,family:'quadratic'}];
+  const contexts=[{started:false},{started:true},{started:true,modular:true},{started:true,expedition:true},{started:true,recording:true}];
+  for(const f of planes)for(const flags of [{},{polar:true},{logPolar:true},{bottcher:true},{expCoord:true},{clean:true},{mode:'compare'}])for(const n of [1,2])for(const juliaPower of [2,3])for(const session of sessions)for(const ctx of contexts){
+    const c=base(f,{...flags,juliaPower});c.fk.joukowski.n=n;
+    const context={...ctx,session},expected=old(c,context),r=X.resolve(c,'tool:pathFinder',context);
+    assert.equal(r.degree,expected,f);assert.equal(X.available(c,'tool:pathFinder',context),!!expected,f);
+    if(!expected)assert.ok(r.reason);else assert.ok(r.adapterId);
+  }
+});
+test('external rays and Yoccoz preserve the existing plane and chart restrictions',()=>{
+  const R=require('./parameter-rays.js'),reference=C(0,1);
+  for(const f of planes)for(const d of [1,2,3,10,11,2.5])for(const fields of [{},{returnMap:{}},{polar:true},{logPolar:true},{bottcher:true},{mode:'compare'}])for(const seed of [reference,C(0,.9)]){
+    const c=base(f,{juliaPower:d,seed,...fields});
+    const rays=f==='mandelbrot'||f==='julia'&&!c.returnMap&&Number.isInteger(d)&&d>=2&&d<=10;
+    const puzzle=f==='julia'&&d===2&&!c.returnMap&&!c.polar&&!c.bottcher&&!c.logPolar&&c.mode!=='compare'&&Math.abs(seed.re-reference.re)<1e-12&&Math.abs(seed.im-reference.im)<1e-12;
+    assert.equal(X.available(c,'tool:externalRays'),rays);assert.equal(R.supportsConfig(c),rays);
+    assert.equal(X.available(c,'tool:yoccoz',{reference}),puzzle);
+  }
+  assert.equal(X.available(base('julia',{seed:reference}),'tool:yoccoz'),false,'no provider reference, no puzzle');
+});
+
+test('instrument projection preserves every native mode and the capability gate',()=>{
+  const I=require('./instruments.js');
+  const ids=N.modes();
+  const modes=ids.map(v=>({v,t:v}));
+  const groups=new Set(I.GROUPS.map(([id])=>id).concat('legacy'));
+  for(const f of planes){
+    const c=base(f);
+    const rows=I.catalog(modes,m=>X.available(c,'layer:'+m));
+    assert.deepEqual(rows.map(r=>r.id),ids.filter(m=>X.available(c,'layer:'+m)));
+    for(const r of rows)assert.ok(groups.has(r.group),r.id);
+    for(const g of I.groups(rows))assert.ok(rows.some(r=>r.group===g[0]));
+  }
+  for(const id of ['jointmag','jointphase','vdiv','vcurl'])assert.equal(I.describe(id).group,'legacy');
+  assert.equal(I.describe('none').group,'none');
+  assert.notEqual(I.describe('fftle').observable,I.describe('fradius').observable);
+  assert.notEqual(I.describe('fsph').time,I.describe('fratsph').time);
+  assert.notEqual(I.describe('phase').encoding,I.describe('faxis').encoding);
+  assert.notEqual(I.describe('waves').mask,I.describe('sens').mask);
+  assert.equal(I.describe('fregions').observable,I.describe('fradius').observable);
+  const ridges=['ridges','ridgephase','ridgemagnitude'].map(I.describe);
+  assert.equal(I.candidates(ridges,ridges[0],'encoding','Phase').id,'ridgephase');
+  assert.equal(I.candidates(ridges,ridges[1],'encoding','Magnitude').id,'ridgemagnitude');
+  assert.equal(I.candidates(ridges,ridges[0],'metric','Spherical'),null);
+});

@@ -8,21 +8,11 @@ window.PathViewer=(()=>{
  const P=CascadePath,Z=UniversalityReturnField.complex;
  const colors={center:'#66ebbf',fork:'#ffb464',limit:'#ce98ff',tip:'#66ebbf',band:'#22d3ee',merger:'#ffb464'};
  let session=null,library;
- function family(){
-  if(cfg.fractal==='joukowskiparam'||session?.julia&&cfg.fractal==='joukowski')return (cfg.fk?.joukowski?.n||1)===1?'joukowski':null;
-  if(cfg.fractal==='multibrot')return 'polynomial:'+cfg.power;
-  if(cfg.fractal==='mandelbrot')return 'quadratic';
-  if(session?.julia&&cfg.fractal==='julia'&&cfg.juliaPower===session.d&&session.family!=='joukowski')return session.family;
-  return null;
- }
+ const pathContext=()=>({session,started,modular:window.modularViewer,expedition:window.birthExpeditionActive?.(),recording:window.birthRecordingActive?.()});
+ function family(){return CapabilityResolver.pathFamily(cfg,session);}
  function same(s){return s.d===degree()&&s.family===family();}
- function degree(){
-  if(!started||window.modularViewer||cfg.polar||cfg.logPolar||cfg.bottcher||cfg.expCoord||cfg.clean||cmp()||
-     window.birthExpeditionActive?.()||window.birthRecordingActive?.())return 0;
-  if(session?.julia&&cfg.fractal==='julia'&&cfg.juliaPower===session.d&&session.family!=='joukowski')return session.d;
-  if(cfg.fractal==='joukowskiparam'||session?.julia&&session.family==='joukowski'&&cfg.fractal==='joukowski')return (cfg.fk?.joukowski?.n||1)===1?2:0;
-  return cfg.fractal==='mandelbrot'?2:cfg.fractal==='multibrot'?cfg.power:0;
- }
+ function capability(){return Capabilities.resolve(cfg,'tool:pathFinder',pathContext());}
+ function degree(){return capability().degree;}
  function stop(){
   window.AttachmentViewer?.stop();
   if(!session)return;
@@ -82,7 +72,8 @@ window.PathViewer=(()=>{
   else show(k.reason+' Tap inside a bulb.');
  }
  async function mount(root,{finder=false}={}){
-  const s=session={d:degree(),family:family(),criticalChoice:'auto'},q=id=>root.querySelector('[data-'+id+']');
+  const eligible=capability();if(eligible.status!=='available'){stop();root.textContent=eligible.reason;return;}
+  const s=session={d:eligible.degree,family:eligible.family,criticalChoice:'auto'},q=id=>root.querySelector('[data-'+id+']');
   if(finder&&s.family!=='joukowski'){window.AttachmentViewer.mount(root,s.d,()=>{window.AttachmentViewer.stop();mount(root);});return;}
   root.innerHTML=`
    <small data-start-info role="status"></small>

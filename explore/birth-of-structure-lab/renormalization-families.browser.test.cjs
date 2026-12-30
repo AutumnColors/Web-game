@@ -2,7 +2,7 @@
 /* Renormalization circle in every dynamical family of the registry: return maps in the native renderer. */
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const {chromium}=require('playwright');
-const FK=require('./family-kernels.js'),saved=require('../../shared/universality/classes.json');
+const FK=require('./family-kernels.js'),A=require('./renormalization-adapters.js'),saved=require('../../shared/universality/classes.json');
 const URL=(process.env.LAB_ORIGIN||'http://127.0.0.1:8765')+'/explore/birth-of-structure-lab/';
 let browser;test.after(async()=>{await browser?.close();});
 async function phone(hash,fn,viewport={width:390,height:844}){
@@ -21,9 +21,11 @@ const SINE='#f=sine&kp='+LAMBDA+',0&x=1.2&y=0.1&w=5&it=60';
 
 test('every family: capability, one honest step, and back',async t=>{
   for(const f of Object.values(FK.FAMILIES))await t.test(f.id,()=>phone('#f='+f.spaces.dynamical.id+'&it=12'+(f.id==='newton'?'&kp=0.2,0.1':''),async page=>{
-    const panel=await open(page),start=await read(page),space=f.id==='henon';
+    const cap=A.capability({fractal:f.spaces.dynamical.id,fk:FK.defaults()});
+    if(cap.status==='unavailable'){await circle(page).waitFor({state:'hidden'});assert.match(await page.evaluate(()=>RenormalizationPanel.step(1)),/No renormalization provider/);return;}
+    const panel=await open(page),start=await read(page),space=!cap.modes.includes('time');
     assert.equal(await panel.locator('#renorm-mode-time').isDisabled(),space);
-    assert.equal(await panel.locator('#renorm-reason').isVisible(),['henon','ikeda','tangent','general'].includes(f.id));
+    assert.equal(await panel.locator('#renorm-reason').isVisible(),['henon','ikeda','tangent','general','expinversion'].includes(f.id));
     // a typed α works everywhere, so this step does not depend on a cascade
     await panel.getByLabel('Renormalization scale source').selectOption('manual');assert.equal((await read(page)).source==='manual',false,'no α is assumed');
     await panel.getByLabel('Typed alpha').fill('-1.5+0.2i');await panel.getByLabel('Typed alpha').press('Enter');
@@ -110,3 +112,20 @@ for(const viewport of [{width:320,height:568},{width:844,height:390}])test('cont
   for(const id of ['#renorm-mode-time','#renorm-mode-space','#renorm-undo','#renorm-step','#renorm-play','#renorm-reset','#renorm-center','#renorm-source']){const b=panel.locator(id);await b.scrollIntoViewIfNeeded();const r=await b.boundingBox();assert.ok(r.x>=0&&r.x+r.width<=viewport.width&&r.height>=40,id+JSON.stringify(r));}
   assert.equal(await panel.evaluate(e=>e.scrollWidth<=e.clientWidth+1),true);
 },viewport));
+
+test('an undeclared renormalizer cannot restore a stale return map or execute a step',()=>phone(SINE,async page=>{
+  const panel=await open(page);
+  await panel.getByLabel('Renormalization scale source').selectOption('manual');
+  await panel.getByLabel('Typed alpha').fill('-2.5');await panel.getByLabel('Typed alpha').press('Enter');
+  await panel.locator('#renorm-step').click();assert.equal((await read(page)).map.N,2);
+  const why=await page.evaluate(()=>{
+    const F=FractalLab, old=RenormalizationAdapters.RULES.sine,c=F.clone(cfg);
+    window.testRestoreSine=()=>{RenormalizationAdapters.RULES.sine=old;};
+    delete RenormalizationAdapters.RULES.sine;
+    F.apply(c,{...view});return RenormalizationPanel.step(1);
+  });
+  assert.match(why,/No renormalization provider/);
+  await page.waitForFunction(()=>!cfg.renorm&&!eng.ret&&RenormalizationPanel.state().n===0);
+  await circle(page).waitFor({state:'hidden'});
+  await page.evaluate(()=>window.testRestoreSine());
+}));

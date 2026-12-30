@@ -88,11 +88,13 @@ for(const F of FAMILIES) test(F.id+' family: landing, configuration, layers, sen
     await page.locator('#julia-lens [data-family-open]').click(); await settle(page);
     const full=await page.evaluate(()=>({f:cfg.fractal,p:FamilyKernels.normalized(SPACE_REGISTRY[cfg.fractal].family,cfg.fk[SPACE_REGISTRY[cfg.fractal].family])[FamilyKernels.paramKey(SPACE_REGISTRY[cfg.fractal].family)],lens:document.getElementById('julia-lens').hidden}));
     assert.equal(full.f,F.dyn); assert.ok(Math.hypot(full.p.re-F.probe.re,full.p.im-F.probe.im)<1e-9*(1+Math.hypot(F.probe.re,F.probe.im))+1e-12,'the full viewer shows the probed parameter'); assert.equal(full.lens,true);
-    // optional markers: off by default, independently switchable
-    assert.equal(await page.evaluate(()=>FamilyUI.enabled.get(cfg.fractal)?.size||0),0);
+    // Intrinsic landmarks default on; opt-in geometry remains independent.
+    const defaults=await page.evaluate(()=>[...FamilyUI.selected()]);
     await page.getByRole('button',{name:'Layers'}).click();
-    const marker=page.locator('#unified-panel input[data-marker]').first(); await marker.check();
-    assert.equal(await page.evaluate(()=>FamilyUI.enabled.get(cfg.fractal).size),1);
+    const marker=page.locator('#unified-panel input[data-marker]').first(),kind=await marker.getAttribute('data-marker'),was=await marker.isChecked();
+    assert.equal(was,defaults.includes(kind));await marker.setChecked(!was);
+    assert.equal(await page.evaluate(k=>FamilyUI.selected().has(k),kind),!was);
+    await marker.setChecked(was);assert.equal(await page.evaluate(k=>FamilyUI.selected().has(k),kind),was);
     await page.getByRole('button',{name:'Close panel'}).click();
     // parameter plane from the landing: mathematical presets of the family where it has family-level settings
     await page.goto(url,{waitUntil:'load'});
@@ -226,5 +228,37 @@ test('Joukowsky exponent selection and parameter-to-Julia navigation on mobile',
     await page.reload({waitUntil:'load'});await settle(page);
     assert.deepEqual(await page.evaluate(()=>[cfg.fractal,cfg.fk.joukowski.n]),['joukowski',4]);
     assert.deepEqual(errors,[]);
+  }finally{await browser.close();}
+});
+
+test('PR smoke: Laurent: native planes, Atlas editor and one explicit research direction with camera preservation',async()=>{
+  const browser=await chromium.launch({headless:true,...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{})});
+  try{
+    const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+    await page.goto(BASE+'birth-of-structure-lab/#f=laurent&kla=1,0&klb=0.03,0&kn=2&km=1&kp=-0.75,0&m=fbasin&x=.2&y=.1&w=3&r=0&it=40',{waitUntil:'load'});
+    await settle(page);
+    assert.equal(await page.evaluate(()=>cfg.fractal),'laurent');
+    const original=await page.evaluate(()=>({camera:{...view},params:cfg.fk.laurent}));
+    await page.getByRole('button',{name:'Navigation',exact:true}).click();
+    await page.locator('#laurent-research summary').click();
+    await page.getByLabel('Research direction',{exact:true}).selectOption('laurent-b-strength');
+    await page.getByLabel('Exactly zero (remove pole)').check();
+    assert.deepEqual(await page.evaluate(()=>cfg.fk.laurent.b),{re:0,im:0});
+    assert.deepEqual(await page.evaluate(()=>({...view})),original.camera);
+    await page.waitForFunction(()=>location.hash.includes('rsv='));
+    await page.reload({waitUntil:'load'});await settle(page);
+    await page.getByRole('button',{name:'Navigation',exact:true}).click();
+    await page.getByLabel('Exactly zero (remove pole)').uncheck();
+    assert.deepEqual(await page.evaluate(()=>cfg.fk.laurent.b),original.params.b);
+    await page.getByLabel('Research direction',{exact:true}).selectOption('laurent-a-phase');
+    assert.equal(await page.locator('#laurent-research input[type=range]').count(),1);
+    assert.equal(await page.getByLabel('Exactly zero (remove pole)').count(),0);
+    await page.getByLabel('Coefficient phase').evaluate(e=>{e.value='.5';e.dispatchEvent(new Event('change',{bubbles:true}));});
+    assert.ok(Math.abs(await page.evaluate(()=>Math.atan2(cfg.fk.laurent.a.im,cfg.fk.laurent.a.re))-.5)<.006);
+    const href=await page.locator('#laurent-research a').getAttribute('href');
+    assert.match(href,/space=laurent/);
+    await page.getByRole('button',{name:'Parameter plane at this c'}).click();await settle(page);
+    assert.equal(await page.evaluate(()=>cfg.fractal),'laurentparam');
+    await page.goto(BASE+'mathematical-atlas/'+href.split('#')[1].replace(/^/,'#'));await page.getByLabel('Coefficient a (complex)').waitFor();
   }finally{await browser.close();}
 });

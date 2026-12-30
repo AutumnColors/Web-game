@@ -14,9 +14,7 @@ const criticalPoint=()=>({kind:'critical',z:{re:0,im:0},addr:Y.CRITICAL_ADDRESS,
 state.point=criticalPoint();
 
 function supported(){
- if(typeof cfg==='undefined'||cfg.fractal!=='julia'||cfg.juliaPower!==2||cfg.returnMap||cfg.polar||cfg.bottcher||cfg.logPolar)return false;
- if(typeof cmp==='function'&&cmp())return false;
- return Math.abs(cfg.seed.re-Y.C.re)<1e-12&&Math.abs(cfg.seed.im-Y.C.im)<1e-12;
+ return typeof cfg!=='undefined'&&Capabilities.available(cfg,'tool:yoccoz',{reference:Y.C});
 }
 function redraw(){if(typeof needDraw!=='undefined')needDraw=true;}
 function report(text){state.status=text;const n=document.getElementById('yoccozStatus');if(n&&n.textContent!==text)n.textContent=text;}

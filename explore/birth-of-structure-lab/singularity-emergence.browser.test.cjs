@@ -43,6 +43,33 @@ expeditionTest(["singularity-emergence-entry"],'Singularity Emergence uses the l
   assert.equal((await state()).params.lambda.re,.001);
   await slider.evaluate(e=>{e.value='-2';e.dispatchEvent(new Event('change',{bubbles:true}));});
   assert.equal((await state()).params.lambda.re,.01);
+  // Zero must restore the complete complex coefficient, not merely its norm.
+  await page.evaluate(()=>{const next=clone(cfg);next.fk.mcmullen.lambda={re:.003,im:.004};applyConfig(next,{...view});});
+  const complex=await state();
+  await dock.getByRole('checkbox',{name:'Remove pole'}).check();
+  assert.deepEqual((await state()).params.lambda,{re:0,im:0});
+  // Save the view at exact zero. Its remembered coefficient is view metadata,
+  // not part of the Atlas map, and must survive a fresh page and the store.
+  const saved=await page.evaluate(async()=>{
+   const from=AtlasLinks.fromConfig(cfg,null);
+   const object=await AtlasStore.save({...from,kind:'system',title:'Exact zero research'});
+   const saved=await AtlasStore.saveView({object:object.id,title:'Zero view',hash:currentLinkHash().slice(1)});
+   return {id:saved.id,object:object.id,hash:saved.hash,coords:object.coords};
+  });
+  assert.deepEqual(saved.coords.lambda,{re:0,im:0});
+  assert.match(saved.hash,/rsv=1,singularity-emergence,0\.003,0\.004/);
+  await page.goto(URL+'#'+saved.hash,{waitUntil:'load'});await page.reload({waitUntil:'load'});
+  await dock.waitFor({state:'visible'});
+  assert.deepEqual((await state()).params.lambda,{re:0,im:0});
+  const stored=await page.evaluate(async id=>{await AtlasStore.open();return AtlasStore.views().find(v=>v.id===id);},saved.id);
+  assert.equal(stored.hash,saved.hash);
+  await dock.getByRole('checkbox',{name:'Remove pole'}).uncheck();
+  assert.deepEqual((await state()).params.lambda,complex.params.lambda);
+  assert.deepEqual((await page.evaluate(id=>AtlasStore.get(id),saved.object)).coords.lambda,{re:0,im:0},'moving the slider does not mutate the saved map');
+  await slider.evaluate(e=>{e.value='-2';e.dispatchEvent(new Event('change',{bubbles:true}));});
+  const changed=await state();
+  assert.ok(Math.hypot(changed.params.lambda.re-.006,changed.params.lambda.im-.008)<1e-16);
+  assert.deepEqual(changed.camera,complex.camera);
   // Existing family viewer has a direct entry; the legacy λ-plane still opens as before.
   await page.goto(URL+'#f=mcmullen&kp=0.125,0&kn=3&km=2&x=0&y=0&w=3.2',{waitUntil:'load'});
   await page.reload({waitUntil:'load'});
