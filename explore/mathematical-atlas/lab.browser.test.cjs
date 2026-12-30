@@ -98,3 +98,23 @@ test('McMullen c-plane: pin, save, reopen and compare planes keep the same map; 
   await atlas(page,'#id=user:old'); assert.match(await page.locator('#history-note').innerText(),/cannot say which/); assert.equal(await page.getByRole('button',{name:/^Unpin saved plane/}).count(),1);
   assert.deepEqual(await page.evaluate(()=>AtlasStore.get('user:old').coords),{n:3,m:2,lambda:{re:-1,im:0}});
 }));
+
+test('McMullen important points and magnets follow the selected parameter slice',()=>phone(async page=>{
+  await lab(page,'#f=mcmparam&kp=0.1,0&kn=3&km=3&x=0&y=0&w=1.2&r=0');
+  const result=await page.evaluate(()=>{
+    const lambda=clone(cfg),translated=clone(cfg);
+    Object.assign(translated.fk.mcmullen,{slice:'c',c:{re:0,im:0}});
+    const points=c=>JuliaAlbumMarkers.overviewItems(c).filter(p=>!p.personal);
+    const initial=points(lambda),target=initial.find(p=>p.accumulation);
+    const empty=points(translated);
+    const snapped=target&&JuliaAlbumMarkers.snapWorld(target.re+1e-8,target.im,translated,1e8);
+    translated.fk.mcmullen.lambda={re:.2,im:.1};
+    const changed=points(translated);
+    const restored=points(lambda);
+    return {initial:initial.map(p=>[p.re,p.im]),target:!!target,empty,changed,snapped,restored:restored.map(p=>[p.re,p.im])};
+  });
+  assert.ok(result.target&&result.initial.length>0);
+  assert.deepEqual(result.empty,[]);assert.deepEqual(result.changed,[]);
+  assert.equal(result.snapped,null,'no magnetic target in the c slice');
+  assert.deepEqual(result.restored,result.initial);
+}));

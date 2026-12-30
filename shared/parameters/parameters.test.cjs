@@ -89,6 +89,31 @@ test('records follow the family parameters on screen, and never leak into anothe
   assert.equal(L.landmarks({fractal:'mandelbrot'}).length,0,'Mandelbrot keeps its own dictionary');
 });
 
+test('McMullen lambda landmarks and accumulation presets never leak into translated c slices',()=>{
+  const own={n:3,m:3,lambda:{re:.1,im:0}},lambda=parameter('mcmullen',own);
+  const known=L.list(lambda),limit=known.find(r=>r.kind==='accumulation');
+  assert.ok(known.length>0&&limit);
+  assert.equal(L.at(lambda,limit.value).id,limit.id);
+  for(const fixed of [own.lambda,limit.value,{re:0,im:0}]){
+    for(const c of [{re:0,im:0},limit.value,{re:-1,im:.2}]){
+      const translated=parameter('mcmullen',{...own,lambda:fixed,c,slice:'c'});
+      assert.deepEqual(L.list(translated),[]);
+      assert.equal(L.locate(translated).coordinate,'c');
+      assert.deepEqual(L.landmarks(translated),[]);
+      assert.equal(L.at(translated,limit.value),null);
+      const dyn={...translated,fractal:'mcmullen'};
+      assert.deepEqual(L.locate(dyn).value,c);
+      assert.deepEqual(L.accumulations(dyn),[]);
+      const a=A.adapter(dyn);
+      assert.deepEqual(A.accumulations(a,registry,saved),[]);
+      assert.equal(A.recognised(a,registry,saved),null);
+    }
+  }
+  assert.equal(L.locate(lambda).coordinate,'lambda');
+  assert.deepEqual(L.list(lambda),known,'return to the lambda slice restores its records');
+  assert.equal(A.recognised(A.adapter(dynamical(limit)),registry,saved)?.id,limit.id);
+});
+
 test('one source: Newton and Moonshine returns, dictionary and panel use these records',()=>{
   assert.deepEqual({...N.preset},L.byId('newton-feigenbaum').value);
   for(const q of N.cascades){ assert.equal(q.target.re,L.byId('moon-feigenbaum-'+q.seed).value.re); assert.equal(q.centers.length,q.seed==='upper'?11:10); }
