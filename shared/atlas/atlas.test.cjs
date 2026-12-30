@@ -293,3 +293,27 @@ test('Atlas and the shared engine slice describe the same probes without changin
   assert.deepEqual(o.coords,{n:3,m:3,lambda:C(.1,.2),c:C(-1)});
   assert.match(Links.fromConfig(cfg,C(NaN,0)).reason,/finite complex/);
 });
+
+test('native coordinate schema is projected once from the registry, with explicit legacy storage exceptions',()=>{
+  for(const s of A.Spaces.SPACES.filter(s=>s.kernel)){
+    const f=F.FAMILIES[s.id], projected=A.Spaces.nativeSchema(s.id);
+    assert.deepEqual(projected,{vary:s.vary,coords:s.coords},s.id);
+    assert.equal(new Set(s.coords.map(d=>d.key)).size,s.coords.length,s.id);
+    for(const d of s.coords){assert.equal(typeof d.label,'string');assert.ok(['complex','int','number','select','coefficients'].includes(d.type));assert.equal(typeof d.show,'undefined');}
+    // Stored native fields are either the corresponding typed field or an explicit Atlas representation.
+    if(!f.atlasCoordinates)assert.deepEqual(s.coords.map(d=>d.key),[...f.params.filter(d=>d.atlas!==false).map(d=>d.key),...(f.atlasExtra||[]).map(d=>d.key)],s.id);
+    if(s.vary)assert.equal(s.vary,F.paramKey(s.id));
+  }
+  const coords=id=>A.Spaces.byId[id].coords;
+  assert.deepEqual(coords('general'),[{key:'coeff',label:'Coefficients',type:'coefficients'}]);
+  assert.deepEqual(coords('moonshine').map(d=>d.key),['c'],'chart and critical seed are context, not map identity');
+  assert.deepEqual(coords('mcmullen').find(d=>d.key==='c'),{key:'c',label:'Added constant c',type:'complex',optional:true,default:C(0)});
+  assert.deepEqual(A.normalizeCoords('mcmullen',{n:3,m:2,lambda:C(.1),c:C(0)}),{n:3,m:2,lambda:C(.1)});
+  assert.equal(A.normalizeCoords('joukowski',{c:C(-1)}).n,1);
+  const square={lattice:'square',scale:2,angle:0,c:C(0)};
+  assert.deepEqual(A.normalizeCoords('elliptic',{...square,tau:C(0,2)}),square);
+  assert.throws(()=>A.normalizeCoords('elliptic',{...square,scale:0}),/positive/);
+  const ikeda={retention:0,theta:0,kappa:1,c:C(1)};
+  assert.deepEqual(A.normalizeCoords('ikeda',ikeda),ikeda);
+  assert.match(Links.refusal({space:'ikeda',coords:ikeda}),/retention/);
+});
