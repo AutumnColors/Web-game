@@ -172,3 +172,18 @@ parameter plane: the singular value), drawn in the same complex coordinates. The
 inequivalent orbits), geometric constructions, finite return maps, polar / log-polar / Böttcher views, the exponential
 coordinate lift and derived fields draw nothing and say why. The pin label lists z₁…z₃. The kernel families' former
 "Orbit of the pin" marker is this switch.
+
+## Exponential Inversion
+
+`f(z) = λ exp(1/z^m) + c` with inverse power m = 1…8. For nonzero λ, zero is an
+essential singularity, not a pole; c is the sole finite asymptotic value at zero,
+and there are no finite critical points. The map extends at infinity with value
+λ+c. λ=0 is extended as the constant c. Parameter pixels vary c at fixed λ and m,
+and start the asymptotic-value orbit at c with derivative 1. There is no radial
+escape certificate: large excursions and unresolved evaluations remain distinct
+from attraction and exact singularity hits.
+
+The direct phase layer shows arg(f−c) and bands in ln|f−c| in log-polar arithmetic;
+it is not a Julia-set classification. Numerical phase above the precision cutoff
+and overflow/underflow in the iterated evaluator are left unresolved. The inverse
+power controls the angular sectors; an essential singularity has no finite pole order.

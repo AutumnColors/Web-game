@@ -92,6 +92,7 @@ const located=(z,extra={})=>({id:'n'+round(z.re)+','+round(z.im),re:z.re,im:z.im
 const single=(order,label='critical point 0')=>[{id:'c0',re:0,im:0,order,label,free:true}];
 const sqrtC=z=>{ const r=Math.sqrt(abs(z)), t=arg(z)/2; return C(r*Math.cos(t),r*Math.sin(t)); };
 const RULES={
+  expinversion:{status:'spatial',regular:true,reason:'Exponential Inversion return maps are not supported yet. Only spatial magnification is available; zero is an essential singularity for nonzero λ, not a critical point.'},
   sine:{status:'classical',note:'Critical points π/2 + kπ, order 2.',
     centers:(p,t)=>{ if(!abs(p.lambda)) return []; const at=t.near?Math.round((t.near.re-PI/2)/PI):0, ks=[...new Set([0,-1,1,-2,2,at])].filter(k=>Math.abs(k)<1e6);
       return ks.map(k=>({id:'k'+k,re:PI/2+k*PI,im:0,order:2,label:'π/2'+(k?(k>0?' + ':' − ')+(Math.abs(k)>1?Math.abs(k):'')+'π':''),free:true})); },
@@ -149,7 +150,7 @@ function adapter(c,options={}){
   try{
     if(rule.status!=='spatial') run=kernelSystem(c);
     const P=run?FK.workerParams(s.id,c.fk):null, tools={run,near:options.near,degenerate:!!P?.degenerate,roots:s.family==='newton'?[0,1,2].map(j=>C(P.rx[j],P.ry[j])):[],modelOrder:P?.criticalDegree};
-    if(rule.regular) centers=regularCenter(options.regular);
+    if(rule.regular) centers=regularCenter(options.regular||(s.family==='expinversion'?C(0):undefined));
     else if(rule.search){
       const v=s.view, box=s.family==='zeta'?{cx:v.cx,cy:0,w:Math.max(16.9,v.w)}:v;
       centers=P.degenerate?[]:searchCritical(run,system,box).map(z=>{ const fixed=!run(1,z.re,z.im,buffer)&&Math.hypot(buffer[0]-z.re,buffer[1]-z.im)<1e-9; return located(z,fixed?{free:false,label:'fixed point '+R.format(z,6)+' (superattracting)'}:{}); });

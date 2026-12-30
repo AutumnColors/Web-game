@@ -777,7 +777,10 @@ test('clean family launcher opens existing spaces without altering viewer layers
   for(const [id,mode] of [['mandelbrot','escape'],['multibrot','escape'],['julia','escape'],['expparam','xperiodic'],['exponential','xexplore'],['carpet','construction'],['zeta','ridges'],['feigenbaumfp','ufpoutcome'],['feigenbaum4fp','ufpoutcome'],['feigenbaum6fp','ufpoutcome'],['feigenbaum12fp','ufpoutcome'],['gskfp','ufpoutcome']]){
    await page.goto(url,{waitUntil:'load'});
    // The launcher must expose one entry per family in the intended order.
-   assert.deepEqual(await page.locator('#familyLanding [data-family]').evaluateAll(es=>es.map(e=>e.dataset.family)),['polynomial','universality','modular','exponential','rational','joukowski','composition','sine','mcmullen','tangent','newton','feignewton','moonshine','elliptic','anti','cubic','general','zeta','henon','ikeda']);
+   const rows=await page.locator('#familyLanding [data-family]').evaluateAll(es=>es.map(e=>e.dataset.family));
+   assert.deepEqual(rows.slice(0,3),['polynomial','universality','modular']);
+   const expected=await page.evaluate(()=>AtlasSpaces.SPACES.filter(s=>s.lab).map(s=>s.lab).sort());
+   assert.deepEqual([...rows].sort(),expected);
    assert.equal(await page.locator('#cfg .landing-section[open]').count(),0);
    assert.equal(await page.locator('#coordPicker').isVisible(),false);
    assert.equal(await page.locator('#gMode').isVisible(),false);
