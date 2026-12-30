@@ -179,6 +179,14 @@ const multibrotHash=d=>'f=multibrot&n='+d+'&m=escape&x=0&y=0&w=3.4&r=0';
 function familyLinks(def){
   const out=[], add=(id,label,hash)=>out.push({id,label,hash,url:LAB+'#'+hash,where:'Universal Lab'});
   if(def.id==='unicritical'){ add('param','Mandelbrot set','f=mandelbrot&m=escape&x=-0.6&y=0&w=3.4&r=0'); for(let d=3;d<=8;d++)add('param'+d,'Multibrot · degree '+d,multibrotHash(d)); add('dyn','Julia set',juliaHash({re:-1,im:0},2)); }
+  else if(def.id==='joukowski'){
+    const f=F().FAMILIES.joukowski, exponent=def.coords.find(q=>q.key==='n');
+    for(let n=exponent.min;n<=exponent.max;n++){
+      const d=2*n;
+      add(n===1?'param':'param'+d,'Joukowsky · degree '+d,F().hashFor(f.spaces.parameter.id,{...f.defaults,n}));
+    }
+    add('dyn','Julia set',F().hashFor(f.spaces.dynamical.id,f.defaults));
+  }
   else if(def.id==='exponential'){ add('param','Parameter plane','f=expparam&m=xperiodic&x=0&y=0&w=8&r=0'); add('dyn','Julia set','f=exponential&ef=centered&el=0,1&m=xclass&x=0&y=0&w=12&r=0'); }
   else if(def.id==='modular'){ out.push({id:'param',label:'Modular Worlds',url:LAB+'?lab=modular',where:'Universal Lab'}); }
   else if(def.id==='geometry'){ out.push({id:'dict',label:'Fractal Dictionary',url:'../fractal-dictionary/',where:'Fractal Dictionary'}); }
