@@ -9,17 +9,21 @@
 const TAU=2*Math.PI, byFamily=new Map();
 for(const r of records){ if(!byFamily.has(r.family)) byFamily.set(r.family,[]); byFamily.get(r.family).push(r); }
 const same=(a,b)=>typeof a==='object'&&a?!!b&&a.re===b.re&&a.im===b.im:typeof a==='string'?a===b:a===Number(b);
-/* Which records a configuration can use: {family, params (the other parameters), plane, value (the parameter of a dynamical plane)} */
+/* Which records a configuration can use: family, normalized params, varied coordinate, plane and selected dynamical value. */
 function locate(c){
   const FK=kernels(), s=FK?.SPACES[c.fractal];
-  if(c.fractal==='multibrot') return {family:'multibrot',params:{d:c.power},plane:true};
-  if(c.fractal==='julia') return Number.isInteger(c.juliaPower)&&c.juliaPower>2&&!['even','angle','split'].includes(c.degreeLens)?{family:'multibrot',params:{d:c.juliaPower},plane:false,value:c.seed}:null;
-  if(c.fractal==='expparam') return {family:'exponential',params:{},plane:true,additive:c.expParamCoord==='additive'};
+  if(c.fractal==='multibrot') return {family:'multibrot',params:{d:c.power},coordinate:'c',plane:true};
+  if(c.fractal==='julia') return Number.isInteger(c.juliaPower)&&c.juliaPower>2&&!['even','angle','split'].includes(c.degreeLens)?{family:'multibrot',params:{d:c.juliaPower},coordinate:'c',plane:false,value:c.seed}:null;
+  if(c.fractal==='expparam') return {family:'exponential',params:{},coordinate:c.expParamCoord==='additive'?'c':'lambda',plane:true,additive:c.expParamCoord==='additive'};
   if(!s||!FK.FAMILIES[s.family].spaces.parameter) return null;
   const params=FK.normalized(s.family,c.fk?.[s.family]);
-  return {family:s.family,params,plane:s.kind==='parameter',value:s.kind==='parameter'?undefined:params[FK.paramKey(s.family)]};
+  const coordinate=s.family==='mcmullen'&&params.slice==='c'?'c':FK.paramKey(s.family);
+  return {family:s.family,params,coordinate,plane:s.kind==='parameter',value:s.kind==='parameter'?undefined:params[coordinate]};
 }
-const applies=(r,at)=>Object.entries(r.fixed||{}).every(([k,v])=>same(v,at.params[k]));
+/* The existing McMullen records are λ coordinates for zⁿ + λ/zᵐ, never c coordinates for the translated slice.
+   This guard also covers direct forSystem calls (e.g. the renormalization panel). Even at c = 0 the selected
+   c-slice is not a λ journey. No translated-slice records have been verified yet. */
+const applies=(r,at)=>!(r.family==='mcmullen'&&(at.params.slice==='c'||at.coordinate==='c'))&&Object.entries(r.fixed||{}).every(([k,v])=>same(v,at.params[k]));
 /* One λ is c = log λ + 2πik in the additive exponential plane. Each counterpart is a point of its own with its own id;
    `canonical` names the stored record it comes from, whose digits (`decimal`) describe λ and not c. */
 const BRANCHES=[-1,0,1], branchId=(id,k)=>id+'-log'+(k<0?'-minus-'+-k:k?'-plus-'+k:'');
@@ -33,7 +37,7 @@ let cached={key:null,list:[]};
 /* Records of one family with these other parameters, accumulation points first. */
 function forSystem(at){
   if(!at) return [];
-  const key=JSON.stringify([at.family,at.params,at.additive||0]);
+  const key=JSON.stringify([at.family,at.coordinate,at.params,at.additive||0]);
   if(cached.key!==key){
     let list=(byFamily.get(at.family)||[]).filter(r=>applies(r,at)); if(at.additive) list=list.flatMap(additive);
     cached={key,list:list.sort((a,b)=>rank(a)-rank(b))};

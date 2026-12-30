@@ -25,6 +25,8 @@ One list of known parameters for every dynamical family except z² + c. The para
 
 A record is identified by equality with its stored double, never by closeness. That says which record is on screen, not that the parameter is mathematically exact: an accumulation point is a numerical estimate with the stated `uncertainty` (at best the rounding of the double), a `verified` record is a numerical solution, and only `exact` records come from a formula, still rounded when stored. `precision(record)` in `library.js` gives the wording used in the interface.
 
+The stored McMullen records are for the unshifted λ-plane only. The translated c-slice has no verified records; its axes and personal pins remain available, but λ landmarks and λ renormalization presets are not offered there (including at c = 0).
+
 In the additive exponential plane one λ appears at c = log λ + 2πik, k = −1, 0, 1. Each counterpart has its own id (`…-log-minus-1`, `…-log`, `…-log-plus-1`) and `canonical` names the stored record.
 
 ## What counts as an accumulation point
