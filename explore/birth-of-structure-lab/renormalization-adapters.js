@@ -7,12 +7,11 @@
    m  multiplier per level, Aₙ cumulative complex scale (αⁿ, or measured from the critical orbit)
 
    Every value comes from the family's own evaluation kernel (family-kernels.js evalF, or zᵈ + c); nothing is replaced by a
-   Taylor polynomial. The registry FAMILIES is the source of truth: a family without a rule below still gets an adapter, with
-   critical points located numerically and the status 'experimental' until a rule and tests are added.
+   Taylor polynomial. The registry FAMILIES is the source of truth: a family without a rule below receives a spatial-only adapter, without a numerical critical-point search.
 
    Capability status
      classical     critical-point renormalization with the native return map
-     experimental  a rescaled native return map without a classical critical point (or without a declared rule)
+     experimental  a rescaled native return map without a classical critical point
      spatial       only the magnification of the native picture; `reason` says why
    A status describes the operator. It never says that a parameter lies on a cascade: see match(). */
 (function(root,factory){
@@ -130,7 +129,7 @@ const RULES={
   henon:{status:'spatial',regular:true,holomorphic:false,reason:'The Hénon state is the pair (z, w) in ℂ². A return map of the visible coordinate alone would not be the original dynamics, so only the slice can be magnified.'}
 };
 const ufpRule=m=>({status:'classical',note:'Critical point 0, order '+m.criticalDegree+'; α and the cascade are those of the stored model.',centers:()=>single(m.criticalDegree)});
-const ruleFor=id=>FK.isUfp(id)?ufpRule(FK.ufpModel(id)):RULES[id]||{status:'experimental',search:true,undeclared:true,reason:'No renormalization rule has been declared and tested for this family yet. Critical points are located numerically.'};
+const ruleFor=id=>FK.isUfp(id)?ufpRule(FK.ufpModel(id)):(Object.hasOwn(RULES,id)?RULES[id]:{status:'spatial',regular:true,undeclared:true,reason:'No renormalization rule has been declared and tested for this family yet. Only spatial magnification is available.'});
 const EXPONENTIAL={family:'exponential',title:'Exponential',status:'spatial',regular:true,reason:'eᶻ has the asymptotic value 0 and no finite critical point. This viewer iterates it in its own kernel without return maps, so only the picture can be magnified.'};
 
 function regularCenter(at){ const q=at&&finite(at)?at:C(0); return [{id:'p'+q.re+','+q.im,re:q.re,im:q.im,order:1,label:at?'chosen point '+R.format(q,6):'regular point 0',free:true,regular:true}]; }
