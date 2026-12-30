@@ -18,7 +18,7 @@ const INDEPENDENT={
   sine:[{lambda:C(1.5,.2)},p=>z=>mul(p.lambda,sin(z))],
   tangent:[{lambda:C(.4,.6)},p=>z=>mul(p.lambda,div(sin(z),cos(z)))],
   cubic:[{lambda:C(-1.5,.1)},p=>z=>add(pow(z,3),mul(p.lambda,z))],
-  joukowski:[{c:C(-.8,.1)},p=>z=>add(add(z,div(C(1),z)),p.c)],
+  joukowski:[{c:C(-.8,.1),n:1},p=>z=>add(add(pow(z,p.n),div(C(1),pow(z,p.n))),p.c)],
   rational:[{c:C(-.6,.1),b:C(.1,.05)},p=>z=>div(add(mul(z,z),p.c),add(C(1),mul(p.b,mul(z,z))))],
   mcmullen:[{lambda:C(-.01,.004),n:3,m:2},p=>z=>add(pow(z,p.n),div(p.lambda,pow(z,p.m)))],
   newton:[{lambda:C(0,.3247)},p=>z=>{const h=C(z.re+.5,z.im),g=R.sub(mul(h,h),mul(p.lambda,p.lambda)),q=C(z.re-1,z.im),v=mul(q,g),d=add(g,mul(q,C(2*h.re,2*h.im)));return R.sub(z,div(v,d));}],
@@ -45,7 +45,7 @@ test('every registered family has a declared capability, and only a supported mo
 });
 
 test('critical points: positions, orders and degeneracies, checked on f′ and by the argument principle',()=>{
-  const cases=[['sine',{}],['cubic',{}],['rational',{}],['mcmullen',{n:3,m:2,lambda:C(.02,.01)}],['elliptic',{}],['newton',{lambda:C(.2,.1)}],['anti',{n:4}],['composition',{}],['zeta',{}],['feignewton',{}],['moonshine',{}],['feigenbaumfp',{}],['feigenbaum6fp',{}],['gskfp',{}]];
+  const cases=[['sine',{}],['cubic',{}],['rational',{}],['joukowski',{n:3}],['mcmullen',{n:3,m:2,lambda:C(.02,.01)}],['elliptic',{}],['newton',{lambda:C(.2,.1)}],['anti',{n:4}],['composition',{}],['zeta',{}],['feignewton',{}],['moonshine',{}],['feigenbaumfp',{}],['feigenbaum6fp',{}],['gskfp',{}]];
   for(const [f,p] of cases){const a=A.adapter(config(f,p)),out=new Float64Array(4);
     for(const q of a.centers.filter(q=>q.free)){
       assert.equal(a.run(1,q.re,q.im,out),0,f+' '+q.id+' is not a pole');assert.ok(Math.hypot(out[2],out[3])<1e-6,f+' f′('+q.id+') = '+Math.hypot(out[2],out[3]));
@@ -54,7 +54,7 @@ test('critical points: positions, orders and degeneracies, checked on f′ and b
   const c=(f,p)=>A.adapter(config(f,p)).centers;
   assert.equal(c('sine')[0].re,Math.PI/2,'sine starts at π/2, not 0');
   assert.equal(c('cubic',{lambda:C(0)})[0].order,3);assert.equal(c('cubic').length,2);
-  assert.equal(c('mcmullen',{n:4,m:3}).length,7);assert.equal(c('elliptic').length,3);
+  assert.equal(c('joukowski',{n:5}).length,10);assert.equal(c('mcmullen',{n:4,m:3}).length,7);assert.equal(c('elliptic').length,3);
   assert.equal(c('mcmullen',{lambda:C(0)}).length,0);assert.equal(c('sine',{lambda:C(0)}).length,0);assert.equal(c('rational',{c:C(10),b:C(.1)}).length,0,'bc = 1 is constant');
   assert.equal(c('newton',{lambda:C(0,Math.sqrt(3)/2)}).filter(q=>q.free).length,0,'at λ = i√3/2 the point 0 is a pole');assert.equal(c('newton',{lambda:C(.5)}).filter(q=>q.free).length,0,'at λ = 1/2 the point 0 is a root');
   near(c('zeta').find(q=>q.re>-3),C(-2.717262829204574),1e-8);   // first zero of ζ′ on the negative axis

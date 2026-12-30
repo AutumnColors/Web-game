@@ -44,7 +44,7 @@
       entry('#ffffff',layer?.geometry?'Member':'Escape detected');entry('#000000',layer?.geometry?'Outside':'No escape detected');return d;
     }
     if(mode==='fjoukportrait'){
-      for(const [c,t] of [[rgb(50,100,190),'Both approach infinity'],[rgb(255,154,67),'+1 finite · −1 infinity'],[rgb(83,220,185),'+1 infinity · −1 finite'],[rgb(155,105,225),'Both finite'],[rgb(221,80,156),'Pole hit'],[rgb(100,111,128),'Unresolved']])entry(c,t);
+      for(const [c,t] of [[rgb(50,100,190),'Both approach infinity'],[rgb(255,154,67),'c + 2 finite · c − 2 infinity'],[rgb(83,220,185),'c + 2 infinity · c − 2 finite'],[rgb(155,105,225),'Both finite'],[rgb(221,80,156),'Pole hit'],[rgb(100,111,128),'Unresolved']])entry(c,t);
       return d;
     }
     if(mode==='fjoukbasin'){

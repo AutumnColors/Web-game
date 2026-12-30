@@ -184,3 +184,15 @@ test('Atlas launches native overlays with the correct return clock',()=>{
  assert.match(open('mandelbrot-point:fibonacci','renorm-fibonacci-overlay').get('pathClock'),/^fib,1,2,9$/);
  const sine=open('param:sine-doubling');assert.equal(sine.get('f'),'sine');assert.equal(sine.get('rc'),'3');
 });
+
+test('Joukowsky degree is a defining coordinate but legacy quadratic plane and identity remain unchanged',()=>{
+  const c=C(-1);
+  assert.equal(A.identity('joukowski',{c}),'joukowski|c=-1,0');
+  assert.equal(A.planeOf('joukowski',{c}).plane,'joukowski|');
+  for(let n=2;n<=5;n++){
+    const o=atlas.get('fk:joukowski-degree-'+2*n);
+    assert.deepEqual(o.coords,{n,c});
+    assert.notEqual(A.identity('joukowski',o.coords),A.identity('joukowski',{c}));
+    assert.equal(A.planeOf('joukowski',o.coords).plane,'joukowski|n='+n);
+  }
+});
