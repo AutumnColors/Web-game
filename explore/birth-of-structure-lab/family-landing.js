@@ -72,11 +72,10 @@
  const degrees=document.createElement('div');for(let d=3;d<=8;d++){const b=button('d = '+d,()=>launch('multibrot',{...clone(DEFAULTS),power:d}));b.dataset.degree=d;degrees.append(b);}multi.append(degrees);root.append(multi);
  const atlas=document.createElement('a');atlas.id='atlas-entry';atlas.className='opt';atlas.href='../mathematical-atlas/';
  atlas.innerHTML='<b>Mathematical Atlas →</b><small>Find any system, function or fractal, or create your own</small>';root.append(atlas);
- const favorites=document.createElement('a');favorites.className='opt';favorites.href='../mathematical-atlas/#cat=favorites';favorites.textContent='★ Atlas favorites';root.append(favorites);
  const families=document.createElement('details');families.id='all-families';families.className='landing-section';
  const familiesTitle=document.createElement('summary');familiesTitle.textContent='Families';families.append(familiesTitle);root.append(families);
  // Keep display order independent of the orbit kernel registry.
- const featured=AtlasSpaces.SPACES.filter(s=>s.featured&&s.lab).map(s=>s.lab);
+ const featured=['polynomial','universality'];
  const ordered=[...featured.map(id=>DYNAMICAL_FAMILIES.find(f=>f.id===id)),
    ...DYNAMICAL_FAMILIES.filter(f=>!featured.includes(f.id)&&!FamilyKernels.isUfp(f.id))];
  function modularRow(){

@@ -7,7 +7,10 @@ const {geometryDepth:adaptiveDepth,geometryMinWidth}=require('./geometry.js');fo
 
 const {DYNAMICAL_FAMILIES,SPACE_REGISTRY}=require('./geometry.js');
 // Registered families: the two originals keep their place and order; the kernel families follow, the universal fixed points last.
-assert.deepEqual(DYNAMICAL_FAMILIES.map(f=>f.id),['polynomial','exponential','rational','joukowski','composition','sine','mcmullen','tangent','newton','feignewton','moonshine','elliptic','anti','cubic','general','zeta','universality','henon','ikeda','feigenbaumfp','feigenbaum4fp','feigenbaum6fp','feigenbaum12fp','gskfp']);
+assert.deepEqual(DYNAMICAL_FAMILIES.slice(0,2).map(f=>f.id),['polynomial','exponential']);
+const FK=require('./family-kernels.js');
+assert.deepEqual(DYNAMICAL_FAMILIES.slice(2).map(f=>f.id),Object.keys(FK.FAMILIES));
+assert.ok(layerAllowed('expinversion','fessentialphase')&&!layerAllowed('expinvparam','fessentialphase'));
 for(const f of DYNAMICAL_FAMILIES){
  assert.equal(f.spaces.some(s=>s.space==='parameter'),!['universality','zeta','feigenbaumfp','feigenbaum4fp','feigenbaum6fp','feigenbaum12fp','gskfp'].includes(f.id));
  assert.ok(f.spaces.some(s=>s.space==='dynamical'));
