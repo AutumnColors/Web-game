@@ -13,6 +13,10 @@ Required preflight for ChatGPT, Claude and human contributors. Read this guide b
 
 Universal fixed points (category `universal-fixed-point`) follow [UNIVERSAL-FIXED-POINTS.md](UNIVERSAL-FIXED-POINTS.md) in addition: each model brings its own construction, and `universal-fixed-points.test.cjs` / `universal-fixed-points.browser.test.cjs` must cover it.
 
+### Layers and overlays
+
+The viewer asks `capabilities.js` whether a layer, the zero contours, periodic cycles or chaotic bands are defined for a configuration. A family's own `layers` list still decides its base layers. The three overlays stay unavailable for a new family unless their `check` is extended with tests. See [CAPABILITIES.md](CAPABILITIES.md).
+
 ### Renormalization
 
 Every family needs a rule in `RULES` of `renormalization-adapters.js`: its status (`classical`, `experimental` or `spatial`), its critical points with their local order, and a reason whenever classical critical-point renormalization does not exist. Return maps, measured scales, class matching, links, markers and the panel are shared and need no change. `renormalization-adapters.test.cjs` fails for a family without a rule; add an independently written formula to its `INDEPENDENT` table before calling the family `classical`. See [RENORMALIZATION.md](RENORMALIZATION.md).

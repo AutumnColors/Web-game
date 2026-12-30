@@ -7,7 +7,7 @@ const M=ChaoticBands,Z=UniversalityReturnField.complex;
 let enabled=true,revision=0,selected=-1,selectedKey=null;
 const cache=new Map(),limits=new Set(),key=c=>c.re+','+c.im;
 const colors=['#fbbf24','#fb7185','#22d3ee','#a78bfa','#34d399','#f97316','#60a5fa','#e879f9'];
-const available=c=>c.fractal==='julia'&&c.juliaPower===2&&!c.polar&&!c.logPolar&&!c.bottcher&&!c.expCoord&&!c.clean&&!c.degreeMode;
+const ID='overlay:chaoticBands',available=c=>Capabilities.drawn(c,ID);
 function put(k,r){cache.delete(k);cache.set(k,r);if(cache.size>64)cache.delete(cache.keys().next().value);return r;}
 function remember(point){
  const k=key(point.c);
@@ -15,7 +15,7 @@ function remember(point){
  else if(point.landing&&point.c.im!==0){const v=M.verify(point.c,point.landing.period,point.landing.preperiod);if(v)put(k,M.phases(v));}
 }
 function result(c){
- if(!available(c))return {status:'unsupported',reason:'Quadratic Cartesian Julia views only.'};
+ if(!available(c))return {status:'unsupported',reason:Capabilities.note(ID)};
  const k=key(c.seed);
  if(limits.has(k)||isJuliaAccumulation(2,c.seed.re,c.seed.im))return {status:'unresolved',reason:'Accumulation · no finite chaotic band count assigned.'};
  return cache.get(k)||put(k,M.inspect(c.seed));
@@ -56,7 +56,7 @@ function draw(g,c,project,{mini=false}={}){
 }
 function toggle(v){enabled=!!v;selected=-1;revision++;needDraw=true;}
 function mount(root){
- if(cfg.fractal!=='julia'||cfg.juliaPower!==2)return;
+ if(!Capabilities.offered(cfg,ID))return;
  const label=document.createElement('label'),input=document.createElement('input'),hint=document.createElement('small'),select=document.createElement('select'),focus=document.createElement('button');
  input.type='checkbox';input.id='chaotic-band-toggle';input.checked=enabled;
  label.append(input,' Chaotic bands / complex phases');hint.id='chaotic-band-status';hint.setAttribute('role','status');
