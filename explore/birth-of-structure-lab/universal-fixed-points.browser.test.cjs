@@ -38,7 +38,7 @@ test('mode switch keeps camera, selected coordinate and layer; the pin survives 
   await page.evaluate(()=>setMandelbrotPin({re:1.25,im:0.5}));
   const camera=()=>page.evaluate(()=>({...window.FractalLab.view}));
   const before=await camera();
-  if(!await panel.isVisible())await page.getByRole('button',{name:'Layers',exact:true}).click();await page.locator('#layer-computation > summary').click();
+  await page.getByRole('button',{name:'Layers',exact:true}).click();await page.locator('#layer-computation > summary').click();
   await page.getByRole('combobox',{name:'Dynamical mode',exact:true}).selectOption('scaled');
   await page.getByRole('button',{name:'Apply changes',exact:true}).click();
   assert.equal(await page.evaluate(()=>cfg.fk.feigenbaumfp.mode),'scaled');
