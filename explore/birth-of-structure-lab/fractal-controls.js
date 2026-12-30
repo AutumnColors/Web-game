@@ -2,7 +2,7 @@
 /* Iterations, precision mode and the system's own parameters. Hosted collapsed inside Layers (embedded) since the
    separate Fractal controls circle was removed; changing the fractal itself is the back arrow / family launcher. */
 function mountFractalControls(root,close,{embedded=false}={}){
- const next=clone(cfg),family=cfg.fractal,geo=isGeometry(family),busy=()=>!!(window.birthExpeditionActive?.()||window.birthRecordingActive?.());
+ const initial=clone(cfg),next=clone(cfg),family=cfg.fractal,geo=isGeometry(family),busy=()=>!!(window.birthExpeditionActive?.()||window.birthRecordingActive?.());
  if(!embedded){const title=document.createElement('b');title.textContent=eng.name;root.append(title);}
  const note=document.createElement('p');note.className='note';note.textContent='Change the calculation without moving the camera. Apply when ready.';root.append(note);
  const form=document.createElement('div');form.style.cssText='display:grid;gap:12px';root.append(form);
@@ -30,8 +30,21 @@ function mountFractalControls(root,close,{embedded=false}={}){
  }
  const msg=document.createElement('p');msg.className='note';msg.setAttribute('role','status');root.append(msg);
  const kernelMsgText=()=>kernelMsg.textContent;
- addButton('Apply changes',()=>{if(busy()){msg.textContent='Stop the active expedition or recording first.';return;}if(cfg.fractal!==family){msg.textContent='Fractal changed; reopen this panel.';return;}if(seedInput&&seedInput.value!==initialSeedText){const c=parseC(seedInput.value);if(!c){msg.textContent='Enter a valid complex parameter c.';return;}next.seed=c;}if(applyKernel&&!applyKernel()){msg.textContent=kernelMsgText();return;}if(geo)Object.assign(next,geometryParameters(next));const keep={...view};window.FractalLab.apply(next,keep);window.birthClearInitialCheckpoint?.();close();});
+ addButton('Apply changes',()=>{if(busy()){msg.textContent='Stop the active expedition or recording first.';return;}if(cfg.fractal!==family){msg.textContent='Fractal changed; reopen this panel.';return;}if(seedInput&&seedInput.value!==initialSeedText){const c=parseC(seedInput.value);if(!c){msg.textContent='Enter a valid complex parameter c.';return;}next.seed=c;}if(applyKernel&&!applyKernel()){msg.textContent=kernelMsgText();return;}if(geo)Object.assign(next,geometryParameters(next));const keep={...view};window.FractalLab.apply(mergeComputationDraft(cfg,initial,next),keep);window.birthClearInitialCheckpoint?.();close();});
  addButton(embedded?'Reset computation':'Reset fractal controls',()=>{if(busy()){msg.textContent='Stop the active expedition or recording first.';return;}if(cfg.fractal!==family){msg.textContent='Fractal changed; reopen this panel.';return;}const reset=clone(cfg);if(geo){reset.geometryDepth=0;for(const d of GEOMETRY_CONTROLS[family])reset[d.key]=d.value;}else{reset.iter=DEFAULTS.iter;reset.radius=DEFAULTS.radius;if(family==='julia'){reset.fullOrbit=DEFAULTS.fullOrbit;reset.juliaPower=DEFAULTS.juliaPower;reset.seed={...DEFAULTS.seed};}if(family==='multibrot')reset.power=DEFAULTS.power;if(SPACE_REGISTRY[family]?.kernel){const f=SPACE_REGISTRY[family].family;reset.fk=FamilyKernels.cloneParams(reset.fk);reset.fk[f]=FamilyKernels.normalized(f,FamilyKernels.FAMILIES[f].defaults);}}window.FractalLab.apply(reset,{...view});window.birthClearInitialCheckpoint?.();close();});
  if(!embedded)addButton('Choose another fractal',()=>{if(busy()){msg.textContent='Stop the active expedition or recording first.';return;}close();(window.openFamilyLanding||openCfg)();});
 }
 
+
+// Rebase the computation draft onto the current viewer state. Instrument, palette,
+// overlay and camera choices can change while the embedded panel remains open.
+function mergeComputationDraft(current,initial,draft){
+ const result={...current};
+ for(const key of Object.keys(draft)){
+  if(JSON.stringify(draft[key])===JSON.stringify(initial[key]))continue;
+  const plain=v=>v!==null&&typeof v==='object'&&!Array.isArray(v);
+  result[key]=plain(draft[key])&&plain(initial[key])&&plain(current[key])
+   ?mergeComputationDraft(current[key],initial[key],draft[key]):draft[key];
+ }
+ return result;
+}
