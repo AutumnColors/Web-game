@@ -1,6 +1,74 @@
 {
   "entries": [
     {
+      "date": "2026-12-30",
+      "title": "Singular limits, two-sided accumulation and sensitivity",
+      "sections": [
+        {
+          "heading": "Established mathematics",
+          "paragraphs": [
+            "For positive integers n and m, a nonzero pole coefficient gives a rational map of degree n+m, with a pole of order m at zero. At exactly zero coefficient the reduced map is a polynomial of degree n; convergence is locally uniform away from zero, but not uniform across the pole. Exponential inversion instead produces an essential singularity at zero for nonzero coefficient.",
+            "For the generalized Joukowsky family, the 2k finite critical points satisfy z^(2k)=1 and have critical values c±2. Each is locally quadratic. This is a necessary local feature of quadratic universality, not sufficient evidence of identical renormalization combinatorics."
+          ],
+          "formulas": [
+            "f_{\\lambda,c}(z)=z^n+\\lambda z^{-m}+c",
+            "f_{0,c}(z)=z^n+c",
+            "E_{\\lambda,c}(z)=\\lambda e^{1/z^m}+c",
+            "J_{k,c}(z)=z^k+z^{-k}+c,\\qquad J'_{k,c}(z)=kz^{-k-1}(z^{2k}-1)"
+          ]
+        },
+        {
+          "heading": "Two roads to accumulation",
+          "paragraphs": [
+            "We compared attracting cycles approaching the quadratic Feigenbaum parameter from the right with chaotic bands approaching from the left. Rescaling return maps exposes structure that disappears in a fixed camera. The real limiting invariant Cantor set should not be confused with the entire complex Julia set. Different scaled parameter offsets can produce different limiting return-map portraits."
+          ],
+          "formulas": [
+            "c_*\\approx-1.40115518909205",
+            "D_n(c)=f_c^{\\circ 2^n}(0),\\quad S_n=D_n/D_0",
+            "R_{c,n}(u)=S_n^{-1}f_c^{\\circ 2^n}(S_nu)"
+          ]
+        },
+        {
+          "heading": "Reported numerical observations",
+          "paragraphs": [
+            "In the rational pole-preimage experiment, selected depths 0,1,3,...,511 gave reported parameter and spatial ratios near 4.66920 and 2.50099 respectively. These were not independently reproduced for this entry. Crucially, the depth sequence and inverse branch selection already encoded period doubling, so the experiment is not an independent discovery of alpha or delta.",
+            "For the real map x+1/x−1, negative initial points map to values at most −3 and then decrease without bound. Small positive seeds exhibit a long transient toward the parabolic fixed point 1. A delay law with leading term 1/epsilon and a logarithmic correction was proposed; the stopping threshold and asymptotic error need explicit verification."
+          ],
+          "formulas": [
+            "z=\\frac{w-c\\pm\\sqrt{(w-c)^2-4}}{2}",
+            "q_n=2^n-1",
+            "N(\\varepsilon)\\stackrel{?}{=}\\varepsilon^{-1}+\\log(\\varepsilon^{-1})+O(1)"
+          ]
+        },
+        {
+          "heading": "Sensitivity and measurement",
+          "paragraphs": [
+            "We reviewed sensitivity ridges, finite-time Lyapunov rates and the distinction between initial-condition and parameter derivatives. For holomorphic maps at regular orbit points the chain rule gives the initial-condition response as a product; the parameter response instead obeys an inhomogeneous recurrence. On the sphere a coordinate-invariant norm can be used. At the Feigenbaum critical attractor typical asymptotic Lyapunov rates vanish; finite-time responses can still be structured and nonexponential. The exact ridge rendering formula in each lab family was not verified here."
+          ],
+          "formulas": [
+            "A_{j+1}=f_c'(z_j)A_j,\\qquad A_0=1",
+            "B_{j+1}=f_c'(z_j)B_j+\\partial_c f_c(z_j)",
+            "L_N=N^{-1}\\log|A_N|",
+            "\\|Df(z)\\|_{\\mathrm{sph}}=|f'(z)|\\frac{1+|z|^2}{1+|f(z)|^2}"
+          ]
+        },
+        {
+          "heading": "Conjectures and open questions",
+          "paragraphs": [
+            "Does the generalized Joukowsky family share quadratic period-doubling constants across exponents 1–5 when matched critical orbits and combinatorics are used? Distinguish local critical degree from global rational degree and account for competing critical orbits.",
+            "Which structures persist as the pole coefficient tends to zero, and which are confined to shrinking scales? Compare fixed-camera portraits with rescaled portraits and vary the complex approach direction.",
+            "Can a pole-preimage selection rule recover scaling without presupposing dyadic depths? Can sensitivity ridges be explained by orbit derivatives rather than rendering thresholds? Compare equivalent observables across families and distinguish finite-time diagnostics from asymptotic invariants."
+          ]
+        },
+        {
+          "heading": "Bottom line",
+          "paragraphs": [
+            "A singular limit can change the global degree while preserving local dynamics away from the singularity. Renormalization and carefully matched response observables let us test what survives, but neither visual resemblance nor a preselected cascade proves universality."
+          ]
+        }
+      ]
+    },
+    {
       "date": "2026-12-29",
       "title": "Different global worlds, one local universality",
       "sections": [
