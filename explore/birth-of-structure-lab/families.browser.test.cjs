@@ -219,7 +219,7 @@ test('Joukowsky exponent selection and parameter-to-Julia navigation on mobile',
     await page.locator('#unified-panel').getByLabel('Exponent n (degree 2n)',{exact:true}).fill('4');
     await page.locator('#unified-panel').getByRole('button',{name:'Apply changes'}).click();await settle(page);
     assert.equal(await page.evaluate(()=>cfg.fk.joukowski.n),4);
-    await page.getByRole('button',{name:'Close panel'}).click();
+    assert.equal(await page.locator('#unified-panel').isVisible(),false,'Apply closes the computation panel');
     await page.evaluate(()=>{const [x,y]=toScreen(-1,0);pin=null;placePin(x,y);JuliaLens.show(pin);});
     await page.locator('#julia-lens [data-family-open]').click();await settle(page);
     assert.deepEqual(await page.evaluate(()=>[cfg.fractal,cfg.fk.joukowski.n]),['joukowski',4]);
