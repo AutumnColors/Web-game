@@ -1579,6 +1579,22 @@ function validate(fam,p){
   if(fam==='elliptic'){ const L=latticeOf(q); if(L.error) return L.error; }
   return null;
 }
+// Affine conjugacy w = s z. The identity of the original saved map is
+// unchanged. For n=1 the leading multiplier cannot be removed this way.
+function laurentEquivalent(raw){
+  const p=normalized('laurent',raw),a=cAbs(p.a);
+  if(validate('laurent',p)||!a||p.n<2)return null;
+  const t=Math.atan2(p.a.im,p.a.re)/(p.n-1),l=Math.log(a)/(p.n-1),r=Math.exp(l);
+  const scale=C(r*Math.cos(t),r*Math.sin(t)), mult=(z,k)=>{
+    if(!cAbs(z))return C(0);
+    const h=Math.exp(Math.log(cAbs(z))+k*l),angle=Math.atan2(z.im,z.re)+k*t;
+    return C(h*Math.cos(angle),h*Math.sin(angle));
+  };
+  const same=p.a.re===1&&p.a.im===0,b=same?p.b:mult(p.b,p.m+1),c=same?p.c:mult(p.c,1);
+  if(![scale,b,c].every(z=>Number.isFinite(z.re)&&Number.isFinite(z.im)&&Number.isFinite(cAbs(z)))||!cAbs(scale)||
+    cAbs(p.b)>0&&!cAbs(b)||cAbs(p.c)>0&&!cAbs(c))return null;
+  return {scale,b,c,n:p.n,m:p.m,same};
+}
 // Worker parameters for one space. maxIt is filled in by the caller.
 // opt.ret = {period, q, scale} (see returnOf): the kernel then iterates the renormalized return map
 function workerParams(spaceId,fkAll,opt={}){
@@ -2466,7 +2482,7 @@ function writePixel(L,i,q){
 }
 
 return {relativeLift:K.relativeLift,relativeForward:K.relativeForward,kernelSource:familyKernel.toString(),familyKernel,kernel:K,UNIVERSAL_MODELS,UFP_MODELS,UFP_LAYERS,UFP_UNRESTRICTED_LAYERS,isUfp,ufpModel,ufpUnrestricted,ufpFixedPointsIn,ufpEvaluate,ufpCriticalPoints,ufpFixedPoints,FAMILIES,SPACES,MODES,MODE_IDS,viewerLayerAllowed,STATES,STATE_RGB,ROUTES,LATTICES,MARKERS,HASH_KEYS,
-  isHMap,defaults,cloneParams,normalized,validate,workerParams,nchOf,computeFlags,joukResponseMode,joukResponseIterations,JOUK_RESPONSE_STEPS,systemKey,homeView,ruleText,engine,iterations,hashParts,fromHash,hashFor,parseComplex,
+  isHMap,defaults,cloneParams,normalized,validate,laurentEquivalent,workerParams,nchOf,computeFlags,joukResponseMode,joukResponseIterations,JOUK_RESPONSE_STEPS,systemKey,homeView,ruleText,engine,iterations,hashParts,fromHash,hashFor,parseComplex,
   MAX_RETURN,RETURN_LAYERS,returnLayer,returnKey,returnBlocked,returnOf,fromReturn,toReturn,nativeMarkers,
   otherSpace,parameterSlice,withParameter,dynamicalConfig,parameterConfig,classifyPoint,distinguishedOrbit,selectedCycle,verifyPreset,orbit,markers,colorize,renderTile,writePixel,latticeOf,ellipticParams,weierstrass,spaceOf,familyOf,paramKey,C};
 });

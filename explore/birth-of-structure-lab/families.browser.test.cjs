@@ -88,11 +88,13 @@ for(const F of FAMILIES) test(F.id+' family: landing, configuration, layers, sen
     await page.locator('#julia-lens [data-family-open]').click(); await settle(page);
     const full=await page.evaluate(()=>({f:cfg.fractal,p:FamilyKernels.normalized(SPACE_REGISTRY[cfg.fractal].family,cfg.fk[SPACE_REGISTRY[cfg.fractal].family])[FamilyKernels.paramKey(SPACE_REGISTRY[cfg.fractal].family)],lens:document.getElementById('julia-lens').hidden}));
     assert.equal(full.f,F.dyn); assert.ok(Math.hypot(full.p.re-F.probe.re,full.p.im-F.probe.im)<1e-9*(1+Math.hypot(F.probe.re,F.probe.im))+1e-12,'the full viewer shows the probed parameter'); assert.equal(full.lens,true);
-    // optional markers: off by default, independently switchable
-    assert.equal(await page.evaluate(()=>FamilyUI.enabled.get(cfg.fractal)?.size||0),0);
+    // Intrinsic landmarks default on; opt-in geometry remains independent.
+    const defaults=await page.evaluate(()=>[...FamilyUI.selected()]);
     await page.getByRole('button',{name:'Layers'}).click();
-    const marker=page.locator('#unified-panel input[data-marker]').first(); await marker.check();
-    assert.equal(await page.evaluate(()=>FamilyUI.enabled.get(cfg.fractal).size),1);
+    const marker=page.locator('#unified-panel input[data-marker]').first(),kind=await marker.getAttribute('data-marker'),was=await marker.isChecked();
+    assert.equal(was,defaults.includes(kind));await marker.setChecked(!was);
+    assert.equal(await page.evaluate(k=>FamilyUI.selected().has(k),kind),!was);
+    await marker.setChecked(was);assert.equal(await page.evaluate(k=>FamilyUI.selected().has(k),kind),was);
     await page.getByRole('button',{name:'Close panel'}).click();
     // parameter plane from the landing: mathematical presets of the family where it has family-level settings
     await page.goto(url,{waitUntil:'load'});
@@ -229,7 +231,7 @@ test('Joukowsky exponent selection and parameter-to-Julia navigation on mobile',
   }finally{await browser.close();}
 });
 
-test('Laurent: native planes, Atlas editor and one explicit research direction with camera preservation',async()=>{
+test('PR smoke: Laurent: native planes, Atlas editor and one explicit research direction with camera preservation',async()=>{
   const browser=await chromium.launch({headless:true,...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{})});
   try{
     const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});

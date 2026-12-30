@@ -38,7 +38,7 @@ test('mode switch keeps camera, selected coordinate and layer; the pin survives 
   await page.evaluate(()=>setMandelbrotPin({re:1.25,im:0.5}));
   const camera=()=>page.evaluate(()=>({...window.FractalLab.view}));
   const before=await camera();
-  await page.getByRole('button',{name:'Layers',exact:true}).click();await page.locator('#layer-computation > summary').click();
+  if(!await panel.isVisible())await page.getByRole('button',{name:'Layers',exact:true}).click();await page.locator('#layer-computation > summary').click();
   await page.getByRole('combobox',{name:'Dynamical mode',exact:true}).selectOption('scaled');
   await page.getByRole('button',{name:'Apply changes',exact:true}).click();
   assert.equal(await page.evaluate(()=>cfg.fk.feigenbaumfp.mode),'scaled');
@@ -82,11 +82,12 @@ test('Stage 1: quartic Feigenbaum and GSK tripling open from the gallery, label 
   // continuation-specific layers are not offered for the unrestricted models
   await page.getByRole('button',{name:'Layers',exact:true}).click();
   const panel=page.locator('#unified-panel');
-  for(const name of ['Analytic domain Ŵ','Continuation generation','Estimated evaluation error','Green\'s potential']) assert.equal(await panel.getByRole('button',{name,exact:true}).count(),0,name);
-  await panel.getByRole('button',{name:'Function phase',exact:true}).click();await settle(page);
+  await panel.locator('#instrument-category').selectOption('family');
+  for(const id of ['ufpdomain','ufpgen','ufperror','potential']) assert.equal(await page.evaluate(id=>LabInstruments.catalog(MODES,m=>allowedFor(cfg,m)).some(x=>x.id===id),id),false,id);
+  await panel.locator('#instrument-observable').selectOption('ufpfphase');await settle(page);
   await page.evaluate(()=>setMandelbrotPin({re:0.2,im:0.1}));
   const before=await page.evaluate(()=>({...view}));
-  await page.getByRole('button',{name:'Layers',exact:true}).click();await page.locator('#layer-computation > summary').click();
+  if(!await panel.isVisible())await page.getByRole('button',{name:'Layers',exact:true}).click();await page.locator('#layer-computation > summary').click();
   await page.getByRole('combobox',{name:'Dynamical mode',exact:true}).selectOption('scaled');
   await page.getByRole('button',{name:'Apply changes',exact:true}).click();await settle(page);
   assert.deepEqual(await page.evaluate(()=>[cfg.fk.gskfp.mode,cfg.mode,pin&&pin.re,pin&&pin.im,eng.rule.includes('g(z/α)')]),['scaled','ufpfphase',0.2,0.1,true]);

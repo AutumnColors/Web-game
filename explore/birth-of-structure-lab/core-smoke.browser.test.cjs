@@ -83,16 +83,19 @@ test('PR smoke: shared orbit history legend follows the Julia base layer',()=>ph
  assert.match(await legend.innerText(),/Infinity/);
  const job=await page.evaluate(()=>{window.__orbitHistoryTestBuffer=base.OH;return cur.id;});
  await page.getByRole('button',{name:'Layers',exact:true}).click();
- await page.getByRole('button',{name:'Orbit journey',exact:true}).click();
+ const camera=await page.evaluate(()=>({...view}));
+ const pole=page.locator('#landmark-controls [data-marker=poles]');assert.equal(await pole.isChecked(),true);await pole.uncheck();
+ await page.locator('#instrument-observable').selectOption('orbitJourney');
+ assert.equal(await pole.isChecked(),false);assert.deepEqual(await page.evaluate(()=>({...view})),camera);
  assert.equal(await legend.evaluate(e=>e.open),true);
  assert.match(await legend.innerText(),/Pole → distant → critical/);
- await page.getByRole('button',{name:'Layers',exact:true}).click();
- await page.getByRole('button',{name:'Orbit decision time',exact:true}).click();
+ await page.locator('#instrument-observable').selectOption('orbitTime');await page.getByRole('button',{name:'Close panel'}).click();
  assert.match(await legend.innerText(),/40/);
  assert.match(await legend.innerText(),/logarithmic/);
  // The address bar intentionally updates after the shared 250 ms hash debounce.
  await page.waitForFunction(()=>new URLSearchParams(location.hash.slice(1)).get('m')==='orbitTime');
  assert.equal(await page.evaluate(()=>readHash(location.hash).c.mode),'orbitTime','the selected diagnostic survives the URL reader');
+ assert.equal(await page.evaluate(()=>readHash(location.hash).c.landmarkPrefs.kinds.includes('poles')),false,'explicit landmark preference survives the URL reader');
  assert.equal(await page.evaluate(j=>cur.id===j&&base.OH===window.__orbitHistoryTestBuffer,job),true);
  await legend.locator('summary').click();
  await page.evaluate(()=>setMode('orbitDestination'));
@@ -107,7 +110,7 @@ journey('colored sensitivity ridges share geometry and lock range',()=>phone(asy
  await page.waitForFunction(()=>settled(),null,{timeout:15000});
  await page.getByRole('button',{name:'Layers',exact:true}).click();
  const panel=page.locator('#unified-panel');
- await panel.getByRole('button',{name:'Sensitivity ridges — Phase',exact:true}).click();
+ await panel.locator('#instrument-encoding').selectOption('Phase');
  await page.waitForFunction(()=>settled());
  const result=await page.evaluate(()=>{
   const black=RidgeColors.BLACK,W=base.W,H=base.H;
@@ -117,9 +120,7 @@ journey('colored sensitivity ridges share geometry and lock range',()=>phone(asy
   return {count,bad,colors:colors.size,mode:cfg.mode};
  });
  assert.equal(result.mode,'ridgephase');assert.ok(result.count>10&&result.colors>1);assert.equal(result.bad,0);
- await page.getByRole('button',{name:'Layers',exact:true}).click();
- await panel.getByRole('button',{name:'Sensitivity ridges — Magnitude',exact:true}).click();
- await page.getByRole('button',{name:'Layers',exact:true}).click();   // colour and coordinates live in Layers
+ await panel.locator('#instrument-encoding').selectOption('Magnitude'); // stays on the ridge representation
  const lock=page.getByRole('button',{name:'Lock current scale',exact:true});await lock.click();
  const range=await page.evaluate(()=>cfg.ridgeMagnitudeRange);assert.ok(range[1]>range[0]);
  await page.waitForFunction(()=>location.hash.includes('rmr='));
@@ -1331,7 +1332,8 @@ test('PR smoke: g* and H open from the Atlas in the native viewer',()=>phone(asy
  assert.match(await page.evaluate(()=>classify(1.1,0,eng).text),/1.245809776.*period 1.*30 steps/);
  assert.match(await page.evaluate(()=>classify(1,0,eng).text),/Undecided after 64/);
  await page.getByRole("button",{name:"Layers",exact:true}).click();
- await page.getByRole("button",{name:"H · Convergence time",exact:true}).click();
+ await page.locator("#instrument-category").selectOption("fate");
+ await page.locator("#instrument-observable").selectOption("htime");
  assert.equal(await page.evaluate(()=>cfg.mode),"htime");
  await page.goto('about:blank'); // Force a new document so startup reads the link.
  await page.goto(URL+'#f=universality&ku=unstable-h&m=ugeometry&x=0&y=0&w=3.2');
@@ -1357,3 +1359,18 @@ test('PR smoke: independent Periodic Cycles overlay and primitive-period filters
  assert.equal(await page.evaluate(()=>PeriodicCyclesOverlay.groups(cfg).length),0);
  await toggle.uncheck();assert.equal(await page.evaluate(()=>PeriodicCyclesOverlay.enabled()),false);
 },URL+'#f=julia&jp=2&c=-1,0&x=0&y=0&w=3.4&m=escape'));
+
+
+test('PR smoke: exponential landmarks are independent of instrument configuration',()=>phone(async page=>{
+ const before=await page.evaluate(()=>({camera:{...view},system:expoSystem(cfg)}));
+ await page.getByRole('button',{name:'Layers',exact:true}).click();
+ const active=await page.evaluate(()=>[...FamilyUI.selected()]);
+ assert.ok(active.includes('asymptotic-values')&&active.includes('distinguished-start'));
+ await page.locator('[data-marker="asymptotic-values"]').uncheck();
+ await page.locator('#instrument-category').selectOption('none');
+ assert.equal(await page.evaluate(()=>cfg.mode),'none');
+ assert.deepEqual(await page.evaluate(()=>({camera:{...view},system:expoSystem(cfg)})),before);
+ assert.equal(await page.locator('[data-marker="asymptotic-values"]').isChecked(),false);
+ assert.equal(await page.locator('[data-marker="distinguished-start"]').isChecked(),true);
+ await page.waitForFunction(()=>location.hash.includes('lm='));
+},URL+'#f=exponential&ef=centered&el=0,1&m=xbasin&x=0&y=0&w=5&it=40'));

@@ -128,3 +128,28 @@ test('external rays and Yoccoz preserve the existing plane and chart restriction
   }
   assert.equal(X.available(base('julia',{seed:reference}),'tool:yoccoz'),false,'no provider reference, no puzzle');
 });
+
+test('instrument projection preserves every native mode and the capability gate',()=>{
+  const I=require('./instruments.js');
+  const ids=N.modes();
+  const modes=ids.map(v=>({v,t:v}));
+  const groups=new Set(I.GROUPS.map(([id])=>id).concat('legacy'));
+  for(const f of planes){
+    const c=base(f);
+    const rows=I.catalog(modes,m=>X.available(c,'layer:'+m));
+    assert.deepEqual(rows.map(r=>r.id),ids.filter(m=>X.available(c,'layer:'+m)));
+    for(const r of rows)assert.ok(groups.has(r.group),r.id);
+    for(const g of I.groups(rows))assert.ok(rows.some(r=>r.group===g[0]));
+  }
+  for(const id of ['jointmag','jointphase','vdiv','vcurl'])assert.equal(I.describe(id).group,'legacy');
+  assert.equal(I.describe('none').group,'none');
+  assert.notEqual(I.describe('fftle').observable,I.describe('fradius').observable);
+  assert.notEqual(I.describe('fsph').time,I.describe('fratsph').time);
+  assert.notEqual(I.describe('phase').encoding,I.describe('faxis').encoding);
+  assert.notEqual(I.describe('waves').mask,I.describe('sens').mask);
+  assert.equal(I.describe('fregions').observable,I.describe('fradius').observable);
+  const ridges=['ridges','ridgephase','ridgemagnitude'].map(I.describe);
+  assert.equal(I.candidates(ridges,ridges[0],'encoding','Phase').id,'ridgephase');
+  assert.equal(I.candidates(ridges,ridges[1],'encoding','Magnitude').id,'ridgemagnitude');
+  assert.equal(I.candidates(ridges,ridges[0],'metric','Spherical'),null);
+});

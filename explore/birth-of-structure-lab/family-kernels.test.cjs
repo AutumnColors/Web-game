@@ -910,3 +910,12 @@ test('Laurent native space: exact coefficients, c-plane, landmarks and named map
   assert.ok(Math.abs(Math.hypot(q.a.re,q.a.im)-.87)<1e-15);
   assert.ok(Math.abs(Math.atan2(q.a.im,q.a.re)-Math.PI/6)<1e-15);
 });
+
+test('Laurent monic comparison is an affine conjugacy, without merging saved identities',()=>{
+ const p={a:C(.9,.2),b:C(.1,-.04),c:C(-.75,.22),n:3,m:2},q=FK.laurentEquivalent(p);
+ assert.ok(q&&!q.same);const s=[q.scale.re,q.scale.im],z=[.63,.21],w=cm(s,z);
+ const F=K.laurentParams(p.a,p.b,p.c,p.n,p.m),G=K.laurentParams(C(1),q.b,q.c,p.n,p.m);
+ close(K.familyEval(G,...w).f,cm(s,K.familyEval(F,...z).f),1e-13,'affine conjugacy');
+ assert.equal(FK.laurentEquivalent({...p,n:1}),null);
+ assert.equal(FK.laurentEquivalent({...p,a:C(0)}),null);
+});
