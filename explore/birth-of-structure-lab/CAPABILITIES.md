@@ -22,6 +22,12 @@ Capabilities.resolve(cfg, 'overlay:periodicCycles')  // {status:'unavailable', r
 
 Use `Capabilities.resolve(cfg, 'tool:renormalization')` for availability and supported modes. The provider query is cheap and never searches critical points. The panel constructs the numerical adapter only on eligible configurations; `applyConfig` rejects native return maps if the current provider does not support time renormalization. Declared spatial-only providers retain their existing behavior. Ordinary zoom is always independent of this tool.
 
+## Specialized tools (Milestone C)
+- `tool:pathFinder` keeps the existing degree, family, chart and active journey restrictions. Its caller passes transient session, started and journey/recording state; direct mounting without eligibility is refused.
+- `tool:externalRays` shares the same native-plane check with `ParameterRays.supportsConfig`. Rendering/picking restrictions and ray solver remain unchanged.
+- `tool:yoccoz` uses the existing mathematical reference from the puzzle provider and preserves its Cartesian/return-map restrictions. The overlay's worker lifecycle remains with the puzzle.
+- None of these tools becomes eligible merely because a new kernel can iterate. The numerical operations stay independent.
+
 ## Not migrated (audit of main 446e219)
 
 | Gate | Where | Decides from |
@@ -30,8 +36,5 @@ Use `Capabilities.resolve(cfg, 'tool:renormalization')` for availability and sup
 | Layers read from links | `familyFromHash`, `hashFor` in `family-kernels.js`; `singularity-emergence.js` | `viewerLayerAllowed` |
 | Böttcher, exponential and polar coordinates | `supportsBottcher`, `bottcherLayerAllowed` in `lab.js`; `supportsExpCoord` in `engine.js` | plane, degree, layer |
 | Compare panels, grid overlay | `lab.js`, `gridOverlayAvailable` in `engine.js` | mode lists, plane |
-| Path Finder, attachments | `path-viewer.js` | plane, n = 1 Joukowsky |
-| Yoccoz puzzle | `yoccoz-puzzle.js` | c = i, Cartesian |
-| External rays | `parameter-rays.js` | Mandelbrot, or Julia of integer degree 2–10 |
 | Band entry | `band-entry-overlay.js` | chaotic-bands overlay, then its own checks |
 | Pin orbit, vector arrows, 3D terrain, cycle tools | `pin-orbit.js`, `vector-field-overlay.js`, `terrain-addon.js`, `cycle-addon.js` | plane and degree |

@@ -102,7 +102,8 @@ function juliaCollectionFor(cr,ci,d,count=COLLECTION_COUNT){
  juliaCollections.set(key,rays);return rays;
 }
 function supportsConfig(cfg){
- return cfg.fractal==='mandelbrot'||cfg.fractal==='julia'&&!cfg.returnMap&&Number.isInteger(cfg.juliaPower)&&cfg.juliaPower>=2&&cfg.juliaPower<=10;
+ const resolver=typeof module==='object'&&module.exports?require('./capabilities.js'):root.CapabilityResolver;
+ return resolver.externalRaysCapability(cfg).status==='available';
 }
 function paintCollection(canvas,L,count=COLLECTION_COUNT,color='#246ca0'){
  if(L.ring||L.kind!==0&&L.kind!==1)return;
