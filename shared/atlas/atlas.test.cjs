@@ -214,3 +214,61 @@ test('Mandelbrot and Joukowsky family pages have parallel degree launchers and v
   }
   assert.equal(hash(rational.at(-1).hash).get('f'),'joukowski');
 });
+
+const mcm=(plane,p)=>({fractal:plane,mode:F.SPACES[plane].defaultLayer,fk:{...F.defaults(),mcmullen:p}});
+const reopen=l=>{ const q=hash(l.hash), cfg=F.fromHash(Object.fromEntries(q),{fractal:q.get('f'),mode:q.get('m'),fk:F.defaults()}); return {cfg,pin:q.has('pc')?C(...q.get('pc').split(',').map(Number)):null}; };
+// written independently of the kernel: zⁿ + λ/zᵐ + c
+const direct=({n,m,lambda,c=C(0)},z)=>{ const mul=(a,b)=>C(a.re*b.re-a.im*b.im,a.re*b.im+a.im*b.re), pow=k=>{ let r=C(1); while(k--)r=mul(r,z); return r; }; const a=pow(n), b=pow(m), s=b.re*b.re+b.im*b.im, q=lambda.re||lambda.im?mul(lambda,C(b.re/s,-b.im/s)):C(0); return C(a.re+q.re+c.re,a.im+q.im+c.im); };
+const stored=(x,extra={})=>Store.cleanObject({id:'user:m',kind:'system',title:'m',space:x.space,coords:x.coords,active:x.active,context:x.context,...extra});
+
+test('McMullen c-plane: the chosen point is saved as c, and the map comes back from storage and links',()=>{
+  // the reported case: c = −1 at λ = 0.1 used to be stored as λ = −1 without c
+  for(const lambda of [C(.1),C(-.03,.02),C(0)])for(const c of [C(-1),C(.3,-.5)]){
+    const map={n:3,m:2,lambda,c}, slice={n:3,m:2,lambda,slice:'c',c:C(.7,.1)};
+    const probe=Links.fromConfig(mcm('mcmparam',slice),c), dynamical=Links.fromConfig(mcm('mcmullen',{...slice,c}));
+    assert.deepEqual(probe.coords,map); assert.deepEqual(dynamical.coords,map); assert.equal(A.identity('mcmullen',probe.coords),A.identity('mcmullen',map));
+    const o=stored(probe); assert.deepEqual(o.coords,map); assert.deepEqual(Store.cleanObject(JSON.parse(JSON.stringify(o))),o);
+    const l=Object.fromEntries(Links.links(o).map(x=>[x.id,x]));
+    const dyn=reopen(l.dyn), par=reopen(l.param); assert.equal(par.cfg.fractal,'mcmparam'); assert.deepEqual(par.pin,c);
+    for(const back of [Links.fromConfig(dyn.cfg),Links.fromConfig(par.cfg,par.pin)])assert.deepEqual(back.coords,map);
+    assert.equal(Links.planeKey(par.cfg),A.planeOf(o.space,o.coords,o.active).plane);
+    const out=new Float64Array(4), z=C(.8,.35), P=F.workerParams('mcmullen',dyn.cfg.fk); assert.ok(P);
+    const orbit=F.orbit(dyn.cfg,z.re,z.im,1), w=direct(map,z); assert.ok(Math.hypot(orbit[2]-w.re,orbit[3]-w.im)<1e-14,'the reopened engine iterates the saved map');
+  }
+  assert.match(A.formulaOf({space:'mcmullen',coords:{n:3,m:2,lambda:C(.1),c:C(-1)}}),/\+ c$/);
+});
+test('McMullen λ-plane records, identities and links are unchanged',()=>{
+  const map={n:3,m:2,lambda:C(.1)}; assert.equal(A.identity('mcmullen',map),'mcmullen|n=3|m=2|lambda=0.1,0'); assert.equal(A.identity('mcmullen',{...map,c:C(0,-0)}),A.identity('mcmullen',map));
+  assert.notEqual(A.identity('mcmullen',{...map,c:C(2**-1074)}),A.identity('mcmullen',map));
+  const probe=Links.fromConfig(mcm('mcmparam',{n:3,m:2,lambda:C(.4)}),C(.1)); assert.deepEqual(probe.coords,map); assert.equal(probe.active,undefined);
+  const links=Links.links(stored(probe)); assert.deepEqual(links.map(l=>l.id),['dyn','param']); for(const l of links)assert.equal(hash(l.hash).get('kmc'),null);
+  assert.equal(A.coordsText({space:'mcmullen',coords:map}),'n = 3 · m = 2 · λ = 0.1');
+  for(const o of atlas.objectsForSpace('mcmullen'))if(o.coords)assert.ok(!('c' in o.coords)&&!o.active,o.id);
+});
+test('McMullen planes never share a pin key: varied coordinate, fixed coefficient and powers all count',()=>{
+  const key=p=>Links.planeKey(mcm('mcmparam',p)), l=(n,m,v)=>key({n,m,lambda:v}), c=(n,m,v,at=C(0))=>key({n,m,lambda:v,slice:'c',c:at});
+  const keys=[l(3,2,C(.1)),l(3,3,C(.1)),l(2,2,C(.1)),c(3,2,C(.1)),c(3,2,C(.2)),c(3,2,C(0)),c(3,2,C(.1,1e-17)),c(3,3,C(.1))]; assert.equal(new Set(keys).size,keys.length);
+  assert.equal(l(3,2,C(.1)),l(3,2,C(-5))); assert.equal(c(3,2,C(.1)),c(3,2,C(.1),C(-1,.5)),'moving the probe stays in its plane');
+});
+test('a McMullen map with c = 0 can be reached from both planes and is one object',()=>{
+  const probe=Links.fromConfig(mcm('mcmparam',{n:3,m:2,lambda:C(.1),slice:'c',c:C(-1)}),C(0)); assert.ok(!('c' in probe.coords)); assert.equal(probe.active,'c');
+  const o=stored(probe); assert.equal(o.active,'c'); const par=reopen(Links.links(o).find(l=>l.id==='param')); assert.equal(par.cfg.fk.mcmullen.slice,'c'); assert.deepEqual(par.pin,C(0));
+  const at=A.planeOf('mcmullen',o.coords,'c'), old=stored({space:'mcmullen',coords:o.coords},{pins:[{plane:at.plane,re:0,im:0}]});   // saved from the λ-plane, then pinned in the c-plane
+  assert.equal(A.recordIdentity(old),A.recordIdentity(o)); const both=Links.links(old); assert.deepEqual(both.map(l=>l.id),['dyn','param','param-c']);
+  assert.equal(Links.planeKey(reopen(both[1]).cfg),'mcmullen|vary=lambda|n=3|m=2'); assert.equal(Links.planeKey(reopen(both[2]).cfg),at.plane);
+  assert.throws(()=>stored(probe,{active:'lambda'}));
+});
+test('old McMullen pins: certain ones keep working, ambiguous ones are kept and never relabelled',()=>{
+  const make=updated=>Store.cleanObject({id:'user:old',kind:'system',title:'old',space:'mcmullen',coords:{n:3,m:2,lambda:C(-1)},created:updated,updated,pins:[{plane:'mcmullen|n=3|m=2',re:-1,im:0}]});
+  const before=make('2026-12-29T09:00:00.000Z'), after=make('2026-12-30T11:00:00.000Z');
+  assert.equal(before.pins[0].plane,'mcmullen|vary=lambda|n=3|m=2'); assert.equal(A.historyIssue(before),null);
+  assert.equal(after.pins[0].plane,'mcmullen|n=3|m=2'); assert.deepEqual(after.coords,{n:3,m:2,lambda:C(-1)}); assert.deepEqual(A.historyIssue(after),{kind:'ambiguous'});
+  // a record without a readable date is not assumed to be old
+  assert.equal(A.currentPlane('mcmullen|n=3|m=2',undefined),'mcmullen|n=3|m=2'); assert.equal(A.currentPlane('joukowski|n=2','2020-01-01'),'joukowski|n=2');
+  // a saved view kept the complete link: that is evidence
+  const view=h=>[{title:'v',hash:h}];
+  let x=A.historyIssue(after,view('f=mcmparam&kp=0.1,0&kn=3&km=2&kmc=0,0&pc=-1,0')); assert.equal(x.kind,'affected'); assert.deepEqual([x.lambda,x.c],[C(.1),C(-1)]);
+  x=A.historyIssue({...after,pins:undefined},view('f=mcmullen&kp=-1,0&kn=3&km=2&kmc=0.5,0')); assert.deepEqual([x.kind,x.c],['affected',C(.5)]);
+  assert.equal(A.historyIssue({...after,pins:undefined},view('f=mcmullen&kp=-1,0&kn=3&km=2')),null);
+  assert.equal(A.historyIssue({...after,pins:undefined},view('f=mcmullen&kp=-1,0&kn=3&km=2&kmc=0,0')),null,'c = 0 loses nothing');
+});

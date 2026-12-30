@@ -224,3 +224,15 @@ test('Fibonacci clock uses additive return times and measured critical scales',(
  assert.deepEqual([0,1,2,3].map(n=>A.period(2,2,n,16384,{rule:'fibonacci',p:2,q:4,maxLevel:8})),[2,4,6,10]);
  assert.deepEqual([0,1,2,3].map(n=>A.period(2,3,n,16384)),[2,6,18,54]);
 });
+
+test('McMullen c-slice at λ = 0 is zⁿ + c: one critical point 0 of local degree n, with exact returns',()=>{
+  for(const n of [2,3,5]){
+    const at=C(-.7,.2), c=config('mcmullen',{n,m:2,lambda:C(0),slice:'c',c:at}), a=A.adapter(c);
+    assert.deepEqual(a.centers.map(q=>[q.re,q.im,q.order,q.free]),[[0,0,n,true]]); assert.equal(a.status,'classical'); assert.equal(A.criticalOrder(a.run,C(0)),n,'measured from f′');
+    const out=new Float64Array(4);
+    for(const z0 of [C(0),C(.3,-.4),C(-.2,.5)])for(const N of [1,3,6]){ let z=z0; for(let k=0;k<N;k++)z=add(pow(z,n),at); assert.equal(a.run(N,z0.re,z0.im,out),0); near(C(out[0],out[1]),z,1e-12*Math.max(1,Math.hypot(z.re,z.im)),'n='+n+' N='+N); }
+  }
+  // any λ ≠ 0, however small, has the pole and its n + m critical points; the λ-plane keeps its own rule at 0
+  assert.equal(A.adapter(config('mcmullen',{n:3,m:2,lambda:C(1e-12),slice:'c',c:C(.1)})).centers.length,5);
+  assert.equal(A.adapter(config('mcmullen',{n:3,m:2,lambda:C(0)})).centers.length,0);
+});

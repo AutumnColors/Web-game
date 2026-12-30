@@ -106,7 +106,8 @@ const RULES={
   joukowski:{status:'classical',note:'Finite critical points z^(2n) = 1, local order 2. Pole and infinity require different charts.',
     centers:p=>p.n===1?[{id:'c0',re:1,im:0,order:2,label:'+1',free:true},{id:'c1',re:-1,im:0,order:2,label:'−1',free:true}]:Array.from({length:2*p.n},(_,j)=>({id:'c'+j,re:Math.cos(PI*j/p.n),im:Math.sin(PI*j/p.n),order:2,label:'Critical '+j+' → c '+(j%2?'−':'+')+' 2',free:true}))},
   mcmullen:{status:'classical',note:'Free critical points q^(n+m) = mλ/n, order 2. The pole 0 and ∞ are not renormalization centres.',
-    centers:p=>{ const k=p.n+p.m, a=abs(p.lambda); if(!a) return []; const r=Math.pow(p.m*a/p.n,1/k), t=arg(p.lambda)/k;
+    // c-slice at λ = 0: the map is the polynomial zⁿ + c, whose only finite critical point 0 has local degree n
+    centers:p=>{ const k=p.n+p.m, a=abs(p.lambda); if(!a) return p.slice==='c'?single(p.n):[]; const r=Math.pow(p.m*a/p.n,1/k), t=arg(p.lambda)/k;
       return Array.from({length:k},(_,j)=>({id:'c'+j,re:r*Math.cos(t+2*PI*j/k),im:r*Math.sin(t+2*PI*j/k),order:2,label:j?'rotation '+j+'/'+k:'principal root',free:true})); }},
   elliptic:{status:'classical',note:'The three non-zero half-periods, order 2.',
     centers:p=>{ const E=FK.ellipticParams(p); if(E.error) return []; const a=E.omega, b=mul(E.omega,E.tau);

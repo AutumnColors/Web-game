@@ -5,14 +5,13 @@
 const M=PeriodicCyclesMath,colors={attracting:'#4ade80',repelling:'#fb7185',neutral:'#fbbf24'};
 let enabled=false,selected=0,worker=null,active=null;
 const shown={attracting:true,repelling:true,neutral:true},cache=new Map();
-const supported=c=>c.fractal==='julia'&&Number.isInteger(c.juliaPower)&&c.juliaPower>=2&&c.juliaPower<=M.MAX_DEGREE&&!c.polar&&!c.logPolar&&!c.bottcher&&!c.expCoord&&!c.degreeMode&&!c.returnMap&&!c.renorm;
-const available=c=>supported(c)&&!c.clean;
+const ID='overlay:periodicCycles',supported=c=>Capabilities.available(c,ID),available=c=>Capabilities.drawn(c,ID);
 function query(c){
  const clock=pathClockFor(c),key=JSON.stringify([c.juliaPower,c.seed.re,c.seed.im,selected,clock?.p,clock?.m,clock?.rule]);
  return {key,c:{...c.seed},d:c.juliaPower,clock};
 }
 function result(c){
- if(!available(c))return {status:'unsupported'};
+ if(!available(c))return {status:'unsupported',reason:Capabilities.note(ID)};
  if(!enabled)return {status:'off'};
  const q=query(c);
  if(cache.has(q.key))return cache.get(q.key);
@@ -40,7 +39,7 @@ function result(c){
 function groups(c){return (result(c).rows||[]).flatMap(r=>r.cycles).filter(q=>shown[q.kind]);}
 function description(r){
  if(r.status==='off')return 'Off';
- if(r.status==='unsupported')return 'Native Cartesian zᵈ+c only (integer degree 2–64); raw coordinates required.';
+ if(r.status==='unsupported')return r.reason;
  if(r.status==='pending')return 'Searching current parameter…';
  if(r.status==='error')return r.reason;
  const counts=r.rows.flatMap(q=>q.cycles).reduce((a,q)=>(a[q.kind]++,a),{attracting:0,repelling:0,neutral:0});
@@ -66,7 +65,7 @@ function updateControls(c,r=result(c)){
 function redraw(){needDraw=true;updateControls(cfg);}
 function toggle(v){enabled=!!v;redraw();}
 function mount(root,{path=false}={}){
- if(!path&&cfg.fractal!=='julia')return;
+ if(!path&&!Capabilities.offered(cfg,ID))return;
  const panel=document.createElement('div');panel.dataset.periodicCyclesControls=path?'path':'layers';
  panel.style.cssText='display:grid;gap:4px;min-width:0';
  const prefix=path?'path-periodic-cycles':'periodic-cycles';

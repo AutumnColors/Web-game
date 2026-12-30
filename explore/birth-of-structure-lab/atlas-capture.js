@@ -10,7 +10,7 @@
    const builtin=catalog?.builtin(from.space,from.coords,from.text);
    const sameView=builtin&&(from.space!=='general'||(builtin.active??builtin.coords.coeff.length-1)===from.active)&&(from.space!=='moonshine'||JSON.stringify(Atlas.cleanContext(from.space,builtin.context))===JSON.stringify(from.context));
    const known=(sameView?builtin:null)||AtlasStore.find(from.space,from.coords,null,{text:from.text,context:from.context,active:from.active});if(known)return known.id;
-   const saved=await AtlasStore.save({kind:from.space==='general'?'polynomial':'system',space:from.space,coords:from.coords,active:from.active,text:from.text,context:from.context,title:(Atlas.Spaces.byId[from.space].formula+' · '+Atlas.coordsText(from,8)).slice(0,200)});return saved.id;
+   const saved=await AtlasStore.save({kind:from.space==='general'?'polynomial':'system',space:from.space,coords:from.coords,active:from.active,text:from.text,context:from.context,title:(Atlas.formulaOf(from)+' · '+Atlas.coordsText(from,8)).slice(0,200)});return saved.id;
   }
   if(from.lab){   // functions and constructions are built-in objects of their own
    const p=from.lab.params||{},alias={universality:p.imported?null:p.model==='unstable-h'?'poly:h':'model:'+p.model,koch:'dict:snow',tree:'lab:tree'}[from.lab.space]||(FamilyKernels.isUfp(from.lab.space)?'ufp:':'dict:')+from.lab.space,known=catalog?.get(alias);if(known)return known.id;

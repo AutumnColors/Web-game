@@ -51,7 +51,7 @@ test('live overlay follows active return and independently switches contours wit
  const ctx={save(){},restore(){},scale(){},fillRect(){},fillText(){},beginPath(){},moveTo(){},lineTo(){},stroke(){strokes.push(this.strokeStyle)}};
  const env={URL,JSON,Math,Number,Worker,ctx,DPR:1,Wd:300,Hd:200,view:{cx:0,cy:0,w:3,a:0},toScreen:(x,y)=>[x,y],cmp:()=>false,needDraw:false,writeHash(){},
   cfg:{fractal:'julia',juliaPower:2,seed:{re:-1.4,im:0},returnMap:{c:{re:-1.4,im:0},degree:2,period:2,scale:{re:.4,im:0}},returnContourReal:false,returnContourImag:false},
-  document:{currentScript:{src:'https://example.com/lab/return-contour-overlay.js'},getElementById:()=>null},window:{},setTimeout:f=>{timers.push(f);return timers.length},clearTimeout(){},ReturnContourMath:M};
+  document:{currentScript:{src:'https://example.com/lab/return-contour-overlay.js'},getElementById:()=>null},window:{},setTimeout:f=>{timers.push(f);return timers.length},clearTimeout(){},ReturnContourMath:M,Capabilities:require('./capabilities-node.cjs').create()};
  vm.runInNewContext(fs.readFileSync(require.resolve('./return-contour-overlay.js'),'utf8'),env);
  const O=env.window.ReturnContourOverlay;
  O.set('real',true);O.draw();timers.shift()();assert.equal(jobs[0].spec.N,2);assert.deepEqual([...jobs[0].spec.s],[.4,0]);assert.equal(jobs[0].spec.normalized,true);

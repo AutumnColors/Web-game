@@ -5,13 +5,7 @@ const workerURL=new URL('return-contour-worker.js?v=2',document.currentScript.sr
 const dictionaryURL=new URL('../../shared/universality/classes.json',document.currentScript.src);
 let registry=null,loading=null,worker=null,timer=null,frame=null,requested='',scaleKey='',scales=[],status='Off',loadFailed=false;
 const enabled=()=>!!(cfg.returnContourReal||cfg.returnContourImag);
-function supported(){
- if(cfg.polar||cfg.bottcher||cfg.expCoord||cfg.relativeBranch||cmp()||['even','angle','split'].includes(cfg.degreeLens))return false;
- if(cfg.fractal==='julia')return Number.isInteger(cfg.juliaPower)&&cfg.juliaPower>=2&&cfg.juliaPower<=16;
- // These native complex maps have a Cartesian finite-iterate kernel. Do not
- // represent two-coordinate Hénon, chart lifts, or budgeted analytic models as polynomials.
- return ['sine','cubic','general','universality','anti','tangent','mcmullen','rational','composition','newton'].includes(cfg.fractal);
-}
+const supported=()=>Capabilities.available(cfg,'overlay:returnContours');
 function stop(){clearTimeout(timer);timer=null;worker?.terminate();worker=null;requested='';frame=null;}
 function load(){if(!loading)loading=fetch(dictionaryURL).then(r=>{if(!r.ok)throw Error('Dictionary unavailable');return r.json();}).then(raw=>registry={raw,classes:UniversalityReturnField.buildRegistry(raw).classes}).catch(()=>{loadFailed=true;status='Dictionary unavailable';});return loading;}
 function match(){
@@ -55,7 +49,7 @@ function activeSpec(){
 }
 function report(message){status=message;const n=document.getElementById('returnContoursStatus');if(n&&n.textContent!==message)n.textContent=message;}
 function draw(){
- if(!enabled()||cfg.clean||!supported()){if(worker||timer||frame)stop();return;}
+ if(!enabled()||!Capabilities.drawn(cfg,'overlay:returnContours')){if(worker||timer||frame)stop();return;}
  const spec=activeSpec();if(!spec){report(loadFailed?'Dictionary unavailable':registry?'No known automatic return at this parameter':'Loading cascade dictionary…');if(worker||timer||frame)stop();return;}
  const {label,...map}=spec, key=JSON.stringify(map), level={N:map.N}, v={cx:view.cx,cy:view.cy,w:view.w,a:view.a||0},aspect=Hd/Wd,renderKey=JSON.stringify([key,v,aspect]);
  report(label+' · N='+level.N);
@@ -80,7 +74,7 @@ function draw(){
  ctx.save();ctx.scale(DPR,DPR);ctx.font='12px system-ui';ctx.fillStyle='#080e17cc';ctx.fillRect(8,Hd/DPR-34,Math.min(Wd/DPR-16,235),25);ctx.fillStyle='#50dfcc';if(cfg.returnContourReal)ctx.fillText('Re = 0',15,Hd/DPR-17);ctx.fillStyle='#f3aa57';if(cfg.returnContourImag)ctx.fillText('Im = 0',69,Hd/DPR-17);ctx.fillStyle='white';ctx.fillText('N = '+level.N+(frame?.renderKey===renderKey?'':' …'),126,Hd/DPR-17);ctx.restore();
 }
 function mount(parent){
- if(!supported()&&!enabled())return;
+ if(!Capabilities.offered(cfg,'overlay:returnContours')&&!enabled())return;
  const group=document.createElement('fieldset');group.style.cssText='display:grid;gap:8px;padding:8px;border:1px solid #536775;border-radius:8px';
  const legend=document.createElement('legend');legend.textContent='Zero contour overlays';group.append(legend);
  for(const [component,name,color] of [['real','Real zero contours','#50dfcc'],['imag','Imaginary zero contours','#f3aa57']]){

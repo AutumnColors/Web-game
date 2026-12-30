@@ -15,7 +15,7 @@ function normalizeCoords(space,coords){
   const out={};
   for(const d of relevant(space,coords)){
     const v=coords[d.key]===undefined?d.default:coords[d.key]; if(v===undefined||v===null)throw Error('Missing '+d.label);
-    if(d.type==='complex')out[d.key]={re:num(v.re),im:num(v.im)};
+    if(d.type==='complex'){ const z={re:num(v.re),im:num(v.im)}; if(!d.optional||z.re||z.im)out[d.key]=z; }
     else if(d.type==='coefficients')out[d.key]=trimmed(v);
     else if(d.type==='select'){ if(!d.options.some(o=>o[0]===v))throw Error('Unknown '+d.label); out[d.key]=v; }
     else { const x=num(v); if((d.type==='int'||d.int)&&!Number.isInteger(x))throw Error(d.label+' must be a whole number'); if(d.min!==undefined&&x<d.min||d.max!==undefined&&x>d.max)throw Error(d.label+' must be from '+d.min+' to '+d.max); if(d.positive&&!(x>0))throw Error(d.label+' must be positive'); out[d.key]=x; }
@@ -117,13 +117,41 @@ function pointIdentity(o){return recordIdentity(o)+'|z='+flat(o.z)+'|context='+p
 
 /* The parameter plane an object lies in, and where. `active` is the varied coefficient of a general polynomial: its current
    value is not part of the plane, so moving along the plane never changes which plane it is. */
+/* The coordinate a parameter plane varies. McMullen maps have two planes: λ (with c = 0) and c (with λ fixed). A map with c ≠ 0 lies
+   only in the second; one with c = 0 lies in both, and `active` = 'c' says that the second was meant. */
+function varied(space,coords,active){
+  const def=Spaces.byId[space], k=def?.offsetSlice;
+  return k&&(active===k||isC(coords?.[k])&&(coords[k].re||coords[k].im))?k:def?.vary??null;
+}
 function planeOf(space,coords,active,context){
   const def=Spaces.byId[space]; if(!def||!def.vary)return null;
   const c=normalizeCoords(space,coords);
   if(space==='general'){ const k=active??c.coeff.length-1, z=coeffAt(c.coeff,k); return {plane:generalPlane(c.coeff,k),re:z[0],im:z[1]}; }
+  if(def.offsetSlice){   // two planes: the key names the varied coordinate and every fixed one
+    const v=varied(space,c,active), at=c[v]||{re:0,im:0};
+    return {plane:space+'|vary='+v+'|'+Object.keys(c).filter(k=>k!==v).map(k=>k+'='+flat(c[k])).join('|'),re:at.re,im:at.im};
+  }
   const at=c[def.vary], rest=Object.keys(c).filter(k=>k!==def.vary&&!(space==='joukowski'&&c.n===1&&k==='n'));
   const suffix=space==='moonshine'&&context?.seed&&context.seed!=='upper'?'|seed='+context.seed+(context.seed==='custom'?'|start='+flat(context.start):''):'';
   return {plane:space+'|'+rest.map(k=>k+'='+flat(c[k])).join('|')+suffix,re:at.re,im:at.im};
+}
+/* ---------- McMullen records from before the c-plane was stored ----------
+   Until this was fixed, a map zⁿ + λ/zᵐ + c was saved without c, a point of the c-plane was saved as λ, and both planes shared the pin
+   key `mcmullen|n=…|m=…`. The c-plane did not exist before MCMULLEN_C_SLICE, so an older record is certainly a λ-plane record.
+   For later ones the stored numbers cannot tell the two cases apart: they keep their old key, which belongs to neither plane. */
+const MCMULLEN_C_SLICE=Date.parse('2026-12-30T10:46:12Z'), OLD_PLANE=/^mcmullen\|(n=\d+\|m=\d+)$/;
+function currentPlane(plane,updated){ const m=OLD_PLANE.exec(plane); return m&&Date.parse(updated)<MCMULLEN_C_SLICE?'mcmullen|vary=lambda|'+m[1]:plane; }
+/* What is known about such a record: null (nothing wrong), {kind:'ambiguous'}, or {kind:'affected', view, lambda, c} when a saved view
+   of the object, which kept the complete link, shows another map. c is null when the view does not say which point was chosen. */
+function historyIssue(o,views=[]){
+  if(o.space!=='mcmullen'||o.origin!=='user'||o.invalid||!o.coords||o.coords.c||o.active==='c')return null;
+  const pair=t=>{ const p=String(t??'').split(','), z={re:Number(p[0]),im:Number(p[1])}; return t&&p.length===2&&Number.isFinite(z.re)&&Number.isFinite(z.im)?z:null; };
+  for(const v of views){
+    const q=new URLSearchParams(v.hash), f=q.get('f'), offset=pair(q.get('kmc')), lambda=pair(q.get('kp')); if(!offset||!lambda||!['mcmullen','mcmparam'].includes(f))continue;
+    const c=f==='mcmullen'?offset:pair(q.get('pc')), l=o.coords.lambda;
+    if(l.re!==lambda.re||l.im!==lambda.im||c&&(c.re||c.im))return {kind:'affected',view:v,lambda,c};
+  }
+  return (o.pins||[]).some(p=>OLD_PLANE.test(p.plane))?{kind:'ambiguous'}:null;
 }
 const coeffAt=(a,k)=>a[k]||[0,0];
 function generalPlane(coeff,k){ const a=trimmed(coeff.map((z,i)=>i===k?[0,0]:z)); return 'general|a'+k+'|'+flat(a); }
@@ -149,8 +177,10 @@ function polynomialText(coeff,max=5){
 function coordsText(o,digits=10){
   const c=o.coords||{}; if(!Object.keys(c).length)return '';
   if(o.space==='general')return polynomialText(c.coeff);
-  return relevant(o.space,c).filter(d=>!(o.space==='exponential'&&d.key==='map')).map(d=>(d.key==='lambda'?(['cubic','composition'].includes(o.space)?'a':'λ'):d.key==='c'&&o.space==='moonshine'?'C':{memory:'a',retention:'ρ',theta:'θ',kappa:'κ',tau:'τ'}[d.key]||d.key)+' = '+(d.type==='complex'?complexText(c[d.key],digits):d.type==='select'?d.options.find(x=>x[0]===c[d.key])[1]:minus(c[d.key]))).join(' · ');
+  return relevant(o.space,c).filter(d=>c[d.key]!==undefined&&!(o.space==='exponential'&&d.key==='map')).map(d=>(d.key==='lambda'?(['cubic','composition'].includes(o.space)?'a':'λ'):d.key==='c'&&o.space==='moonshine'?'C':{memory:'a',retention:'ρ',theta:'θ',kappa:'κ',tau:'τ'}[d.key]||d.key)+' = '+(d.type==='complex'?complexText(c[d.key],digits):d.type==='select'?d.options.find(x=>x[0]===c[d.key])[1]:minus(c[d.key]))).join(' · ');
 }
+// the family formula, with the optional term only when the object has it
+function formulaOf(o){ const def=Spaces.byId[o.space]; return def?.offsetSlice&&o.coords?.[def.offsetSlice]?def.fullFormula:def?.formula||''; }
 /* ---------- catalogue ---------- */
 const STATUS={exact:'Exact',solved:'Solved numerically',estimate:'Numerical estimate',approximation:'Finite approximation',unclassified:'Unclassified'};
 const CATEGORIES=[['families','Families'],['systems','Systems'],['functions','Functions'],['fractals','Fractals'],['universality','Universality']];
@@ -207,5 +237,5 @@ function ready(){ return pending||=fetch(dataURL('catalog.json'),{cache:'no-cach
 // The unabridged source record behind a catalogue entry (rays, trees, orbits, series, checks). Loaded on demand.
 const sources={};
 async function sourceRecord(ref){ const file=ref.file; if(!file)return null; const d=await(sources[file]||=fetch(new URL(file,self).href).then(r=>{ if(!r.ok)throw Error('HTTP '+r.status); return r.json(); }).catch(e=>{ delete sources[file]; throw e; })); const list=ref.path.split('.').reduce((o,k)=>o?.[k],d); return Array.isArray(list)?list.find(x=>x.id===ref.id)||null:null; }
-return {Spaces,STATUS,CATEGORIES,identity,recordIdentity,pointIdentity,pointContext,pointContextKey,cleanContext,cleanText,coordinatePair,decimalForLink,hasExtraPrecision,normalizeCoords,relevant,planeOf,generalPlane,trimmed,parseComplex,complexText,polynomialText,coordsText,fold,create,ready,sourceRecord,isComplex:isC,base:self};
+return {Spaces,STATUS,CATEGORIES,identity,recordIdentity,pointIdentity,pointContext,pointContextKey,cleanContext,cleanText,coordinatePair,decimalForLink,hasExtraPrecision,normalizeCoords,relevant,varied,planeOf,currentPlane,historyIssue,formulaOf,generalPlane,trimmed,parseComplex,complexText,polynomialText,coordsText,fold,create,ready,sourceRecord,isComplex:isC,base:self};
 });
