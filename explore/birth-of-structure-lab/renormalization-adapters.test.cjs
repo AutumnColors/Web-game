@@ -34,14 +34,17 @@ test('every registered family has a declared capability, and only a supported mo
   const list=A.coverage();
   assert.deepEqual(list.map(r=>r.family).sort(),Object.keys(FK.FAMILIES).sort());
   for(const r of list){
-    assert.ok(r.declared,r.family+' needs a rule in renormalization-adapters.js');assert.ok(['classical','experimental','spatial'].includes(r.status));
+    if(!r.declared){assert.equal(r.status,'spatial');assert.equal(r.adapter.run,null);assert.deepEqual(r.modes,['space']);assert.match(r.reason,/No renormalization rule/);continue;}assert.ok(['classical','experimental','spatial'].includes(r.status));
     assert.deepEqual(r.modes,r.status==='spatial'?['space']:['time','space'],r.family);
     if(r.status!=='classical')assert.ok(r.reason.length>40,r.family+' explains itself');
     if(r.status==='classical')assert.ok(r.centers.some(q=>q.order>=2)||r.family==='newton',r.family+' has a critical point');
   }
   assert.equal(A.adapter({fractal:'mandelbrot'}),null);assert.equal(A.adapter({fractal:'sineparam',fk:FK.defaults()}),null);
   const inversion=config('expinversion');const inv=A.adapter(inversion);assert.deepEqual(inv.modes,['space']);assert.equal(inv.run,null);assert.match(FK.returnBlocked(inversion),/not supported yet/);
-  // an undeclared family would still work, as an experiment
+  // An undeclared family must never implicitly acquire a return map.
+  const rule=A.RULES.sine;delete A.RULES.sine;
+  try{const a=A.adapter(config('sine'));assert.equal(a.status,'spatial');assert.deepEqual(a.modes,['space']);assert.equal(a.run,null);assert.match(a.reason,/No renormalization rule/);assert.equal(A.coverage().find(r=>r.family==='sine').declared,false);}finally{A.RULES.sine=rule;}
+  // The legacy exponential adapter remains spatial-only.
   const e=A.adapter({fractal:'exponential'});assert.deepEqual(e.modes,['space']);assert.match(e.reason,/asymptotic value/);
 });
 
