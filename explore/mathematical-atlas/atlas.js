@@ -78,7 +78,8 @@ function sourceBlock(o){
 }
 let lib=null; const library=()=>lib||=new Promise((ok,no)=>{ const s=el('script',{src:'../../shared/parameters/important-parameters.js?v=1'}); s.onload=()=>ok(window.IMPORTANT_PARAMETERS); s.onerror=()=>{ lib=null; no(Error('offline')); }; document.head.append(s); });
 function openButtons(o){
-  const list=L.links(o,renormContext); return el('div',{class:'opens'},list.map((l,i)=>l.reason?el('p',{class:'muted'},l.reason):el('a',{class:'btn'+(i?'':' primary'),href:l.url,'data-open':l.id},l.label,el('small',{},l.where))),
+  const list=L.links(o,renormContext), configure=o.space==='laurent'&&(o.kind==='family'||(o.kind==='system'&&o.coords));
+  return el('div',{class:'opens'},configure?el('a',{class:'btn primary',id:'configure-laurent',href:link(o.kind==='family'?{new:'1',space:'laurent'}:{new:'1',from:o.id})},o.kind==='family'?'Configure family':'Configure a variation',el('small',{},'Edit a, b, n, m and c')):null,list.map((l,i)=>l.reason?el('p',{class:'muted'},l.reason):el('a',{class:'btn'+(i||configure?'':' primary'),href:l.url,'data-open':l.id},l.label,el('small',{},l.where))),
     list.some(l=>l.hash&&!l.reason)&&o.kind!=='family'&&o.kind!=='point'?button(compare.some(x=>x.id===o.id)?'Remove from comparison':'Compare with another',()=>{ toggleCompare(o); renderPage(); }):null);
 }
 const viewsOf=o=>Store.views().filter(v=>v.object&&atlas.get(v.object)===o);
@@ -150,6 +151,7 @@ function renderCreate(){
       const input=d.type==='select'?el('select',{},d.options.map(([a,b])=>el('option',{value:a},b))):el('input',{inputMode:d.type==='complex'?'text':'decimal',autocapitalize:'off',autocomplete:'off',spellcheck:false}); input.value=v; input.oninput=()=>{ values[d.key]=input.value; update(); };
       const row=el('label',{'data-key':d.key},d.label+(d.type==='complex'?' (complex)':d.min!==undefined?' ('+d.min+'–'+d.max+')':''),input); row._when=d.when; fields.append(row);
     }
+    if(space==='laurent')fields.append(el('p',{class:'muted'},'The dynamical plane fixes all five values. The parameter plane varies c, keeping a, b, n and m fixed, with your c selected. Set b = 0 for the polynomial limit.'));
     update();
   }
   // ---- polynomial builder: the one place where coefficients are edited ----
@@ -203,12 +205,17 @@ function renderCreate(){
     live.replaceChildren(el('b',{},space==='general'?'P(z) = '+A.polynomialText(draft.coords.coeff,12):A.coordsText(draft,14)));
     if(first.reason)live.append(el('p',{class:'muted'},first.reason+' You can still save it.')); else { const keep=poly&&pic?.firstChild; pic=el('div',poly?{class:'pic'}:{style:'max-width:220px;margin-top:10px'}); if(keep)pic.append(keep); live.append(pic); clearTimeout(picT); const d=draft,p=pic; picT=setTimeout(()=>{ if(poly){ const c=el('canvas',{width:180,height:180}); c.style.cssText='width:100%;border-radius:10px'; try{ AtlasPreview.paint(c,{...d,id:'draft:'+A.identity(d.space,d.coords,d.text)}); }catch(e){} p.replaceChildren(c); return; } const c=AtlasPreview.create({...d,id:'draft:'+A.identity(d.space,d.coords,d.text)},180); c.style.cssText='width:100%;border-radius:10px'; p.replaceChildren(c); },poly?60:250); }
     if(twin)live.append(el('p',{},'Already in the Atlas: ',el('a',{href:link({id:twin.id})},twin.title)));
-    if(!first.reason)(poly?live:actions).append(el('a',{class:'btn'+(space==='general'?' primary':''),id:'explore',href:first.url},space==='general'?'Open in the viewer →':'Explore without saving')); if(space==='general')for(const l of links.slice(1))actions.append(el('a',{class:'btn','data-open':l.id,href:l.url},l.label));
+    if(space==='laurent'){
+      for(const l of links.filter(l=>!l.reason&&['dyn','param'].includes(l.id)))actions.append(el('a',{class:'btn',id:l.id==='dyn'?'explore':undefined,'data-open':l.id,href:l.url},l.id==='dyn'?'Open dynamical plane':'Open parameter plane'));
+    }else{
+      if(!first.reason)(poly?live:actions).append(el('a',{class:'btn'+(poly?' primary':''),id:'explore',href:first.url},poly?'Open in the viewer →':'Explore without saving'));
+      if(poly)for(const l of links.slice(1))actions.append(el('a',{class:'btn','data-open':l.id,href:l.url},l.label));
+    }
     actions.append(el('button',{type:'button',id:'save',class:space==='general'?'':'primary',disabled:!!storeError,onclick:()=>attempt(async()=>{ const o=await Store.save({...draft,title:name.value.trim()||(space==='general'?'Polynomial · '+A.polynomialText(draft.coords.coeff,3):A.Spaces.byId[space].title+' · '+A.coordsText(draft,6)),notes:notes.value,from:from?.id}); toast('Saved in this browser'); history.replaceState(history.state,'',link({id:o.id})); show(); })},twin?.origin==='user'?'Save another copy':'Save to Atlas'));
     if(storeError)actions.append(el('p',{class:'err'},'Saving is not available here: '+storeError));
   }
   form.append(el('label',{},'What kind of object',choose),fields,live,el('label',{},'Name',name),el('label',{},'Notes',notes),actions);
-  page.replaceChildren(el('div',{class:'top'},back()),el('h1',{style:'margin:6px 0 14px'},from?'Variation of '+from.title:r.has('coeff')?'Edit a polynomial':space==='general'?'Create a polynomial':'Create an object'),form); start(from);
+  page.replaceChildren(el('div',{class:'top'},back()),el('h1',{style:'margin:6px 0 14px'},from?'Variation of '+from.title:r.has('coeff')?'Edit a polynomial':space==='general'?'Create a polynomial':space==='laurent'?'Configure Laurent family':'Create an object'),form); start(from);
 }
 
 /* ---------- comparison ---------- */
