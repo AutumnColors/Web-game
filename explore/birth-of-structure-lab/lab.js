@@ -435,6 +435,8 @@ function pathClockFor(c){
   return !k.rule&&Number.isInteger(k.m)&&k.m>=2&&k.m<=4096&&Array.isArray(k.rotations)&&k.rotations.every(x=>Number.isInteger(x)&&x>0&&x<k.m)?k:null;
 }
 function applyConfig(next,cam){
+  const research=ResearchSlider.viewFor(next);
+  if(research||next.researchView)next={...next,researchView:research};
   if(next.pathClock&&!pathClockFor(next))next={...next,pathClock:null};
   if(next.renorm){ if(!FamilyKernels.returnOf(next))next={...next,renorm:null}; else { next={...next,polar:false,logPolar:false,bottcher:false,expCoord:false};if(!FamilyKernels.RETURN_LAYERS.has(next.mode))next.mode=FamilyKernels.returnLayer(next.fractal); } }   // a family's return map belongs to one parameter
   if(next.returnMap&&!returnMapFits(next))next={...next,returnMap:null};   // another system: the return map belonged to the old one
@@ -650,6 +652,7 @@ function currentLinkHash(){
     if(cfg.fractal==='exponential')Object.assign(q,expoHashParts(cfg),cfg.expCoord?{xc:1}:{});
     if(cfg.fractal==='expparam'){q.ec=cfg.expParamCoord==='additive'?'add':'mul';q.eb=+cfg.expBoundary;}
     if(SPACE_REGISTRY[cfg.fractal]?.kernel)Object.assign(q,FamilyKernels.hashParts(cfg));
+    const research=ResearchSlider.hashFor(cfg);if(research)q.rsv=research;
     if(cfg.fractal==='mandelbrot'){Object.assign(q,mandelSelections(cfg));if(pin)q.pc=pin.re+','+pin.im;}else if(pin&&JuliaAlbumMarkers.linksPin(cfg))q.pc=pin.re+','+pin.im;if(cmp()) q.ps=cfg.panels.join('.'); if(cfg.clean) q.clean=1;
   if(cfg.fractal==='henon'){
     const z=cfg.henonZ||{re:0,im:0};q.khz=z.re+','+z.im;q.khv=cfg.henonView||'both';q.kht=cfg.henonTime||0;
@@ -701,6 +704,7 @@ function readHash(hash=location.hash){
   if(c.fractal==='exponential'){Object.assign(c,expoFromHash(q));if(!q.m)c.mode='xexplore';c.expCoord=q.xc==='1'&&supportsExpCoord(c);}
   if(c.fractal==='expparam'){c.expParamCoord=q.ec==='add'?'additive':'multiplicative';c.expBoundary=q.eb==='1';if(!q.m)c.mode='xperiodic';}
   if(SPACE_REGISTRY[c.fractal]?.kernel)FamilyKernels.fromHash(q,c);
+  const research=ResearchSlider.fromHash(c,q.rsv);if(research)c.researchView=research;
   if(FamilyKernels.joukResponseMode(c.fractal,c.mode))c.iter=FamilyKernels.joukResponseIterations(c.iter);
   if(c.fractal==='henon'){
     c.henonZ=FamilyKernels.parseComplex(q.khz)||{re:0,im:0};

@@ -317,3 +317,22 @@ test('native coordinate schema is projected once from the registry, with explici
   assert.deepEqual(A.normalizeCoords('ikeda',ikeda),ikeda);
   assert.match(Links.refusal({space:'ikeda',coords:ikeda}),/retention/);
 });
+
+test('research view memory round-trips through Atlas saved hashes without becoming a model coordinate',()=>{
+ const R=require('../../explore/birth-of-structure-lab/research-slider.js'), cfg={fractal:'mcmullen',fk:F.defaults()};
+ Object.assign(cfg.fk.mcmullen,{slice:'c',lambda:C(0),c:C(-1)});
+ cfg.researchView={version:1,id:'singularity-emergence',lastNonzero:C(.003,.004)};
+ const o=Links.fromConfig(cfg,null), original=F.systemKey(cfg);
+ const h=F.hashFor('mcmullen',cfg.fk.mcmullen)+'&rsv='+R.hashFor(cfg);
+ const saved=Store.cleanView({id:'view:research',object:'user:map',hash:h,title:'At exact zero'});
+ const q=Object.fromEntries(new URLSearchParams(saved.hash)), restored={fractal:q.f,fk:F.defaults()};
+ F.fromHash(q,restored);restored.researchView=R.fromHash(restored,q.rsv);
+ assert.deepEqual(restored.researchView,cfg.researchView);
+ assert.equal(F.systemKey(restored),original);
+ assert.deepEqual(Links.fromConfig(restored,null),o);
+ assert.deepEqual(o.coords,{n:3,m:3,lambda:C(0),c:C(-1)});
+ const other={...restored,researchView:{...restored.researchView,lastNonzero:C(.6,.1)}};
+ assert.equal(A.identity(o.space,o.coords),A.identity(o.space,Links.fromConfig(other,null).coords));
+ assert.equal(F.systemKey(other),original);
+ assert.notEqual(R.hashFor(other),R.hashFor(restored),'different saved view, same map');
+});

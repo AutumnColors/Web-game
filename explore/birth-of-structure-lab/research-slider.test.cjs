@@ -35,3 +35,25 @@ test('out-of-range current values are surfaced without modifying them; bad input
  assert.throws(()=>R.descriptor({...spec,max:-5}),/Invalid/);
  assert.throws(()=>R.descriptor({...phase,zero:true}),/Invalid/);
 });
+
+test('a registered research view serializes exact zero memory and refuses unrelated or malformed descriptors',()=>{
+ const spec=R.views[0].spec, initial={fractal:'mcmullen',fk:{mcmullen:{slice:'c',lambda:{re:.003,im:.004},n:3,m:2,c:{re:-1,im:0}}}};
+ const view=R.viewFor(initial), zero={...initial,fk:{mcmullen:R.setZero(spec,initial.fk.mcmullen,true,view)},researchView:view};
+ assert.deepEqual(zero.fk.mcmullen.lambda,{re:0,im:0});
+ const hash=R.hashFor(zero);
+ assert.equal(hash,'1,singularity-emergence,0.003,0.004');
+ const fresh=JSON.parse(JSON.stringify(zero));delete fresh.researchView;
+ const restored=R.fromHash(fresh,hash);
+ assert.deepEqual(restored,view);
+ assert.deepEqual(R.setZero(spec,fresh.fk.mcmullen,false,restored),initial.fk.mcmullen);
+ assert.deepEqual(R.fromHash({...fresh,fractal:'mcmparam'},hash),view);
+ const fallback=R.fromHash(fresh,undefined);
+ assert.deepEqual(fallback.lastNonzero,{re:10**spec.initial,im:0});
+ for(const invalid of ['2,singularity-emergence,0.1,0','1,unregistered,0.1,0','1,singularity-emergence,0,0','1,singularity-emergence,1e309,0','1,singularity-emergence,,1','1,singularity-emergence,1,0,extra']){
+  assert.deepEqual(R.fromHash(fresh,invalid),fallback,invalid);
+ }
+ assert.deepEqual(R.fromHash(initial,'1,singularity-emergence,0.1,0'),view,'the actual nonzero map determines its coefficient');
+ assert.equal(R.fromHash({...fresh,fractal:'sine'},hash),null);
+ assert.equal(R.fromHash({...fresh,fk:{mcmullen:{lambda:{re:0,im:0}}}},hash),null);
+ assert.equal(R.hashFor({...zero,fractal:'julia'}),null);
+});

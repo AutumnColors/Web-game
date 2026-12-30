@@ -7,6 +7,7 @@
  'use strict';
  const finite=Number.isFinite, clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
  const copy=z=>({re:z.re,im:z.im});
+ const validNonzero=z=>!!z&&finite(z.re)&&finite(z.im)&&finite(Math.hypot(z.re,z.im))&&Math.hypot(z.re,z.im)>0;
  function descriptor(raw){
   const {version=1,id,key,kind,min,max,step,initial,zero=false,phase=0}=raw||{};
   if(version!==1||typeof id!=='string'||!id||typeof key!=='string'||!key||
@@ -27,7 +28,7 @@
  function observe(spec,params,previous){
   const z=coefficient(spec,params), magnitude=Math.hypot(z.re,z.im), zero=magnitude===0;
   if(zero&&spec.kind==='phase')throw Error('A phase slider requires a nonzero coefficient');
-  const remembered=previous?.id===spec.id?previous.lastNonzero:null;
+  const remembered=previous?.id===spec.id&&validNonzero(previous.lastNonzero)?previous.lastNonzero:null;
   const lastNonzero=zero?(remembered?copy(remembered):polar(10**spec.initial,spec.phase)):copy(z);
   const phase=Math.atan2(lastNonzero.im,lastNonzero.re), r=Math.hypot(lastNonzero.re,lastNonzero.im);
   const raw=spec.kind==='phase'?phase:Math.log10(r);
@@ -46,5 +47,40 @@
   const state=observe(spec,params,previous);
   return {...params,[spec.key]:zero?{re:0,im:0}:copy(state.lastNonzero)};
  }
- return {descriptor,observe,setPosition,setZero};
+ // Trusted research-view registry. Only a registered direction can be restored
+ // from a link; arbitrary coefficients, bounds or executable predicates cannot.
+ // Legacy McMullen c-slice links select the existing expedition by default.
+ const views=Object.freeze([Object.freeze({
+   family:'mcmullen',spaces:Object.freeze(['mcmullen','mcmparam']),slice:'c',
+   spec:descriptor({id:'singularity-emergence',key:'lambda',kind:'log-magnitude',min:-4,max:0,step:.01,initial:-1.46,zero:true,phase:0})
+ })]);
+ function registered(c){
+  return views.find(v=>v.spaces.includes(c?.fractal)&&c.fk?.[v.family]?.slice===v.slice)||null;
+ }
+ function viewFor(c,previous=c?.researchView){
+  const v=registered(c);if(!v)return null;
+  const remembered=previous?.version===1&&previous.id===v.spec.id&&validNonzero(previous.lastNonzero)?previous:null;
+  try{
+   const s=observe(v.spec,c.fk[v.family],remembered);
+   return {version:1,id:v.spec.id,lastNonzero:copy(s.lastNonzero)};
+  }catch(e){return null;}
+ }
+ // The current value comes from the ordinary mathematical hash (kp/kmc, etc).
+ // Only the view id and exact remembered nonzero coefficient are additional.
+ function hashFor(c){
+  const v=viewFor(c);return v?[v.version,v.id,v.lastNonzero.re,v.lastNonzero.im].join(','):null;
+ }
+ function fromHash(c,raw){
+  const v=registered(c);if(!v)return null;
+  let previous=null;
+  if(typeof raw==='string'&&raw.length<=160){
+   const [version,id,re,im,...rest]=raw.split(','),number=/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i;
+   if(version==='1'&&id===v.spec.id&&!rest.length&&number.test(re||'')&&number.test(im||'')){
+    const z={re:Number(re),im:Number(im)};
+    if(validNonzero(z))previous={version:1,id,lastNonzero:z};
+   }
+  }
+  return viewFor(c,previous);
+ }
+ return {descriptor,observe,setPosition,setZero,views,registered,viewFor,hashFor,fromHash};
 });

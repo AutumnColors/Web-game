@@ -40,7 +40,7 @@ Native family editor fields and the primary varied coordinate are projected from
 
 - object `{id:'user:…', kind:'system'|'polynomial'|'point', space, coords, title, notes?, tags?, text?, active?, z?, pins?, from?, created, updated}`. `text` keeps the digits as typed. Coordinates of a saved object never change; a changed copy is a new object.
 - pin `{plane, re, im}` inside its object. `plane` names the family and the fixed coordinates, so a pin shows only where it belongs. Unpinning keeps the object.
-- view `{id:'view:…', object, title, hash, layer?, image, created}`; `hash` is a complete Lab link.
+- view `{id:'view:…', object, title, hash, layer?, image, created}`; `hash` is a complete Lab link. A registered research direction is encoded by `rsv` (version, view id, last nonzero coefficient); the actual coefficient remains in the mathematical hash, and remembered slider state never enters object identity.
 
 Pins of the previous version (`universal-lab-*-pins*` in localStorage) are neither read nor deleted. Modular Worlds still keeps its own τ pins.
 

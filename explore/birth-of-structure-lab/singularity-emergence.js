@@ -2,7 +2,7 @@
 (()=>{
 'use strict';
 const id='singularity-emergence',F=window.FamilyKernels,R=window.ResearchSlider;
-const spec=R.descriptor({id,key:'lambda',kind:'log-magnitude',min:-4,max:0,step:.01,initial:-1.46,zero:true,phase:0});
+const spec=R.views.find(v=>v.spec.id===id).spec;
 const dock=document.createElement('section');
 dock.id=id;dock.hidden=true;
 dock.innerHTML=`
@@ -37,7 +37,7 @@ const slider=$('[type=range]'),zero=$('[type=checkbox]'),n=$('[aria-label="Polyn
 for(let k=2;k<=8;k++)n.add(new Option(k,k));
 for(let k=1;k<=8;k++)m.add(new Option(k,k));
 let memory=null,pending=0,cameras={};
-const active=()=>['mcmullen','mcmparam'].includes(cfg.fractal)&&cfg.fk?.mcmullen?.slice==='c';
+const active=()=>R.registered(cfg)?.spec.id===id;
 function stop(){
  clearTimeout(pending);pending=0;dock.hidden=true;cameras={};memory=null;TutorialShell.deactivate(id);
 }
@@ -46,7 +46,7 @@ function sync(){
  const p=F.normalized('mcmullen',cfg.fk.mcmullen);
  if(dock.hidden){TutorialShell.activate(id);dock.hidden=false;}
  const magnitude=Math.hypot(p.lambda.re,p.lambda.im);
- memory=R.observe(spec,p,memory);
+ memory=R.observe(spec,p,R.viewFor(cfg));
  slider.value=memory.position;zero.checked=memory.zero;slider.disabled=zero.checked;
  n.value=p.n;m.value=p.m;plane.value=cfg.fractal;
  re.value=p.c.re;im.value=p.c.im;
@@ -60,6 +60,7 @@ function sync(){
 }
 function apply(p,target=cfg.fractal,camera={...view}){
  const next=clone(cfg);next.fractal=target;next.fk.mcmullen=F.normalized('mcmullen',p);
+ next.researchView=R.viewFor(next,memory?{version:1,id,lastNonzero:memory.lastNonzero}:null);
  if(target!==cfg.fractal&&next.mode!=='none'&&!F.viewerLayerAllowed(target,next.mode))next.mode=F.SPACES[target].defaultLayer;
  applyConfig(next,camera);
 }
