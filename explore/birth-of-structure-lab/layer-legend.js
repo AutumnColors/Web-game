@@ -50,6 +50,10 @@
     if(mode==='fjoukbasin'){
       entry(rgb(255,155,69),'Finite cycle');entry(rgb(60,145,255),'Infinity · brighter = earlier entry');entry(rgb(221,80,156),'Pole hit');entry(rgb(90,96,108),'Unresolved');return d;
     }
+    if(mode==='fdisagree'&&config?.fractal==='mcmparam'&&config.fk?.mcmullen?.slice==='c'){
+      entry(rgb(90,200,120),'All sampled critical orbits agree');entry(rgb(240,190,80),'Different numerical outcomes');
+      d.note='Compares state, detected period and escape step across free critical orbits. Agreement does not imply a shared cycle.';return d;
+    }
     if(mode==='fstate'&&states&&stateColors){states.forEach((t,i)=>{if(t)entry(rgb(...stateColors[i]),t);});return d;}
     if(['fjoukeucl','fjouksph','fratsph'].includes(mode)){
       // Same tanh contrast and channel mapping as FamilyKernels.colorize,

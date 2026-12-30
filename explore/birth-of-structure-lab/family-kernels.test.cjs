@@ -727,3 +727,56 @@ test('Generalized Joukowsky exponents 2–5: finite critical classes, escape, re
     const legacy=FK.fromHash({kp:'-1,0'},{fractal:'joukowski',fk,mode:'fjoukbasin'});assert.equal(legacy.fk.joukowski.n,1);
   }
 });
+
+test('translated McMullen c-slice: fixed λ, derivatives, certified bounds and exact polynomial at zero',()=>{
+  const lam=C(.035),c=C(.21,-.13),n=3,m=2;
+  const fk=fkWith('mcmullen',lam,{n,m,c,slice:'c'});
+  const p=FK.workerParams('mcmullen',fk);
+  const e=K.familyEval(p,1,0);
+  close(e.f,[1+lam.re+c.re,c.im],1e-14,'translated evaluation');
+  close(e.d,[n-m*lam.re,0],1e-14,'spatial derivative');
+  close(e.g,[1,0],1e-14,'c derivative');
+  assert.equal(K.familyEval(p,0,0).status,1);
+  assert.ok(p.R**n-lam.re/p.R**m-Math.hypot(c.re,c.im)>=1.25*p.R-1e-12);
+  assert.ok(lam.re/p.rho**m-p.rho**n-Math.hypot(c.re,c.im)>=p.R-1e-12);
+  const z=[p.rho*.6,p.rho*.2],actual=K.familyEval(p,...z);
+  const orbit=K.familyRunOrbit(p,...z,1,0,false,2);
+  assert.equal(orbit.state,1);
+  close(orbit.z,actual.f,1e-12,'translated trap step');
+  const par=FK.workerParams('mcmparam',fk,{maxIt:50});
+  const a=K.sampleFamily(c.re,c.im,par,new Float64Array(20));
+  assert.deepEqual([par.lr,par.li],[lam.re,lam.im]);
+  assert.deepEqual([par.cr,par.ci],[c.re,c.im]);
+  assert.equal(par.sdx,0);assert.equal(par.sdy,0);
+  assert.ok(Number.isFinite(a[2]));
+  const other=C(-.12,.33);
+  K.sampleFamily(other.re,other.im,par,new Float64Array(20));
+  assert.deepEqual([par.lr,par.li],[lam.re,lam.im]);
+  assert.deepEqual([par.cr,par.ci],[other.re,other.im]);
+  const zero=fkWith('mcmullen',C(0),{n,m,c,slice:'c'});
+  const zp=FK.workerParams('mcmullen',zero);
+  const origin=K.familyEval(zp,0,0);
+  assert.equal(origin.status,0);close(origin.f,[c.re,c.im],1e-15,'λ=0 is zⁿ+c');
+  assert.deepEqual(origin.g,[1,0]);
+  const zpar=FK.workerParams('mcmparam',zero);
+  const out=K.sampleFamily(0,0,zpar,new Float64Array(20));
+  assert.equal(out[4],2);assert.equal(out[5],1);
+  assert.equal(FK.markers({fractal:'mcmullen',fk:zero},'poles',{}).length,0);
+});
+
+test('McMullen translated slice preserves λ and c in hashes and plane navigation; legacy λ-plane stays compatible',()=>{
+ const fk=fkWith('mcmullen',C(.035),{n:3,m:2,slice:'c',c:C(.21,-.13)});
+ const current={fractal:'mcmullen',fk,mode:'escape'};
+ const parts=FK.hashParts(current);
+ const restored=FK.fromHash({...parts,m:'escape'},{fractal:'mcmullen',fk:FK.defaults(),mode:'escape'});
+ assert.deepEqual(restored.fk.mcmullen,fk.mcmullen);
+ const p=FK.parameterConfig(current);
+ assert.deepEqual(p.probe,fk.mcmullen.c);
+ const d=FK.dynamicalConfig({...p,mode:'escape'},C(.12,.4));
+ assert.deepEqual(d.fk.mcmullen.lambda,fk.mcmullen.lambda);
+ assert.deepEqual(d.fk.mcmullen.c,C(.12,.4));
+ const legacy=FK.fromHash({kp:'0.125,0',kn:'3',km:'2'},{fractal:'mcmparam',fk:FK.defaults(),mode:'escape'});
+ assert.equal(legacy.fk.mcmullen.slice,undefined);
+ assert.equal(FK.hashParts(legacy).kmc,undefined);
+ assert.deepEqual(FK.dynamicalConfig(legacy,C(.2,.1)).fk.mcmullen.lambda,C(.2,.1));
+});

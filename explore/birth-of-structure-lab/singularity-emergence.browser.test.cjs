@@ -1,0 +1,56 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {chromium}=require('playwright');
+const {expeditionTest,openExpedition}=require('./browser-catalog-helper.cjs');
+const URL='http://127.0.0.1:8765/explore/birth-of-structure-lab/';
+expeditionTest(["singularity-emergence-entry"],'Singularity Emergence uses the live viewer and keeps the camera during a λ sweep',async()=>{
+ const browser=await chromium.launch({headless:true,...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{})});
+ try{
+  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+  page.setDefaultTimeout(8000);
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.goto(URL,{waitUntil:'load'});
+  await openExpedition(page,'#singularity-emergence-entry');
+  const dock=page.locator('#singularity-emergence');
+  await dock.waitFor({state:'visible'});
+  const state=()=>page.evaluate(()=>({params:cfg.fk.mcmullen,plane:cfg.fractal,mode:cfg.mode,camera:{...view}}));
+  let initial=await state();
+  assert.equal(initial.plane,'mcmullen');assert.equal(initial.params.n,3);assert.equal(initial.params.m,2);
+  const slider=dock.getByRole('slider',{name:'Lambda strength'});
+  assert.equal(await slider.getAttribute('min'),'-4');assert.equal(await slider.getAttribute('max'),'0');
+  await page.evaluate(()=>{applyConfig({...cfg,mode:'waves'},{...view,cx:.1,cy:-.1,w:1.6});});
+  const before=await state();
+  await slider.evaluate(e=>{e.value='-3';e.dispatchEvent(new Event('input',{bubbles:true}));});
+  await page.waitForFunction(()=>cfg.fk.mcmullen.lambda.re===.001);
+  let after=await state();assert.deepEqual(after.camera,before.camera);assert.equal(after.mode,'waves');
+  await dock.getByRole('checkbox',{name:'Remove pole'}).check();
+  assert.equal((await state()).params.lambda.re,0);
+  assert.equal(await slider.isDisabled(),true);
+  await dock.getByRole('checkbox',{name:'Remove pole'}).uncheck();
+  assert.equal((await state()).params.lambda.re,.001);
+  await dock.getByLabel('Polynomial degree').selectOption('4');
+  await dock.getByLabel('Pole order').selectOption('1');
+  after=await state();assert.deepEqual([after.params.n,after.params.m],[4,1]);assert.deepEqual(after.camera,before.camera);
+  await dock.getByLabel('Singularity plane').selectOption('mcmparam');
+  const param=await state();assert.equal(param.plane,'mcmparam');
+  await slider.evaluate(e=>{e.value='-2';e.dispatchEvent(new Event('change',{bubbles:true}));});
+  after=await state();assert.equal(after.params.lambda.re,.01);assert.deepEqual(after.camera,param.camera);
+  await dock.getByLabel('Singularity plane').selectOption('mcmullen');
+  assert.deepEqual((await state()).camera,before.camera);
+  const link=await page.evaluate(()=>currentLinkHash());await page.goto(URL+link,{waitUntil:'load'});await page.reload({waitUntil:'load'});
+  await dock.waitFor({state:'visible'});assert.deepEqual((await state()).params,after.params);
+  await slider.evaluate(e=>{e.value='-3';e.dispatchEvent(new Event('change',{bubbles:true}));});
+  assert.equal((await state()).params.lambda.re,.001);
+  await slider.evaluate(e=>{e.value='-2';e.dispatchEvent(new Event('change',{bubbles:true}));});
+  assert.equal((await state()).params.lambda.re,.01);
+  // Existing family viewer has a direct entry; the legacy λ-plane still opens as before.
+  await page.goto(URL+'#f=mcmullen&kp=0.125,0&kn=3&km=2&x=0&y=0&w=3.2',{waitUntil:'load'});
+  await page.reload({waitUntil:'load'});
+  assert.equal((await state()).params.slice,undefined);
+  await page.getByRole('button',{name:'Navigation',exact:true}).click();
+  await page.locator('#singularity-emergence-open').click();
+  await dock.waitFor({state:'visible'});
+  assert.equal((await state()).params.slice,'c');
+  assert.deepEqual(errors,[]);
+ }finally{await browser.close();}
+});
