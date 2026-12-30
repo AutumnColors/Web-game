@@ -20,7 +20,7 @@ The viewer asks `capabilities.js` whether a layer, the zero contours, periodic c
 
 ### Renormalization
 
-Renormalization is optional. A family without a rule in `RULES` of `renormalization-adapters.js` receives spatial magnification only, with an explicit reason and no numerical critical-point search or return map. To enable time renormalization, declare a tested rule (`classical` or `experimental`) with the appropriate centers and local orders; `spatial` rules may explain family-specific restrictions. Return maps, measured scales, class matching, links, markers and the panel are shared. `renormalization-adapters.test.cjs` verifies the default refusal and existing rules; add independent formula tests before enabling a new return map. See [RENORMALIZATION.md](RENORMALIZATION.md).
+Renormalization is optional. A family without a rule in `RULES` of `renormalization-adapters.js` is explicitly unavailable, with a reason and no numerical critical-point search, return map or renormalization controls. Ordinary camera magnification still works. To enable time renormalization, declare a tested rule (`classical` or `experimental`) with the appropriate centers and local orders; `spatial` rules may explain family-specific restrictions. Return maps, measured scales, class matching, links, markers and the panel are shared. `renormalization-adapters.test.cjs` verifies the default refusal and existing rules; `capabilities.test.cjs` exercises the configuration-specific resolver; add independent formula tests before enabling a new return map. See [RENORMALIZATION.md](RENORMALIZATION.md).
 
 ### Research directions
 

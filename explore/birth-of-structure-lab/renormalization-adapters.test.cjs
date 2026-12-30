@@ -30,22 +30,40 @@ const INDEPENDENT={
   universality:[{},()=>z=>{const a=FK.UNIVERSAL_MODELS[0].a,u=mul(z,z);return horner(a.filter((_,i)=>i%2===0).map((x,i)=>[x,a[2*i+1]]),u);}]
 };
 
-test('every registered family has a declared capability, and only a supported mode is offered',()=>{
+test('every registered family has a declared provider or explicit unavailability, with only supported modes',()=>{
   const list=A.coverage();
   assert.deepEqual(list.map(r=>r.family).sort(),Object.keys(FK.FAMILIES).sort());
   for(const r of list){
-    if(!r.declared){assert.equal(r.status,'spatial');assert.equal(r.adapter.run,null);assert.deepEqual(r.modes,['space']);assert.match(r.reason,/No renormalization rule/);continue;}assert.ok(['classical','experimental','spatial'].includes(r.status));
+    assert.ok(['classical','experimental','spatial','unavailable'].includes(r.status));
+    if(r.status==='unavailable'){assert.equal(r.declared,false);assert.equal(r.adapter,null);assert.deepEqual(r.modes,[]);assert.match(r.reason,/No renormalization provider/);continue;}
+    assert.equal(r.declared,true);
     assert.deepEqual(r.modes,r.status==='spatial'?['space']:['time','space'],r.family);
     if(r.status!=='classical')assert.ok(r.reason.length>40,r.family+' explains itself');
     if(r.status==='classical')assert.ok(r.centers.some(q=>q.order>=2)||r.family==='newton',r.family+' has a critical point');
   }
   assert.equal(A.adapter({fractal:'mandelbrot'}),null);assert.equal(A.adapter({fractal:'sineparam',fk:FK.defaults()}),null);
   const inversion=config('expinversion');const inv=A.adapter(inversion);assert.deepEqual(inv.modes,['space']);assert.equal(inv.run,null);assert.match(FK.returnBlocked(inversion),/not supported yet/);
-  // An undeclared family must never implicitly acquire a return map.
-  const rule=A.RULES.sine;delete A.RULES.sine;
-  try{const a=A.adapter(config('sine'));assert.equal(a.status,'spatial');assert.deepEqual(a.modes,['space']);assert.equal(a.run,null);assert.match(a.reason,/No renormalization rule/);assert.equal(A.coverage().find(r=>r.family==='sine').declared,false);}finally{A.RULES.sine=rule;}
-  // The legacy exponential adapter remains spatial-only.
+  // exponential explicitly declares a spatial-only provider
   const e=A.adapter({fractal:'exponential'});assert.deepEqual(e.modes,['space']);assert.match(e.reason,/asymptotic value/);
+});
+
+test('a missing provider is not a numerical fallback; declared experimental tools remain eligible',()=>{
+  const c=config('sine'),old=A.RULES.sine;
+  assert.equal(A.capability(c).kind,'classical');
+  try{
+    delete A.RULES.sine;   // model a future family with an evaluator but no renormalizer
+    const absent=A.capability(c);
+    assert.equal(absent.status,'unavailable');assert.deepEqual(absent.modes,[]);assert.match(absent.reason,/No renormalization provider/);
+    assert.equal(A.adapter(c),null);assert.equal(A.resolveCenter(c,'k0'),null);
+    const row=A.coverage().find(r=>r.family==='sine');assert.equal(row.declared,false);assert.equal(row.status,'unavailable');assert.equal(row.adapter,null);
+  }finally{A.RULES.sine=old;}
+  assert.equal(A.capability(c).status,'available');assert.ok(A.adapter(c).run);
+  assert.equal(A.capability(config('tangent')).status,'experimental');
+  assert.equal(A.capability(config('general')).status,'experimental');
+  assert.deepEqual(A.capability(config('henon')).modes,['space']);
+  assert.deepEqual(A.capability(config('moonshine',{chart:'disk'})).modes,['space']);
+  assert.equal(A.capability(poly(17,-1)).status,'unavailable');
+  assert.equal(A.capability(poly(2,-1)).status,'available');
 });
 
 test('critical points: positions, orders and degeneracies, checked on f′ and by the argument principle',()=>{
@@ -152,7 +170,7 @@ test('α comes from order, multiplier, symmetry and this orbit, never from the g
   // no class: wrong order, wrong multiplier, no symmetry, regular points, antiholomorphic complex slice
   for(const [c,p,m] of [[poly(3,-.8),1,2],[poly(5,-1.1),1,2],[poly(2,-1.4),1,3],[poly(2,-.2,.7),1,2],[config('cubic',{lambda:C(0)}),1,2],[config('tangent'),1,2],[config('ikeda'),1,2],[config('anti',{c:C(-.5,.4)}),1,2],[config('composition',{lambda:C(.2,.3)}),1,2]])
     assert.deepEqual(best(c,p,m)[1],[],JSON.stringify([c.fractal,m]));
-  for(const f of Object.keys(FK.FAMILIES)){const a=A.adapter(config(f)),q=a.center();if(!q)continue;for(const k of A.match(a,q,1,2,registry))assert.equal(k.order,q.order,f+' never receives α of another order');}
+  for(const f of Object.keys(FK.FAMILIES)){const a=A.adapter(config(f)),q=a?.center();if(!q)continue;for(const k of A.match(a,q,1,2,registry))assert.equal(k.order,q.order,f+' never receives α of another order');}
   // off the cascade a real quadratic keeps the class only as provisional
   assert.equal(best(poly(2,-1.2),1,2)[0].evidence,'provisional');
   assert.equal(best(config('feigenbaum12fp'),1,2)[0].evidence,'stored');
@@ -197,7 +215,7 @@ test('links, orbits and markers live in the plane of the return map',()=>{
   const m=FK.markers(c,'critical-points',{x0:-3,x1:3,y0:-3,y1:3}).find(m=>Math.abs(m.x)+Math.abs(m.y)<1e-9);assert.ok(m,'q is drawn at w = 0');
   const o=FK.orbit(c,.2,.1,3),P=FK.workerParams('sine',c.fk);let z=FK.fromReturn(c.renorm,.2,.1);for(let k=1;k<=3;k++){for(let i=0;i<4;i++)z=K.familyEval(P,...z).f;const w=FK.toReturn(c.renorm,...z);assert.ok(Math.hypot(o[2*k]-w[0],o[2*k+1]-w[1])<1e-9);}
   for(const f of ['henon'])assert.match(FK.returnBlocked(config(f)),/pair/);assert.match(FK.returnBlocked(config('moonshine',{chart:'disk'})),/half-plane/);
-  for(const f of Object.values(FK.FAMILIES))if(!['henon'].includes(f.id))assert.ok(FK.returnLayer(f.spaces.dynamical.id),f.id+' has a layer for return maps');
+  for(const f of Object.values(FK.FAMILIES))if(A.capability(config(f.id)).modes.includes('time'))assert.ok(FK.returnLayer(f.spaces.dynamical.id),f.id+' has a layer for return maps');
   assert.ok(FK.iterations('sine',1,12,FK.defaults(),{period:4096})<=300);assert.ok(FK.iterations('zeta',1,12,FK.defaults(),{period:1024})<=24);
 });
 

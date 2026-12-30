@@ -3,9 +3,9 @@
    FAMILY-CAPABILITY-ARCHITECTURE.md). Pure: no DOM, no globals, no computation of a picture.
 
    The mathematics stays with its owners (family-kernels.js, geometry.js, orbit-history.js, …), which are passed to create().
-   Covered: base layers `layer:<mode>` and the overlays below. Everything else still decides for itself; see CAPABILITIES.md.
+   Covered: base layers `layer:<mode>`, overlays below, and the optional renormalization tool. See CAPABILITIES.md.
 
-   resolve(c,id) -> {status:'available'|'unavailable', adapterId?, reason?}. "Available" means the measurement is defined here. It does
+   resolve(c,id) -> {status:'available'|'experimental'|'unavailable', adapterId?, reason?}. "Available" means the measurement is defined here. It does
    not promise that a computation succeeds, finds anything or proves anything. */
 (function(root,factory){ if(typeof module==='object'&&module.exports)module.exports=factory(); else root.CapabilityResolver=factory(); })(typeof globalThis!=='undefined'?globalThis:this,function(){
 const lens=c=>['even','angle','split'].includes(c.degreeLens), julia=c=>c.fractal==='julia';
@@ -15,7 +15,7 @@ const RETURN_CONTOUR_FAMILIES=Object.freeze(['sine','cubic','general','universal
 const CYCLES='Native Cartesian zᵈ+c only (integer degree 2–64); raw coordinates required.', BANDS='Quadratic Cartesian Julia views only.';
 
 function create(deps){
-  const {layerAllowed,isGeometry,coordinateMode,coordinateSpaceSupported,orbitHistory,fibonacciReturn,families,returnMapLayers,maxCycleDegree}=deps;
+  const {layerAllowed,isGeometry,coordinateMode,coordinateSpaceSupported,orbitHistory,fibonacciReturn,families,returnMapLayers,maxCycleDegree,renormalization}=deps;
 
   /* ---------- base layers ---------- */
   function layer(c,m){
@@ -60,12 +60,13 @@ function create(deps){
     const cut=id.indexOf(':'), kind=id.slice(0,cut), name=id.slice(cut+1);
     if(kind==='layer'&&name)return layer(c,name);
     if(kind==='overlay'&&Object.hasOwn(OVERLAYS,name))return OVERLAYS[name].check(c);
+    if(kind==='tool'&&name==='renormalization')return renormalization?renormalization(c):no('No renormalization capability provider is registered.');
     return no('Unknown capability '+id+'.');
   }
-  const available=(c,id)=>resolve(c,id).status==='available';
+  const available=(c,id)=>['available','experimental'].includes(resolve(c,id).status);
   // Clean view hides overlays without changing whether they are defined.
   const drawn=(c,id)=>!c.clean&&available(c,id);
-  const offered=(c,id)=>{ const name=id.replace(/^overlay:/,''); return Object.hasOwn(OVERLAYS,name)&&OVERLAYS[name].offered(c); };
+  const offered=(c,id)=>{ if(id==='tool:renormalization')return available(c,id); const name=id.replace(/^overlay:/,''); return Object.hasOwn(OVERLAYS,name)&&OVERLAYS[name].offered(c); };
   const note=id=>OVERLAYS[id.replace(/^overlay:/,'')]?.note||'';   // the standing restriction, whatever the current state
   return {resolve,available,drawn,offered,note,overlays:Object.keys(OVERLAYS).map(k=>'overlay:'+k)};
 }

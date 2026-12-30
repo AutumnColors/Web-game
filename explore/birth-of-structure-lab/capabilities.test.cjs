@@ -77,3 +77,26 @@ test('the viewer and the three overlays ask the resolver and keep no private cop
   for(const f of ['return-contour-overlay.js','periodic-cycles-overlay.js','chaotic-band-overlay.js']){ const t=read(f); assert.match(t,/Capabilities\.drawn\(/,f); assert.doesNotMatch(t,/juliaPower>=|\.bottcher|\.expCoord|\.degreeMode/,f); }
   const page=read('index.html'), at=s=>page.indexOf(s); assert.ok(at('src="capabilities.js')>0&&at('src="capabilities.js')<at('src="lab.js'));
 });
+
+test('renormalization tool uses a declared provider and preserves explicit experimental and spatial modes',()=>{
+  const A=require('./renormalization-adapters.js'),id='tool:renormalization';
+  for(const [c,status,modes] of [
+    [base('julia'),'available',['time','space']],
+    [base('julia',{juliaPower:17}),'unavailable',[]],
+    [base('mandelbrot'),'unavailable',[]],
+    [base('mcmparam'),'unavailable',[]],
+    [base('sine'),'available',['time','space']],
+    [base('tangent'),'experimental',['time','space']],
+    [base('general'),'experimental',['time','space']],
+    [base('expinversion'),'available',['space']],
+    [base('henon'),'available',['space']]
+  ]){
+    const r=X.resolve(c,id);assert.equal(r.status,status,c.fractal);assert.deepEqual(r.modes,modes,c.fractal);
+    assert.equal(X.available(c,id),status!=='unavailable');assert.equal(X.offered(c,id),status!=='unavailable');
+    if(status==='unavailable')assert.ok(r.reason);
+  }
+  const old=A.RULES.sine,c=base('sine'),before=JSON.stringify(c);
+  try{delete A.RULES.sine;assert.equal(X.offered(c,id),false);assert.match(X.resolve(c,id).reason,/No renormalization provider/);}
+  finally{A.RULES.sine=old;}
+  assert.equal(X.offered(c,id),true);assert.equal(JSON.stringify(c),before);
+});

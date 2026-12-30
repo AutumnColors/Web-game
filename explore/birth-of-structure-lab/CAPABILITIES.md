@@ -1,6 +1,6 @@
-# Layer and overlay availability
+# Layer, overlay and tool availability
 
-`capabilities.js` answers one question for a complete configuration: is this layer or overlay defined here, and if not, why? It is Milestone A of the family and capability architecture (PR #356). It changed no availability.
+`capabilities.js` answers one question for a complete configuration: is this layer, overlay or tool defined here, and if not, why? It is Milestone A of the family and capability architecture (PR #356). Milestone A changed no availability; Milestone C adds opt-in renormalization.
 
 ```js
 Capabilities.resolve(cfg, 'layer:waves')             // {status:'available', adapterId:'polynomial'}
@@ -9,7 +9,7 @@ Capabilities.resolve(cfg, 'overlay:periodicCycles')  // {status:'unavailable', r
 
 - `available` — the measurement is defined. It does not say that a computation will succeed or find anything.
 - `drawn` — available, and not hidden by clean view. `offered` — the Layers panel shows the control. `note` — the standing restriction as text.
-- An `experimental` status is reserved for later milestones; nothing returns it now.
+- `experimental` — a declared, nonclassical operation is available with a reason. Renormalization reports supported `modes` (`time`, `space`) separately from adapter kind and numerical success. A missing provider is `unavailable` with no modes.
 - The mathematics stays with its owner. `lab.js` passes those rules to `CapabilityResolver.create`.
 
 ## Changing availability
@@ -17,6 +17,10 @@ Capabilities.resolve(cfg, 'overlay:periodicCycles')  // {status:'unavailable', r
 - A layer of a kernel family: its `layers` list in `family-kernels.js`, as before.
 - One of the three overlays: its `check` in `capabilities.js`.
 - `capabilities.test.cjs` compares every answer with the rules as they were on 30 December 2026. List a deliberate change in its `EXCEPTIONS`, with a test of the new mathematics.
+
+## Optional renormalization
+
+Use `Capabilities.resolve(cfg, 'tool:renormalization')` for availability and supported modes. The provider query is cheap and never searches critical points. The panel constructs the numerical adapter only on eligible configurations; `applyConfig` rejects native return maps if the current provider does not support time renormalization. Declared spatial-only providers retain their existing behavior. Ordinary zoom is always independent of this tool.
 
 ## Not migrated (audit of main 446e219)
 
@@ -26,7 +30,6 @@ Capabilities.resolve(cfg, 'overlay:periodicCycles')  // {status:'unavailable', r
 | Layers read from links | `familyFromHash`, `hashFor` in `family-kernels.js`; `singularity-emergence.js` | `viewerLayerAllowed` |
 | Böttcher, exponential and polar coordinates | `supportsBottcher`, `bottcherLayerAllowed` in `lab.js`; `supportsExpCoord` in `engine.js` | plane, degree, layer |
 | Compare panels, grid overlay | `lab.js`, `gridOverlayAvailable` in `engine.js` | mode lists, plane |
-| Renormalization | `RULES` in `renormalization-adapters.js` | family rule (every family still needs one) |
 | Path Finder, attachments | `path-viewer.js` | plane, n = 1 Joukowsky |
 | Yoccoz puzzle | `yoccoz-puzzle.js` | c = i, Cartesian |
 | External rays | `parameter-rays.js` | Mandelbrot, or Julia of integer degree 2–10 |

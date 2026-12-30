@@ -32,14 +32,15 @@ const sup=k=>String(k).replace(/\d/g,x=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[x]);
 
 /* ---------- the system on screen ---------- */
 let cached={key:null,value:null};
+const capability=()=>Capabilities.resolve(cfg,'tool:renormalization');
 function adapter(){
-  if(eng?.geometry)return null;
+  if(!supported())return null;
   const key=cfg.fractal==='julia'?JSON.stringify(['julia',cfg.juliaPower,cfg.seed.re,cfg.seed.im,cfg.degreeLens,cfg.degreeAngle]):cfg.fractal==='exponential'?JSON.stringify([cfg.expFamily,cfg.expLambda,cfg.expN,cfg.expA]):FK.SPACES[cfg.fractal]?.kind==='dynamical'?FK.returnKey(cfg)+(cfg.relativeBranch||0):'';
   const full=key+'|'+state.center;
   if(cached.key!==full)cached={key:full,value:key?T.resolveCenter(cfg,state.center):null};
   return cached.value;
 }
-function supported(){if(!['julia','exponential'].includes(cfg?.fractal)&&FK.SPACES[cfg?.fractal]?.kind!=='dynamical')return false;return !!adapter();}
+function supported(){return Capabilities.available(cfg,'tool:renormalization');}
 const center=()=>adapter()?.center(state.center)||null;
 const mode=()=>adapter()?.modes.includes(state.mode)?state.mode:'space';
 const composed=(n=state.n,p=state.p,how=mode())=>how==='time'&&(n>0||p>1&&!state.raw);
@@ -160,7 +161,7 @@ function sync(){
     setTimeScale();return;
   }
   const a=supported()?adapter():null,before=JSON.stringify([state.key,state.system,state.path,state.n,state.p,state.m,state.source,state.mode,state.A,state.center]);
-  if(!a){if(state.key){Object.assign(state,fresh(),{key:'',system:''});stopPlaying();writeLink();}setTimeScale();return;}
+  if(!a){cached={key:null,value:null};if(state.key||initial){initial=null;picking=null;Object.assign(state,fresh(),{key:'',system:'',mode:'time',rings:false});stopPlaying();writeLink();refresh?.();}setTimeScale();return;}
   if(a.key!==state.key){const linked=initial&&state.key===''; Object.assign(state,fresh(),{key:a.key,system:a.system});if(!linked)initial=null;stopPlaying();}
   const path=fibClock()||pathClockFor(cfg),pathKey=path?JSON.stringify(path):null;
   if(pathKey!==state.path){
@@ -204,9 +205,10 @@ function cameraBetween(cam,from,to){
 /* One transition for steps, previous, reset, a new α, mode, centre, base period or multiplier. */
 function change(patch){
   if(pathClockFor(cfg)?.rule==='golden')return 'Use the paired Siegel controls for this golden parameter.';
+  if(!supported())return capability().reason;
   if(blocked())return 'blocked';
   sync();
-  const a=adapter();if(!a)return 'No dynamics to renormalize in this plane.';
+  const a=adapter();if(!a)return capability().reason||'No dynamics to renormalize in this plane.';
   const fib=fibClock();
   if(fib&&(('p' in patch&&patch.p!==fib.p)||('m' in patch&&patch.m!==2)||('source' in patch&&!['auto','measured'].includes(patch.source))))return 'This Julia set carries the Fibonacci clock from Path Finder; scaling is measured.';
   const next={n:state.n,p:state.p,m:state.m,source:state.source,center:state.center,mode:state.mode,manual:state.manual,...patch,ownM:state.ownM||'m' in patch,raw:'raw' in patch?patch.raw:!('p' in patch)&&state.raw},keep={...state};
@@ -269,6 +271,7 @@ function openKnown(k){
 function stopPlaying(){if(playing){clearTimeout(playing);playing=0;refresh?.();}}
 function play(say=()=>{}){
   if(playing){stopPlaying();return;}
+  if(!supported()){const why=capability().reason;say(why);return why;}
   let shown=0;
   const step=()=>{
     if(!settled()){shown=0;playing=setTimeout(step,150);return;}
@@ -359,7 +362,7 @@ function mount(root,{close,alphaGrid}={}){
   if(!document.getElementById('renorm-style')){const st=el('style',CSS);st.id='renorm-style';document.head.append(st);}
   if(pathClockFor(cfg)?.rule==='golden'){SiegelPanel.mount(root);return;}
   const box=el('section');box.id='renormalization-panel';root.append(box);
-  const first=adapter();if(!first){box.append(el('small','Renormalization acts on the dynamics of a map: open a Julia set or another dynamical plane.'));return;}
+  const first=adapter();if(!first){box.append(el('small',capability().reason||'Renormalization is unavailable in this plane.'));return;}
   const add=(tag,id,text,parent=box)=>{const x=el(tag,text);if(id)x.id=id;parent.append(x);return x;};
   const button=(label,id,fn,parent,cls='opt')=>{const b=add('button',id,label,parent);b.type='button';b.className=cls;b.onclick=fn;return b;};
   const fold=(id,title)=>{const d=add('details',id),s=el('summary',title),body=el('div');d.append(s,body);return {d,body,s};};

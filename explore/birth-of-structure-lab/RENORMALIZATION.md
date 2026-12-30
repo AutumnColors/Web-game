@@ -16,7 +16,7 @@ p > 1 starts from the base return f^p, for a cascade inside a periodic window. I
 | `renormalization-adapters.js` | Critical points, capability, measured scales, class matching, diagnostics. No DOM. |
 | `family-kernels.js` | `retN` in the kernel, `cfg.renorm`, links, orbits and markers in the w-plane. |
 | `return-map.js`, `engine.js` | Polynomials zᵈ + c, through `cfg.returnMap`. |
-| `renormalization-panel.js` | The panel. It reads capabilities from the adapter and contains no family rules. |
+| `renormalization-panel.js` | The panel. It reads availability through `Capabilities.resolve` and contains no family rules. |
 
 ## Support
 
@@ -37,6 +37,8 @@ p > 1 starts from the base return f^p, for a cascade inside a periodic window. I
 | Ikeda | experimental | a regular point | none |
 | Hénon | space only | a point of the slice | none |
 | Exponential | space only | a point | none |
+
+A family with no declared provider is unavailable (no time or spatial renormalization modes). Ordinary camera zoom remains available; an explicit spatial provider is a separate opt-in. The resolver checks eligibility before constructing an adapter, and rejects stale native return maps in configurations that do not support time renormalization.
 
 "Classical" describes the operator. It does not say that a given parameter lies on a cascade.
 

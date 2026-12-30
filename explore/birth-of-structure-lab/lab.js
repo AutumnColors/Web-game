@@ -49,7 +49,7 @@ function restoredReturnMap(c,period,scale){
   return m>0&&Number.isFinite(1/m)?{c:{...c.seed},degree:c.juliaPower,period,scale:{re:scale.re,im:scale.im}}:null;
 }
 /* Layer and overlay availability: capabilities.js decides, from the rules of the modules named here. */
-const Capabilities=CapabilityResolver.create({layerAllowed,isGeometry,coordinateMode,coordinateSpaceSupported,orbitHistory:OrbitHistory,fibonacciReturn:FibonacciReturn,families:FamilyKernels,returnMapLayers:RETURN_MAP_LAYERS,maxCycleDegree:()=>PeriodicCyclesMath.MAX_DEGREE});
+const Capabilities=CapabilityResolver.create({layerAllowed,isGeometry,coordinateMode,coordinateSpaceSupported,orbitHistory:OrbitHistory,fibonacciReturn:FibonacciReturn,families:FamilyKernels,returnMapLayers:RETURN_MAP_LAYERS,maxCycleDegree:()=>PeriodicCyclesMath.MAX_DEGREE,renormalization:RenormalizationAdapters.capability});
 function allowedFor(c,m){return Capabilities.available(c,'layer:'+m);}
 function bottcherLayerAllowed(c=cfg,m=c.mode){return !diffMode(m)&&!['mandelLayers','externalRays','distance','vdiv','vcurl','jointmag','jointphase','gradt','gradmu','compare'].includes(m)&&!(m==='scalar'&&scalarSourceFor(c.fractal,c.scalarSource)==='distance');}
 function supportsBottcher(c=cfg){return !['even','angle','split'].includes(c.degreeLens)&&!isReturnMap(c)&&(c.fractal==='mandelbrot'||c.fractal==='julia'&&Number.isInteger(c.juliaPower)&&c.juliaPower>=2);}
@@ -438,7 +438,7 @@ function applyConfig(next,cam){
   const research=ResearchSlider.viewFor(next);
   if(research||next.researchView)next={...next,researchView:research};
   if(next.pathClock&&!pathClockFor(next))next={...next,pathClock:null};
-  if(next.renorm){ if(!FamilyKernels.returnOf(next))next={...next,renorm:null}; else { next={...next,polar:false,logPolar:false,bottcher:false,expCoord:false};if(!FamilyKernels.RETURN_LAYERS.has(next.mode))next.mode=FamilyKernels.returnLayer(next.fractal); } }   // a family's return map belongs to one parameter
+  if(next.renorm){ if(!Capabilities.resolve(next,'tool:renormalization').modes?.includes('time')||!FamilyKernels.returnOf(next))next={...next,renorm:null}; else { next={...next,polar:false,logPolar:false,bottcher:false,expCoord:false};if(!FamilyKernels.RETURN_LAYERS.has(next.mode))next.mode=FamilyKernels.returnLayer(next.fractal); } }   // a family's return map belongs to one parameter
   if(next.returnMap&&!returnMapFits(next))next={...next,returnMap:null};   // another system: the return map belonged to the old one
   if(next.degreeMode){
     if(next.fractal!=='julia'||next.returnMap||!(next.juliaPower>=2&&next.juliaPower<=4))

@@ -7,12 +7,14 @@
    m  multiplier per level, Aₙ cumulative complex scale (αⁿ, or measured from the critical orbit)
 
    Every value comes from the family's own evaluation kernel (family-kernels.js evalF, or zᵈ + c); nothing is replaced by a
-   Taylor polynomial. The registry FAMILIES is the source of truth: a family without a rule below receives a spatial-only adapter, without a numerical critical-point search.
+   Taylor polynomial. An undeclared family has no renormalization provider: it is explicitly unavailable.
+   Numerical searches and experimental or spatial providers must be deliberately declared and tested.
 
    Capability status
      classical     critical-point renormalization with the native return map
-     experimental  a rescaled native return map without a classical critical point
+     experimental  an explicitly supported nonclassical rescaled native return map
      spatial       only the magnification of the native picture; `reason` says why
+     unavailable   no declared provider for this family or the current configuration
    A status describes the operator. It never says that a parameter lies on a cascade: see match(). */
 (function(root,factory){
   if(typeof module==='object'&&module.exports)module.exports=factory(require('./renormalization-math.js'),require('./family-kernels.js'),require('./newton-renormalization.js'),require('../../shared/parameters/library.js'));
@@ -85,7 +87,7 @@ function searchCritical(run,key,box,seeds=13){
 }
 const located=(z,extra={})=>({id:'n'+round(z.re)+','+round(z.im),re:z.re,im:z.im,order:z.order,label:'critical point '+R.format(z,6),free:true,...extra});
 
-/* ---------- one rule per family ----------
+/* ---------- optional declared family providers ----------
    centers(p, tools): critical points, the default first. A family adds only what its mathematics fixes; everything else
    (return maps, measured scales, matching, diagnostics) is shared. */
 const single=(order,label='critical point 0')=>[{id:'c0',re:0,im:0,order,label,free:true}];
@@ -129,17 +131,37 @@ const RULES={
   henon:{status:'spatial',regular:true,holomorphic:false,reason:'The Hénon state is the pair (z, w) in ℂ². A return map of the visible coordinate alone would not be the original dynamics, so only the slice can be magnified.'}
 };
 const ufpRule=m=>({status:'classical',note:'Critical point 0, order '+m.criticalDegree+'; α and the cascade are those of the stored model.',centers:()=>single(m.criticalDegree)});
-const ruleFor=id=>FK.isUfp(id)?ufpRule(FK.ufpModel(id)):(Object.hasOwn(RULES,id)?RULES[id]:{status:'spatial',regular:true,undeclared:true,reason:'No renormalization rule has been declared and tested for this family yet. Only spatial magnification is available.'});
+const ruleFor=id=>FK.isUfp(id)?ufpRule(FK.ufpModel(id)):Object.hasOwn(RULES,id)?RULES[id]:null;
 const EXPONENTIAL={family:'exponential',title:'Exponential',status:'spatial',regular:true,reason:'eᶻ has the asymptotic value 0 and no finite critical point. This viewer iterates it in its own kernel without return maps, so only the picture can be magnified.'};
+
+const unavailable=reason=>({status:'unavailable',modes:[],reason});
+function polynomialSupported(c){
+  const d=c.juliaPower,lens=['even','angle','split'].includes(c.degreeLens)&&!(d===2&&(c.degreeLens!=='split'||c.degreeAngle===2));
+  return Number.isInteger(d)&&d>=2&&d<=16&&!lens;
+}
+/* Cheap capability query, distinct from adapter construction and numerical
+   centre finding. A degenerate or unresolved orbit does not remove an otherwise
+   defined tool. Time/space is a property of the declared provider and chart. */
+function capability(c){
+  if(c?.fractal==='julia')return polynomialSupported(c)?{status:'available',adapterId:'renormalization:polynomial',kind:'classical',modes:['time','space']}:unavailable('Requires an integer Julia degree 2–16 and a compatible degree lens.');
+  if(c?.fractal==='exponential')return {status:'available',adapterId:'renormalization:exponential',kind:'spatial',modes:['space'],reason:EXPONENTIAL.reason};
+  const s=FK.SPACES[c?.fractal];
+  if(!s||s.kind!=='dynamical')return unavailable('Renormalization acts on a supported dynamical plane, not a parameter plane.');
+  const rule=ruleFor(s.family);
+  if(!rule)return unavailable('No renormalization provider is declared for '+s.family+'.');
+  const blocked=FK.returnBlocked(c);
+  return {status:rule.status==='experimental'?'experimental':'available',adapterId:'renormalization:'+s.family,kind:rule.status,
+    modes:rule.status==='spatial'||blocked?['space']:['time','space'],...(blocked||rule.reason?{reason:blocked||rule.reason}:{})};
+}
 
 function regularCenter(at){ const q=at&&finite(at)?at:C(0); return [{id:'p'+q.re+','+q.im,re:q.re,im:q.im,order:1,label:at?'chosen point '+R.format(q,6):'regular point 0',free:true,regular:true}]; }
 
 /* The adapter of a viewer configuration, or null when it is not a dynamical plane of a function.
    options: near (complex, extends periodic lists), regular (complex, the chosen regular point). */
 function adapter(c,options={}){
+  if(capability(c).status==='unavailable')return null;
   if(c.fractal==='julia'){
-    const d=c.juliaPower, lens=['even','angle','split'].includes(c.degreeLens)&&!(d===2&&(c.degreeLens!=='split'||c.degreeAngle===2));
-    if(!Number.isInteger(d)||d<2||d>16||lens) return null;
+    const d=c.juliaPower;
     return finish({family:'polynomial',title:'Polynomial Julia set',status:'classical',holomorphic:true,key:JSON.stringify(['julia',d]),system:JSON.stringify(['julia',d,c.seed.re,c.seed.im]),
       note:'Critical point 0, order '+d+'.',centers:single(d),run:polynomialSystem(c),maxPeriod:4096,parameter:C(c.seed.re,c.seed.im),degree:d});
   }
@@ -328,7 +350,8 @@ function recognised(a,registry,saved){
 }
 /* Capability of every dynamical family in the registry (documentation and coverage tests). */
 function coverage(){
-  return Object.values(FK.FAMILIES).map(f=>{ const id=f.spaces.dynamical.id, rule=ruleFor(f.id), a=adapter({fractal:id,fk:FK.defaults(),mode:f.spaces.dynamical.defaultLayer}); return {family:f.id,title:f.title,declared:!rule.undeclared,status:rule.status,modes:a.modes,reason:a.reason,centers:a.centers,holomorphic:a.holomorphic,adapter:a}; });
+  return Object.values(FK.FAMILIES).map(f=>{ const id=f.spaces.dynamical.id, cfg={fractal:id,fk:FK.defaults(),mode:f.spaces.dynamical.defaultLayer}, cap=capability(cfg), a=adapter(cfg);
+    return {family:f.id,title:f.title,declared:!!a,status:cap.kind||'unavailable',modes:a?.modes||[],reason:a?.reason||cap.reason,centers:a?.centers||[],holomorphic:a?.holomorphic,adapter:a}; });
 }
-return {RULES,adapter,resolveCenter,criticalOrder,realLine,period,step,displacements,measuredScale,measuredAlpha,match,automatic,multiplier,baseReturn,EVIDENCE,consecutive,universalDistance,precision,accumulations,recognised,coverage,groupOf,DISK};
+return {RULES,capability,adapter,resolveCenter,criticalOrder,realLine,period,step,displacements,measuredScale,measuredAlpha,match,automatic,multiplier,baseReturn,EVIDENCE,consecutive,universalDistance,precision,accumulations,recognised,coverage,groupOf,DISK};
 });
