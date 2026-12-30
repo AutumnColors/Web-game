@@ -169,6 +169,53 @@ function mountUniversality(root,close,s){
   };
   root.prepend(box);
 }
+function laurentAtlasLink(params){
+  const a=el('a','Edit coefficients in Atlas →');a.className='opt';
+  a.href='../mathematical-atlas/#'+new URLSearchParams({new:'1',space:'laurent',coords:JSON.stringify(params)});
+  return a;
+}
+function mountLaurentDirection(root){
+  const box=el('details'), select=el('select'), content=el('div');
+  box.id='laurent-research';box.open=!!cfg.researchView;
+  box.append(el('summary','Research direction'));select.setAttribute('aria-label','Research direction');
+  const none=el('option','None');none.value='';select.append(none);
+  for(const v of ResearchSlider.views.filter(v=>v.family==='laurent')){
+    const option=el('option',v.spec.key==='b'?'Pole strength |b|':'Rotation arg a');option.value=v.spec.id;select.append(option);
+  }
+  const button=laurentAtlasLink(cfg.fk.laurent);
+  box.append(select,content,button);root.append(box);
+  function apply(params,previous){
+    if(space()?.family!=='laurent')return;
+    const err=FK.validate('laurent',params);if(err){window.FractalLab.toast(err);return;}
+    const next={...clone(cfg),fk:FK.cloneParams(cfg.fk),researchView:previous};next.fk.laurent=params;
+    window.FractalLab.apply(next,{...view});
+    button.href=laurentAtlasLink(cfg.fk.laurent).href;
+  }
+  function sync(){
+    content.replaceChildren();select.value=cfg.researchView?.id||'';
+    const v=ResearchSlider.registered(cfg);if(!v)return;
+    const spec=v.spec,p=cfg.fk.laurent,state=ResearchSlider.observe(spec,p,cfg.researchView);
+    const readout=el('small'),input=el('input');input.type='range';input.min=spec.min;input.max=spec.max;input.step=spec.step;input.value=state.position;
+    input.setAttribute('aria-label',spec.key==='b'?'Log pole strength':'Coefficient phase');input.disabled=state.zero;
+    const value=()=>spec.kind==='phase'?'arg a = '+(Number(input.value)*180/Math.PI).toFixed(1)+'°':'|b| = '+(10**Number(input.value)).toExponential(3);
+    readout.textContent=state.zero?'b = 0 · no pole':state.outside?'Current value outside slider range · '+cText(p[spec.key]):value();
+    let timer;
+    const move=()=>{if(!input.isConnected||cfg.researchView?.id!==spec.id)return;try{apply(ResearchSlider.setPosition(spec,cfg.fk.laurent,+input.value,cfg.researchView),cfg.researchView);}catch(e){window.FractalLab.toast(e.message);}};
+    input.oninput=()=>{readout.textContent=value();clearTimeout(timer);timer=setTimeout(move,90);};
+    input.onchange=()=>{clearTimeout(timer);move();sync();};
+    content.append(readout,input);
+    if(spec.zero){
+      const label=el('label','Exactly zero (remove pole)'),zero=el('input');zero.type='checkbox';zero.checked=state.zero;
+      zero.onchange=()=>{apply(ResearchSlider.setZero(spec,cfg.fk.laurent,zero.checked,cfg.researchView),cfg.researchView);sync();};label.prepend(zero);content.append(label);
+    }
+  }
+  select.onchange=()=>{
+    const id=select.value,p=cfg.fk.laurent;
+    if(id==='laurent-a-phase'&&!Math.hypot(p.a.re,p.a.im)){window.FractalLab.toast('Rotation is undefined for a = 0');sync();return;}
+    apply(p,id?{version:1,id}:null);sync();
+  };
+  sync();
+}
 function mountNavigation(root,close){
   const s=space();
   if(s&&(FK.isUfp(s.family)||s.family==='universality'))mountUniversality(root,close,s);
@@ -183,6 +230,7 @@ function mountNavigation(root,close){
   b.type='button';b.className='opt';b.disabled=s.kind==='parameter'&&!pin;
   b.onclick=()=>{ close(); s.kind==='parameter'?openDynamical(pin):openParameter(); };
   root.prepend(b);
+  if(s.family==='laurent')mountLaurentDirection(root);
   if(s.family==='mcmullen'){const expedition=el('button','Singularity Emergence →');expedition.type='button';expedition.className='opt';expedition.id='singularity-emergence-open';expedition.onclick=()=>{close();window.SingularityEmergence.start();};b.after(expedition);}
   if(s.id==='moonshine'||s.id==='moonparam'){
     const orbit=el('button','Real dynamics · Lattice orbit');
@@ -218,6 +266,7 @@ const parseField=(fam,key,value)=>parseC(value,fam==='moonshine'&&key==='c'?1e18
 function mountControls(root,next,msg){
   const s=space(); if(!s) return null;
   const fam=FK.FAMILIES[s.family], p=FK.normalized(s.family,next.fk?.[s.family]), rows=[];
+  if(s.family==='laurent'){root.append(laurentAtlasLink(p));return ()=>true;}
   if(s.family==='general'){ const a=el('a','Edit this polynomial in the Atlas →');a.href=AtlasLinks.editURL(p.coeff,p.active);a.className='opt';a.style.cssText='display:block;color:inherit;text-decoration:none';root.append(a);return ()=>true; }
   for(const def of fam.params){
     if(s.kind==='parameter'&&!def.family) continue;   // the plane's coordinate is the parameter itself
@@ -258,7 +307,7 @@ function thumbnail(id,canvas,lazy){
 /* ---------- configuration-screen descriptors: named sets come from the Atlas ---------- */
 function descriptor(famId,kind){
   const fam=FK.FAMILIES[famId], key=FK.paramKey(famId);
-  const fields=fam.params.filter(d=>kind==='dynamical'||d.family).map(d=>{
+  const fields=fam.params.filter(d=>famId!=='laurent'&&(kind==='dynamical'||d.family)).map(d=>{
     const get=state=>FK.normalized(famId,state.fk?.[famId])[d.key];
     const set=(state,v)=>{ state.fk=FK.cloneParams(state.fk); state.fk[famId]={...FK.normalized(famId,state.fk[famId]),[d.key]:v}; };
     if(d.type==='complex') return {key:'fk.'+famId+'.'+d.key,label:d.label,get,set,format:v=>cText(v).replace(/ /g,'').replace('−','-'),parse:v=>parseField(famId,d.key,v),show:d.show?state=>d.show(FK.normalized(famId,state.fk?.[famId])):undefined};
@@ -266,7 +315,7 @@ function descriptor(famId,kind){
     return {key:'fk.'+famId+'.'+d.key,label:d.label,get,set,format:v=>String(v),parse:v=>{const x=Number(v);return Number.isFinite(x)?(d.type==='int'?Math.round(x):x):null;}};
   });
   const own=fam.params.filter(d=>d.family);
-  return {create:famId==='general'?AtlasLinks.editURL(FK.FAMILIES.general.defaults.coeff):null,catalog:kind==='dynamical'&&famId!=='universality'&&!FK.isUfp(famId)?famId:null,filters:[['period','Cycle length']],fields,
+  return {create:famId==='general'?AtlasLinks.editURL(FK.FAMILIES.general.defaults.coeff):famId==='laurent'?laurentAtlasLink(fam.defaults).href:null,catalog:kind==='dynamical'&&famId!=='universality'&&!FK.isUfp(famId)?famId:null,filters:[['period','Cycle length']],fields,
     validate:state=>FK.validate(famId,FK.normalized(famId,state.fk?.[famId])),albumLink:fam.album,
     // parameter plane: the distinct family-level settings that album entries use (e.g. n = m = 3 and n = m = 2)
     planePresets:kind==='parameter'&&own.length?all=>{

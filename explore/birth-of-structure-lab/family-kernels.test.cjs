@@ -809,7 +809,7 @@ test('Exponential Inversion: direct map, analytic derivative, phase and singular
 
 test('parameter slice descriptor follows the typed registry and replaces only the selected coordinate',()=>{
   // Freeze the legacy primary keys independently; kp links must not change.
-  const cFamilies=new Set(['moonshine','elliptic','anti','rational','joukowski','expinversion','ikeda','henon']);
+  const cFamilies=new Set(['laurent','moonshine','elliptic','anti','rational','joukowski','expinversion','ikeda','henon']);
   for(const f of Object.values(FK.FAMILIES)){
     const p=FK.defaults()[f.id], key=cFamilies.has(f.id)?'c':'lambda';
     assert.equal(FK.paramKey(f.id),key,f.id);
@@ -880,4 +880,33 @@ test('Laurent primitive: escape bound is conditional, spiral reaches a numerical
   const worker={};vm.runInNewContext('('+FK.kernelSource+')(api)',{api:worker});
   const W=worker.laurentParams(C(1),C(1),C(0),1,1);
   close(worker.familyEval(W,2,0).f,[2.5,0],1e-15,'worker primitive');
+});
+
+test('Laurent native space: exact coefficients, c-plane, landmarks and named map identities',()=>{
+  const f=FK.FAMILIES.laurent, p={a:C(.8,.2),b:C(.12,-.2),n:3,m:3,c:C(-.75,.03)},fk=FK.defaults();fk.laurent=p;
+  const c={fractal:'laurent',fk,mode:'fbasin'};
+  assert.equal(FK.validate('laurent',p),null);
+  for(const id of ['laurent','laurentparam']){
+    const q=Object.fromEntries(new URLSearchParams(FK.hashFor(id,p)));
+    const back=FK.fromHash(q,{fractal:id,mode:q.m,fk:FK.defaults()});
+    assert.deepEqual(back.fk.laurent,p);assert.ok(FK.iterations(id,4,4,fk)>0);
+  }
+  const slice=FK.parameterSlice('laurent',p);assert.equal(slice.key,'c');assert.deepEqual(slice.fixed,{a:p.a,b:p.b,n:3,m:3});
+  const dyn=FK.dynamicalConfig({fractal:'laurentparam',fk},C(.13,-.25));assert.deepEqual(dyn.fk.laurent,{...p,c:C(.13,-.25)});
+  assert.equal(FK.markers(c,'critical-points').length,6);assert.equal(FK.markers(c,'critical-values').length,2);
+  assert.deepEqual(FK.markers(c,'poles').map(x=>[x.x,x.y]),[[0,0]]);
+  const poly={...c,fk:{...fk,laurent:{...p,b:C(0)}}};
+  assert.equal(FK.markers(poly,'poles').length,0);assert.equal(FK.markers(poly,'critical-points').length,1);
+  assert.equal(FK.markers({...c,fractal:'laurentparam'},'poles').length,0);
+  const presets=require('../julia-album/family-presets.json').entries.filter(e=>e.family==='laurent');
+  assert.equal(presets.length,4);
+  for(const e of presets){
+    const P=FK.workerParams('laurent',{laurent:e.params});
+    const z=K.familyEval(P,1,0).f, {a,b,c}=e.params;
+    close(z,[a.re+b.re+c.re,a.im+b.im+c.im],1e-14,e.id);
+    assert.equal(FK.verifyPreset(e).verified,null,'no unverified classification');
+  }
+  const q=presets.find(e=>e.id==='laurent-spiral').params;
+  assert.ok(Math.abs(Math.hypot(q.a.re,q.a.im)-.87)<1e-15);
+  assert.ok(Math.abs(Math.atan2(q.a.im,q.a.re)-Math.PI/6)<1e-15);
 });

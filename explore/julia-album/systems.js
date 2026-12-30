@@ -12,7 +12,7 @@ const abs=a=>Math.hypot(a.re,a.im), arg=a=>Math.atan2(a.im,a.re);
 const div=(a,b)=>{const d=b.re*b.re+b.im*b.im;return C((a.re*b.re+a.im*b.im)/d,(a.im*b.re-a.re*b.im)/d);};
 // What defines the system in a lab link; everything else is the view. This is the only list: screens.html reads it from here.
 // Every key written by FamilyKernels.hashParts belongs to it (systems.test.cjs checks this).
-const SYSTEM_KEYS=['kel','f','c','jp','n','ef','el','en','eA','gd','rk','rs','rq','rl','kp','kn','km','kL','kt','ks','ka','krb',
+const SYSTEM_KEYS=['kla','klb','kel','f','c','jp','n','ef','el','en','eA','gd','rk','rs','rq','rl','kp','kn','km','kL','kt','ks','ka','krb',
   'kpoly','kchart','kseed','kstart','kb','ku','kui','kir','kit','kik','kha','khw','kfm'];
 
 /* ---------- renormalization of z → z² + c ---------- */

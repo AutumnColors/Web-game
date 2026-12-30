@@ -2,6 +2,10 @@
  "version": 1,
  "description": "Named configurations for the sine, McMullen, tangent, Newton and elliptic families. Single source of truth for the Julia Album and the Universal Lab configuration screen. status: exact (verified by a closed-form argument and checked numerically), theorem + certified condition, certified condition with an unchecked hypothesis, numerical (Lab classifier), comparison (no claim). Names describe the configuration; none is established terminology unless a reference is given.",
  "entries": [
+  {"id":"laurent-polynomial","family":"laurent","name":"Quadratic · pole removed","params":{"a":{"re":1,"im":0},"b":{"re":0,"im":0},"n":2,"m":1,"c":{"re":-0.75,"im":0}},"layer":"fbasin","tags":["comparison","pole removed"]},
+  {"id":"laurent-mcmullen","family":"laurent","name":"McMullen · translated","params":{"a":{"re":1,"im":0},"b":{"re":0.03,"im":0},"n":2,"m":1,"c":{"re":-0.75,"im":0}},"layer":"fbasin","tags":["comparison","rational"]},
+  {"id":"laurent-joukowski","family":"laurent","name":"Joukowsky · reciprocal","params":{"a":{"re":1,"im":0},"b":{"re":1,"im":0},"n":1,"m":1,"c":{"re":-1,"im":0}},"layer":"fbasin","tags":["comparison","rational"]},
+  {"id":"laurent-spiral","family":"laurent","name":"Spiral pole · rotating coefficient","params":{"a":{"re":0.7534421012924617,"im":0.43499999999999994},"b":{"re":1,"im":0},"n":1,"m":1,"c":{"re":0,"im":0}},"layer":"fbasin","iterations":1000,"tags":["comparison","spiral"]},
   {"id":"expinversion-1","family":"expinversion","name":"Pure exponential inversion","params":{"m":1,"c":{"re":0,"im":0},"lambda":{"re":1,"im":0}},"layer":"fessentialphase","tags":["essential singularity","comparison"]},
   {"id":"expinversion-1-translated","family":"expinversion","name":"Translated inversion","params":{"m":1,"c":{"re":-1,"im":0},"lambda":{"re":1,"im":0}},"layer":"fessentialphase","tags":["essential singularity","comparison"]},
   {"id":"expinversion-2","family":"expinversion","name":"Inverse square","params":{"m":2,"c":{"re":0,"im":0},"lambda":{"re":1,"im":0}},"layer":"fessentialphase","tags":["essential singularity","comparison"]},

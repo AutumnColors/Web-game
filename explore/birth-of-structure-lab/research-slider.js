@@ -53,12 +53,19 @@
  const views=Object.freeze([Object.freeze({
    family:'mcmullen',spaces:Object.freeze(['mcmullen','mcmparam']),slice:'c',
    spec:descriptor({id:'singularity-emergence',key:'lambda',kind:'log-magnitude',min:-4,max:0,step:.01,initial:-1.46,zero:true,phase:0})
+ }),Object.freeze({
+   family:'laurent',spaces:Object.freeze(['laurent','laurentparam']),explicit:true,
+   spec:descriptor({id:'laurent-b-strength',key:'b',kind:'log-magnitude',min:-6,max:1,step:.02,initial:-1.5,zero:true})
+ }),Object.freeze({
+   family:'laurent',spaces:Object.freeze(['laurent','laurentparam']),explicit:true,
+   spec:descriptor({id:'laurent-a-phase',key:'a',kind:'phase',min:-Math.PI,max:Math.PI,step:.005,initial:0})
  })]);
- function registered(c){
-  return views.find(v=>v.spaces.includes(c?.fractal)&&c.fk?.[v.family]?.slice===v.slice)||null;
+ function registered(c,preferred=c?.researchView){
+  return views.find(v=>v.spaces.includes(c?.fractal)&&c.fk?.[v.family]?.slice===v.slice&&
+    (v.explicit?preferred?.id===v.spec.id:true))||null;
  }
  function viewFor(c,previous=c?.researchView){
-  const v=registered(c);if(!v)return null;
+  const v=registered(c,previous);if(!v)return null;
   const remembered=previous?.version===1&&previous.id===v.spec.id&&validNonzero(previous.lastNonzero)?previous:null;
   try{
    const s=observe(v.spec,c.fk[v.family],remembered);
@@ -71,8 +78,9 @@
   const v=viewFor(c);return v?[v.version,v.id,v.lastNonzero.re,v.lastNonzero.im].join(','):null;
  }
  function fromHash(c,raw){
-  const v=registered(c);if(!v)return null;
-  let previous=null;
+  const requested=typeof raw==='string'&&raw.length<=160?raw.split(','):[];
+  const v=registered(c,requested[0]==='1'?{id:requested[1]}:null);if(!v)return null;
+  let previous=v.explicit?{id:v.spec.id,version:1}:null;
   if(typeof raw==='string'&&raw.length<=160){
    const [version,id,re,im,...rest]=raw.split(','),number=/^[+-]?(?:\d+\.?\d*|\.\d+)(?:e[+-]?\d+)?$/i;
    if(version==='1'&&id===v.spec.id&&!rest.length&&number.test(re||'')&&number.test(im||'')){
@@ -80,6 +88,7 @@
     if(validNonzero(z))previous={version:1,id,lastNonzero:z};
    }
   }
+  if(v.explicit&&!validNonzero(previous?.lastNonzero))return null;
   return viewFor(c,previous);
  }
  return {descriptor,observe,setPosition,setZero,views,registered,viewFor,hashFor,fromHash};

@@ -57,3 +57,23 @@ test('a registered research view serializes exact zero memory and refuses unrela
  assert.equal(R.fromHash({...fresh,fk:{mcmullen:{lambda:{re:0,im:0}}}},hash),null);
  assert.equal(R.hashFor({...zero,fractal:'julia'}),null);
 });
+
+test('Laurent direction is explicit, preserves coefficients and exact zero memory across planes',()=>{
+  const F=require('./family-kernels.js'), R=require('./research-slider.js'), fk=F.defaults();
+  let c={fractal:'laurent',fk};assert.equal(R.viewFor(c),null);
+  c.researchView={version:1,id:'laurent-b-strength'};
+  const original=fk.laurent.b, v=R.registered(c);
+  c.researchView=R.viewFor(c);
+  c.fk.laurent=R.setZero(v.spec,c.fk.laurent,true,c.researchView);
+  const hash=R.hashFor(c), other={...c,fractal:'laurentparam',researchView:null};
+  other.researchView=R.fromHash(other,hash);
+  assert.deepEqual(other.researchView.lastNonzero,original);
+  assert.deepEqual(R.setZero(v.spec,other.fk.laurent,false,other.researchView).b,original);
+  assert.equal(R.fromHash(other,'1,laurent-b-strength,broken,0'),null);
+  other.researchView={version:1,id:'laurent-a-phase'};
+  const phase=R.registered(other), before=other.fk.laurent;
+  const after=R.setPosition(phase.spec,before,Math.PI/6,other.researchView);
+  assert.deepEqual(after.b,before.b);assert.deepEqual(after.c,before.c);
+  assert.ok(Math.abs(Math.hypot(after.a.re,after.a.im)-Math.hypot(before.a.re,before.a.im))<1e-14);
+  assert.equal(R.viewFor({...other,fk:{...other.fk,laurent:{...before,a:{re:0,im:0}}}}),null);
+});

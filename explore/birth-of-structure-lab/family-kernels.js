@@ -1143,7 +1143,7 @@ const K={}; familyKernel(K);
 const TAU=2*Math.PI;
 const C=(re,im=0)=>({re,im});
 const cAbs=z=>Math.hypot(z.re,z.im);
-const CODES={expinversion:19,joukowski:18,general:17,sine:1,mcmullen:2,tangent:3,moonshine:15,feignewton:16,newton:4,elliptic:5,anti:6,cubic:7,composition:8,universality:9,rational:10,zeta:11,ikeda:12,henon:13,feigenbaumfp:14,feigenbaum4fp:14,feigenbaum6fp:14,feigenbaum12fp:14,gskfp:14};
+const CODES={laurent:20,expinversion:19,joukowski:18,general:17,sine:1,mcmullen:2,tangent:3,moonshine:15,feignewton:16,newton:4,elliptic:5,anti:6,cubic:7,composition:8,universality:9,rational:10,zeta:11,ikeda:12,henon:13,feigenbaumfp:14,feigenbaum4fp:14,feigenbaum6fp:14,feigenbaum12fp:14,gskfp:14};
 const STATES=['','certified escape','attracting cycle (numerical)','converged to a root','pole reached (orbit ends at ∞)','large finite excursion (numerical cutoff, not proven escape)','overflow or invalid evaluation','iteration budget exhausted, bounded (unresolved)','iteration budget exhausted, large (unresolved)','degenerate parameter','strong expansion: |D| > e⁴⁰ before a decision (numerical cutoff, unresolved)','evaluation unresolved (continuation budget, range, precision or accumulated orbit uncertainty; not a singularity)','established outside the analytic domain','essential singularity at z = 0 (undefined)'];
 const STATE_RGB=[[0,0,0],[90,130,235],[70,140,255],[255,214,120],[255,70,170],[210,120,60],[150,30,95],[120,120,128],[150,90,170],[60,60,60],[95,80,70],[112,48,150],[245,245,245],[245,90,200]];
 const ROUTES=['','critical value beyond the certified radius R','critical value in the certified trap disk','critical orbit enters the trap disk later','critical orbit crosses R later, trap disk not seen'];
@@ -1328,6 +1328,13 @@ const ufpUnrestricted=fam=>ufpModel(fam)?.evaluation==='unrestricted';
 const ufpMagnitudeCut=m=>Math.min(1e3,10**(280/(m.criticalDegree*(m.series.coefficients.length-1))));
 const HENON_LAYERS=['fhenonplus','fhenonminus','fhenonboth','fhenonproduct','fhenondust'];
 const FAMILIES={
+  laurent:{id:'laurent',title:'Laurent rational maps',rule:'a zⁿ + b/zᵐ + c',album:'../mathematical-atlas/#space=laurent',
+    defaults:{a:C(1),b:C(.03),n:2,m:1,c:C(-.75)},
+    params:[{key:'a',label:'Coefficient a',type:'complex',family:true},{key:'b',label:'Coefficient b',type:'complex',family:true},{key:'n',label:'Power n',type:'int',min:1,max:8,family:true},{key:'m',label:'Pole order m',type:'int',min:1,max:8,family:true},{key:'c',label:'Parameter c',type:'complex'}],
+    distinguished:'Principal critical point (mb/na)^(1/(n+m)) if a,b are nonzero; polynomial critical point 0 for b=0, n≥2; otherwise fixed probe 1. This is one distinguished-orbit portrait, not an all-critical connectivity test.',
+    spaces:{
+      parameter:{id:'laurentparam',title:'Parameter c-plane',catalogTitle:'Laurent parameter plane',description:'Pixel = c; a,b,n,m fixed. Principal critical orbit or labelled fixed probe; not a connectedness locus.',defaultLayer:'fcycle',layers:['fcycle',...COMMON_SENS,SPH,'fperiod','fspeed','fstate'],view:{cx:0,cy:0,w:4},markers:[]},
+      dynamical:{id:'laurent',title:'Dynamical plane',catalogTitle:'Laurent rational maps',description:'Pixel = initial z; a,b,n,m,c fixed. Numerical attracting basins; radial escape only when certified.',defaultLayer:'fbasin',layers:['fbasin',...COMMON_SENS,SPH,'fperiod','fspeed','fstate','fpole'],view:{cx:0,cy:0,w:4},markers:['critical-points','critical-values','poles','roots','distinguished-start']}}},
   expinversion:{id:'expinversion',title:'Exponential Inversion',rule:'λ exp(1/zᵐ) + c',album:'../mathematical-atlas/#space=expinversion',defaults:{m:1,lambda:C(1),c:C(0)},params:[{key:'m',label:'Inverse power m',type:'int',min:1,max:8,family:true},{key:'lambda',label:'Coefficient λ',type:'complex',family:true},{key:'c',label:'Parameter c',type:'complex'}],distinguished:'finite asymptotic value c; no finite critical points for λ ≠ 0; zero is an essential singularity, not a pole',spaces:{parameter:{id:'expinvparam',title:'Parameter plane',catalogTitle:'Exponential Inversion parameter plane',description:'Pixel = c; λ and m fixed; orbit of the finite asymptotic value c. Numerical classification, not certified escape.',defaultLayer:'fcycle',layers:['fcycle',...COMMON_SENS,SPH,'fstate','fperiod','fspeed','fexcursion','fftle'],view:{cx:0,cy:0,w:5},markers:['exceptional']},dynamical:{id:'expinversion',title:'Dynamical plane',catalogTitle:'Exponential Inversion',description:'Pixel = z₀; λ, m and c fixed. Phase of f(z) − c reveals infinite oscillations near zero.',defaultLayer:'fessentialphase',layers:['fessentialphase',...COMMON_SENS,SPH,'fstate','fbasin','fperiod','fspeed','fexcursion','fftle'],view:{cx:0,cy:0,w:3},markers:['essential','asymptotic-values','orbit']}}},
   rational:{id:'rational',title:'Rational quadratic',rule:'(z² + c)/(1 + bz²)',album:'../mathematical-atlas/#space=rational',defaults:{c:C(-1),b:C(0.1)},params:[{key:'b',label:'Family parameter b',type:'complex',family:true},{key:'c',label:'Parameter c',type:'complex'}],distinguished:'critical orbit of 0 only; second critical point ∞ for b ≠ 0; bc = 1 is degree-degenerate',spaces:{parameter:{id:'rationalparam',title:'Parameter plane',catalogTitle:'Rational parameter plane',description:'pixel = c; b fixed; critical orbit of 0 only',defaultLayer:'fperiod',layers:[...COMMON_SENS,SPH,'fstate','fperiod','fpole'],view:{cx:-0.5,cy:0,w:4},markers:['exceptional']},dynamical:{id:'rational',title:'Dynamical plane',catalogTitle:'Rational Julia',description:'b and c fixed; pixel = z₀; poles stop the finite-coordinate computation',defaultLayer:SPH,layers:[...COMMON_SENS,SPH,'fratsph','fstate','fbasin','fperiod','fpole'],view:{cx:0,cy:0,w:4},markers:['critical-points','critical-values','poles','orbit']}}},
   joukowski:{id:'joukowski',title:'Joukowsky',rule:'zⁿ + 1/zⁿ + c',album:'../mathematical-atlas/#space=joukowski',defaults:{c:C(-1),n:1},params:[{key:'n',label:'Exponent n (degree 2n)',type:'int',min:1,max:5,family:true,atlas:{default:1}},{key:'c',label:'Parameter c',type:'complex'}],distinguished:'2n simple finite critical points, two critical values c ± 2. Infinity is parabolic for n = 1 and superattracting for n > 1.',spaces:{parameter:{id:'joukowskiparam',title:'Parameter plane',catalogTitle:'Joukowsky parameter plane',description:'Pixel = c; compare the two critical-value orbits. Other layers follow the critical point +1.',defaultLayer:'fjoukportrait',layers:['fjoukportrait',...COMMON_SENS,SPH,'fstate','fperiod'],view:{cx:0,cy:0,w:5},markers:['exceptional']},dynamical:{id:'joukowski',title:'Dynamical plane',catalogTitle:'Joukowsky Julia',description:'Pixel = z₀; infinity, finite cycles, poles and unresolved orbits.',defaultLayer:'fjoukbasin',layers:['fjoukbasin',...COMMON_SENS,SPH,'fjoukeucl','fjouksph','fstate','fbasin','fperiod','fpole'],view:{cx:0,cy:0,w:5},markers:['critical-points','critical-values','poles','fixed-points','orbit']}}},
@@ -1533,6 +1540,7 @@ function normalized(fam,p){
     if(!['upper','lower','custom'].includes(q.seed))q.seed=d.seed;
     q.start=C(+q.start.re,+q.start.im);
   }
+  if(fam==='laurent'){for(const k of ['n','m']){q[k]=Math.round(+q[k]);if(!(q[k]>=1&&q[k]<=8))q[k]=d[k];}for(const k of ['a','b'])q[k]=C(+q[k].re,+q[k].im);}
   if(fam==='expinversion'){q.m=Math.round(+q.m);if(!(q.m>=1&&q.m<=8))q.m=d.m;q.lambda=C(+q.lambda.re,+q.lambda.im);}
   if(fam==='joukowski'){q.n=Math.round(+q.n);if(!(q.n>=1&&q.n<=5))q.n=d.n;}
   if(fam==='anti'){ q.n=Math.round(+q.n); if(!(q.n>=2&&q.n<=8)) q.n=d.n; }
@@ -1565,6 +1573,7 @@ function validate(fam,p){
   if(fam==='moonshine'&&!(Number.isFinite(q.start.re)&&Number.isFinite(q.start.im)&&q.start.im>0))return 'Choose a start above the real axis';
   if(fam==='henon'&&(!Number.isFinite(q.memory)||Math.abs(q.memory)>1||!Number.isFinite(q.w.re)||!Number.isFinite(q.w.im)))return 'Require real memory −1 ≤ a ≤ 1 and finite previous state w';
   if(fam==='ikeda'&&(!(q.retention>0&&q.retention<1)||!Number.isFinite(q.theta)||!Number.isFinite(q.kappa)))return 'Require 0 < retention < 1 and finite detuning/nonlinearity';
+  if(fam==='laurent'&&![q.a.re,q.a.im,q.b.re,q.b.im,Math.hypot(q.a.re,q.a.im),Math.hypot(q.b.re,q.b.im)].every(Number.isFinite))return 'Laurent coefficients must be finite';
   if(fam==='expinversion'&&(!Number.isFinite(q.lambda.re)||!Number.isFinite(q.lambda.im)))return 'Coefficient λ must be finite';
   if(fam==='rational'&&(!Number.isFinite(q.b.re)||!Number.isFinite(q.b.im)))return 'Family parameter b must be finite';
   if(fam==='elliptic'){ const L=latticeOf(q); if(L.error) return L.error; }
@@ -1602,6 +1611,7 @@ function workerParams(spaceId,fkAll,opt={}){
       uwork:Math.max(64,4*P.maxIt),ugen:b.generation,udepth:b.depth,urange2:b.range*b.range,utol:b.tolerance,uscaled:p.mode==='scaled',usigma:m.lambda,usr:m.lambda,usi:0,ukoenigs:true,reCut:1e3,imCut:1e3});
   }
   if(fam==='feignewton'){P.dcut=0;P.nch=6;P.uwork=12;}
+  if(fam==='laurent')Object.assign(P,{ar:p.a.re,ai:p.a.im,br:p.b.re,bi:p.b.im,n:p.n,m:p.m,dcut:0});
   if(fam==='rational'){ P.br=p.b.re;P.bi=p.b.im;P.dcut=0;const m=Math.hypot(P.br,P.bi),t=Math.atan2(P.bi,P.br);P.px=m?Math.cos((Math.PI-t)/2)/Math.sqrt(m):Infinity;P.py=m?Math.sin((Math.PI-t)/2)/Math.sqrt(m):Infinity; }
   if(fam==='moonshine'){
     P.disk=s.kind==='dynamical'&&p.chart==='disk';
@@ -1646,6 +1656,7 @@ const returnKey=c=>{ const s=SPACES[c.fractal]; return s?JSON.stringify([s.id,no
 function returnBlocked(c){
   const s=SPACES[c.fractal];
   if(!s||s.kind!=='dynamical') return 'Return maps live in dynamical planes.';
+  if(s.family==='laurent') return 'No renormalization provider is declared for Laurent rational maps.';
   if(s.family==='expinversion') return 'Exponential Inversion return maps are not supported yet. Only spatial magnification is available; zero is an essential singularity for nonzero λ, not a critical point.';
   if(s.family==='henon') return 'The Hénon state is the pair (z, w) in ℂ²; one complex coordinate of it is not a map of the plane.';
   if(c.relativeBranch) return 'The relative-exponent sheet is a two-valued lift. Switch to Cartesian coordinates first.';
@@ -1677,6 +1688,7 @@ function homeView(spaceId,fkAll){
 const cText=z=>(+z.re.toPrecision(10))+(z.im<0?' − ':' + ')+Math.abs(+z.im.toPrecision(10))+'i';
 function ruleText(spaceId,fkAll){
   const s=SPACES[spaceId], fam=s.family, p=normalized(fam,fkAll?.[fam]);
+  if(fam==='laurent')return 'a z'+sup(p.n)+' + b/z'+sup(p.m)+' + c · a = '+cText(p.a)+' · b = '+cText(p.b)+(s.kind==='dynamical'?' · c = '+cText(p.c):'');
   if(fam==='general')return 'Σ aₖ zᵏ · varying a'+p.active+(s.kind==='parameter'?'':' = '+cText(p.lambda));
   if(fam==='universality'&&isUnstableH(p))return 'z → H(z) · degree-12 approximation · H(1) = 1';
   if(fam==='universality')return p.imported?(p.imported.kind==='return'?'Imported exact finite return P'+p.imported.p:'Imported fitted series · degree '+p.imported.d):UNIVERSAL_MODELS.find(m=>m.id===p.model).name+' · finite polynomial';
@@ -1725,7 +1737,7 @@ function iterations(spaceId,w,homeW,fk,ret){
   if(ret){ const auto=iterations(spaceId,w,homeW,fk); return Math.round(Math.min(auto,Math.max(12,returnBudget(SPACES[spaceId].family,auto)/ret.period))); }
   if(spaceId==="universality"&&fk?.universality?.imported?.walk)return 96;
   if(spaceId==="universality")return UNIVERSAL_MODELS.find(m=>m.id===normalized("universality",fk?.universality).model).n;
-  const s=SPACES[spaceId], base={expinversion:120,general:300,feigenbaumfp:96,feigenbaum4fp:96,feigenbaum6fp:96,feigenbaum12fp:96,gskfp:96,henon:48,zeta:24,ikeda:40,rational:300,joukowski:300,universality:27,composition:300,anti:300,cubic:300,sine:300,mcmullen:s.kind==='parameter'?500:300,tangent:300,feignewton:64,moonshine:64,newton:120,elliptic:s.kind==='parameter'?160:200}[s.family];
+  const s=SPACES[spaceId], base={laurent:300,expinversion:120,general:300,feigenbaumfp:96,feigenbaum4fp:96,feigenbaum6fp:96,feigenbaum12fp:96,gskfp:96,henon:48,zeta:24,ikeda:40,rational:300,joukowski:300,universality:27,composition:300,anti:300,cubic:300,sine:300,mcmullen:s.kind==='parameter'?500:300,tangent:300,feignewton:64,moonshine:64,newton:120,elliptic:s.kind==='parameter'?160:200}[s.family];
   return Math.round(Math.min(4000,base*(1+0.6*Math.max(0,Math.log10(homeW/w)))));
 }
 
@@ -1739,6 +1751,7 @@ function hashParts(c){
   if(fam==='moonshine'){q.kchart=p.chart;q.kseed=p.seed;q.kstart=fmt(p.start.re)+','+fmt(p.start.im);}
   if(fam==='henon'){q.kha=fmt(p.memory);q.khw=fmt(p.w.re)+','+fmt(p.w.im);}
   if(fam==='ikeda'){q.kir=fmt(p.retention);q.kit=fmt(p.theta);q.kik=fmt(p.kappa);}
+  if(fam==='laurent'){q.kn=p.n;q.km=p.m;q.kla=fmt(p.a.re)+','+fmt(p.a.im);q.klb=fmt(p.b.re)+','+fmt(p.b.im);}
   if(fam==='expinversion'){q.km=p.m;q.kel=fmt(p.lambda.re)+','+fmt(p.lambda.im);}
   if(fam==='rational')q.krb=fmt(p.b.re)+','+fmt(p.b.im);
   if(fam==='anti'||fam==='joukowski'&&p.n!==1) q.kn=p.n;
@@ -1747,7 +1760,7 @@ function hashParts(c){
   if(s.id==='composition'&&[1,-1].includes(c.relativeBranch))q.kb=c.relativeBranch;
   return q;
 }
-const HASH_KEYS=['kel','kmc','kpoly','kchart','kseed','kstart','kp','kn','km','kL','kt','ks','ka','kb','ku','kui','krb','kir','kit','kik','kha','khw','kfm','rk','rq','rs'];
+const HASH_KEYS=['kla','klb','kel','kmc','kpoly','kchart','kseed','kstart','kp','kn','km','kL','kt','ks','ka','kb','ku','kui','krb','kir','kit','kik','kha','khw','kfm','rk','rq','rs'];
 function parseComplex(t){ if(t==null) return null; const m=String(t).split(','); if(m.length!==2) return null; const z=C(+m[0],+m[1]); return Number.isFinite(z.re)&&Number.isFinite(z.im)?z:null; }
 function fromHash(q,c){
   const out=familyFromHash(q,c), period=+q.rk, at=parseComplex(q.rq), scale=parseComplex(q.rs);
@@ -1768,6 +1781,7 @@ function familyFromHash(q,c){
   if(fam==='moonshine'){p.chart=q.kchart||p.chart;p.seed=q.kseed||p.seed;const start=parseComplex(q.kstart);if(start?.im>0)p.start=start;}
   if(fam==='henon'){if(q.kha!=null&&Number.isFinite(+q.kha))p.memory=+q.kha;const w=parseComplex(q.khw);if(w)p.w=w;}
   if(fam==='ikeda'){for(const [key,h] of [['retention','kir'],['theta','kit'],['kappa','kik']])if(q[h]!=null&&Number.isFinite(+q[h]))p[key]=+q[h];}
+  if(fam==='laurent'){for(const [k,h] of [['a','kla'],['b','klb']]){const z=parseComplex(q[h]);if(z)p[k]=z;}for(const [k,h] of [['n','kn'],['m','km']])if(Number.isInteger(+q[h])&&+q[h]>=1&&+q[h]<=8)p[k]=+q[h];}
   if(fam==='expinversion'){const l=parseComplex(q.kel);if(l)p.lambda=l;if(Number.isInteger(+q.km)&&+q.km>=1&&+q.km<=8)p.m=+q.km;}
   if(fam==='rational'){const b=parseComplex(q.krb);if(b)p.b=b;}
   if(fam==='joukowski')p.n=Number.isInteger(+q.kn)&&+q.kn>=1&&+q.kn<=5?+q.kn:1;
@@ -1904,7 +1918,7 @@ function selectedCycle(c,re,im,maxIt=4000){
 }
 // parameter planes: the orbit of the plane's distinguished point for the parameter (re, im), in dynamical coordinates;
 // null where the plane follows several inequivalent orbits (elliptic: three critical values)
-const SEED_LABELS={expinversion:'orbit of the finite asymptotic value c',feignewton:"Fixed probe 0.1 + 0.04i",moonshine:'Selected Moonshine start',sine:'orbit of the critical value λ',tangent:'orbit of the asymptotic value iλ',mcmullen:'orbit of the free critical point',newton:'orbit of the free critical point 0',
+const SEED_LABELS={laurent:'principal critical point or fixed probe 1 if no finite critical point',expinversion:'orbit of the finite asymptotic value c',feignewton:"Fixed probe 0.1 + 0.04i",moonshine:'Selected Moonshine start',sine:'orbit of the critical value λ',tangent:'orbit of the asymptotic value iλ',mcmullen:'orbit of the free critical point',newton:'orbit of the free critical point 0',
   general:'fixed probe 0',anti:'orbit of the critical point 0',cubic:'orbit of a critical value',composition:'orbit of the fixed probe 0',rational:'orbit of the critical point 0',joukowski:'orbit of the critical point +1 (critical value c + 2)',ikeda:'orbit of the zero-field probe',henon:'orbit of the initial state (0, w), z coordinate'};
 function distinguishedOrbit(c,re,im,count=200){
   const s=SPACES[c.fractal]; if(!s||s.kind!=='parameter'||!SEED_LABELS[s.family]) return null;
@@ -1972,7 +1986,7 @@ function verifyPreset(e){
 }
 
 /* ---------- markers (optional overlays; all off by default) ---------- */
-const MARKERS={essential:'Essential singularity',preimages:'Preimages of the pin',attractors:'Attracting cycles from critical points','zeta-lines':'Critical line and strip','zeta-fixed':'Known fixed point',symmetry:'Symmetry axes',exceptional:'Exceptional parameters','critical-points':'Critical points','critical-values':'Critical values','asymptotic-values':'Asymptotic values',poles:'Poles',roots:'Roots','escape-circle':'Certified escape circle and trap disk',cell:'Fundamental cell',lattice:'Lattice points (poles)','half-periods':'Half-periods (critical points)',orbit:'Orbit of the pin','fixed-points':'Fixed points','local-disk':'Local series disk (|z| ≤ 2)'};
+const MARKERS={'distinguished-start':'Distinguished orbit start',essential:'Essential singularity',preimages:'Preimages of the pin',attractors:'Attracting cycles from critical points','zeta-lines':'Critical line and strip','zeta-fixed':'Known fixed point',symmetry:'Symmetry axes',exceptional:'Exceptional parameters','critical-points':'Critical points','critical-values':'Critical values','asymptotic-values':'Asymptotic values',poles:'Poles',roots:'Roots','escape-circle':'Certified escape circle and trap disk',cell:'Fundamental cell',lattice:'Lattice points (poles)','half-periods':'Half-periods (critical points)',orbit:'Orbit of the pin','fixed-points':'Fixed points','local-disk':'Local series disk (|z| ≤ 2)'};
 // points/segments inside the box [x0,x1]×[y0,y1] (world coordinates), capped
 function markers(c,kind,box){
   const r=returnOf(c); if(!r) return nativeMarkers(c,kind,box);
@@ -2050,6 +2064,28 @@ function nativeMarkers(c,kind,box){
   if(fam==='expinversion'&&(lam.re||lam.im)){
     if(kind==='essential')out.push({x:0,y:0,label:'Essential singularity (undefined)'});
     if(kind==='asymptotic-values')out.push({x:p.c.re,y:p.c.im,label:'Asymptotic value c'});
+  }
+  if(fam==='laurent'){
+    if(s.kind!=='dynamical')return out;
+    const a=cAbs(p.a),b=cAbs(p.b),P=workerParams(s.id,c.fk);
+    if(kind==='poles'&&b>0)out.push({x:0,y:0,label:'Pole 0'});
+    if(kind==='distinguished-start')out.push({x:P.sx,y:P.sy,label:a>0&&(b>0||p.n>1)?'Principal critical orbit start':'Fixed probe 1'});
+    if(kind==='critical-points'||kind==='critical-values'){
+      const pts=[];
+      if(a>0&&b>0){const k=p.n+p.m;for(let j=0;j<k;j++){const t=TAU*j/k,co=Math.cos(t),si=Math.sin(t);pts.push([co*P.sx-si*P.sy,si*P.sx+co*P.sy]);}}
+      else if(a>0&&p.n>1&&!b)pts.push([0,0]);
+      const gcd=(u,v)=>v?gcd(v,u%v):u;
+      const count=kind==='critical-values'&&a>0&&b>0?(p.n+p.m)/gcd(p.n,p.m):pts.length;
+      for(const [x,y] of pts.slice(0,count)){const q=kind==='critical-points'?{status:0,f:[x,y]}:K.familyEval(P,x,y);if(!q.status&&q.f.every(Number.isFinite))out.push({x:q.f[0],y:q.f[1],label:kind==='critical-points'?'Critical point':'Critical value'});}
+    }
+    if(kind==='roots'){
+      // Clear the denominator only when there is a genuine pole.
+      const m=b?p.m:0,n=a?p.n:0,k=n+m,A=Array.from({length:k+1},()=>[0,0]);
+      if(!a&&!b)return out;A[k][0]+=p.a.re;A[k][1]+=p.a.im;A[m][0]+=p.c.re;A[m][1]+=p.c.im;if(b){A[0][0]+=p.b.re;A[0][1]+=p.b.im;}
+      while(A.length>1&&!Math.hypot(...A.at(-1)))A.pop();
+      if(A.length>1)for(const [x,y] of K.poly.solve(A)){if(b&&x===0&&y===0)continue;const q=K.familyEval(P,x,y);if(!q.status&&Math.hypot(...q.f)<1e-7*(1+cAbs(p.c)))out.push({x,y,label:'Numerical zero'});}
+    }
+    return out;
   }
   if(fam==='joukowski'){
     if(kind==='critical-points'&&p.n===1)out.push({x:1,y:0,label:'+1'},{x:-1,y:0,label:'−1'});
