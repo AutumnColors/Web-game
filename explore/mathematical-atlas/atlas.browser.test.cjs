@@ -111,3 +111,22 @@ test('Joukowsky Atlas systems open in both native planes',()=>phone(async page=>
   assert.deepEqual(await page.evaluate(()=>[cfg.fractal,pin.re,pin.im,cfg.mode]),['joukowskiparam',-1,0,'fjoukportrait']);
   assert.match(await page.evaluate(()=>FamilyKernels.classifyPoint(cfg,-1,0).text),/\+1: finite attracting cycle · −1: approaches parabolic infinity/);
 }));
+
+test('Mandelbrot and Joukowsky family pages share the mobile degree launcher layout',()=>phone(async page=>{
+  for(const [space,ids] of [
+    ['unicritical',['param','param3','param4','param5','param6','param7','param8','dyn']],
+    ['joukowski',['param','param4','param6','param8','param10','dyn']]
+  ]){
+    await open(page,'#id=space:'+space);
+    const links=page.locator('#page .opens [data-open]');
+    assert.deepEqual(await links.evaluateAll(es=>es.map(a=>a.dataset.open)),ids);
+    assert.equal(await page.locator('#page .opens .primary').getAttribute('data-open'),'param');
+    assert.match(await page.locator('#page [data-open=dyn]').innerText(),/^Julia set/);
+    const layout=await links.evaluateAll(es=>es.map(a=>{const r=a.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width};}));
+    assert.ok(layout[0].w>layout[1].w&&layout.at(-1).w>layout[1].w);
+    assert.equal(layout[1].y,layout[2].y);
+    assert.ok(await fits(page));
+  }
+  await page.locator('#page [data-open=param8]').click();await lab(page);
+  assert.deepEqual(await page.evaluate(()=>[cfg.fractal,cfg.fk.joukowski.n,cfg.mode]),['joukowskiparam',4,'fjoukportrait']);
+}));

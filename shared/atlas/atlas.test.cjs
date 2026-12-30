@@ -196,3 +196,21 @@ test('Joukowsky degree is a defining coordinate but legacy quadratic plane and i
     assert.equal(A.planeOf('joukowski',o.coords).plane,'joukowski|n='+n);
   }
 });
+
+test('Mandelbrot and Joukowsky family pages have parallel degree launchers and valid parameter hashes',()=>{
+  const polynomial=Links.familyLinks(A.Spaces.byId.unicritical), rational=Links.familyLinks(A.Spaces.byId.joukowski);
+  assert.deepEqual(polynomial.map(l=>l.id),['param','param3','param4','param5','param6','param7','param8','dyn']);
+  assert.deepEqual(rational.map(l=>l.id),['param','param4','param6','param8','param10','dyn']);
+  assert.equal(polynomial.at(-1).label,'Julia set');
+  assert.equal(rational.at(-1).label,'Julia set');
+  for(const [i,l] of rational.slice(0,-1).entries()){
+    const n=i+1,q=hash(l.hash);
+    assert.equal(l.label,'Joukowsky · degree '+2*n);
+    assert.equal(q.get('f'),'joukowskiparam');
+    assert.equal(q.get('m'),'fjoukportrait');
+    const config=F.fromHash(Object.fromEntries(q),{fractal:q.get('f'),mode:q.get('m'),fk:F.defaults()});
+    assert.equal(config.fk.joukowski.n,n);
+    assert.equal(l.url,Links.LAB+'#'+l.hash);
+  }
+  assert.equal(hash(rational.at(-1).hash).get('f'),'joukowski');
+});
