@@ -95,12 +95,15 @@
     root.querySelector('[data-legend-title]').textContent=descriptor.title;
     const body=root.querySelector('[data-legend-body]'),doc=root.ownerDocument;
     body.replaceChildren();
+    if(descriptor.instrument){const instrument=doc.createElement('small');instrument.textContent=descriptor.instrument;body.append(instrument);}
     for(const r of descriptor.ramps){
       const box=doc.createElement('div'),caption=doc.createElement('small'),bar=doc.createElement('div'),ends=doc.createElement('div');
       caption.textContent=r.caption;bar.className='legend-ramp';bar.style.background='linear-gradient(to right,'+r.colors.join(',')+')';
       ends.className='legend-ends';for(const t of r.ends){const x=doc.createElement('span');x.textContent=t;ends.append(x);}box.append(caption,bar,ends);body.append(box);
     }
     for(const [color,label] of descriptor.entries){const row=doc.createElement('div'),swatch=doc.createElement('i');row.className='legend-entry';swatch.style.background=color;row.append(swatch,doc.createTextNode(label));body.append(row);}
+    for(const {color,label,shape} of descriptor.landmarks||[]){const row=doc.createElement('div'),swatch=doc.createElement('i');row.className='legend-entry';swatch.style.cssText='border:2px solid '+color+';background:'+(shape==='filled'?color:'transparent')+';border-radius:'+(['filled','circle'].includes(shape)?'50%':'0')+(shape==='diamond'?';transform:rotate(45deg)':'');row.append(swatch,doc.createTextNode(label));body.append(row);}
+    if(descriptor.overlays?.length){const overlays=doc.createElement('small');overlays.textContent='Overlays: '+descriptor.overlays.join(' · ');body.append(overlays);}
     if(descriptor.note){const note=doc.createElement('small');note.className='legend-note';note.textContent=descriptor.note;body.append(note);}
   }
   scope.LayerLegend={describe,update,css};
