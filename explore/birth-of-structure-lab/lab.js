@@ -293,6 +293,7 @@ function setMode(m){
   }
   if(m!==cfg.mode&&allowedFor(cfg,m)&&(FamilyKernels.joukResponseMode(cfg.fractal,m)||FamilyKernels.joukResponseMode(cfg.fractal,cfg.mode))){const was=FamilyKernels.joukResponseMode(cfg.fractal,cfg.mode);applyConfig({...cfg,mode:m,iter:was?cfg.iter:16},{...view});return;}
   if(m==='firstReturn'||cfg.mode==='firstReturn'){if(!allowedFor(cfg,m)){notify('First return is available at a verified Fibonacci level with two return times.');return;}applyConfig({...cfg,mode:m},{...view});return;}
+  if(cfg.fractal==='mcmparam'&&m!==cfg.mode&&allowedFor(cfg,m)&&(m==='fdisagree'||cfg.mode==='fdisagree')){applyConfig({...cfg,mode:m},{...view});return;}
   if(cfg.fractal==='generalparam'&&m!==cfg.mode&&allowedFor(cfg,m)&&(m==='fcriticalset'||cfg.mode==='fcriticalset')){applyConfig({...cfg,mode:m},{...view});return;}
   if(['even','angle','split'].includes(cfg.degreeLens)&&m!=='escape'){toast('This lens supports escape time only');return;}
   if(m!=='potential'&&cfg.mode==='potential'&&coordinateSpaceSupported(cfg)&&cfg.contours&&allowedFor(cfg,m))cfg.contourOverlay=true;
@@ -472,7 +473,7 @@ function applyConfig(next,cam){
   if(cam){if(cam.w>view.w*(1+1e-8))externalZoomLimit=''; view.cx=cam.cx; view.cy=cam.cy; view.w=cam.w; view.a=wrap(cam.a||0); lastMin=0; boost=1; }
   if(oldDistance!==distanceActive()){base=null;under=null;}if(mandelChange||coordinateChange){base=null;under=null;cur=null;}if(world||numeric||mandelChange||coordinateChange||oldDistance!==distanceActive()){ renderHome(); if(pin) pin.r=classify(pin.re,pin.im,eng); }
   if((returnGreenChange||firstReturnChange||orbitHistoryChange)&&!world){base=null;under=null;cur=null;stats=null;queue=queue.filter(q=>q.tag!=='main');renderHome();if(pin)pin.r=classify(pin.re,pin.im,eng);}
-  logPlaying=false;if(oldCoord!==coordOf(cfg)){base=null;under=null;cur=null;if(zeroLog()&&!cam)resetLogAngular();if(cfg.bottcher&&!cam)view.a=Math.PI;}if(zeroLog()&&oldCoord==='logpolar'&&oldDomain!==logDomainSpan()){resetLogAngular();base=null;under=null;cur=null;}clampView(); dirty=true; repaint(); updateChip(); syncQuick(); writeHash();window.ContinuousDegree?.sync();window.DegreeGrid?.sync();window.FunctionSpace?.sync();
+  logPlaying=false;if(oldCoord!==coordOf(cfg)){base=null;under=null;cur=null;if(zeroLog()&&!cam)resetLogAngular();if(cfg.bottcher&&!cam)view.a=Math.PI;}if(zeroLog()&&oldCoord==='logpolar'&&oldDomain!==logDomainSpan()){resetLogAngular();base=null;under=null;cur=null;}clampView(); dirty=true; repaint(); updateChip(); syncQuick(); writeHash();window.ContinuousDegree?.sync();window.SingularityEmergence?.sync();window.DegreeGrid?.sync();window.FunctionSpace?.sync();
 }
 
 /* ---------- configuration screen: edits a draft, nothing changes until "Use this configuration" ---------- */

@@ -88,6 +88,8 @@ function setParam(P,re,im){
    P.R=n<2?Infinity:bound(P.coeff.slice(0,n+1));P.R2=P.R*P.R;
    P.sx=P.sy=P.sdx=P.sdy=0;P.ready=true;return;
  }
+  // The translated McMullen slice uses c as its pixel parameter, with λ fixed.
+  if(P.fam===MCM&&P.cSlice){P.cr=re;P.ci=im;re=P.fixedLr;im=P.fixedLi;}
   P.lr=re; P.li=im; P.degenerate=false;
   const fam=P.fam;
   if(fam===JOUK){ P.sx=1; P.sy=P.sdx=P.sdy=0; P.cmag=Math.hypot(re,im); P.R=Math.max(2,P.cmag+2); P.ux=P.cmag?re/P.cmag:1; P.uy=P.cmag?im/P.cmag:0; } else if(fam===FNEW){P.sx=.1;P.sy=.04;P.sdx=P.sdy=0;P.degenerate=!re&&!im;} else if(fam===MOON){P.sx=P.startX;P.sy=P.startY;P.sdx=P.sdy=0;} else if(fam===UFP){P.sx=P.sy=P.sdx=P.sdy=0;} else if(fam===HENON){P.sx=P.sy=P.sdx=P.sdy=0;} else if(fam===IKEDA){ P.sx=P.sy=P.sdx=P.sdy=0; } else if(fam===RATIONAL){ P.sx=P.sy=P.sdx=P.sdy=0; P.degenerate=P.br*re-P.bi*im===1&&P.br*im+P.bi*re===0; P.R=Math.max(2,Math.hypot(re,im)+1); P.R2=P.R*P.R; } else if(fam===UNIVERSAL){ P.sx=0; P.sy=0; P.sdx=0; P.sdy=0; } else if(fam===COMPOSITION){
@@ -109,13 +111,13 @@ function setParam(P,re,im){
     P.degenerate=re===0&&im===0;
     P.sx=-im; P.sy=re; P.sdx=0; P.sdy=1;                       // asymptotic value +iλ, d(iλ)/dλ = i
   } else if(fam===MCM){
-    const n=P.n, m=P.m, a=Math.hypot(re,im);
-    // Certified escape radius: |f(z)| ≥ |z|ⁿ − |λ|/|z|ᵐ ≥ q|z| for |z| ≥ R, q = 5/4, i.e. g(R) = R^(n−1) − |λ| R^−(m+1) − q ≥ 0
+    const n=P.n, m=P.m, a=Math.hypot(re,im), b=Math.hypot(P.cr||0,P.ci||0);
+    // Certified escape radius: |f(z)| ≥ |z|ⁿ − |λ|/|z|ᵐ − |c| ≥ q|z| for |z| ≥ R, q = 5/4.
     // (g increases with R). Then {|z| > R} is forward invariant and its orbits grow geometrically.
-    const q=1.25, g=r=>Math.pow(r,n-1)-a*Math.pow(r,-(m+1))-q, dg=r=>(n-1)*Math.pow(r,n-2)+(m+1)*a*Math.pow(r,-(m+2));
+    const q=1.25, g=r=>Math.pow(r,n-1)-a*Math.pow(r,-(m+1))-b/r-q, dg=r=>(n-1)*Math.pow(r,n-2)+(m+1)*a*Math.pow(r,-(m+2))+b/(r*r);
     // bracket [lo, R] with g(lo) < 0 ≤ g(R): Newton from whichever end is closer, bisection when a step leaves the bracket;
     // the returned R always satisfies g(R) ≥ 0
-    let R=Math.pow(q+a,1/(n-1)), lo=1, gR=g(R), gl=g(lo);
+    let R=Math.pow(q+a+b,1/(n-1)), lo=1, gR=g(R), gl=g(lo);
     for(let k=0;k<60&&R-lo>1e-13*R;k++){
       const fromR=Math.abs(gR)<=Math.abs(gl), x0=fromR?R:lo; let x=x0-(fromR?gR:gl)/dg(x0);
       if(!(x>lo&&x<R)) x=(lo+R)/2;
@@ -123,27 +125,27 @@ function setParam(P,re,im){
     }
     while(g(R)<0) R*=1+1e-14;
     P.R=R; P.R2=R*R;
-    // Certified trap disk around the pole: for |z| < ρ, |f(z)| ≥ |λ|/|z|ᵐ − |z|ⁿ > |λ|/ρᵐ − ρⁿ ≥ R, so {|z| < ρ} maps beyond R
-    // (h(ρ) = |λ| ρ^−m − ρⁿ − R ≥ 0, h decreasing). The disk is connected and contains the pole, so it lies in the trap door.
+    // Certified trap disk: for |z| < ρ, |f(z)| ≥ |λ|/|z|ᵐ − |z|ⁿ − |c| > |λ|/ρᵐ − ρⁿ − |c| ≥ R.
+    // (h(ρ) = |λ| ρ^−m − ρⁿ − |c| − R ≥ 0, h decreasing). The disk is connected and contains the pole, so it lies in the trap door.
     let rho=0;
     if(a>0){
       // h decreases and is convex for small r, so Newton from the left stays left of the root (h ≥ 0); checked at the end
-      const h=r=>a*Math.pow(r,-m)-Math.pow(r,n)-R, dh=r=>-m*a*Math.pow(r,-m-1)-n*Math.pow(r,n-1);
-      let r=Math.min(1,Math.pow(a/(R+1),1/m));
+      const h=r=>a*Math.pow(r,-m)-Math.pow(r,n)-b-R, dh=r=>-m*a*Math.pow(r,-m-1)-n*Math.pow(r,n-1);
+      let r=Math.min(1,Math.pow(a/(R+b+1),1/m));
       for(let k=0;k<30;k++){ const x=r-h(r)/dh(r); if(!(x>r)||h(x)<0) break; if(x-r<1e-13*x){ r=x; break; } r=x; }
       while(h(r)<0&&r>0) r*=0.999;
       rho=r;
     }
     P.rho=rho; P.rho2=rho*rho;
-    P.degenerate=a===0&&P.space===0;                       // no free critical points; the dynamical plane at λ = 0 is the polynomial zⁿ
+    P.degenerate=a===0&&P.space===0&&!P.cSlice;                       // old λ-plane has no free critical points at λ=0; c-slice uses polynomial critical point 0
     if(a>0){
       // principal critical point c = (mλ/n)^(1/(n+m)); dc/dλ = c/((n+m)λ)
       const k=n+m, mod=Math.pow(m*a/n,1/k), th=Math.atan2(im,re)/k, cx=mod*Math.cos(th), cy=mod*Math.sin(th);
       const den=k*(re*re+im*im), dx=(cx*re+cy*im)/den, dy=(cy*re-cx*im)/den;
-      P.sx=cx; P.sy=cy; P.sdx=dx; P.sdy=dy;
+      P.sx=cx; P.sy=cy; P.sdx=P.cSlice?0:dx; P.sdy=P.cSlice?0:dy;
       const wr=Math.cos(TAU/k), wi=Math.sin(TAU/k);          // the next critical point ωc, ω = e^(2πi/(n+m))
       P.s2x=wr*cx-wi*cy; P.s2y=wr*cy+wi*cx; P.s2dx=wr*dx-wi*dy; P.s2dy=wr*dy+wi*dx;
-    }
+    }else { P.sx=P.sy=P.sdx=P.sdy=P.s2x=P.s2y=P.s2dx=P.s2dy=0; }
   } else if(fam===NEWTON){
     // roots r₁ = 1, r₂ = −½ + λ, r₃ = −½ − λ; p(z) = z³ + a z + b with a = −¾ − λ², b = λ² − ¼
     const rx=P.rx||(P.rx=new Float64Array(3)), ry=P.ry||(P.ry=new Float64Array(3)), mult=P.mult||(P.mult=new Float64Array(3)), dr=P.drl||(P.drl=new Float64Array([0,1,-1]));
@@ -504,19 +506,19 @@ function evalF(P,x,y,wantG){
     let ur=1, ui=0; for(let k=1;k<n;k++){ const t=ur*x-ui*y; ui=ur*y+ui*x; ur=t; }        // z^(n−1)
     const zr=ur*x-ui*y, zi=ur*y+ui*x;                                                     // zⁿ
     if(lr===0&&li===0){                                         // λ = 0: the polynomial zⁿ; z = 0 is not a pole
-      FX=zr; FY=zi; DX=n*ur; DY=n*ui; PDIST=Infinity;
-      if(wantG){ if(r2===0) return 1; let mr=x, mi=y; for(let k=1;k<m;k++){ const t=mr*x-mi*y; mi=mr*y+mi*x; mr=t; } const md=mr*mr+mi*mi; GX=mr/md; GY=-mi/md; }
+      FX=zr+(P.cr||0); FY=zi+(P.ci||0); DX=n*ur; DY=n*ui; PDIST=Infinity;
+      if(wantG){ if(P.cSlice){GX=1;GY=0;return 0;} if(r2===0) return 1; let mr=x, mi=y; for(let k=1;k<m;k++){ const t=mr*x-mi*y; mi=mr*y+mi*x; mr=t; } const md=mr*mr+mi*mi; GX=mr/md; GY=-mi/md; }
       return 0;
     }
     if(r2===0) return 1;
     let mr=x, mi=y; for(let k=1;k<m;k++){ const t=mr*x-mi*y; mi=mr*y+mi*x; mr=t; }       // zᵐ
     const md=mr*mr+mi*mi, ir=mr/md, ii=-mi/md;                 // z^−m
     const ar=lr*ir-li*ii, ai=lr*ii+li*ir;                      // λ z^−m
-    FX=zr+ar; FY=zi+ai;
+    FX=zr+ar+(P.cr||0); FY=zi+ai+(P.ci||0);
     // f' = n z^(n−1) − m λ z^−m / z
     const izr=x/r2, izi=-y/r2, br=ar*izr-ai*izi, bi=ar*izi+ai*izr;
     DX=n*ur-m*br; DY=n*ui-m*bi;
-    if(wantG){ GX=ir; GY=ii; }
+    if(wantG){ GX=P.cSlice?1:ir; GY=P.cSlice?0:ii; }
     PDIST=Math.sqrt(r2); return 0;
   }
   if(fam===NEWTON){
@@ -704,17 +706,21 @@ function nativeOrbit(P,x,y,dr,di,param,maxIt,fixed=false){
         const lz=0.5*Math.log(r2), az=Math.atan2(y,x), n_=P.n, m=P.m, lam=Math.hypot(P.lr,P.li), al=Math.atan2(P.li,P.lr);
         // u = z^(n+m)/λ (small), f = λ z^−m (1 + u), f' = −m λ z^−(m+1) (1 − (n/m) u), ∂f/∂λ = z^−m
         const lu=(n_+m)*lz-Math.log(lam), au=(n_+m)*az-al, ur=Math.exp(lu)*Math.cos(au), ui=Math.exp(lu)*Math.sin(au);
-        oLnZ=Math.log(lam)-m*lz+0.5*Math.log((1+ur)*(1+ur)+ui*ui);
+        // f = λ z^−m (1 + z^(n+m)/λ + c z^m/λ).
+        const phase=m*az-al, scale=Math.exp(m*lz-Math.log(lam));
+        const cr=P.cr||0, ci=P.ci||0;
+        const fr=1+ur+scale*(cr*Math.cos(phase)-ci*Math.sin(phase)), fi=ui+scale*(cr*Math.sin(phase)+ci*Math.cos(phase));
+        oLnZ=Math.log(lam)-m*lz+Math.log(Math.hypot(fr,fi));
         const vr=1-n_/m*ur, vi=-n_/m*ui;
         const lf=Math.log(m*lam)-(m+1)*lz+0.5*Math.log(vr*vr+vi*vi), af=al+PI-(m+1)*az+Math.atan2(vi,vr);
         // D ← f'·D (+ ∂f/∂λ), in log-polar form
         const dm=Math.hypot(dr,di);
         let l1=dm>0?dl+Math.log(dm)+lf:-Infinity, a1=Math.atan2(di,dr)+af;
-        if(param){ const l2=-m*lz, a2=-m*az, top=Math.max(l1,l2), re=Math.exp(l1-top)*Math.cos(a1)+Math.exp(l2-top)*Math.cos(a2), im=Math.exp(l1-top)*Math.sin(a1)+Math.exp(l2-top)*Math.sin(a2);
+        if(param){ const l2=P.cSlice?0:-m*lz, a2=P.cSlice?0:-m*az, top=Math.max(l1,l2), re=Math.exp(l1-top)*Math.cos(a1)+Math.exp(l2-top)*Math.cos(a2), im=Math.exp(l1-top)*Math.sin(a1)+Math.exp(l2-top)*Math.sin(a2);
           dl=top; dr=re; di=im; }
         else { dl=l1; dr=Math.cos(a1); di=Math.sin(a1); }
         state=S_ESCAPE; oT=n+1; oConv=n+1; oRoute=2; n=n+1; pole=Math.min(pole,Math.sqrt(r2));
-        const ex=Math.exp(Math.min(700,oLnZ)), ea=al-m*az+Math.atan2(ui,1+ur); x=ex*Math.cos(ea); y=ex*Math.sin(ea);
+        const ex=Math.exp(Math.min(700,oLnZ)), ea=al-m*az+Math.atan2(fi,fr); x=ex*Math.cos(ea); y=ex*Math.sin(ea);
         break;
       }
     } else if(fam===NEWTON){
@@ -995,7 +1001,17 @@ function sampleFamily(pr,pq,P,out){
     const minus=fate();
     out[13]=4*plus+minus; // separate critical fates: unresolved, infinity, finite cycle, pole
   }
-  if(P.compare&&fam===MCM){
+  if(P.compare&&fam===MCM&&P.cSlice){
+    // Translation breaks rotational equivalence. Compare all free critical
+    // orbits by numerical state, period and escape time; no connectivity claim.
+    const a=[out[4],out[5],out[0]];
+    out[13]=0;
+    if(P.lr||P.li)for(let j=1;j<P.n+P.m;j++){
+      const t=TAU*j/(P.n+P.m),co=Math.cos(t),si=Math.sin(t);
+      runOrbit(P,co*P.sx-si*P.sy,si*P.sx+co*P.sy,0,0,true,maxIt);
+      if(a[0]!==oState||a[1]!==oPer||a[2]!==oT){out[13]=1;break;}
+    }
+  }else if(P.compare&&fam===MCM){
     const a=[out[4],out[5],out[0]];
     runOrbit(P,P.s2x,P.s2y,P.s2dx,P.s2dy,true,maxIt);
     out[13]=a[0]===oState&&a[1]===oPer&&a[2]===oT?0:1;
@@ -1436,7 +1452,9 @@ function normalized(fam,p){
   }
   if(fam==='joukowski'){q.n=Math.round(+q.n);if(!(q.n>=1&&q.n<=5))q.n=d.n;}
   if(fam==='anti'){ q.n=Math.round(+q.n); if(!(q.n>=2&&q.n<=8)) q.n=d.n; }
-  if(fam==='mcmullen'){ q.n=Math.round(+q.n); q.m=Math.round(+q.m); if(!(q.n>=2&&q.n<=8)) q.n=d.n; if(!(q.m>=1&&q.m<=8)) q.m=d.m; }
+  if(fam==='mcmullen'){ q.n=Math.round(+q.n); q.m=Math.round(+q.m); if(!(q.n>=2&&q.n<=8)) q.n=d.n; if(!(q.m>=1&&q.m<=8)) q.m=d.m;
+    if(q.slice==='c')q.c=C(+(q.c?.re??0),+(q.c?.im??0));else {delete q.slice;delete q.c;}
+  }
   if(fam==='elliptic'){ if(!LATTICES[q.lattice]) q.lattice='square'; if(!(+q.scale>0)) q.scale=1; q.angle=+q.angle||0; q.tau=q.lattice==='custom'?C(+q.tau.re,+q.tau.im):LATTICES[q.lattice].tau; }
   if(fam==='universality'){
     const u=q.model==='unstable-h'?unstableH:q.imported, pair=a=>Array.isArray(a)&&a.length===2&&a.every(Number.isFinite);
@@ -1459,6 +1477,7 @@ function validate(fam,p){
   const q=normalized(fam,p), k=paramKey(fam);
   if(fam==='universality'||fam==='zeta'||isUfp(fam))return null;
   if(!Number.isFinite(q[k].re)||!Number.isFinite(q[k].im)) return 'Parameter must be a finite complex number';
+  if(fam==='mcmullen'&&q.slice==='c'&&(!Number.isFinite(q.c.re)||!Number.isFinite(q.c.im)))return 'c must be finite';
   if(fam==='moonshine'&&!(Number.isFinite(q.start.re)&&Number.isFinite(q.start.im)&&q.start.im>0))return 'Choose a start above the real axis';
   if(fam==='henon'&&(!Number.isFinite(q.memory)||Math.abs(q.memory)>1||!Number.isFinite(q.w.re)||!Number.isFinite(q.w.im)))return 'Require real memory −1 ≤ a ≤ 1 and finite previous state w';
   if(fam==='ikeda'&&(!(q.retention>0&&q.retention<1)||!Number.isFinite(q.theta)||!Number.isFinite(q.kappa)))return 'Require 0 < retention < 1 and finite detuning/nonlinearity';
@@ -1514,7 +1533,9 @@ function workerParams(spaceId,fkAll,opt={}){
   if(fam==='general')Object.assign(P,{coeff:p.coeff,active:p.active,portrait:P.space===0&&!!opt.portrait,dcut:0});
   if(spaceId==='joukowski'&&['euclidean','sphere'].includes(opt.joukResponse))P.joukResponse=opt.joukResponse;
   if(fam==='anti'||fam==='joukowski') P.n=p.n;
-  if(fam==='mcmullen'){ P.n=p.n; P.m=p.m; }
+  if(fam==='mcmullen'){ P.n=p.n; P.m=p.m;
+    if(p.slice==='c')Object.assign(P,{cSlice:true,fixedLr:p.lambda.re,fixedLi:p.lambda.im,lr0:p.c.re,li0:p.c.im});
+  }
   if(fam==='elliptic'){ const E=ellipticParams(p); if(E.error) throw Error(E.error); Object.assign(P,E.P,{fam:5,space:P.space,cr:p.c.re,ci:p.c.im}); }
   if(P.space===1) K.familySetParam(P,P.lr0,P.li0);
   if(opt.ret&&P.space===1) Object.assign(P,{retN:opt.ret.period,rqx:opt.ret.q.re,rqy:opt.ret.q.im,rsx:opt.ret.scale.re,rsy:opt.ret.scale.im,rsm:cAbs(opt.ret.scale)});
@@ -1560,6 +1581,7 @@ function homeView(spaceId,fkAll){
     return {cx:0,cy:0,w:p.coeff.length>6?7:4};
   }
   if(spaceId==='moonshine'&&p.chart==='disk')return {cx:0,cy:0,w:2.04};
+  if(fam==='mcmullen'&&p.slice==='c')return {cx:0,cy:0,w:s.kind==='parameter'?4:3.2};
   if(s.view) { if(fam==='mcmullen'&&s.kind==='dynamical'){ const P=workerParams(spaceId,fkAll); return {cx:0,cy:0,w:Math.max(3.2,2.4*P.R)}; } return {...s.view}; }
   const E=ellipticParams(p);
   if(s.kind==='parameter'){ const r=Math.max(...E.e.map(cAbs)); return {cx:0,cy:0,w:Math.max(4,3*r)}; }
@@ -1583,7 +1605,11 @@ function ruleText(spaceId,fkAll){
   if(fam==='rational')return FAMILIES[fam].rule+' · b = '+cText(p.b)+(s.kind==='dynamical'?' · c = '+cText(p.c):'');
   if(fam==='composition') return FAMILIES[fam].rule+(s.kind==='dynamical'?' · a = '+cText(p.lambda):'');
   if(fam==='cubic') return 'z³ + az'+(s.kind==='dynamical'?' · a = '+cText(p.lambda):'');
-  if(fam==='mcmullen') return 'z'+sup(p.n)+' + λ/z'+sup(p.m)+(s.kind==='dynamical'?' · λ = '+cText(p.lambda):'');
+  if(fam==='mcmullen'){
+    const formula='z'+sup(p.n)+' + λ/z'+sup(p.m);
+    if(p.slice==='c')return formula+' + c · λ = '+cText(p.lambda)+(s.kind==='dynamical'?' · c = '+cText(p.c):' · c-plane · principal critical orbit');
+    return formula+(s.kind==='dynamical'?' · λ = '+cText(p.lambda):'');
+  }
   if(fam==='elliptic'){ const L=LATTICES[p.lattice].title+' lattice'+(p.lattice==='custom'?' τ = '+cText(p.tau):'')+(p.scale!==1?' · scale '+p.scale:'')+(p.angle?' · '+p.angle+'°':''); return '℘_Λ(z) + c · '+L+(s.kind==='dynamical'?' · c = '+cText(p.c):''); }
   return FAMILIES[fam].rule+(s.kind==='dynamical'?' · λ = '+cText(p.lambda):'');
 }
@@ -1627,12 +1653,12 @@ function hashParts(c){
   if(fam==='ikeda'){q.kir=fmt(p.retention);q.kit=fmt(p.theta);q.kik=fmt(p.kappa);}
   if(fam==='rational')q.krb=fmt(p.b.re)+','+fmt(p.b.im);
   if(fam==='anti'||fam==='joukowski'&&p.n!==1) q.kn=p.n;
-  if(fam==='mcmullen'){ q.kn=p.n; q.km=p.m; }
+  if(fam==='mcmullen'){ q.kn=p.n; q.km=p.m; if(p.slice==='c')q.kmc=fmt(p.c.re)+','+fmt(p.c.im); }
   if(fam==='elliptic'){ q.kL=p.lattice; if(p.lattice==='custom') q.kt=fmt(p.tau.re)+','+fmt(p.tau.im); if(p.scale!==1) q.ks=fmt(p.scale); if(p.angle) q.ka=fmt(p.angle); }
   if(s.id==='composition'&&[1,-1].includes(c.relativeBranch))q.kb=c.relativeBranch;
   return q;
 }
-const HASH_KEYS=['kpoly','kchart','kseed','kstart','kp','kn','km','kL','kt','ks','ka','kb','ku','kui','krb','kir','kit','kik','kha','khw','kfm','rk','rq','rs'];
+const HASH_KEYS=['kmc','kpoly','kchart','kseed','kstart','kp','kn','km','kL','kt','ks','ka','kb','ku','kui','krb','kir','kit','kik','kha','khw','kfm','rk','rq','rs'];
 function parseComplex(t){ if(t==null) return null; const m=String(t).split(','); if(m.length!==2) return null; const z=C(+m[0],+m[1]); return Number.isFinite(z.re)&&Number.isFinite(z.im)?z:null; }
 function fromHash(q,c){
   const out=familyFromHash(q,c), period=+q.rk, at=parseComplex(q.rq), scale=parseComplex(q.rs);
@@ -1656,7 +1682,7 @@ function familyFromHash(q,c){
   if(fam==='rational'){const b=parseComplex(q.krb);if(b)p.b=b;}
   if(fam==='joukowski')p.n=Number.isInteger(+q.kn)&&+q.kn>=1&&+q.kn<=5?+q.kn:1;
   if(fam==='anti'&&Number.isInteger(+q.kn)&&+q.kn>=2&&+q.kn<=8) p.n=+q.kn;
-  if(fam==='mcmullen'){ if(Number.isInteger(+q.kn)&&+q.kn>=2&&+q.kn<=8) p.n=+q.kn; if(Number.isInteger(+q.km)&&+q.km>=1&&+q.km<=8) p.m=+q.km; }
+  if(fam==='mcmullen'){const offset=parseComplex(q.kmc);if(offset){p.slice='c';p.c=offset;}else{delete p.slice;delete p.c;} if(Number.isInteger(+q.kn)&&+q.kn>=2&&+q.kn<=8) p.n=+q.kn; if(Number.isInteger(+q.km)&&+q.km>=1&&+q.km<=8) p.m=+q.km; }
   if(fam==='elliptic'){ if(LATTICES[q.kL]) p.lattice=q.kL; const t=parseComplex(q.kt); if(t) p.tau=t; if(+q.ks>0) p.scale=+q.ks; if(Number.isFinite(+q.ka)) p.angle=+q.ka; }
   const fk=cloneParams(c.fk); fk[fam]=validate(fam,p)?normalized(fam,fam==='elliptic'?{...p,lattice:'square'}:FAMILIES[fam].defaults):normalized(fam,p);
   c.fk=fk;
@@ -1677,14 +1703,14 @@ function hashFor(spaceId,params,opt={}){
 const otherSpace=spaceId=>{ const s=SPACES[spaceId]; if(!s) return null; return FAMILIES[s.family].spaces[s.kind==='parameter'?'dynamical':'parameter']?.id||null; };
 // The dynamical system of a probed parameter: same family, parameter = the probed point.
 function dynamicalConfig(c,point){
-  const s=SPACES[c.fractal], fam=s.family, fk=cloneParams(c.fk), k=paramKey(fam);
+  const s=SPACES[c.fractal], fam=s.family, fk=cloneParams(c.fk), k=fam==='mcmullen'&&fk[fam].slice==='c'?'c':paramKey(fam);
   fk[fam]={...fk[fam],[k]:C(point.re,point.im)};
   const id=FAMILIES[fam].spaces.dynamical.id;
   return {fractal:id,fk,mode:FAMILIES[fam].spaces.dynamical.defaultLayer,view:homeView(id,fk)};
 }
 function parameterConfig(c){
   if(!otherSpace(c.fractal))return null;
-  const s=SPACES[c.fractal], fam=s.family, p=normalized(fam,c.fk?.[fam]), k=paramKey(fam), id=FAMILIES[fam].spaces.parameter.id, home=homeView(id,c.fk);
+  const s=SPACES[c.fractal], fam=s.family, p=normalized(fam,c.fk?.[fam]), k=fam==='mcmullen'&&p.slice==='c'?'c':paramKey(fam), id=FAMILIES[fam].spaces.parameter.id, home=homeView(id,c.fk);
   return {fractal:id,fk:cloneParams(c.fk),mode:FAMILIES[fam].spaces.parameter.defaultLayer,view:{cx:p[k].re,cy:p[k].im,w:home.w/4},probe:p[k]};
 }
 
@@ -1723,6 +1749,7 @@ function classifyPoint(c,re,im,maxIt=4000){
   else if(st===4||st===5) t+=' at step '+out[0];
   if(st===7||st===8) t+=' after '+maxIt+' steps';
   if(fam==='elliptic'&&s.kind==='parameter') t+=' · orbits: '+[0,1,2].map(j=>{const code=out[17+j],k=Math.floor(code/1024),p=code%1024;return 'e'+'₁₂₃'[j]+' '+(k===2?'period '+p:STATES[k].split(' (')[0]);}).join(', ');
+  if(P.cSlice&&s.kind==='parameter')t='Principal critical orbit · '+t;
   if(P.retN) t='Return map · '+t.replace(/ steps\b/g,' returns').replace(/at step /g,'in return ');
   return {kind:'family',state:st,period:out[5]||null,n:out[9],text:t,S:out[2]};
 }
@@ -1770,7 +1797,7 @@ function distinguishedOrbit(c,re,im,count=200){
   K.familySetParam(P,re,im);
   if(P.degenerate) return {label:SEED_LABELS[s.family]+' (degenerate parameter)',points:[]};
   const x=s.family==='henon'?0:P.sx, y=s.family==='henon'?0:P.sy;
-  return {label:SEED_LABELS[s.family],points:K.familyOrbit(P,x,y,count)};
+  return {label:P.cSlice?'Principal critical orbit (c-plane)':SEED_LABELS[s.family],points:K.familyOrbit(P,x,y,count)};
 }
 function moonDisk(x,y){
   const d=x*x+(y+1)**2;
@@ -1897,7 +1924,7 @@ function nativeMarkers(c,kind,box){
       if(fam==='anti'||fam==='cubic') out.push({x:0,y:0,label:'parameter 0'});
       if(fam==='newton') out.push({x:0,y:0,label:'λ = 0 · double root −½'},{x:1.5,y:0,label:'λ = 3/2 · double root 1'},{x:-1.5,y:0,label:'λ = −3/2 · double root 1'});
       if(fam==='tangent'||fam==='sine') out.push({x:0,y:0,label:'λ = 0 · constant map'});
-      if(fam==='mcmullen') out.push({x:0,y:0,label:'λ = 0 · zⁿ (no free critical points)'});
+      if(fam==='mcmullen'&&p.slice!=='c') out.push({x:0,y:0,label:'λ = 0 · zⁿ (no free critical points)'});
       if(fam==='elliptic'){ const E=ellipticParams(p); E.e.forEach((e,j)=>out.push({x:-e.re,y:-e.im,label:'c = −e'+'₁₂₃'[j]+': critical value at a pole'})); }
     }
     return out;
@@ -1945,8 +1972,9 @@ function nativeMarkers(c,kind,box){
   }
   if(fam==='mcmullen'){
     const P=workerParams(s.id,c.fk);
-    if(kind==='poles') out.push({x:0,y:0,label:'pole z = 0'});
-    if(kind==='critical-points'||kind==='critical-values'){ const k=p.n+p.m; if(cAbs(lam)>0){ K.familySetParam(P,lam.re,lam.im); for(let j=0;j<k;j++){ const w=cexpi(TAU*j/k), z=cmul(w,C(P.sx,P.sy)); if(kind==='critical-points') out.push({x:z.re,y:z.im,label:'critical point'}); else { const v=K.familyEval(P,z.re,z.im); out.push({x:v.f[0],y:v.f[1],label:'critical value'}); } } } }
+    if(kind==='poles'&&cAbs(lam)>0) out.push({x:0,y:0,label:'pole z = 0'});
+    if(kind==='critical-points'||kind==='critical-values'){ const k=p.n+p.m; if(cAbs(lam)>0){ K.familySetParam(P,P.lr0,P.li0); for(let j=0;j<k;j++){ const w=cexpi(TAU*j/k), z=cmul(w,C(P.sx,P.sy)); if(kind==='critical-points') out.push({x:z.re,y:z.im,label:'critical point'}); else { const v=K.familyEval(P,z.re,z.im); out.push({x:v.f[0],y:v.f[1],label:'critical value'}); } } } }
+    if(p.slice==='c'&&!cAbs(lam)&&(kind==='critical-points'||kind==='critical-values'))out.push({x:kind==='critical-points'?0:p.c.re,y:kind==='critical-points'?0:p.c.im,label:kind==='critical-points'?'critical point':'critical value'});
     if(kind==='escape-circle') out.push({circle:true,x:0,y:0,r:P.R,label:'|z| = R (certified escape)'},{circle:true,x:0,y:0,r:P.rho,label:'|z| = ρ (certified trap disk)'});
   }
   if(fam==='newton'){

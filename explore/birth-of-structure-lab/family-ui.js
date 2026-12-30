@@ -59,8 +59,9 @@ function draw(g,project){
 }
 
 /* ---------- parameter-plane preview (the Julia Lens mechanism) and navigation ---------- */
+const parameterName=s=>s.family==='mcmullen'&&cfg.fk?.mcmullen?.slice==='c'?'c':FK.paramKey(s.family)==='c'?'c':'λ';
 const lensSpace=()=>{ const s=space(); return s&&s.kind==='parameter'?s:null; };
-function lensText(p){ const s=lensSpace(), name=FK.paramKey(s.family)==='c'?'c':'λ'; return name+' = '+cText(p)+' · '+FK.FAMILIES[s.family].rule; }
+function lensText(p){ const s=lensSpace(), name=parameterName(s); return name+' = '+cText(p)+' · '+(s.family==='mcmullen'&&cfg.fk?.mcmullen?.slice==='c'?'zⁿ + λ/zᵐ + c':FK.FAMILIES[s.family].rule); }
 let lensToken=0;
 function lensDraw(g,N,p,readout){
   const s=lensSpace(); if(!s) return;
@@ -178,10 +179,11 @@ function mountNavigation(root,close){
     return;
   }
   if(!s||!FK.otherSpace(s.id)) return;
-  const b=el('button',s.kind==='parameter'?(pin?'Open dynamical plane of the pin':'Pin a parameter to open its dynamical plane'):'Parameter plane at this '+(FK.paramKey(s.family)==='c'?'c':'λ'));
+  const b=el('button',s.kind==='parameter'?(pin?'Open dynamical plane of the pin':'Pin a parameter to open its dynamical plane'):'Parameter plane at this '+parameterName(s));
   b.type='button';b.className='opt';b.disabled=s.kind==='parameter'&&!pin;
   b.onclick=()=>{ close(); s.kind==='parameter'?openDynamical(pin):openParameter(); };
   root.prepend(b);
+  if(s.family==='mcmullen'){const expedition=el('button','Singularity Emergence →');expedition.type='button';expedition.className='opt';expedition.id='singularity-emergence-open';expedition.onclick=()=>{close();window.SingularityEmergence.start();};b.after(expedition);}
   if(s.id==='moonshine'||s.id==='moonparam'){
     const orbit=el('button','Real dynamics · Lattice orbit');
     orbit.type='button';orbit.className='opt';
