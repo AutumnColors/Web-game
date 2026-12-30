@@ -699,3 +699,31 @@ test('Joukowsky fixed-time pole response agrees with independent affine derivati
   }
   assert.notEqual(FK.systemKey({fractal:'joukowski',fk,mode:'fjoukeucl'}),FK.systemKey({fractal:'joukowski',fk,mode:'fjouksph'}));
 });
+
+test('Generalized Joukowsky exponents 2–5: finite critical classes, escape, response and links',()=>{
+  const c=C(-1), z=C(.83,.42), h=1e-6;
+  const mul=(a,b)=>[a[0]*b[0]-a[1]*b[1],a[0]*b[1]+a[1]*b[0]];
+  const pow=(a,n)=>Array.from({length:n}).reduce(v=>mul(v,a),[1,0]);
+  for(let n=2;n<=5;n++){
+    const P=dynP('joukowski',c,{n});
+    const q=K.familyEval(P,z.re,z.im),u=pow([z.re,z.im],n),m=u[0]**2+u[1]**2;
+    close(q.f,[u[0]+u[0]/m+c.re,u[1]-u[1]/m+c.im],1e-12,'independent map');
+    const a=K.familyEval(P,z.re+h,z.im).f,b=K.familyEval(P,z.re-h,z.im).f;
+    close(q.d,a.map((v,j)=>(v-b[j])/(2*h)),1e-7,'spatial derivative');
+    const fk=fkWith('joukowski',c,{n}),cfg={fractal:'joukowski',fk,mode:'fjoukbasin'};
+    const roots=FK.markers(cfg,'critical-points');
+    assert.equal(roots.length,2*n);
+    roots.forEach(({x,y},j)=>{const v=K.familyEval(P,x,y);close(v.d,[0,0],1e-12,'critical derivative');close(v.f,[c.re+2*(j%2?-1:1),0],1e-12,'critical value');});
+    assert.equal(K.sampleFamily(-1,0,parP('joukowski',c,{n},{maxIt:400}),new Float64Array(20))[13],9,'critical value c+2 fixed, c−2 escapes');
+    assert.equal(K.familyRunOrbit(P,-5,0,1,0,false,10).state,1);
+    assert.equal(K.familyEval(P,0,0).status,1);
+    const response=dynP('joukowski',c,{n},{maxIt:1,...FK.computeFlags('joukowski','fjouksph')});
+    const out=K.sampleFamily(z.re,z.im,response,new Float64Array(20));
+    assert.ok(Math.abs(out[13]-(Math.log(Math.hypot(...q.d))+Math.log1p(z.re*z.re+z.im*z.im)-Math.log1p(q.f[0]**2+q.f[1]**2)))<1e-10);
+    assert.equal(K.sampleFamily(0,0,response,new Float64Array(20))[13],-Infinity,'pole is critical on the sphere for n>1');
+    const hash=Object.fromEntries(new URLSearchParams(FK.hashFor('joukowski',fk.joukowski,{})));
+    const round=FK.fromHash(hash,{fractal:'joukowski',fk:FK.defaults(),mode:'fjoukbasin'});
+    assert.equal(round.fk.joukowski.n,n);assert.match(FK.ruleText('joukowski',fk),new RegExp('degree '+2*n));
+    const legacy=FK.fromHash({kp:'-1,0'},{fractal:'joukowski',fk,mode:'fjoukbasin'});assert.equal(legacy.fk.joukowski.n,1);
+  }
+});

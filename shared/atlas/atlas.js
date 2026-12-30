@@ -62,7 +62,7 @@ function cleanText(space,coords,text={}){
 function identity(space,coords,text){
   const c=normalizeCoords(space,coords), t=text?cleanText(space,c,text):{};
   const pair=(z,k)=>z.map((n,i)=>exactKey(n,t[k]?.[i])).join(',');
-  return space+'|'+Object.keys(c).map(k=>k+'='+(isC(c[k])?pair([c[k].re,c[k].im],k):Array.isArray(c[k])?c[k].map((z,i)=>pair(z,'a'+i)).join(';'):flat(c[k]))).join('|');
+  return space+'|'+Object.keys(c).filter(k=>!(space==='joukowski'&&c.n===1&&k==='n')).map(k=>k+'='+(isC(c[k])?pair([c[k].re,c[k].im],k):Array.isArray(c[k])?c[k].map((z,i)=>pair(z,'a'+i)).join(';'):flat(c[k]))).join('|');
 }
 function recordIdentity(o){
   const text={...o.text}, vary=Spaces.byId[o.space]?.vary;
@@ -121,7 +121,7 @@ function planeOf(space,coords,active,context){
   const def=Spaces.byId[space]; if(!def||!def.vary)return null;
   const c=normalizeCoords(space,coords);
   if(space==='general'){ const k=active??c.coeff.length-1, z=coeffAt(c.coeff,k); return {plane:generalPlane(c.coeff,k),re:z[0],im:z[1]}; }
-  const at=c[def.vary], rest=Object.keys(c).filter(k=>k!==def.vary);
+  const at=c[def.vary], rest=Object.keys(c).filter(k=>k!==def.vary&&!(space==='joukowski'&&c.n===1&&k==='n'));
   const suffix=space==='moonshine'&&context?.seed&&context.seed!=='upper'?'|seed='+context.seed+(context.seed==='custom'?'|start='+flat(context.start):''):'';
   return {plane:space+'|'+rest.map(k=>k+'='+flat(c[k])).join('|')+suffix,re:at.re,im:at.im};
 }

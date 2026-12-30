@@ -9,7 +9,7 @@ window.PathViewer=(()=>{
  const colors={center:'#66ebbf',fork:'#ffb464',limit:'#ce98ff',tip:'#66ebbf',band:'#22d3ee',merger:'#ffb464'};
  let session=null,library;
  function family(){
-  if(cfg.fractal==='joukowskiparam'||session?.julia&&cfg.fractal==='joukowski')return 'joukowski';
+  if(cfg.fractal==='joukowskiparam'||session?.julia&&cfg.fractal==='joukowski')return (cfg.fk?.joukowski?.n||1)===1?'joukowski':null;
   if(cfg.fractal==='multibrot')return 'polynomial:'+cfg.power;
   if(cfg.fractal==='mandelbrot')return 'quadratic';
   if(session?.julia&&cfg.fractal==='julia'&&cfg.juliaPower===session.d&&session.family!=='joukowski')return session.family;
@@ -20,7 +20,7 @@ window.PathViewer=(()=>{
   if(!started||window.modularViewer||cfg.polar||cfg.logPolar||cfg.bottcher||cfg.expCoord||cfg.clean||cmp()||
      window.birthExpeditionActive?.()||window.birthRecordingActive?.())return 0;
   if(session?.julia&&cfg.fractal==='julia'&&cfg.juliaPower===session.d&&session.family!=='joukowski')return session.d;
-  if(cfg.fractal==='joukowskiparam'||session?.julia&&session.family==='joukowski'&&cfg.fractal==='joukowski')return 2;
+  if(cfg.fractal==='joukowskiparam'||session?.julia&&session.family==='joukowski'&&cfg.fractal==='joukowski')return (cfg.fk?.joukowski?.n||1)===1?2:0;
   return cfg.fractal==='mandelbrot'?2:cfg.fractal==='multibrot'?cfg.power:0;
  }
  function stop(){

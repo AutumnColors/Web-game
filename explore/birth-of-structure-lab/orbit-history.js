@@ -21,7 +21,7 @@ function installOrbitHistory(scope){
   function parameters(c){
     if(!supports(c))return null;
     const p=c.fractal==='joukowski'?(c.fk?.joukowski?.c||{re:-1,im:0}):c.seed;
-    return {family:c.fractal==='joukowski'?'joukowski':'polynomial',degree:c.juliaPower||2,cr:Number(p.re),ci:Number(p.im)};
+    return {family:c.fractal==='joukowski'?'joukowski':'polynomial',degree:c.fractal==='joukowski'?(c.fk?.joukowski?.n||1):c.juliaPower||2,cr:Number(p.re),ci:Number(p.im)};
   }
   function polynomialPower(x,y,d,out){
     let a=x,b=y;
@@ -39,7 +39,15 @@ function installOrbitHistory(scope){
         critical:(x,y)=>x*x+y*y<=.15*.15};
     },
     joukowski:p=>{
-      const a=Math.hypot(p.cr,p.ci),ux=a?p.cr/a:0,uy=a?p.ci/a:0;
+      const a=Math.hypot(p.cr,p.ci),ux=a?p.cr/a:0,uy=a?p.ci/a:0,n=p.degree||1;
+      if(n>1){
+        const far=Math.max(2,a+2), roots=Array.from({length:2*n},(_,k)=>[Math.cos(Math.PI*k/n),Math.sin(Math.PI*k/n)]), power=[0,0];
+        function evaluate(x,y){polynomialPower(x,y,n,power);return Math.hypot(...power);}
+        return {seeds:[roots[0],roots[1]],pole:true,far,escape:(x,y)=>Math.hypot(x,y)>far,
+          step(x,y,out){evaluate(x,y);const [u,v]=power,r=Math.hypot(u,v);out[0]=u+(u/r)/r+p.cr;out[1]=v-(v/r)/r+p.ci;},
+          derivative(x,y){const r=evaluate(x,y),[u,v]=power;return n*Math.hypot(u-(u/r)/r,v+(v/r)/r)/Math.hypot(x,y);},
+          critical:(x,y)=>roots.some(([u,v])=>(x-u)**2+(y-v)**2<=.15*.15)};
+      }
       return {seeds:[[1,0],[-1,0]],pole:true,far:4,
         // Project onto c. Beyond 2/|c|, the reciprocal term has modulus
         // < |c|/2 and the projection grows by at least |c|/2 every step.

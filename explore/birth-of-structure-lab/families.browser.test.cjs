@@ -10,7 +10,7 @@ const settle=page=>page.waitForFunction(()=>typeof settled==='function'&&settled
 const FAMILIES=[
   {id:'feignewton',param:'feignewtonparam',dyn:'feignewton',preset:'Ordinary Newton',custom:['Relaxation λ','0.8'],probe:{re:1,im:0},probeState:3},
   {id:'rational',param:'rationalparam',dyn:'rational',preset:'Basilica · b = 0',custom:['Family parameter b','0.1+0.02i'],probe:{re:0,im:0},probeState:2,planePreset:true},
-  {id:'joukowski',param:'joukowskiparam',dyn:'joukowski',preset:'+1 superattracting fixed point',custom:['Parameter c','0.3+0.4i'],probe:{re:-1,im:0},probeState:2},
+  {id:'joukowski',param:'joukowskiparam',dyn:'joukowski',preset:'+1 superattracting fixed point',custom:['Parameter c','0.3+0.4i'],probe:{re:-1,im:0},probeState:2,planePreset:true},
   {id:'anti',param:'antiparam',dyn:'anti',preset:'Tricorn · Basilica orbit',custom:['Parameter c','-0.4'],probe:{re:-1,im:0},probeState:2,planePreset:true},
   {id:'cubic',param:'cubicparam',dyn:'cubic',preset:'Symmetric critical period two',custom:['Parameter a','0.5'],probe:{re:-1.5,im:0},probeState:2},
   {id:'sine',param:'sineparam',dyn:'sine',preset:'Critical point π/2 fixed',custom:['Parameter λ','0.5'],probe:{re:0.5,im:0},probeState:2},
@@ -206,4 +206,25 @@ test('Joukowsky pole response: exact time, metric switch, slider and link on mob
   assert.equal(await page.evaluate(()=>document.getElementById('joukResponseOptions').hidden),true);
   assert.deepEqual(errors,[]);
  }finally{await browser.close();}
+});
+
+test('Joukowsky exponent selection and parameter-to-Julia navigation on mobile',async()=>{
+  const browser=await chromium.launch({headless:true,...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{})});
+  try{
+    const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+    const errors=[];page.on('pageerror',e=>errors.push(e.message));
+    await page.goto(BASE+'birth-of-structure-lab/#f=joukowskiparam&kn=2&kp=-1,0&m=fjoukportrait&x=0&y=0&w=5',{waitUntil:'load'});await settle(page);
+    assert.equal(await page.evaluate(()=>cfg.fk.joukowski.n),2);
+    await page.getByRole('button',{name:'Layers',exact:true}).click();await page.locator('#layer-computation > summary').click();
+    await page.locator('#unified-panel').getByLabel('Exponent n (degree 2n)',{exact:true}).fill('4');
+    await page.locator('#unified-panel').getByRole('button',{name:'Apply changes'}).click();await settle(page);
+    assert.equal(await page.evaluate(()=>cfg.fk.joukowski.n),4);
+    assert.equal(await page.locator('#unified-panel').isVisible(),false,'Apply closes the computation panel');
+    await page.evaluate(()=>{const [x,y]=toScreen(-1,0);pin=null;placePin(x,y);JuliaLens.show(pin);});
+    await page.locator('#julia-lens [data-family-open]').click();await settle(page);
+    assert.deepEqual(await page.evaluate(()=>[cfg.fractal,cfg.fk.joukowski.n]),['joukowski',4]);
+    await page.reload({waitUntil:'load'});await settle(page);
+    assert.deepEqual(await page.evaluate(()=>[cfg.fractal,cfg.fk.joukowski.n]),['joukowski',4]);
+    assert.deepEqual(errors,[]);
+  }finally{await browser.close();}
 });

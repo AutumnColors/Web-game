@@ -84,3 +84,13 @@ test('Joukowsky viewer-only layers survive generation and reading of deep links 
    assert.equal(FK.fromHash({...q,f:'joukowskiparam'},{fractal:'joukowskiparam',mode:v,fk:FK.defaults()}).mode,'fjoukportrait');
  }
 });
+
+test('Higher Joukowsky exponents distinguish the two critical-value orbits',()=>{
+  for(let n=2;n<=5;n++){
+    const p=O.prepare({family:'joukowski',degree:n,cr:-1,ci:0});
+    assert.equal(O.inspect(p,1,0,40).destination,1);
+    assert.equal(O.inspect(p,Math.cos(Math.PI/n),Math.sin(Math.PI/n),40).destination,2);
+    assert.equal(O.inspect(p,-5,0,40).destination,2);
+    assert.equal(O.parameters({fractal:'joukowski',fk:{joukowski:{n,c:{re:-1,im:0}}}}).degree,n);
+  }
+});

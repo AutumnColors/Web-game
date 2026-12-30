@@ -90,7 +90,7 @@ function setParam(P,re,im){
  }
   P.lr=re; P.li=im; P.degenerate=false;
   const fam=P.fam;
-  if(fam===JOUK){ P.sx=1; P.sy=P.sdx=P.sdy=0; P.cmag=Math.hypot(re,im); P.ux=P.cmag?re/P.cmag:1; P.uy=P.cmag?im/P.cmag:0; } else if(fam===FNEW){P.sx=.1;P.sy=.04;P.sdx=P.sdy=0;P.degenerate=!re&&!im;} else if(fam===MOON){P.sx=P.startX;P.sy=P.startY;P.sdx=P.sdy=0;} else if(fam===UFP){P.sx=P.sy=P.sdx=P.sdy=0;} else if(fam===HENON){P.sx=P.sy=P.sdx=P.sdy=0;} else if(fam===IKEDA){ P.sx=P.sy=P.sdx=P.sdy=0; } else if(fam===RATIONAL){ P.sx=P.sy=P.sdx=P.sdy=0; P.degenerate=P.br*re-P.bi*im===1&&P.br*im+P.bi*re===0; P.R=Math.max(2,Math.hypot(re,im)+1); P.R2=P.R*P.R; } else if(fam===UNIVERSAL){ P.sx=0; P.sy=0; P.sdx=0; P.sdy=0; } else if(fam===COMPOSITION){
+  if(fam===JOUK){ P.sx=1; P.sy=P.sdx=P.sdy=0; P.cmag=Math.hypot(re,im); P.R=Math.max(2,P.cmag+2); P.ux=P.cmag?re/P.cmag:1; P.uy=P.cmag?im/P.cmag:0; } else if(fam===FNEW){P.sx=.1;P.sy=.04;P.sdx=P.sdy=0;P.degenerate=!re&&!im;} else if(fam===MOON){P.sx=P.startX;P.sy=P.startY;P.sdx=P.sdy=0;} else if(fam===UFP){P.sx=P.sy=P.sdx=P.sdy=0;} else if(fam===HENON){P.sx=P.sy=P.sdx=P.sdy=0;} else if(fam===IKEDA){ P.sx=P.sy=P.sdx=P.sdy=0; } else if(fam===RATIONAL){ P.sx=P.sy=P.sdx=P.sdy=0; P.degenerate=P.br*re-P.bi*im===1&&P.br*im+P.bi*re===0; P.R=Math.max(2,Math.hypot(re,im)+1); P.R2=P.R*P.R; } else if(fam===UNIVERSAL){ P.sx=0; P.sy=0; P.sdx=0; P.sdy=0; } else if(fam===COMPOSITION){
     P.sx=0; P.sy=0; P.sdx=0; P.sdy=0;
   } else if(fam===ANTI){
     P.sx=0; P.sy=0; P.sdx=0; P.sdy=0;
@@ -393,11 +393,19 @@ function evalF(P,x,y,wantG){
     GX=1; GY=0; PDIST=Infinity; return Number.isFinite(FX)&&Number.isFinite(FY)?0:2;
   }
   if(fam===JOUK){
-    // f(z)=z+1/z+c, f′=1−1/z², ∂f/∂c=1. Only z=0 is a pole.
+    // f(z)=z^n+z^(-n)+c, f′=n(z^n−z^(-n))/z, ∂f/∂c=1. Only z=0 is a finite pole.
     PDIST=Math.hypot(x,y);
     if(!PDIST)return 1;
     const r=(x/PDIST)/PDIST,i=-(y/PDIST)/PDIST;
-    FX=x+r+lr; FY=y+i+li; DX=1-r*r+i*i; DY=-2*r*i; GX=1; GY=0;
+    const n=P.n||1;
+    if(n===1){ FX=x+r+lr; FY=y+i+li; DX=1-r*r+i*i; DY=-2*r*i; }
+    else {
+      let a=x,b=y,u=r,v=i;
+      for(let k=1;k<n;k++){ const t=a*x-b*y,w=u*r-v*i; b=a*y+b*x; v=u*i+v*r; a=t;u=w; }
+      FX=a+u+lr; FY=b+v+li;
+      DX=n*((a-u)*r-(b-v)*i); DY=n*((a-u)*i+(b-v)*r);
+    }
+    GX=1; GY=0;
     return [FX,FY,DX,DY].every(Number.isFinite)?0:2;
   }
   if(fam===RATIONAL){
@@ -683,7 +691,8 @@ function nativeOrbit(P,x,y,dr,di,param,maxIt,fixed=false){
     // projection grows by at least |c|/2 each step. At c=0, |Re z|>1
     // is forward invariant, |Im z| decreases and |Re z| grows unbounded.
     // Do not use a radial polynomial escape test for this parabolic map.
-    if(fam===JOUK&&(P.cmag?x*P.ux+y*P.uy>2/P.cmag:ax>1)){
+    // For n≥2, |z|>max(2,|c|+2) implies |f(z)|≥|z|^n−|z|^-n−|c|>|z|+1.
+    if(fam===JOUK&&((P.n||1)>1?Math.hypot(x,y)>P.R:(P.cmag?x*P.ux+y*P.uy>2/P.cmag:ax>1))){
       state=S_ESCAPE; oT=oConv=n; break;
     }
     if(fam===MCM){
@@ -830,13 +839,15 @@ function joukowskiFixedResponse(x,y,P,n){
   const norm=Math.hypot(x,y,1), initialQ=1/norm;
   let pr=x/norm,pi=y/norm,qr=initialQ,qi=0,log=0;
   for(let j=0;j<n;j++){
-    const a=pr*pr-pi*pi,b=2*pr*pi,d=qr*qr-qi*qi,e=2*qr*qi;
-    const vr=pr*qr-pi*qi,vi=pr*qi+pi*qr;
+    const k=P.n||1; let ar=pr,ai=pi,br=qr,bi=qi;
+    for(let m=1;m<k;m++){const a=ar*pr-ai*pi,b=br*qr-bi*qi;ai=ar*pi+ai*pr;bi=br*qi+bi*qr;ar=a;br=b;}
+    const a=ar*ar-ai*ai,b=2*ar*ai,d=br*br-bi*bi,e=2*br*bi;
+    const vr=ar*br-ai*bi,vi=ar*bi+ai*br;
     const ur=a+d+P.lr*vr-P.li*vi,ui=b+e+P.lr*vi+P.li*vr;
     const s=Math.hypot(ur,ui,vr,vi);
     if(!(s>0)||!Number.isFinite(s))return NaN;
     const det=Math.hypot(a-d,b-e);
-    log+=Math.log(det)-2*Math.log(s);
+    log+=Math.log(det)-2*Math.log(s)+(k===1?0:Math.log(k)+(k-1)*(Math.log(Math.hypot(pr,pi))+Math.log(Math.hypot(qr,qi))));
     pr=ur/s;pi=ui/s;qr=vr/s;qi=vi/s;
   }
   if(P.joukResponse==='sphere')return log;
@@ -978,7 +989,9 @@ function sampleFamily(pr,pq,P,out){
   if(P.compare&&fam===JOUK){
     const fate=()=>oState===S_ESCAPE?1:oState===S_CYCLE&&Math.hypot(oMr,oMi)<1-1e-7?2:oState===S_POLE?3:0;
     const plus=fate();
-    runOrbit(P,-1,0,0,0,true,maxIt);
+    // For n even, −1 belongs to the PLUS class. The second seed is exp(iπ/n).
+    const k=P.n||1;
+    runOrbit(P,k===1?-1:k===2?0:Math.cos(PI/k),k===1?0:k===2?1:Math.sin(PI/k),0,0,true,maxIt);
     const minus=fate();
     out[13]=4*plus+minus; // separate critical fates: unresolved, infinity, finite cycle, pole
   }
@@ -1222,7 +1235,7 @@ const ufpMagnitudeCut=m=>Math.min(1e3,10**(280/(m.criticalDegree*(m.series.coeff
 const HENON_LAYERS=['fhenonplus','fhenonminus','fhenonboth','fhenonproduct','fhenondust'];
 const FAMILIES={
   rational:{id:'rational',title:'Rational quadratic',rule:'(z² + c)/(1 + bz²)',album:'../mathematical-atlas/#space=rational',defaults:{c:C(-1),b:C(0.1)},params:[{key:'b',label:'Family parameter b',type:'complex',family:true},{key:'c',label:'Parameter c',type:'complex'}],distinguished:'critical orbit of 0 only; second critical point ∞ for b ≠ 0; bc = 1 is degree-degenerate',spaces:{parameter:{id:'rationalparam',title:'Parameter plane',catalogTitle:'Rational parameter plane',description:'pixel = c; b fixed; critical orbit of 0 only',defaultLayer:'fperiod',layers:[...COMMON_SENS,SPH,'fstate','fperiod','fpole'],view:{cx:-0.5,cy:0,w:4},markers:['exceptional']},dynamical:{id:'rational',title:'Dynamical plane',catalogTitle:'Rational Julia',description:'b and c fixed; pixel = z₀; poles stop the finite-coordinate computation',defaultLayer:SPH,layers:[...COMMON_SENS,SPH,'fratsph','fstate','fbasin','fperiod','fpole'],view:{cx:0,cy:0,w:4},markers:['critical-points','critical-values','poles','orbit']}}},
-  joukowski:{id:'joukowski',title:'Joukowsky',rule:'z + 1/z + c',album:'../mathematical-atlas/#space=joukowski',defaults:{c:C(-1)},params:[{key:'c',label:'Parameter c',type:'complex'}],distinguished:'Critical points ±1, values c ± 2. Both orbits are independent for general c. Infinity is persistently parabolic.',spaces:{parameter:{id:'joukowskiparam',title:'Parameter plane',catalogTitle:'Joukowsky parameter plane',description:'Pixel = c; compare the two critical orbits. Other layers follow +1 only.',defaultLayer:'fjoukportrait',layers:['fjoukportrait',...COMMON_SENS,SPH,'fstate','fperiod'],view:{cx:0,cy:0,w:5},markers:['exceptional']},dynamical:{id:'joukowski',title:'Dynamical plane',catalogTitle:'Joukowsky Julia',description:'Pixel = z₀; parabolic infinity, finite cycles, poles and unresolved orbits.',defaultLayer:'fjoukbasin',layers:['fjoukbasin',...COMMON_SENS,SPH,'fjoukeucl','fjouksph','fstate','fbasin','fperiod','fpole'],view:{cx:0,cy:0,w:5},markers:['critical-points','critical-values','poles','fixed-points','orbit']}}},
+  joukowski:{id:'joukowski',title:'Joukowsky',rule:'zⁿ + 1/zⁿ + c',album:'../mathematical-atlas/#space=joukowski',defaults:{c:C(-1),n:1},params:[{key:'n',label:'Exponent n (degree 2n)',type:'int',min:1,max:5,family:true},{key:'c',label:'Parameter c',type:'complex'}],distinguished:'2n simple finite critical points, two critical values c ± 2. Infinity is parabolic for n = 1 and superattracting for n > 1.',spaces:{parameter:{id:'joukowskiparam',title:'Parameter plane',catalogTitle:'Joukowsky parameter plane',description:'Pixel = c; compare the two critical-value orbits. Other layers follow the critical point +1.',defaultLayer:'fjoukportrait',layers:['fjoukportrait',...COMMON_SENS,SPH,'fstate','fperiod'],view:{cx:0,cy:0,w:5},markers:['exceptional']},dynamical:{id:'joukowski',title:'Dynamical plane',catalogTitle:'Joukowsky Julia',description:'Pixel = z₀; infinity, finite cycles, poles and unresolved orbits.',defaultLayer:'fjoukbasin',layers:['fjoukbasin',...COMMON_SENS,SPH,'fjoukeucl','fjouksph','fstate','fbasin','fperiod','fpole'],view:{cx:0,cy:0,w:5},markers:['critical-points','critical-values','poles','fixed-points','orbit']}}},
   composition:{id:'composition',title:'Composition',rule:'a exp(z²) + (1 − a) exp(2z)',album:'../mathematical-atlas/#space=composition',defaults:{lambda:C(0.5)},params:[{key:'lambda',label:'Mixing parameter a',type:'complex'}],distinguished:'fixed probe z₀ = 0 (not a universal critical orbit)',spaces:{parameter:{id:'compositionparam',title:'Parameter plane',catalogTitle:'Composition Parameter Plane',description:'pixel = a; fixed probe orbit starting at 0',defaultLayer:'waves',layers:[...COMMON_SENS,SPH,'fstate','fperiod'],view:{cx:0.5,cy:0,w:3},markers:['exceptional']},dynamical:{id:'composition',title:'Dynamical plane',catalogTitle:'Composition Julia',description:'a exp(z²) + (1 − a) exp(2z), a fixed; pixel = z₀',defaultLayer:'waves',layers:['fdominance',...COMMON_SENS,SPH,'fstate','fbasin','fperiod'],view:{cx:0,cy:0,w:5},markers:['orbit']}}},
   sine:{id:'sine',title:'Sine',rule:'λ sin z',album:'../mathematical-atlas/#space=sine',defaults:{lambda:C(1.5,0.2)},
     params:[{key:'lambda',label:'Parameter λ',type:'complex'}],
@@ -1328,8 +1341,8 @@ const paramKey=f=>['moonshine','elliptic','anti','rational','joukowski','ikeda',
 
 /* ---------- layer catalogue (merged into the Lab's MODES) ---------- */
 const MODES=[
- {v:'fjoukportrait',t:'Two critical orbits',tag:'Critical fates',s:'Blue: both approach parabolic infinity. Orange: +1 reaches a finite attracting cycle, −1 approaches infinity. Mint: the reverse. Violet: both finite. Pink: a pole hit. Gray: unresolved at this budget.'},
- {v:'fjoukbasin',t:'Parabolic basins',tag:'Orbit fates',s:'Blue: entry into a proven attracting region of parabolic infinity (shade shows entry time). Orange: numerical finite attracting cycle. Pink: pole hit. Gray: unresolved. This is a finite basin portrait, not an exact Julia-set membership test.'},
+ {v:'fjoukportrait',t:'Two critical orbits',tag:'Critical fates',s:'Blue: both approach infinity. Orange: c + 2 orbit reaches a finite attracting cycle, c − 2 orbit approaches infinity. Mint: the reverse. Violet: both finite. Pink: a pole hit. Gray: unresolved at this budget.'},
+ {v:'fjoukbasin',t:'Infinity & finite basins',tag:'Orbit fates',s:'Blue: entry into a proven attracting region of infinity (shade shows entry time). Orange: numerical finite attracting cycle. Pink: pole hit. Gray: unresolved. This is a finite basin portrait, not an exact Julia-set membership test.'},
  {v:'fcriticalset',t:'Critical portrait',tag:'Critical orbits',s:'Mint: all critical orbits numerically attracted. Orange: mixed attraction and escape. Blue: all escape. Gray: unresolved or degree below two. Other layers follow the fixed probe 0.'},
  {v:'fgroot',t:'Feigenbaum root basins',s:'Hue identifies the approximate zero of g₂ reached. Brighter means fewer steps. White marks detected cycles, pink a pole and grey unresolved or other outcomes.',tag:'Root basins'},
  {v:'fmoon',t:'Newton islands',s:'Hue tracks the landing point, brightness shows speed. White marks detected cycles, navy a domain exit, pink a pole and grey unresolved samples.',tag:'Newton islands'},
@@ -1421,6 +1434,7 @@ function normalized(fam,p){
     if(!['upper','lower','custom'].includes(q.seed))q.seed=d.seed;
     q.start=C(+q.start.re,+q.start.im);
   }
+  if(fam==='joukowski'){q.n=Math.round(+q.n);if(!(q.n>=1&&q.n<=5))q.n=d.n;}
   if(fam==='anti'){ q.n=Math.round(+q.n); if(!(q.n>=2&&q.n<=8)) q.n=d.n; }
   if(fam==='mcmullen'){ q.n=Math.round(+q.n); q.m=Math.round(+q.m); if(!(q.n>=2&&q.n<=8)) q.n=d.n; if(!(q.m>=1&&q.m<=8)) q.m=d.m; }
   if(fam==='elliptic'){ if(!LATTICES[q.lattice]) q.lattice='square'; if(!(+q.scale>0)) q.scale=1; q.angle=+q.angle||0; q.tau=q.lattice==='custom'?C(+q.tau.re,+q.tau.im):LATTICES[q.lattice].tau; }
@@ -1499,7 +1513,7 @@ function workerParams(spaceId,fkAll,opt={}){
   if(fam==='ikeda'){Object.assign(P,{retention:p.retention,theta:p.theta,kappa:p.kappa,dcut:0});}
   if(fam==='general')Object.assign(P,{coeff:p.coeff,active:p.active,portrait:P.space===0&&!!opt.portrait,dcut:0});
   if(spaceId==='joukowski'&&['euclidean','sphere'].includes(opt.joukResponse))P.joukResponse=opt.joukResponse;
-  if(fam==='anti') P.n=p.n;
+  if(fam==='anti'||fam==='joukowski') P.n=p.n;
   if(fam==='mcmullen'){ P.n=p.n; P.m=p.m; }
   if(fam==='elliptic'){ const E=ellipticParams(p); if(E.error) throw Error(E.error); Object.assign(P,E.P,{fam:5,space:P.space,cr:p.c.re,ci:p.c.im}); }
   if(P.space===1) K.familySetParam(P,P.lr0,P.li0);
@@ -1565,7 +1579,7 @@ function ruleText(spaceId,fkAll){
   if(fam==='zeta')return FAMILIES.zeta.rule;
   if(fam==='henon')return FAMILIES[fam].rule+' · a = '+p.memory+' · initial w = '+cText(p.w)+(s.kind==='dynamical'?' · c = '+cText(p.c):'');
   if(fam==='ikeda')return FAMILIES[fam].rule+(s.kind==='dynamical'?' · c = '+cText(p.c):'');
-  if(fam==='joukowski')return FAMILIES[fam].rule+(s.kind==='dynamical'?' · c = '+cText(p.c):'');
+  if(fam==='joukowski'){const power=p.n===1?'':sup(p.n);return 'z'+power+' + 1/z'+power+' + c · degree '+2*p.n+(s.kind==='dynamical'?' · c = '+cText(p.c):'');}
   if(fam==='rational')return FAMILIES[fam].rule+' · b = '+cText(p.b)+(s.kind==='dynamical'?' · c = '+cText(p.c):'');
   if(fam==='composition') return FAMILIES[fam].rule+(s.kind==='dynamical'?' · a = '+cText(p.lambda):'');
   if(fam==='cubic') return 'z³ + az'+(s.kind==='dynamical'?' · a = '+cText(p.lambda):'');
@@ -1612,7 +1626,7 @@ function hashParts(c){
   if(fam==='henon'){q.kha=fmt(p.memory);q.khw=fmt(p.w.re)+','+fmt(p.w.im);}
   if(fam==='ikeda'){q.kir=fmt(p.retention);q.kit=fmt(p.theta);q.kik=fmt(p.kappa);}
   if(fam==='rational')q.krb=fmt(p.b.re)+','+fmt(p.b.im);
-  if(fam==='anti') q.kn=p.n;
+  if(fam==='anti'||fam==='joukowski'&&p.n!==1) q.kn=p.n;
   if(fam==='mcmullen'){ q.kn=p.n; q.km=p.m; }
   if(fam==='elliptic'){ q.kL=p.lattice; if(p.lattice==='custom') q.kt=fmt(p.tau.re)+','+fmt(p.tau.im); if(p.scale!==1) q.ks=fmt(p.scale); if(p.angle) q.ka=fmt(p.angle); }
   if(s.id==='composition'&&[1,-1].includes(c.relativeBranch))q.kb=c.relativeBranch;
@@ -1640,6 +1654,7 @@ function familyFromHash(q,c){
   if(fam==='henon'){if(q.kha!=null&&Number.isFinite(+q.kha))p.memory=+q.kha;const w=parseComplex(q.khw);if(w)p.w=w;}
   if(fam==='ikeda'){for(const [key,h] of [['retention','kir'],['theta','kit'],['kappa','kik']])if(q[h]!=null&&Number.isFinite(+q[h]))p[key]=+q[h];}
   if(fam==='rational'){const b=parseComplex(q.krb);if(b)p.b=b;}
+  if(fam==='joukowski')p.n=Number.isInteger(+q.kn)&&+q.kn>=1&&+q.kn<=5?+q.kn:1;
   if(fam==='anti'&&Number.isInteger(+q.kn)&&+q.kn>=2&&+q.kn<=8) p.n=+q.kn;
   if(fam==='mcmullen'){ if(Number.isInteger(+q.kn)&&+q.kn>=2&&+q.kn<=8) p.n=+q.kn; if(Number.isInteger(+q.km)&&+q.km>=1&&+q.km<=8) p.m=+q.km; }
   if(fam==='elliptic'){ if(LATTICES[q.kL]) p.lattice=q.kL; const t=parseComplex(q.kt); if(t) p.tau=t; if(+q.ks>0) p.scale=+q.ks; if(Number.isFinite(+q.ka)) p.angle=+q.ka; }
@@ -1680,9 +1695,9 @@ function classifyPoint(c,re,im,maxIt=4000){
   let P; try{ P=workerParams(s.id,c.fk,{maxIt,...computeFlags(s.id,c.mode),relativeBranch:c.relativeBranch,ret:returnOf(c),compare:s.family==='mcmullen'&&s.kind==='parameter'}); }catch(e){ return {kind:'family',text:e.message}; }
   const out=K.sampleFamily(re,im,P,new Float64Array(20)), st=out[4], fam=s.family;
   if(fam==='joukowski'&&s.kind==='parameter'&&c.mode==='fjoukportrait'){
-    const label=['unresolved','approaches parabolic infinity','finite attracting cycle','pole hit'];
+    const label=['unresolved',P.n===1?'approaches parabolic infinity':'approaches superattracting infinity','finite attracting cycle','pole hit'];
     const code=out[13]|0;
-    return {kind:'family',state:st,period:out[5]||null,text:'+1: '+label[code>>2]+' · −1: '+label[code&3],S:out[2]};
+    return {kind:'family',state:st,period:out[5]||null,text:(P.n===1?'+1':'c + 2')+': '+label[code>>2]+' · '+(P.n===1?'−1':'c − 2')+': '+label[code&3],S:out[2]};
   }
   if(P.joukResponse&&!P.retN){const a=out[13];return {kind:'family',state:st,period:out[5]||null,n:maxIt,text:'Pole response · '+maxIt+' native steps · '+(a===Infinity?'output ∞ (Euclidean undefined)':a===-Infinity?'zero derivative':Number.isFinite(a)?'signed log derivative '+a.toPrecision(6):'undefined'),S:out[2],response:a};}
   if(P.portrait)return {kind:"family",state:st,period:null,text:({1:"All critical orbits escape",2:"All critical orbits numerically attracted",7:"Mixed escape and attraction"})[st]||"Unresolved critical orbits",S:NaN};
@@ -1695,7 +1710,7 @@ function classifyPoint(c,re,im,maxIt=4000){
   if(fam==='henon'){const fmt=v=>Number.isFinite(v)?v.toPrecision(5):'undefined';return {kind:'family',state:st,period:null,text:'Slice probe · G+ '+fmt(out[8])+' · G− '+fmt(out[9])+' · product '+fmt(out[10])+' · ΔG+ '+fmt(out[13]),S:NaN};}
   if(isUfp(fam)&&!P.retN) return ufpClassify(c,P,out,re,im,maxIt);
   let t=STATES[st]||'unresolved';
-  if(fam==='joukowski'&&st===1)t='Approaches parabolic infinity';
+  if(fam==='joukowski'&&st===1)t=P.n===1?'Approaches parabolic infinity':'Approaches superattracting infinity';
   if(st===2){ const mu=Math.hypot(out[6],out[7]); t+=' · period '+out[5]+(fam==='anti'&&out[5]%2?' · |antilinear coefficient| ':' · |μ| ')+(mu<1e-3?mu.toExponential(1):mu.toPrecision(4)); }
   if(st===3&&fam==='feignewton')t='g₂ zero ≈ '+cText(C(out[6],out[7]))+' after '+out[9]+' steps';
   else if(st===3&&fam==='moonshine')t='Reached τ ≈ '+cText(C(out[6],out[7]))+' after '+out[9]+' steps';
@@ -1748,7 +1763,7 @@ function selectedCycle(c,re,im,maxIt=4000){
 // parameter planes: the orbit of the plane's distinguished point for the parameter (re, im), in dynamical coordinates;
 // null where the plane follows several inequivalent orbits (elliptic: three critical values)
 const SEED_LABELS={feignewton:"Fixed probe 0.1 + 0.04i",moonshine:'Selected Moonshine start',sine:'orbit of the critical value λ',tangent:'orbit of the asymptotic value iλ',mcmullen:'orbit of the free critical point',newton:'orbit of the free critical point 0',
-  general:'fixed probe 0',anti:'orbit of the critical point 0',cubic:'orbit of a critical value',composition:'orbit of the fixed probe 0',rational:'orbit of the critical point 0',joukowski:'orbit of the critical point +1 (−1 is independent)',ikeda:'orbit of the zero-field probe',henon:'orbit of the initial state (0, w), z coordinate'};
+  general:'fixed probe 0',anti:'orbit of the critical point 0',cubic:'orbit of a critical value',composition:'orbit of the fixed probe 0',rational:'orbit of the critical point 0',joukowski:'orbit of the critical point +1 (critical value c + 2)',ikeda:'orbit of the zero-field probe',henon:'orbit of the initial state (0, w), z coordinate'};
 function distinguishedOrbit(c,re,im,count=200){
   const s=SPACES[c.fractal]; if(!s||s.kind!=='parameter'||!SEED_LABELS[s.family]) return null;
   const dyn=dynamicalConfig(c,C(re,im)), P=workerParams(dyn.fractal,dyn.fk,{maxIt:count});
@@ -1873,7 +1888,10 @@ function nativeMarkers(c,kind,box){
     // λ ↦ λ̄ (real coefficients) and λ ↦ −λ (f₋λ = −f_λ, −z commutes with the odd map, so f₋λ² = f_λ²): same fates, periods may differ
     if(kind==='symmetry'&&(fam==='sine'||fam==='tangent')) out.push({segment:true,x:-big,y:0,x2:big,y2:0,label:'λ ↦ λ̄'},{segment:true,x:0,y:-big,x2:0,y2:big,label:'λ ↦ −λ̄'});
     if(kind==='exceptional'){
-      if(fam==='joukowski')out.push({x:0,y:0,label:'c = 0 · two parabolic directions'},{x:-1,y:0,label:'+1 superattracting fixed point'},{x:1,y:0,label:'−1 superattracting fixed point'});
+      if(fam==='joukowski'){
+        if(p.n===1)out.push({x:0,y:0,label:'c = 0 · two parabolic directions'},{x:-1,y:0,label:'+1 superattracting fixed point'},{x:1,y:0,label:'−1 superattracting fixed point'});
+        else for(let j=0;j<2*p.n;j++){const t=Math.PI*j/p.n;out.push({x:Math.cos(t)-2*(j%2?-1:1),y:Math.sin(t),label:'Superattracting fixed point · critical '+j});}
+      }
       if(fam==='rational'){const m=p.b.re*p.b.re+p.b.im*p.b.im;if(m)out.push({x:p.b.re/m,y:-p.b.im/m,label:'bc = 1 · degree drop'});}
       if(fam==='composition') out.push({x:0,y:0,label:'a = 0 · exp(2z)'},{x:1,y:0,label:'a = 1 · exp(z²)'});
       if(fam==='anti'||fam==='cubic') out.push({x:0,y:0,label:'parameter 0'});
@@ -1887,10 +1905,12 @@ function nativeMarkers(c,kind,box){
   if(isUfp(fam)) return ufpMarkers(c,kind,box,p);
   const lam=p.lambda;
   if(fam==='joukowski'){
-    if(kind==='critical-points')out.push({x:1,y:0,label:'+1'},{x:-1,y:0,label:'−1'});
+    if(kind==='critical-points'&&p.n===1)out.push({x:1,y:0,label:'+1'},{x:-1,y:0,label:'−1'});
+    else if(kind==='critical-points')for(let j=0;j<2*p.n;j++){const t=Math.PI*j/p.n;out.push({x:Math.cos(t),y:Math.sin(t),label:p.n===1?(j?'−1':'+1'):'Critical '+j+' → c '+(j%2?'−':'+')+' 2'});}
     if(kind==='critical-values')out.push({x:p.c.re+2,y:p.c.im,label:'c + 2'},{x:p.c.re-2,y:p.c.im,label:'c − 2'});
     if(kind==='poles')out.push({x:0,y:0,label:'pole 0 → ∞'});
-    if(kind==='fixed-points'&&cAbs(p.c)){const z=cdiv(C(-1),p.c);out.push({x:z.re,y:z.im,label:'finite fixed point −1/c'});}
+    if(kind==='fixed-points'&&p.n===1&&cAbs(p.c)){const z=cdiv(C(-1),p.c);out.push({x:z.re,y:z.im,label:'finite fixed point −1/c'});}
+    if(kind==='fixed-points'&&p.n>1){const a=Array.from({length:2*p.n+1},()=>[0,0]);a[0]=a[2*p.n]=[1,0];a[p.n]=[p.c.re,p.c.im];a[p.n+1]=[-1,0];for(const [x,y] of K.poly.solve(a))out.push({x,y,label:'Finite fixed point'});}
   }
   if(fam==='rational'){
     const P=workerParams(s.id,c.fk);
