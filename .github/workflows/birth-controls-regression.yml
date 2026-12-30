@@ -62,7 +62,7 @@ jobs:
       - name: Attachment Finder mathematics
         run: node --test shared/universality/attachment-finder.test.cjs shared/universality/chaotic-bands.test.cjs
       - name: Kernel families (sine, McMullen, tangent, Newton, elliptic) mathematical regression
-        run: node --test explore/birth-of-structure-lab/family-kernels.test.cjs
+        run: node --test explore/birth-of-structure-lab/family-kernels.test.cjs explore/birth-of-structure-lab/research-slider.test.cjs
       - name: Layer and overlay capabilities match the previous rules
         run: node --test explore/birth-of-structure-lab/capabilities.test.cjs
       - name: Orbit history diagnostics and shared legend

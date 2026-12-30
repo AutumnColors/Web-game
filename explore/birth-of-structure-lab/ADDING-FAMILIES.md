@@ -22,6 +22,10 @@ The viewer asks `capabilities.js` whether a layer, the zero contours, periodic c
 
 Every family needs a rule in `RULES` of `renormalization-adapters.js`: its status (`classical`, `experimental` or `spatial`), its critical points with their local order, and a reason whenever classical critical-point renormalization does not exist. Return maps, measured scales, class matching, links, markers and the panel are shared and need no change. `renormalization-adapters.test.cjs` fails for a family without a rule; add an independently written formula to its `INDEPENDENT` table before calling the family `classical`. See [RENORMALIZATION.md](RENORMALIZATION.md).
 
+### Research directions
+
+New research views may promote a single complex coefficient direction via `research-slider.js`. Its version-1 descriptor declares a stable id, complex field key, log-magnitude or phase kind, bounds, step and initial value. The optional exact-zero switch applies only to log magnitude, with a declared fallback phase. `observe` reads the coefficient and retains the last nonzero value; `setPosition` and `setZero` return temporary parameter objects without editing the original. The caller owns validation against the family, cancellation/re-rendering, camera and persistence. The existing Singularity Emergence expedition uses this logic without changing its legacy controls. A phase slider is a supported numerical primitive, not yet a new viewer or saved research-view type. Session memory is not serialized yet.
+
 ### Important parameters
 
 Axes, magnets, pins, links and the important-points checkbox work in every parameter plane without family code. Known accumulation points, periodic centres, bifurcations and other landmarks are records of `../../shared/parameters` ([README](../../shared/parameters/README.md)): add them in its generator, never in UI code. A family without a verified accumulation point gets none. Landmarks that are formulas of the other parameters belong to the `exceptional` markers in `family-kernels.js`, which the same plane shows.

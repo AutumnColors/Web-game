@@ -43,6 +43,17 @@ expeditionTest(["singularity-emergence-entry"],'Singularity Emergence uses the l
   assert.equal((await state()).params.lambda.re,.001);
   await slider.evaluate(e=>{e.value='-2';e.dispatchEvent(new Event('change',{bubbles:true}));});
   assert.equal((await state()).params.lambda.re,.01);
+  // Zero must restore the complete complex coefficient, not merely its norm.
+  await page.evaluate(()=>{const next=clone(cfg);next.fk.mcmullen.lambda={re:.003,im:.004};applyConfig(next,{...view});});
+  const complex=await state();
+  await dock.getByRole('checkbox',{name:'Remove pole'}).check();
+  assert.deepEqual((await state()).params.lambda,{re:0,im:0});
+  await dock.getByRole('checkbox',{name:'Remove pole'}).uncheck();
+  assert.deepEqual((await state()).params.lambda,complex.params.lambda);
+  await slider.evaluate(e=>{e.value='-2';e.dispatchEvent(new Event('change',{bubbles:true}));});
+  const changed=await state();
+  assert.ok(Math.hypot(changed.params.lambda.re-.006,changed.params.lambda.im-.008)<1e-16);
+  assert.deepEqual(changed.camera,complex.camera);
   // Existing family viewer has a direct entry; the legacy λ-plane still opens as before.
   await page.goto(URL+'#f=mcmullen&kp=0.125,0&kn=3&km=2&x=0&y=0&w=3.2',{waitUntil:'load'});
   await page.reload({waitUntil:'load'});
