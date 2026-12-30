@@ -840,3 +840,44 @@ test('parameter slice descriptor follows the typed registry and replaces only th
   assert.deepEqual(FK.parameterSlice('general',next).fixed,cs.fixed);
   assert.notEqual(FK.parameterSlice('general',{coeff,active:2}).id,cs.id);
 });
+
+test('Laurent primitive: exact pole, removable limit, analytic derivatives and parameter seed',()=>{
+  const a=C(.8,.2), b=C(.1,-.3), c=C(-.4,.1);
+  const P=K.laurentParams(a,b,c,3,2), z=[.7,.4], h=1e-6;
+  const q=K.familyEval(P,...z);
+  assert.equal(q.status,0);
+  const plus=K.familyEval(P,z[0]+h,z[1]).f, minus=K.familyEval(P,z[0]-h,z[1]).f;
+  close(q.d,plus.map((v,i)=>(v-minus[i])/(2*h)),1e-8,'spatial derivative');
+  close(q.g,[1,0],1e-15,'parameter derivative');
+  close(K.familyEval(P,P.sx,P.sy).d,[0,0],1e-12,'critical seed');
+  assert.equal(K.familyEval(P,0,0).status,1);
+  assert.equal(K.familyRunOrbit(P,0,0,1,0,false,100).state,4);
+  const Q=K.laurentParams(a,C(0),c,3,2);
+  assert.equal(Q.sx,0);assert.equal(Q.sy,0);
+  const zero=K.familyEval(Q,0,0);
+  assert.equal(zero.status,0);close(zero.f,[c.re,c.im],1e-15,'exact polynomial limit');close(zero.d,[0,0],1e-15,'polynomial critical point');
+  const E=K.laurentParams(C(0),C(0),c,3,2);
+  close(K.familyEval(E,0,0).f,[c.re,c.im],1e-15,'constant map');
+  assert.throws(()=>K.laurentParams(a,b,c,0,2));
+  const R=K.laurentParams(C(1),C(1),C(0),1,1);
+  close(K.familyEval(R,2,0).f,[2.5,0],1e-15,'Joukowsky');
+});
+
+test('Laurent primitive: escape bound is conditional, spiral reaches a numerical period six',()=>{
+  const P=K.laurentParams(C(.25,.2),C(.4),C(-1),3,2);
+  assert.ok(Number.isFinite(P.R));
+  for(let j=0;j<32;j++){
+    const t=j*Math.PI/16,r=P.R*1.01,q=K.familyEval(P,r*Math.cos(t),r*Math.sin(t));
+    assert.equal(q.status,0);assert.ok(Math.hypot(...q.f)>r);
+  }
+  assert.equal(K.familyRunOrbit(P,P.R*1.01,0,1,0,false,20).state,1);
+  const spiral=K.laurentParams(C(.87*Math.cos(Math.PI/6),.87*Math.sin(Math.PI/6)),C(1),C(0),1,1);
+  assert.equal(spiral.R,Infinity);
+  const orbit=K.familyRunOrbit(spiral,spiral.sx,spiral.sy,1,0,false,10000);
+  assert.equal(orbit.state,2);assert.equal(orbit.period,6);assert.ok(Math.hypot(...orbit.mu)<1);
+  const far=K.familyRunOrbit(spiral,1e10,0,1,0,false,100);
+  assert.notEqual(far.state,1,'large input is not certified escape for a contracting infinity chart');
+  const worker={};vm.runInNewContext('('+FK.kernelSource+')(api)',{api:worker});
+  const W=worker.laurentParams(C(1),C(1),C(0),1,1);
+  close(worker.familyEval(W,2,0).f,[2.5,0],1e-15,'worker primitive');
+});

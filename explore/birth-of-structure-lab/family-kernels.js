@@ -24,7 +24,7 @@
 function familyKernel(scope){
 'use strict';
 const TAU=6.283185307179586, PI=3.141592653589793, LN2=0.6931471805599453, LN10=2.302585092994046;
-const SINE=1, MCM=2, TAN=3, NEWTON=4, ELLIPTIC=5, ANTI=6, CUBIC=7, COMPOSITION=8, UNIVERSAL=9, RATIONAL=10, ZETA=11, IKEDA=12, HENON=13, UFP=14, MOON=15, FNEW=16, GENERAL=17, JOUK=18, EINV=19;
+const SINE=1, MCM=2, TAN=3, NEWTON=4, ELLIPTIC=5, ANTI=6, CUBIC=7, COMPOSITION=8, UNIVERSAL=9, RATIONAL=10, ZETA=11, IKEDA=12, HENON=13, UFP=14, MOON=15, FNEW=16, GENERAL=17, JOUK=18, EINV=19, LAURENT=20;
 // States (see STATES in the registry for the wording shown to people)
 const S_ESCAPE=1, S_CYCLE=2, S_ROOT=3, S_POLE=4, S_EXCURSION=5, S_INVALID=6, S_BOUNDED=7, S_LARGE=8, S_DEGENERATE=9, S_EXPANDED=10, S_UNRESOLVED=11, S_EXCLUDED=12, S_ESSENTIAL=13;
 const PMAX=512;
@@ -92,6 +92,22 @@ function setParam(P,re,im){
   if(P.fam===MCM&&P.cSlice){P.cr=re;P.ci=im;re=P.fixedLr;im=P.fixedLi;}
   P.lr=re; P.li=im; P.degenerate=false;
   const fam=P.fam;
+  if(fam===LAURENT){
+    const a=Math.hypot(P.ar,P.ai),b=Math.hypot(P.br,P.bi),c=Math.hypot(re,im),n=P.n,m=P.m;
+    // Sufficient radial region, not a necessary basin boundary.
+    // For n>1 and r>R>=1: a*r^(n-1) >= 2+b+c, hence |f(z)|>=2r.
+    // For n=1 only |a|>1 supplies an expanding radial region.
+    const logR=n>1&&a>0?(Math.log(2+b+c)-Math.log(a))/(n-1):Infinity;
+    P.R=n>1&&a>0?Math.max(1,Math.exp(logR)):n===1&&a>1?Math.max(1,2*(b+c)/(a-1)):Infinity;
+    if(Number.isFinite(P.R))P.R*=1+1e-12;
+    P.R2=P.R*P.R;
+    if(a>0&&b>0){
+      const radius=Math.exp((Math.log(m)+Math.log(b)-Math.log(n)-Math.log(a))/(n+m));
+      const phase=(Math.atan2(P.bi,P.br)-Math.atan2(P.ai,P.ar))/(n+m);
+      P.sx=radius*Math.cos(phase);P.sy=radius*Math.sin(phase);
+    }else{P.sx=a>0&&n>1&&!b?0:1;P.sy=0;}
+    P.sdx=P.sdy=0;P.ready=true;return;
+  }
   if(fam===EINV){ P.sx=re; P.sy=im; P.sdx=1; P.sdy=0; } else if(fam===JOUK){ P.sx=1; P.sy=P.sdx=P.sdy=0; P.cmag=Math.hypot(re,im); P.R=Math.max(2,P.cmag+2); P.ux=P.cmag?re/P.cmag:1; P.uy=P.cmag?im/P.cmag:0; } else if(fam===FNEW){P.sx=.1;P.sy=.04;P.sdx=P.sdy=0;P.degenerate=!re&&!im;} else if(fam===MOON){P.sx=P.startX;P.sy=P.startY;P.sdx=P.sdy=0;} else if(fam===UFP){P.sx=P.sy=P.sdx=P.sdy=0;} else if(fam===HENON){P.sx=P.sy=P.sdx=P.sdy=0;} else if(fam===IKEDA){ P.sx=P.sy=P.sdx=P.sdy=0; } else if(fam===RATIONAL){ P.sx=P.sy=P.sdx=P.sdy=0; P.degenerate=P.br*re-P.bi*im===1&&P.br*im+P.bi*re===0; P.R=Math.max(2,Math.hypot(re,im)+1); P.R2=P.R*P.R; } else if(fam===UNIVERSAL){ P.sx=0; P.sy=0; P.sdx=0; P.sdy=0; } else if(fam===COMPOSITION){
     P.sx=0; P.sy=0; P.sdx=0; P.sdy=0;
   } else if(fam===ANTI){
@@ -523,6 +539,27 @@ function evalF(P,x,y,wantG){
     if(wantG){ GX=tr; GY=ti; }
     return 0;
   }
+  if(fam===LAURENT){
+    const n=P.n,m=P.m,hasA=P.ar!==0||P.ai!==0,hasB=P.br!==0||P.bi!==0,r=Math.hypot(x,y);
+    PDIST=hasB?r:Infinity;
+    if(hasB&&r===0)return 1;
+    let zr=0,zi=0,dr=0,di=0;
+    if(hasA){
+      let ur=1,ui=0;
+      for(let j=1;j<n;j++){const t=ur*x-ui*y;ui=ur*y+ui*x;ur=t;}
+      dr=n*(P.ar*ur-P.ai*ui);di=n*(P.ar*ui+P.ai*ur);
+      const vr=ur*x-ui*y,vi=ur*y+ui*x;
+      zr=P.ar*vr-P.ai*vi;zi=P.ar*vi+P.ai*vr;
+    }
+    if(hasB){
+      // Log-polar inverse monomial avoids underflow in z^m and its squared denominator.
+      const l=Math.log(Math.hypot(P.br,P.bi))-m*Math.log(r),theta=Math.atan2(P.bi,P.br)-m*Math.atan2(y,x);
+      const h=Math.exp(l),g=Math.exp(l+Math.log(m)-Math.log(r)),t=theta-Math.atan2(y,x);
+      zr+=h*Math.cos(theta);zi+=h*Math.sin(theta);dr-=g*Math.cos(t);di-=g*Math.sin(t);
+    }
+    FX=zr+lr;FY=zi+li;DX=dr;DY=di;if(wantG){GX=1;GY=0;}
+    return Number.isFinite(FX)&&Number.isFinite(FY)&&Number.isFinite(DX)&&Number.isFinite(DY)?0:2;
+  }
   if(fam===MCM){
     const n=P.n, m=P.m, r2=x*x+y*y;
     let ur=1, ui=0; for(let k=1;k<n;k++){ const t=ur*x-ui*y; ui=ur*y+ui*x; ur=t; }        // z^(n−1)
@@ -710,6 +747,7 @@ function nativeOrbit(P,x,y,dr,di,param,maxIt,fixed=false){
       }
     }
     if(fam===UNIVERSAL&&Math.hypot(x,y)>P.guard&&(!P.imported||n<maxIt||P.direct||P.walk)){ if(P.walk)oT=n; state=S_EXCURSION; break; }
+    if(fam===LAURENT&&Number.isFinite(x)&&Number.isFinite(y)&&Math.hypot(x,y)>P.R){state=S_ESCAPE;oT=oConv=n;break;}
     if((fam===ANTI||fam===CUBIC||fam===GENERAL||fam===RATIONAL&&!P.br&&!P.bi)&&x*x+y*y>P.R2){ state=S_ESCAPE; oT=n; oConv=n; break; }
     // In the c-direction half-plane Re(z conjugate(c)/|c|)>2/|c|, the
     // projection grows by at least |c|/2 each step. At c=0, |Re z|>1
@@ -1086,6 +1124,15 @@ scope.moonInfo=(x,y)=>{
   return info;
 };
 scope.moonLift=moonLift; scope.sampleFamily=sampleFamily; scope.familySetParam=setParam; scope.familyEval=familyEval; scope.familyWeierstrass=familyWeierstrass; scope.familyOrbit=orbitPoints;
+// Internal Laurent worker parameters, intentionally not registered as a viewer family yet.
+// The parameter plane treats c as its coordinate; the seed has dc derivative zero.
+scope.laurentParams=(a,b,c,n,m,space=1,maxIt=300)=>{
+  if(![a,b,c].every(z=>z&&Number.isFinite(z.re)&&Number.isFinite(z.im)&&Number.isFinite(Math.hypot(z.re,z.im)))||
+     ![n,m].every(k=>Number.isInteger(k)&&k>=1&&k<=8)||![0,1].includes(space)||
+     !Number.isInteger(maxIt)||maxIt<1)throw Error('Invalid Laurent configuration');
+  const P={fam:LAURENT,space,maxIt,nch:6,imCut:64,reCut:1e8,dcut:0,ar:a.re,ai:a.im,br:b.re,bi:b.im,n,m,lr0:c.re,li0:c.im,ready:false};
+  setParam(P,c.re,c.im);return P;
+};
 scope.familyRunOrbit=(P,x,y,dr,di,param,maxIt)=>{ if(P.fam===HENON)throw Error('Use full-state Hénon orbit and Green sampler'); runOrbit(P,x,y,dr,di,param,maxIt); return {state:oState,T:oT,n:oN,period:oPer,conv:oConv,dest:oDest,route:oRoute,mu:[oMr,oMi],z:[oX,oY],L:oL,arg:oArg,pole:oPole,F:oF,lnZ:oLnZ}; };
 }
 
