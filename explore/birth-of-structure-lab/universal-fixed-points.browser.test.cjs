@@ -85,6 +85,7 @@ test('Stage 1: quartic Feigenbaum and GSK tripling open from the gallery, label 
   await panel.locator('#instrument-category').selectOption('family');
   for(const id of ['ufpdomain','ufpgen','ufperror','potential']) assert.equal(await page.evaluate(id=>LabInstruments.catalog(MODES,m=>allowedFor(cfg,m)).some(x=>x.id===id),id),false,id);
   await panel.locator('#instrument-observable').selectOption('ufpfphase');await settle(page);
+  assert.equal(await page.evaluate(()=>cfg.mode),'ufpfphase');
   await page.evaluate(()=>setMandelbrotPin({re:0.2,im:0.1}));
   const before=await page.evaluate(()=>({...view}));
   if(!await panel.isVisible())await page.getByRole('button',{name:'Layers',exact:true}).click();await page.locator('#layer-computation > summary').click();
