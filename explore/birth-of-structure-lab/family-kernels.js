@@ -1596,6 +1596,7 @@ const returnKey=c=>{ const s=SPACES[c.fractal]; return s?JSON.stringify([s.id,no
 function returnBlocked(c){
   const s=SPACES[c.fractal];
   if(!s||s.kind!=='dynamical') return 'Return maps live in dynamical planes.';
+  if(s.family==='expinversion') return 'Exponential Inversion return maps are not supported yet. Only spatial magnification is available; zero is an essential singularity for nonzero λ, not a critical point.';
   if(s.family==='henon') return 'The Hénon state is the pair (z, w) in ℂ²; one complex coordinate of it is not a map of the plane.';
   if(c.relativeBranch) return 'The relative-exponent sheet is a two-valued lift. Switch to Cartesian coordinates first.';
   if(s.family==='moonshine'&&normalized('moonshine',c.fk?.moonshine).chart==='disk') return 'Switch the lattice coordinates to the upper half-plane first.';

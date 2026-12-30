@@ -40,6 +40,7 @@ test('every registered family has a declared capability, and only a supported mo
     if(r.status==='classical')assert.ok(r.centers.some(q=>q.order>=2)||r.family==='newton',r.family+' has a critical point');
   }
   assert.equal(A.adapter({fractal:'mandelbrot'}),null);assert.equal(A.adapter({fractal:'sineparam',fk:FK.defaults()}),null);
+  const inversion=config('expinversion');const inv=A.adapter(inversion);assert.deepEqual(inv.modes,['space']);assert.equal(inv.run,null);assert.match(FK.returnBlocked(inversion),/not supported yet/);
   // an undeclared family would still work, as an experiment
   const e=A.adapter({fractal:'exponential'});assert.deepEqual(e.modes,['space']);assert.match(e.reason,/asymptotic value/);
 });
