@@ -2,7 +2,7 @@ name: Birth controls regression
 on:
   pull_request:
     branches: [main]
-    paths: ['explore/birth-of-structure-lab/**', 'shared/universality/**', 'shared/parameters/**', 'explore/renormalization-atlas/**', 'explore/julia-album/**', 'shared/atlas/**', 'explore/mathematical-atlas/**', 'explore/fractal-dictionary/**', 'explore/research-journal/**', '.github/workflows/birth-controls-regression.yml', 'scripts/regression-scope.py', 'scripts/pr-regression-scope*.py', 'explore/universality-machine/**', 'site-chrome.js', 'explore/field-viewer/**', 'shared/field-raster.js', 'shared/studio/**', 'shared/progress.js']
+    paths: ['explore/birth-of-structure-lab/**', 'shared/universality/**', 'shared/parameters/**', 'explore/renormalization-atlas/**', 'explore/julia-album/**', 'shared/atlas/**', 'explore/mathematical-atlas/**', 'explore/fractal-dictionary/**', 'explore/research-journal/**', '.github/workflows/birth-controls-regression.yml', 'scripts/regression-scope.py', 'scripts/pr-regression-scope*.py', 'explore/universality-machine/**', 'site-chrome.js', 'explore/field-viewer/**', 'shared/field-raster.js', 'shared/studio/**', 'shared/progress.js', '!**/*.md']
   workflow_dispatch:
   workflow_call:
 concurrency:
@@ -11,24 +11,39 @@ concurrency:
 permissions:
   contents: read
 jobs:
-  regression:
+  # A pull request runs maths and smoke always, plus only the browser suites its
+  # files need, each as its own parallel job. Nightly and manual runs do everything.
+  scope:
+    name: Choose suites
     runs-on: ubuntu-latest
+    outputs:
+      corn: ${{ steps.changes.outputs.corn }}
+      thumbs: ${{ steps.changes.outputs.thumbs }}
+      suites: ${{ steps.changes.outputs.suites }}
     steps:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
+      - name: PR regression routing contracts
+        run: python3 scripts/pr-regression-scope.test.py
       - name: Determine changed files
         id: changes
         env:
           BASE: ${{ github.event.pull_request.base.sha }}
           HEAD: ${{ github.event.pull_request.head.sha }}
         run: |
-          python3 scripts/pr-regression-scope.py --base "$BASE" --head "$HEAD" >> "$GITHUB_OUTPUT"
-      - name: PR regression routing contracts
-        run: python3 scripts/pr-regression-scope.test.py
+          set -o pipefail
+          python3 scripts/pr-regression-scope.py --base "$BASE" --head "$HEAD" | tee -a "$GITHUB_OUTPUT"
+
+  maths:
+    name: Maths and syntax
+    needs: scope
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - name: JavaScript syntax
         run: |
           find explore/birth-of-structure-lab explore/field-viewer explore/mathematical-atlas explore/fractal-dictionary shared/universality shared/parameters shared/atlas -name '*.js' -print0 | xargs -0 -n1 node --check
@@ -80,7 +95,7 @@ jobs:
       - name: Pin orbit (every plane) mathematics
         run: node --test explore/birth-of-structure-lab/pin-orbit.test.cjs
       - name: Kernel family thumbnails follow the mathematics
-        if: github.event_name != 'pull_request' || steps.changes.outputs.thumbs == 'true'
+        if: github.event_name != 'pull_request' || needs.scope.outputs.thumbs == 'true'
         run: node explore/birth-of-structure-lab/family-thumbs/generate.cjs --check
       - name: Maxwell physical field mathematics
         run: node --test explore/field-viewer/field-engine.test.cjs explore/field-viewer/optical-engine.test.cjs explore/field-viewer/electrostatic-engine.test.cjs explore/field-viewer/conductor-engine.test.cjs explore/field-viewer/motion-engine.test.cjs explore/field-viewer/magnet-engine.test.cjs explore/field-viewer/radiation-engine.test.cjs explore/field-viewer/gravity-engine.test.cjs
@@ -97,7 +112,7 @@ jobs:
       - name: Corn potential calibration regression
         run: node --test explore/birth-of-structure-lab/corn-potential-calibration.test.cjs
       - name: Corn outer-edge function regression
-        if: github.event_name != 'pull_request' || steps.changes.outputs.corn == 'true'
+        if: github.event_name != 'pull_request' || needs.scope.outputs.corn == 'true'
         run: node --test explore/birth-of-structure-lab/corn-outer-function.test.cjs
       - name: Corn LR interval reconstruction regression
         run: node --test explore/birth-of-structure-lab/corn-lr-assembly.test.cjs
@@ -123,6 +138,15 @@ jobs:
         run: node --test explore/birth-of-structure-lab/coherence-calibration.test.cjs
       - name: From Ripples to Geometry numerical regression
         run: node --test explore/birth-of-structure-lab/ripples-math.test.cjs
+
+  smoke:
+    name: Browser smoke (full suite at night)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - name: Select browser regression scope
         id: scope
         run: |
@@ -135,7 +159,6 @@ jobs:
           echo "suites=$suites" >> "$GITHUB_OUTPUT"
           echo "Browser suites: $suites"
       - name: Install browser test dependency
-        id: browser_deps
         run: |
           npm install --no-save --package-lock=false playwright
           npx playwright install --with-deps chromium
@@ -152,108 +175,6 @@ jobs:
           else
             node --test --test-concurrency=1 ${{ steps.scope.outputs.suites }}
           fi
-
-      - name: Targeted Experiments runner regression
-        if: ${{ !cancelled() && steps.browser_deps.outcome == 'success' && github.event_name == 'pull_request' && steps.changes.outputs.experiments == 'true' }}
-        run: |
-          python3 -m http.server 8765 >/tmp/experiments-http.log 2>&1 &
-          server=$!
-          trap 'kill "$server"' EXIT
-          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
-          timeout 120s node --test --test-concurrency=1 explore/birth-of-structure-lab/experiment-runner.browser.test.cjs
-
-      - name: Targeted Mathematical Atlas mobile regression
-        if: ${{ !cancelled() && steps.browser_deps.outcome == 'success' && github.event_name == 'pull_request' && steps.changes.outputs.atlas == 'true' }}
-        run: |
-          python3 -m http.server 8765 >/tmp/atlas-http.log 2>&1 &
-          server=$!
-          trap 'kill "$server"' EXIT
-          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
-          timeout 240s node --test --test-concurrency=1 explore/mathematical-atlas/atlas.browser.test.cjs explore/mathematical-atlas/lab.browser.test.cjs
-
-      - name: Targeted Physics Dynamics mobile regression
-        if: ${{ !cancelled() && steps.browser_deps.outcome == 'success' && github.event_name == 'pull_request' && steps.changes.outputs.physics == 'true' }}
-        run: |
-          python3 -m http.server 8765 >/tmp/physics-http.log 2>&1 &
-          server=$!
-          trap 'kill "$server"' EXIT
-          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
-          timeout 90s node --test --test-concurrency=1 --test-name-pattern='^(Physics Dynamics opens|Hénon family launches)' explore/birth-of-structure-lab/physics-dynamics.browser.test.cjs explore/birth-of-structure-lab/henon-memory.browser.test.cjs
-
-      - name: Targeted Universal Fixed Points and pin orbit mobile regression
-        if: ${{ !cancelled() && steps.browser_deps.outcome == 'success' && github.event_name == 'pull_request' && steps.changes.outputs.ufp == 'true' }}
-        run: |
-          python3 -m http.server 8765 >/tmp/ufp-http.log 2>&1 &
-          server=$!
-          trap 'kill "$server"' EXIT
-          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
-          timeout 150s node --test --test-concurrency=1 explore/birth-of-structure-lab/universal-fixed-points.browser.test.cjs explore/birth-of-structure-lab/pin-orbit.browser.test.cjs
-
-      - name: Targeted important parameters mobile regression
-        if: ${{ !cancelled() && steps.browser_deps.outcome == 'success' && github.event_name == 'pull_request' && steps.changes.outputs.parameters == 'true' }}
-        run: |
-          python3 -m http.server 8765 >/tmp/parameters-http.log 2>&1 &
-          server=$!
-          trap 'kill "$server"' EXIT
-          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
-          timeout 480s node --test --test-concurrency=1 explore/birth-of-structure-lab/important-parameters.browser.test.cjs
-          timeout 150s node --test --test-concurrency=1 explore/birth-of-structure-lab/lab-places.browser.test.cjs
-
-      - name: Targeted return-map modes and layer contracts
-        if: ${{ !cancelled() && steps.browser_deps.outcome == 'success' && github.event_name == 'pull_request' && steps.changes.outputs.returns == 'true' }}
-        run: |
-          python3 -m http.server 8765 >/tmp/return-modes-http.log 2>&1 &
-          server=$!
-          trap 'kill "$server"' EXIT
-          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
-          timeout 150s node --test --test-concurrency=1 explore/birth-of-structure-lab/renormalization-modes.browser.test.cjs
-          timeout 90s node --test --test-concurrency=1 --test-name-pattern='renormalized: renderer|^Green potential of normalized return' explore/birth-of-structure-lab/return-map.browser.test.cjs
-
-      - name: Targeted four-stage renormalization mobile regression
-        if: ${{ !cancelled() && steps.browser_deps.outcome == 'success' && github.event_name == 'pull_request' && steps.changes.outputs.stages == 'true' }}
-        run: |
-          python3 -m http.server 8765 >/tmp/stages-http.log 2>&1 &
-          server=$!
-          trap 'kill "$server"' EXIT
-          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
-          timeout 90s node --test --test-concurrency=1 explore/birth-of-structure-lab/renormalization-stages.browser.test.cjs
-
-      - name: Targeted Attachment Finder and Path Finder mobile regression
-        if: ${{ !cancelled() && steps.browser_deps.outcome == 'success' && github.event_name == 'pull_request' && steps.changes.outputs.attachments == 'true' }}
-        run: |
-          python3 -m http.server 8765 >/tmp/attachments-http.log 2>&1 &
-          server=$!
-          trap 'kill "$server"' EXIT
-          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
-          timeout 150s node --test --test-concurrency=1 explore/birth-of-structure-lab/attachment-finder.browser.test.cjs
-
-      - name: Targeted native time mobile regression
-        if: ${{ !cancelled() && steps.browser_deps.outcome == 'success' && github.event_name == 'pull_request' && steps.changes.outputs.time == 'true' }}
-        run: |
-          python3 -m http.server 8765 > /tmp/time-http.log 2>&1 &
-          server=$!
-          trap 'kill "$server"' EXIT
-          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
-          timeout 120s node --test --test-name-pattern='^(native time dock|mobile toolbar shell and panel lifecycle|clean family launcher opens existing spaces)' explore/birth-of-structure-lab/controls.browser.test.cjs
-
-      - name: Targeted Golden Bridge mobile regression
-        if: ${{ !cancelled() && steps.browser_deps.outcome == 'success' && github.event_name == 'pull_request' && steps.changes.outputs.golden == 'true' }}
-        run: |
-          python3 -m http.server 8765 > /tmp/golden-http.log 2>&1 &
-          server=$!
-          trap 'kill "$server"' EXIT
-          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
-          timeout 90s node --test explore/birth-of-structure-lab/golden-bridge.browser.test.cjs
-
-      - name: Targeted Infinite Geometry mobile regression
-        if: ${{ !cancelled() && steps.browser_deps.outcome == 'success' && github.event_name == 'pull_request' && steps.changes.outputs.infinite == 'true' }}
-        run: |
-          python3 -m http.server 8765 > /tmp/infinite-http.log 2>&1 &
-          server=$!
-          trap 'kill "$server"' EXIT
-          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
-          timeout 120s node --test --test-concurrency=1 explore/birth-of-structure-lab/infinite-tutorial.browser.test.cjs explore/birth-of-structure-lab/tutorial-course.browser.test.cjs
-
       - name: Upload Universality view screenshots
         if: always()
         uses: actions/upload-artifact@v4
@@ -272,4 +193,48 @@ jobs:
           if-no-files-found: ignore
           retention-days: 7
 
+  targeted:
+    name: ${{ matrix.suite.name }}
+    needs: scope
+    if: github.event_name == 'pull_request' && needs.scope.outputs.suites != '[]'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: ${{ fromJSON(needs.scope.outputs.suites) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install browser test dependency
+        run: |
+          npm install --no-save --package-lock=false playwright
+          npx playwright install --with-deps chromium
+      - name: Run suite
+        env:
+          SECONDS_ALLOWED: ${{ matrix.suite.seconds }}
+          SUITE: ${{ matrix.suite.run }}
+        run: |
+          python3 -m http.server 8765 > /tmp/birth-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
+          echo "$SUITE"
+          timeout "${SECONDS_ALLOWED}s" bash -c "$SUITE"
 
+  # One result to look at: green only if every job that was selected passed.
+  regression:
+    if: always()
+    needs: [scope, maths, smoke, targeted]
+    runs-on: ubuntu-latest
+    steps:
+      - name: All selected suites passed
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+          TARGETED: ${{ needs.targeted.result }}
+          REQUIRED: ${{ needs.scope.result }} ${{ needs.maths.result }} ${{ needs.smoke.result }}
+        run: |
+          echo "scope, maths, smoke, targeted: $RESULTS"
+          [ "$REQUIRED" = "success success success" ]
+          [ "$TARGETED" = success ] || [ "$TARGETED" = skipped ]

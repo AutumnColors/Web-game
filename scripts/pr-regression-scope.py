@@ -1,10 +1,15 @@
 """Route extra PR browser probes by dependency; core smoke and top three stay unconditional.
 
 Full dispatch/nightly still uses regression-scope.py with all suites. The only
-narrow exceptions for shared files are cache-version-only HTML and provably
-return-map-only edits. Any other edit to the shared code retains broad coverage.
+narrow exceptions for shared files are cache-version-only HTML, edits confined to
+the expedition cards of the landing page, and provably return-map-only edits. Any
+other edit to the shared code retains broad coverage, except for the long level
+sweep ('levels'): it runs in a PR only for the code it exercises, else nightly.
+
+Each selected suite in SUITES runs as its own parallel job (`suites` output).
 """
 import argparse
+import json
 import posixpath
 import re
 import subprocess
@@ -16,7 +21,36 @@ ENGINE = LAB + 'engine.js'
 CONFIG = LAB + 'lab.js'
 PANEL = LAB + 'renormalization-panel.js'
 KEYS = ('corn', 'time', 'infinite', 'golden', 'physics', 'parameters',
-        'returns', 'stages', 'attachments', 'thumbs', 'ufp', 'atlas', 'experiments')
+        'returns', 'stages', 'attachments', 'thumbs', 'ufp', 'atlas', 'experiments', 'levels')
+# Editing the routing or the workflow itself proves every targeted job still runs.
+ROUTING = ('.github/workflows/birth-controls-regression.yml', 'scripts/pr-regression-scope.py')
+
+NODE = 'node --test --test-concurrency=1 '
+LEVELS = "'^(level 0 → 1 → Previous|opening a known accumulation point)'"
+
+
+def lab(*names):
+    return ' '.join(f'{LAB}{name}.browser.test.cjs' for name in names)
+
+
+# (routing key, job name, seconds allowed, command). One entry is one parallel job.
+SUITES = (
+    ('experiments', 'Experiments runner', 120, NODE + lab('experiment-runner')),
+    ('atlas', 'Mathematical Atlas', 240, NODE + 'explore/mathematical-atlas/atlas.browser.test.cjs explore/mathematical-atlas/lab.browser.test.cjs'),
+    ('physics', 'Physics Dynamics', 90, NODE + "--test-name-pattern='^(Physics Dynamics opens|Hénon family launches)' " + lab('physics-dynamics', 'henon-memory')),
+    ('ufp', 'Universal Fixed Points and pin orbit', 150, NODE + lab('universal-fixed-points', 'pin-orbit')),
+    ('parameters', 'Important parameters', 240, NODE + f'--test-skip-pattern={LEVELS} ' + lab('important-parameters')),
+    ('levels', 'Important parameters, level sweep', 300, NODE + f'--test-name-pattern={LEVELS} ' + lab('important-parameters')),
+    ('parameters', 'Lab places', 150, NODE + lab('lab-places')),
+    ('returns', 'Return-map modes', 150, NODE + lab('renormalization-modes')),
+    ('returns', 'Return-map layers', 90, NODE + "--test-name-pattern='renormalized: renderer|^Green potential of normalized return' " + lab('return-map')),
+    ('stages', 'Four-stage renormalization', 90, NODE + lab('renormalization-stages')),
+    ('attachments', 'Attachment Finder and Path Finder', 150, NODE + lab('attachment-finder')),
+    ('time', 'Native time', 120, NODE + "--test-name-pattern='^(native time dock|mobile toolbar shell and panel lifecycle|clean family launcher opens existing spaces)' " + lab('controls')),
+    ('golden', 'Golden Bridge', 90, NODE + lab('golden-bridge')),
+    ('infinite', 'Infinite Geometry', 120, NODE + lab('infinite-tutorial', 'tutorial-course')),
+)
+EXPEDITION_CARDS = re.compile(r'(<details class="landing-section" id="landing-expeditions">).*?(</details>)', re.S)
 SCRIPT_VERSION = re.compile(r'(<script\b[^>]*?\bsrc=")([^"?]+)\?v=([^"]+)(")')
 
 
@@ -34,6 +68,11 @@ def cache_only(before, after):
             return None  # remote/absolute resources: treat as structural
         changed.add(posixpath.normpath(LAB + b[2]))
     return changed
+
+
+def without_expedition_cards(text):
+    """Drop the landing page's expedition list: smoke covers it and its newest cards."""
+    return text and EXPEDITION_CARDS.sub(r'\1\2', text, count=1)
 
 
 def config_without_return_layers(text):
@@ -76,9 +115,14 @@ def narrow(before, after, normalize):
 
 def select(paths, read=lambda path: (None, None)):
     paths = set(paths)
+    if paths.intersection(ROUTING):
+        return {key: True for key in KEYS}
+    # Documents have no behaviour, and unit tests always run in the maths job.
+    paths = {p for p in paths if not p.endswith('.md')
+             and (not p.endswith('.test.cjs') or p.endswith('.browser.test.cjs'))}
     selected = set()
     if INDEX in paths:
-        scripts = cache_only(*read(INDEX))
+        scripts = cache_only(*map(without_expedition_cards, read(INDEX)))
         if scripts is not None:
             # Script version changes should route like the script itself, not
             # like a structural edit to the navigation shell.
@@ -91,7 +135,7 @@ def select(paths, read=lambda path: (None, None)):
         if path.startswith('shared/atlas/'):
             selected.update(('parameters', 'stages', 'ufp'))
         if path.startswith('shared/parameters/'):
-            selected.update(('parameters', 'returns', 'atlas'))
+            selected.update(('parameters', 'levels', 'returns', 'atlas'))
         if path.startswith(('shared/universality/attachment-', 'shared/universality/return-field')):
             selected.add('attachments')
         if path.startswith('shared/universality/fixed-points'):
@@ -99,7 +143,7 @@ def select(paths, read=lambda path: (None, None)):
         if path.startswith(('shared/universality/polynomial-gallery', 'explore/julia-album/polynomial-gallery', 'explore/julia-album/polynomials.', 'shared/universality/return-family', 'explore/universality-machine/', 'shared/field-raster.js')):
             selected.add('stages')
         if path == 'shared/universality/classes.json':
-            selected.update(('stages', 'parameters', 'returns'))
+            selected.update(('stages', 'parameters', 'levels', 'returns'))
         if not path.startswith(LAB):
             continue
         name = path[len(LAB):]
@@ -143,10 +187,20 @@ def select(paths, read=lambda path: (None, None)):
             # The modes test file exercises return behaviour, not registry/navigation.
             if name != 'renormalization-modes.browser.test.cjs':
                 selected.add('parameters')
+                # The sweep walks every family through the return levels (over two
+                # minutes). Shell edits rely on smoke and the nightly run for it.
+                if re.match(r'(important-parameters|renormalization-|newton-renormalization)', name):
+                    selected.add('levels')
             selected.add('returns')
         if name.startswith('return-map') or name == 'engine.js':
             selected.add('returns')
     return {key: key in selected for key in KEYS}
+
+
+def jobs(chosen):
+    """The workflow matrix: one job per selected browser suite."""
+    return [{'name': name, 'seconds': seconds, 'run': run}
+            for key, name, seconds, run in SUITES if chosen[key]]
 
 
 def git(*args):
@@ -173,6 +227,8 @@ def main():
     print('Targeted PR suites: ' + ', '.join(k for k, v in chosen.items() if v), file=sys.stderr)
     for key, value in chosen.items():
         print(f'{key}={str(value).lower()}')
+    # ensure_ascii keeps the output on one plain line; fromJSON restores the text.
+    print('suites=' + json.dumps(jobs(chosen)))
 
 
 if __name__ == '__main__':
