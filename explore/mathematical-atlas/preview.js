@@ -57,6 +57,7 @@ const TEXT=o=>['class','constant','cascade'].includes(o.kind);
 /* A canvas (or a text tile for constants and classes) that fills itself when it becomes visible. */
 function create(o,size){
   if(o.kind==='point'&&o.context?.returnMap){const d=document.createElement('div');d.className='glyph';d.textContent='w';d.setAttribute('aria-label','Normalized return plane; open in Lab to view');return d;}
+  if(o.kind==='group'){ const d=document.createElement('div');d.className='glyph';d.textContent=o.title.split(' · ')[0];d.setAttribute('aria-hidden','true');return d; }
   if(TEXT(o)){ const d=document.createElement('div'); d.className='glyph'; d.textContent=o.kind==='constant'?o.title[0]:o.kind==='class'?'𝒰':'↦'; d.setAttribute('aria-hidden','true'); return d; }
   const c=document.createElement('canvas'); c.width=c.height=size; c._object=o; c.setAttribute('aria-hidden','true'); io.observe(c); return c;
 }

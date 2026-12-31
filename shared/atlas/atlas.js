@@ -183,7 +183,7 @@ function coordsText(o,digits=10){
 function formulaOf(o){ const def=Spaces.byId[o.space]; return def?.offsetSlice&&o.coords?.[def.offsetSlice]?def.fullFormula:def?.formula||''; }
 /* ---------- catalogue ---------- */
 const STATUS={exact:'Exact',solved:'Solved numerically',estimate:'Numerical estimate',approximation:'Finite approximation',unclassified:'Unclassified'};
-const CATEGORIES=[['families','Families'],['systems','Systems'],['functions','Functions'],['fractals','Fractals'],['universality','Universality']];
+const CATEGORIES=[['families','Families'],['systems','Systems'],['functions','Functions'],['fractals','Fractals'],['universality','Universality'],['groups','Groups']];
 const fold=t=>String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[−–]/g,'-').replace(/\s+/g,' ');
 function index(data){
   const byId=new Map(), alias=new Map(), byIdentity=new Map();

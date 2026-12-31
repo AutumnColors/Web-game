@@ -1,7 +1,7 @@
 {
  "schemaVersion": 1,
  "note": "Generated. Every record of every source, and the object it became.",
- "records": 1842,
+ "records": 1876,
  "categories": {
   "families": {
    "total": 23,
@@ -21,6 +21,10 @@
   },
   "universality": {
    "total": 25,
+   "landmarks": 0
+  },
+  "groups": {
+   "total": 34,
    "landmarks": 0
   }
  },

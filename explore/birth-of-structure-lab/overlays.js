@@ -97,6 +97,7 @@ function projectCircularLog(four){
   ctx.putImageData(circleImage,0,0);
 }
 function draw(overlays=!cfg.clean){
+  if(window.GroupViewer?.active()){GroupViewer.draw(ctx);return;}
   needDraw=false;
   if(window.DegreeGrid?.draw(ctx,overlays))return;
   if(window.HenonPlanes?.draw(ctx,overlays))return;
@@ -405,6 +406,7 @@ function setMandelbrotPin(p,record=null){
   pin={re:p.re,im:p.im,d:15,stored:!!record||!!ImportantParameters.at(cfg,p),r:classify(p.re,p.im,eng)};window.JuliaLens?.picked(pin);needDraw=true;writeHash();
 }
 function placePin(px,py){
+  if(window.GroupViewer?.active()){GroupViewer.pick(px,py);return;}
   if(cfg.bottcher){toast('Point probes in Böttcher view need inverse screen projection; use Cartesian for probes.',3200);return;}
   if(pin){ const [sx,sy]=toScreen(pin.re,pin.im); if(Math.hypot(sx-px,sy-py)<26*DPR*(cmp()?2:1)){ pin=null; window.JuliaLens?.clear(); needDraw=true; if(JuliaAlbumMarkers.linksPin(cfg))writeHash(); return; } }
   const project=(re,im)=>{const [x,y]=toScreen(re,im);return [{x:x/DPR,y:y/DPR,x0:0,y0:0,w:Wd/DPR,h:Hd/DPR}];};
