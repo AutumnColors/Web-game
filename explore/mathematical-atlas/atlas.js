@@ -31,6 +31,7 @@ function renderList(){
   if(fav)items=items.concat(minor?[]:atlas.search({...f,minor:true}).items.filter(o=>o.minor)).filter(o=>Store.favorite(o.id)).sort((a,b)=>Number(b.kind==='family')-Number(a.kind==='family'));
   shown=0; $('list').replaceChildren(table?el('div',{class:'scroll'},el('table',{class:'list-table'},el('thead',{},el('tr',{},['Object','Where','Family','Period','Status'].map(t=>el('th',{},t)))),el('tbody'))):el('div',{class:'grid'}));
   const n=items.length; $('count').replaceChildren(n?n+(n===1?' object':' objects'):s.query?'Nothing matches “'+s.query+'”.':mine?'Nothing saved yet.':fav?'No favorites yet. Tap ☆ on any family or object.':'Nothing here.');
+  if(s.category==='non-renormalizable')$('count').append(el('small',{},'Scale-breaking candidates and comparison families; non-renormalizability is not established.'));
   if(s.category==='groups')$('count').append(el('a',{class:'btn',href:'../simple-groups/'},'Periodic table of finite simple groups'));
   if(r.landmarks&&!fav)$('count').append(button('+ '+r.landmarks.toLocaleString('en')+' computed points',()=>{ minor=true; renderList(); }));
   if(minor)$('count').append(button('Hide computed points',()=>{ minor=false; renderList(); }));
@@ -137,7 +138,7 @@ function renderPage(){
 function relatedList(list){ const box=el('div',{class:'rel'}), add=n=>{ for(const {type,object:x} of list.slice(box.childElementCount,box.childElementCount+n))box.append(el('a',{href:link({id:x.id})},AtlasPreview.create(x,104),el('span',{},el('small',{},type),x.title,el('small',{},lineOf(x))))); }; add(12); return el('div',{},box,list.length>12?button('Show all '+list.length,e=>{ add(1e9); e.target.remove(); }):null); }
 function familyBlock(o,fam){
   const all=atlas.objectsForSpace(fam.id).filter(x=>x.kind!=='family'), named=all.filter(x=>!x.minor);
-  return el('div',{},el('h2',{},'In this family'),el('p',{class:'muted'},named.length+' named'+(all.length>named.length?' · '+(all.length-named.length)+' computed points':'')),el('div',{class:'grid'},named.slice(0,12).map(card)),el('div',{class:'btns',style:'margin-top:12px'},all.length?el('a',{class:'btn',href:link({space:fam.id})},'Browse all'):null,fam.coords.length?el('a',{class:'btn',href:link({new:'1',space:fam.id})},'+ Create one'):null));
+  return el('div',{},el('h2',{},'In this family'),fam.group==='Non-renormalizable functions'?el('a',{class:'btn',href:link({cat:'non-renormalizable'})},'Browse Non-renormalizable functions'):null,el('p',{class:'muted'},named.length+' named'+(all.length>named.length?' · '+(all.length-named.length)+' computed points':'')),el('div',{class:'grid'},named.slice(0,12).map(card)),el('div',{class:'btns',style:'margin-top:12px'},all.length?el('a',{class:'btn',href:link({space:fam.id})},'Browse all'):null,fam.coords.length?el('a',{class:'btn',href:link({new:'1',space:fam.id})},'+ Create one'):null));
 }
 function editDetails(o){
   const t=el('input',{value:o.title,maxLength:200}), n=el('textarea',{rows:5,maxLength:20000}), g=el('input',{value:(o.tags||[]).join(', ')}); n.value=o.notes||'';
@@ -269,7 +270,7 @@ async function begin(){
   const source=filename=>fetch('../../shared/universality/'+filename).then(r=>{if(!r.ok)throw Error(filename);return r.json();});
   const [classes,landmarks,cascades]=await Promise.allSettled([source('classes.json'),library(),source('cascade-estimates.json')]);
   renormContext={atlas,classes:classes.value,landmarks:landmarks.value,cascades:cascades.value?.paths};
-  for(const [id,label] of [['','All'],...A.CATEGORIES,['favorites','★ Favorites'],['mine','Mine']]){ const b=button(label,()=>go({cat:id,space:['families','favorites','groups'].includes(id)?'':state().space,...(id==='groups'?{status:''}:{})})); b.dataset.cat=id; $('cats').append(b); }
+  for(const [id,label] of [['','All'],...A.CATEGORIES,['favorites','★ Favorites'],['mine','Mine']]){ const b=button(label,()=>go({cat:id,space:['families','favorites','groups','non-renormalizable'].includes(id)?'':state().space,...(id==='groups'?{status:''}:{})})); b.dataset.cat=id; $('cats').append(b); }
   $('space').append(el('option',{value:''},'All families')); for(const g of A.Spaces.groups)$('space').append(el('optgroup',{label:g},A.Spaces.SPACES.filter(s=>s.group===g).map(s=>el('option',{value:s.id},s.title))));
   $('status').append(el('option',{value:''},'Any'),...Object.entries(A.STATUS).map(([k,v])=>el('option',{value:k},v))); $('mode').setAttribute('aria-pressed',String(table));
   const sync=()=>{ atlas.setPersonal(Store.list()); if(!$('page').hidden){ dirty=true; if(route().has('id'))renderPage(); } else renderList(); };

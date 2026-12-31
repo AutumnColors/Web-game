@@ -25,7 +25,7 @@ test('every family: capability, one honest step, and back',async t=>{
     if(cap.status==='unavailable'){await circle(page).waitFor({state:'hidden'});assert.match(await page.evaluate(()=>RenormalizationPanel.step(1)),/No renormalization provider/);return;}
     const panel=await open(page),start=await read(page),space=!cap.modes.includes('time');
     assert.equal(await panel.locator('#renorm-mode-time').isDisabled(),space);
-    assert.equal(await panel.locator('#renorm-reason').isVisible(),['henon','ikeda','tangent','general','expinversion'].includes(f.id));
+    assert.equal(await panel.locator('#renorm-reason').isVisible(),['henon','ikeda','tangent','general','expinversion','logarithm','logsquared','logsine','logchirp','competinglogs','breathingchirp','inversechirp','exponentialchirp','scalecollision'].includes(f.id));
     // a typed α works everywhere, so this step does not depend on a cascade
     await panel.getByLabel('Renormalization scale source').selectOption('manual');assert.equal((await read(page)).source==='manual',false,'no α is assumed');
     await panel.getByLabel('Typed alpha').fill('-1.5+0.2i');await panel.getByLabel('Typed alpha').press('Enter');

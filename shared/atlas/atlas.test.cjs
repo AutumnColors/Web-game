@@ -404,3 +404,21 @@ test('logarithmic iteration families have two native planes and visible exact pa
     }
   }
 });
+
+test('Non-renormalizable functions collection links existing families and five native scale studies',()=>{
+  const ids=['logarithm','logsquared','logsine','logchirp','competinglogs','breathingchirp','inversechirp','exponentialchirp','scalecollision','expinversion'];
+  assert.deepEqual(atlas.search({category:'non-renormalizable'}).items.map(r=>r.space),ids);
+  assert.ok(ids.every(id=>atlas.search({category:'families',limit:100}).items.some(r=>r.space===id)));
+  for(const id of ids.slice(4,9)){
+    const o=atlas.get('space:'+id),links=Links.links(o);
+    assert.match(links.find(q=>q.id==='param').url,new RegExp('f='+id+'param'));
+    assert.match(links.find(q=>q.id==='dyn').url,new RegExp('f='+id+'(?:&|$)'));
+    const records=require('../parameters/important-parameters.js').filter(r=>r.family===id);
+    assert.equal(records.length,4);
+    for(const r of records){
+      const point=atlas.get('param:'+r.id);assert.deepEqual(point.coords.c,r.value);
+      assert.notEqual(point.minor,true);
+      assert.equal(point.status,r.status==='exact'?'exact':'solved');
+    }
+  }
+});
