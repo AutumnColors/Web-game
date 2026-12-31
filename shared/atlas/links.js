@@ -195,6 +195,7 @@ function familyLinks(def){
   }
   else if(def.id==='exponential'){ add('param','Parameter plane','f=expparam&m=xperiodic&x=0&y=0&w=8&r=0'); add('dyn','Julia set','f=exponential&ef=centered&el=0,1&m=xclass&x=0&y=0&w=12&r=0'); }
   else if(def.id==='modular'){ out.push({id:'param',label:'Modular Worlds',url:LAB+'?lab=modular',where:'Universal Lab'}); }
+  else if(def.scalar){ const url=LAB+'scale-invariance.html?projection=cartesian&from='+encodeURIComponent(def.id); out.push({id:'field',label:'Open scalar field',url:url+'&field='+def.scalar,where:'Universal Lab'}, {id:'compare',label:'Compare scale invariance',url:url+'&field=both',where:'Universal Lab'}); }
   else if(def.id==='geometry'){ out.push({id:'dict',label:'Fractal Dictionary',url:'../fractal-dictionary/',where:'Fractal Dictionary'}); }
   else { const f=F().FAMILIES[def.lab]; if(f.spaces.parameter)add('param','Parameter plane',F().hashFor(f.spaces.parameter.id,f.defaults)); add('dyn','Dynamical plane',F().hashFor(f.spaces.dynamical.id,f.defaults)); }
   return out;

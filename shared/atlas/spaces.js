@@ -30,6 +30,8 @@ const SPACES=[
  {id:'universal',lab:'universality',title:'Universal functions',launcherTitle:'Universality',formula:'g = α · g ∘ g(z/α)',group:'Universality',featured:true,vary:null,coords:[],about:'Finite models of renormalization fixed points, iterated as maps.'},
  {id:'henon',lab:'henon',kernel:true,title:'Complex Hénon',formula:'(z,w) → (z² + c − aw, z)',group:'Two dimensions & physics',about:'A quadratic map that remembers its previous state.'},
  {id:'ikeda',lab:'ikeda',kernel:true,title:'Optical cavity (Ikeda)',launcherTitle:'Optical cavity · Ikeda',formula:'c + ρ z exp(i(θ − κ|z|²))',group:'Two dimensions & physics',about:'Light circulating in a nonlinear ring cavity.'},
+ {id:'log-wave',lab:null,scalar:'invariant',title:'Logarithmic wave',formula:'sin(log |z|)',group:'Scalar fields',vary:null,coords:[],about:'Radial scalar field on the punctured plane. Exact discrete scale invariance under z → e⁻²π z; not an iterated map.'},
+ {id:'log-chirp',lab:null,scalar:'changing',title:'Logarithmic chirp',formula:'sin((log |z|)²)',group:'Scalar fields',vary:null,coords:[],about:'Radial scalar field on the punctured plane. Oscillations accelerate toward zero in logarithmic radius; no nontrivial constant dilation reproduces the full field.'},
  {id:'geometry',lab:null,title:'Geometric constructions',formula:'K = ⋃ Sⱼ(K)',group:'Geometry',vary:null,coords:[],about:'Fractals built by repeating exact geometric maps.'}
 ];
 // Project only declarative identity/field metadata: never copy UI predicates or

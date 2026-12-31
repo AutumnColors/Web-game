@@ -28,6 +28,18 @@ expeditionTest(["scale-invariance-entry"],'Scale invariance microscope resolves 
   await page.locator('#depth').fill('6');assert.equal(await page.locator('#next').isDisabled(),true);
   await page.locator('#detail').click();assert.ok(Math.abs(Number(await text('changing-cycles'))-3)<.15);
   await page.locator('#reset').click();assert.equal(await text('magnification'),'1×');
+  await page.locator('#projection').selectOption('cartesian');
+  const before=await pixels('invariant-ring');
+  await page.locator('#next').click();
+  assert.equal(await pixels('invariant-ring'),before);
+  await page.locator('#layer').selectOption('mismatch');
+  assert.equal(await text('legend-max'),'+2');
+  assert.notEqual(await pixels('invariant-ring'),before);
+  await page.locator('#field').selectOption('changing');
+  assert.equal(await page.locator('.specimen:visible').count(),1);
+  await page.locator('#detail').click();
+  assert.equal(await page.locator('#projection').inputValue(),'log');
+
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   assert.deepEqual(errors,[]);
   await page.getByRole('link',{name:'← Universal Lab · Expeditions'}).click();

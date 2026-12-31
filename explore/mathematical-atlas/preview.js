@@ -40,7 +40,12 @@ function picture(canvas,src){ const img=new Image(); img.onload=()=>{ const g=ca
 function paint(canvas,o){
   const W=canvas.width, g=canvas.getContext('2d'), key=o.id+'|'+W, hit=cache.get(key); if(hit){ g.drawImage(hit,0,0); canvas.dataset.ready='true'; return; }
   const c=o.coords, F=FamilyKernels;
-  if(o.kind==='family'){ const f=F.FAMILIES[Atlas.Spaces.byId[o.space].lab]; if(o.space==='unicritical')g.putImageData(escape(W,{cx:-.6,cy:0,w:3},null,2,null,90),0,0); else if(o.space==='exponential')g.putImageData(expo(W,{map:'centered',lambda:{re:0,im:1}},{cx:0,cy:0,w:12}),0,0); else if(o.space==='modular')return picture(canvas,LAB+'modular-map.webp'); else if(o.space==='geometry')return fractal(canvas,'gasket'); else return picture(canvas,LAB+(f.spaces.parameter||f.spaces.dynamical).thumbnail); }
+  if(o.kind==='family'&&Atlas.Spaces.byId[o.space].scalar){
+    const kind=Atlas.Spaces.byId[o.space].scalar, data=g.createImageData(W,W);
+    for(let y=0;y<W;y++)for(let x=0;x<W;x++){const r=Math.hypot(2*(x+.5)/W-1,2*(y+.5)/W-1),v=r>0&&r<=1?ScaleInvariance.value(kind,-Math.log(r)):NaN;const pos=4*(y*W+x);data.data.set(ScaleInvariance.rgb(v),pos);data.data[pos+3]=255;}
+    g.putImageData(data,0,0);
+  }
+  else if(o.kind==='family'){ const f=F.FAMILIES[Atlas.Spaces.byId[o.space].lab]; if(o.space==='unicritical')g.putImageData(escape(W,{cx:-.6,cy:0,w:3},null,2,null,90),0,0); else if(o.space==='exponential')g.putImageData(expo(W,{map:'centered',lambda:{re:0,im:1}},{cx:0,cy:0,w:12}),0,0); else if(o.space==='modular')return picture(canvas,LAB+'modular-map.webp'); else if(o.space==='geometry')return fractal(canvas,'gasket'); else return picture(canvas,LAB+(f.spaces.parameter||f.spaces.dynamical).thumbnail); }
   else if(o.image)return picture(canvas,'../julia-album/'+o.image);
   else if(o.kind==='fractal')return o.sources[0].path==='entries'?fractal(canvas,o.sources[0].id):tree(g,W);
   else if(o.kind==='function')return picture(canvas,LAB+'family-thumbs/'+(o.lab.space)+'.png');
