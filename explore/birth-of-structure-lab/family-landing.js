@@ -116,8 +116,9 @@
  const other=document.createElement('div');other.className='family-pair';
  for(const f of FRACTALS.filter(f=>!SPACE_REGISTRY[f.v])){other.append(card(f.t,f.v));}
  families.append(other);
- // The launcher first, guided material below it.
- $('landing-courses').before(root);
+ // Expeditions are the default entry; the free viewer and other categories remain accessible.
+ const expeditions=$('landing-expeditions');
+ $('landing-courses').before(expeditions,root);expeditions.open=true;
  const physics=document.createElement('a');physics.id='physics-dynamics-entry';physics.className='opt';physics.href='physics-dynamics.html';
  physics.innerHTML='<b>Physics Dynamics</b><small>Independent physical systems in the same visual language</small>';physics.style.cssText='text-decoration:none;color:inherit';$('tutorialChoices').after(physics);   // a page of its own: links inside the list open over the viewer
  // Keep preparation separate from ordinary launcher navigation.
@@ -125,6 +126,7 @@
  const originalOpen=openCfg;
  openCfg=function(){originalOpen();setup(true);};
  $('bSetup').onclick=openCfg;
- window.openFamilyLanding=()=>{originalOpen();resume.hidden=!recall();$('systemPicker')?.remove();root.hidden=false;setup(false);for(const section of document.querySelectorAll('#cfg .landing-section'))section.open=false;};
+ window.openFamilyLanding=()=>{originalOpen();resume.hidden=!recall();$('systemPicker')?.remove();root.hidden=false;setup(false);for(const section of document.querySelectorAll('#cfg .landing-section'))section.open=section===expeditions;};
  setup(false);resume.hidden=!recall();
 })();
+

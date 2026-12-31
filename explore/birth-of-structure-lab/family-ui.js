@@ -13,7 +13,7 @@ let chosenCycle=null;
 const enabled=new Map(), preferences=new Map(), markerCache=new Map();
 try{for(const [id,kinds] of Object.entries(JSON.parse(localStorage.getItem('lab.landmarks.v1')||'{}')))if(Array.isArray(kinds))preferences.set(id,kinds);}catch{}
 const COLORS={preimages:'#65dfff',attractors:'#7ff597','fixed-points':'#e4acff','critical-points':'#ffe08a','critical-values':'#65dfff','asymptotic-values':'#9fe6ff',poles:'#ff5fb4',roots:'#7ff597','escape-circle':'#7fb2ff',cell:'#d7e3ff',lattice:'#ff5fb4','half-periods':'#ffe08a',orbit:'#ffffff',symmetry:'#d7e3ff',exceptional:'#ffe08a',essential:'#ff5fb4','distinguished-start':'#ffffff'};
-const SHAPES={'critical-points':'filled','half-periods':'filled','critical-values':'circle','asymptotic-values':'circle',poles:'diamond',lattice:'diamond',essential:'diamond',roots:'square','distinguished-start':'circle'};
+const SHAPES={'fixed-points':'circle','zeta-fixed':'circle','critical-points':'filled','half-periods':'filled','critical-values':'circle','asymptotic-values':'circle',poles:'diamond',lattice:'diamond',essential:'diamond',roots:'square','distinguished-start':'circle'};
 const DEFAULT_KINDS=new Set(['critical-points','critical-values','poles','roots','lattice','half-periods','essential','asymptotic-values','distinguished-start']);
 const markLabel=k=>k==='distinguished-start'?'Distinguished orbit start':k==='critical-search'?'Search additional critical points':FK.MARKERS[k]||k;
 const exponential=()=>cfg.fractal==='exponential';
@@ -116,6 +116,38 @@ function worldBox(){
   const pts=[[0,0],[Wd,0],[0,Hd],[Wd,Hd]].map(([x,y])=>toWorld(x,y)).filter(p=>Number.isFinite(p[0]));
   if(!pts.length) return null;
   return {x0:Math.min(...pts.map(p=>p[0])),x1:Math.max(...pts.map(p=>p[0])),y0:Math.min(...pts.map(p=>p[1])),y1:Math.max(...pts.map(p=>p[1]))};
+}
+// Draw and pick the same enabled landmarks in the same world frame.
+function pointTargets(){
+ if(cfg.clean||cfg.polar||cfg.logPolar||cfg.bottcher||cfg.expCoord)return [];
+ const box=worldBox();if(!box)return [];
+ const items=[];
+ if(cfg.fractal==='composition'&&chosenCycle?.key===JSON.stringify(cfg.fk.composition.lambda)){
+  for(let z of chosenCycle.cycle.points){if(cfg.relativeBranch)z=FK.relativeForward(...z);items.push({re:z[0],im:z[1],label:'Selected periodic cycle'});}
+ }
+ if(window.PeriodicCyclesOverlay?.enabled()&&window.PeriodicCyclesOverlay.available(cfg)){
+  for(const cycle of window.PeriodicCyclesOverlay.groups(cfg))for(const z of cycle.points){
+   items.push({...z,label:(cycle.kind==='neutral'?'Near-neutral':cycle.kind)+' P'+cycle.period+' · |λ| '+(+cycle.modulus.toPrecision(5))});
+  }
+ }
+ for(const kind of selected()){
+  for(const m of pointsFor(kind,box)){
+   if(m.segment||m.circle||!Number.isFinite(m.x)||!Number.isFinite(m.y))continue;
+   items.push({re:m.x,im:m.y,label:m.label||markLabel(kind),kind});
+  }
+ }
+ return items;
+}
+function snap(x,y,project,radius=16){
+ let best=null,d=radius;
+ const items=pointTargets();
+ for(const m of items)for(const p of project(m.re,m.im)){
+  if(![p.x,p.y].every(Number.isFinite)||p.x<p.x0||p.y<p.y0||p.x>p.x0+p.w||p.y>p.y0+p.h)continue;
+  const dist=Math.hypot(x-p.x,y-p.y);if(dist<d){best=m;d=dist;}
+ }
+ if(!best)return null;
+ const labels=[...new Set(items.filter(m=>m.re===best.re&&m.im===best.im).map(m=>m.label))];
+ return {...best,label:labels.join(' · ')};
 }
 function draw(g,project){
   const s=space(); if(!s&&!julia()&&!exponential()||cfg.polar||cfg.bottcher||cfg.expCoord) return;
@@ -449,6 +481,6 @@ document.body.append(approx);
 function syncApprox(){ const s=space(), m=s&&FK.isUfp(s.family)?FK.ufpModel(s.family):null, text=m?.evaluation==='unrestricted'?m.label+'.':'';
   if(approx.textContent!==text) approx.textContent=text; if(approx.hidden!==!text) approx.hidden=!text; (window.birthSchedulePassiveUI||(f=>setTimeout(f,250)))(syncApprox); }
 setTimeout(syncApprox,0);
-window.FamilyUI={descriptor,space,draw,mountMarkers,lensSpace,lensText,lensDraw,lensPoint:null,openDynamical,openParameter,mountNavigation,mountControls,thumbnail,enabled,visibleLegend,selected,explicitPreferences:override};
+window.FamilyUI={descriptor,space,draw,snap,pointTargets,mountMarkers,lensSpace,lensText,lensDraw,lensPoint:null,openDynamical,openParameter,mountNavigation,mountControls,thumbnail,enabled,visibleLegend,selected,explicitPreferences:override};
 })();
 

@@ -10,7 +10,8 @@ const JuliaAlbumMarkers=(()=>{
  let enabled=true,juliaEnabled=true,points=known,inFlight=null,attempted=false,revision=0;
  const valid=p=>p&&Number.isFinite(p.re)&&Number.isFinite(p.im);
  const equals=(a,b)=>a.re===b.re&&a.im===b.im;
- function axesEnabled(c){return (c.fractal==='mandelbrot'?enabled:c.fractal==='julia'?juliaEnabled:plane(c)&&!hidden.has(c.fractal))&&!c.clean&&!c.polar&&!c.logPolar&&!c.bottcher&&!c.expCoord;}
+ function supportsAxes(c){return ['mandelbrot','julia','exponential'].includes(c.fractal)||plane(c)||!!FamilyKernels.SPACES[c.fractal];}
+ function axesEnabled(c){return (c.fractal==='mandelbrot'?enabled:c.fractal==='julia'?juliaEnabled:supportsAxes(c)&&!hidden.has(c.fractal))&&!c.clean&&!c.polar&&!c.logPolar&&!c.bottcher&&!c.expCoord;}
  const moon=c=>['moonparam','moonshine'].includes(c.fractal);
  // planes with their own landmark list: parameter planes and the Newton and Moonshine dynamical planes
  const newton=c=>moon(c)||c.fractal==='newton'||plane(c);
@@ -127,6 +128,17 @@ const JuliaAlbumMarkers=(()=>{
   input.type='checkbox';input.id='juliaAlbumMarkers';input.checked=cfg.fractal==='julia'?juliaEnabled:newton(cfg)?!hidden.has(cfg.fractal):enabled;
   label.append(input,document.createTextNode(cfg.fractal==='julia'?'◇ Important points · axes + attracting cycle':plane(cfg)?'◇ Important points · accumulation, centers, landmarks · axes':moon(cfg)?'◇ Moonshine landmarks':newton(cfg)?'◇ Newton landmarks':'◇ Known centers + accumulation point · axes'));
   root.append(label);
+  if(supportsAxes(cfg)){
+   const ticks=document.createElement('label'),check=document.createElement('input');
+   ticks.style.cssText='display:flex;align-items:center;gap:9px;padding:5px 0';
+   check.type='checkbox';check.id='axisCoordinateTicks';check.checked=cfg.axisTicks!==false;
+   ticks.append(check,document.createTextNode('Axis coordinate ticks'));root.append(ticks);
+   check.onchange=()=>{cfg.axisTicks=check.checked;needDraw=true;writeHash();};
+  }
+  if(!['mandelbrot','julia'].includes(cfg.fractal)&&!newton(cfg)){
+   label.lastChild.textContent='◇ Coordinate axes';input.checked=!hidden.has(cfg.fractal);
+   input.onchange=()=>{if(input.checked)hidden.delete(cfg.fractal);else hidden.add(cfg.fractal);revision++;needDraw=true;};return;
+  }
   if(cfg.fractal==='julia'){
    input.onchange=()=>{juliaEnabled=input.checked;revision++;needDraw=true;};
    const hint=document.createElement('small');hint.textContent='Real axis (cyan) · imaginary axis (violet) · attracting cycle (green)';root.append(hint);
@@ -166,12 +178,12 @@ const JuliaAlbumMarkers=(()=>{
  function overviewItems(c){
   if(!axesEnabled(c))return [];
   if(c.fractal==='mandelbrot'&&!attempted)load();
-  return itemsFor(c);
+  return c.fractal==='mandelbrot'||c.fractal==='julia'||newton(c)?itemsFor(c):[];
  }
  function snapWorld(re,im,c,pixelsPerUnit,radius=10){
-  if(!axesEnabled(c)||!Number.isFinite(re)||!Number.isFinite(im)||!(pixelsPerUnit>0))return null;
+  if(!Number.isFinite(re)||!Number.isFinite(im)||!(pixelsPerUnit>0))return null;
   let best=null,distance=radius;
-  for(const p of overviewItems(c)){
+  for(const p of [...overviewItems(c),...(c===cfg?window.FamilyUI?.pointTargets()||[]:[])]){
    const d=Math.hypot(p.re-re,p.im-im)*pixelsPerUnit;
    if(d<distance){best=p;distance=d;}
   }
@@ -199,10 +211,35 @@ const JuliaAlbumMarkers=(()=>{
    });
   }
  }
+ function drawTicks(g,project){
+  // One tick every ~70 CSS pixels, with the familiar 1, 2, 5 sequence.
+  const unit=view.w/(Wd/DPR/(cmp()?2:1))*70;
+  const power=10**Math.floor(Math.log10(unit)),step=([1,2,5,10].find(n=>n*power>=unit)||10)*power;
+  if(!Number.isFinite(step)||step<=0)return;
+  const span=view.w*2*Math.max(1,Hd/Wd);
+  g.save();g.font='11px system-ui';g.textBaseline='middle';g.lineWidth=1;g.textAlign='center';
+  for(const [center,other,imag,color] of [[view.cx,view.cy,false,'#67e8f9'],[view.cy,view.cx,true,'#c4b5fd']]){
+   if(Math.abs(other)>span)continue;
+   const first=Math.ceil((center-span)/step),last=Math.floor((center+span)/step);
+   if(!Number.isSafeInteger(first)||!Number.isSafeInteger(last)||last-first>400)continue;
+   for(let n=first;n<=last;n++){
+    if(n===0)continue;
+    const z=n*step,here=project(imag?0:z,imag?z:0),next=project(imag?0:z+step,imag?z+step:0);
+    const label=String(+z.toPrecision(8))+(imag?'i':'');
+    here.forEach((p,i)=>{const q=next[i];if(!visible(p)||!q)return;const len=Math.hypot(q.x-p.x,q.y-p.y);if(!len)return;
+     const dx=-(q.y-p.y)/len,dy=(q.x-p.x)/len;
+     g.save();g.beginPath();g.rect(p.x0,p.y0,p.w,p.h);g.clip();
+     g.strokeStyle=color;g.beginPath();g.moveTo(p.x-dx*4,p.y-dy*4);g.lineTo(p.x+dx*4,p.y+dy*4);g.stroke();
+     g.strokeStyle='#101624';g.lineWidth=3;g.strokeText(label,p.x+dx*13,p.y+dy*13);g.fillStyle=color;g.fillText(label,p.x+dx*13,p.y+dy*13);g.restore();
+    });
+   }
+  }
+  g.restore();
+ }
  function draw(g,config,project){
+  if(axesEnabled(config)){drawAxes(g,project);if(config.axisTicks!==false)drawTicks(g,project);}
   if((config.fractal!=='mandelbrot'&&config.fractal!=='julia'&&!newton(config))||config.bottcher)return;
   if(config.fractal==='julia'&&!axesEnabled(config))return;
-  if(axesEnabled(config))drawAxes(g,project);
   if(config.fractal==='mandelbrot'&&enabled&&!attempted)load();
   g.save();g.strokeStyle='#251b14';g.lineWidth=1.25;
   const occupied=[];
@@ -279,7 +316,7 @@ const JuliaAlbumMarkers=(()=>{
   };
   root.prepend(button);
  }
- return {linksPin,plane,setComputed,mount,draw,snap,isSaved,toggle,load,navigation,labelOf,cycle,juliaLandmarks,juliaEnabled:()=>juliaEnabled,axesEnabled,overviewItems,snapAxes,snapWorld,revision:()=>revision};
+ return {linksPin,plane,setComputed,mount,draw,snap,isSaved,toggle,load,navigation,labelOf,cycle,juliaLandmarks,juliaEnabled:()=>juliaEnabled,supportsAxes,axesEnabled,overviewItems,snapAxes,snapWorld,revision:()=>revision};
 })();
 
 function mountViewerPins(root,id,get,toggle,jump){
