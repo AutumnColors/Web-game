@@ -10,7 +10,8 @@ const saved=page=>page.waitForFunction(()=>AtlasStore.list().some(o=>o.pins?.len
 test('the launcher is short: explore, Atlas, families; notes and duplicates are gone; nothing overflows',()=>phone(async page=>{
   await page.goto(LAB,{waitUntil:'load'});
   assert.deepEqual(await page.locator('#familyLanding > :visible').evaluateAll(e=>e.map(x=>x.id)),['landingExplore','multibrot-start','atlas-entry','all-families']);
-  const top=await page.evaluate(()=>['familyLanding','landing-courses','landing-tutorials','landing-expeditions'].map(i=>document.getElementById(i).getBoundingClientRect().top)); assert.deepEqual(top,[...top].sort((a,b)=>a-b)); assert.ok(top[3]<844,'the whole launcher fits one phone screen');
+  const top=await page.evaluate(()=>['landing-expeditions','familyLanding','landing-courses','landing-tutorials'].map(i=>document.getElementById(i).getBoundingClientRect().top)); assert.deepEqual(top,[...top].sort((a,b)=>a-b)); assert.ok(top[0]<200,'expeditions begin on the first phone screen');
+  assert.equal(await page.locator('#landing-expeditions').evaluate(e=>e.open),true);
   assert.equal(await page.locator('#landing-research-notes,#landing-renormalization,#landing-album-links').count(),0);
   await openFamilies(page);
   const actual=await page.locator('#familyLanding [data-family]').evaluateAll(e=>e.map(x=>x.dataset.family));
@@ -157,4 +158,18 @@ test('Laurent family configuration opens either plane, saves exact coefficients 
   await atlas(page,'#id=space:laurent');
   assert.deepEqual(await page.locator('.opens [data-open]').evaluateAll(a=>a.map(x=>x.getAttribute('href'))),defaultLinks);
   for(const id of presets)assert.equal(await page.locator('.grid [data-id="'+id+'"]').count(),1);
+}));
+
+test('Atlas configuration opens the viewer directly and one viewer Back restores the Atlas route',()=>phone(async page=>{
+  await atlas(page,'#id=space:laurent');
+  await page.locator('#configure-laurent').click();
+  await page.getByRole('heading',{name:'Configure Laurent family'}).waitFor();
+  const origin=page.url();
+  await page.locator('#explore').click();
+  await page.waitForFunction(()=>typeof cfg!=='undefined'&&cfg.fractal==='laurent'&&!document.getElementById('cfg').classList.contains('on'));
+  const back=page.locator('#birth-end-expedition');
+  assert.equal(await back.getAttribute('aria-label'),'Back to Atlas');
+  await back.click();
+  await page.waitForURL(origin);
+  await page.getByRole('heading',{name:'Configure Laurent family'}).waitFor();
 }));

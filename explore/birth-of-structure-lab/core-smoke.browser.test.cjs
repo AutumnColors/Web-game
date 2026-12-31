@@ -30,7 +30,8 @@ function journey(name,fn){
 test.describe('PR smoke: mobile viewer',{concurrency},()=>{
 test('PR smoke: catalog ordering and expansion',()=>phone(async page=>{
  const section=page.locator('#landing-expeditions');
- if(!await section.evaluate(e=>e.open))await section.locator(':scope > summary').click();
+ assert.equal(await section.evaluate(e=>e.open),true,'Expeditions is the default landing section');
+ assert.ok(await page.evaluate(()=>document.getElementById('landing-expeditions').getBoundingClientRect().top<document.getElementById('familyLanding').getBoundingClientRect().top));
  const cards=page.locator('#entryChoices > .opt');
  const entries=await cards.evaluateAll(es=>es.map(e=>({id:e.dataset.expedition||e.id,index:Number(e.dataset.displayIndex),visible:getComputedStyle(e).display!=='none'})));
  const ranked=entries.filter(e=>e.id!=='birth');
@@ -84,7 +85,24 @@ test('PR smoke: shared orbit history legend follows the Julia base layer',()=>ph
  const job=await page.evaluate(()=>{window.__orbitHistoryTestBuffer=base.OH;return cur.id;});
  await page.getByRole('button',{name:'Layers',exact:true}).click();
  const camera=await page.evaluate(()=>({...view}));
- const pole=page.locator('#landmark-controls [data-marker=poles]');assert.equal(await pole.isChecked(),true);await pole.uncheck();
+ const pole=page.locator('#landmark-controls [data-marker=poles]');assert.equal(await pole.isChecked(),true);
+ const probe=()=>page.evaluate(()=>{
+  pin=null;const [x,y]=toScreen(0,0);placePin(x+4*DPR,y+3*DPR);
+  return [pin.re,pin.im,pin.landmarkLabel||''];
+ });
+ const hit=await probe();assert.deepEqual(hit.slice(0,2),[0,0]);assert.match(hit[2],/pole/i);
+ assert.deepEqual(await page.evaluate(()=>JuliaAlbumMarkers.snapWorld(.001,.001,cfg,1000)),{re:0,im:0});
+ const fixed=page.locator('#landmark-controls [data-marker=fixed-points]');
+ await fixed.check();
+ const fixedHit=await page.evaluate(()=>{pin=null;const [x,y]=toScreen(1,0);placePin(x+3*DPR,y);return [pin.re,pin.im,pin.landmarkLabel];});
+ assert.deepEqual(fixedHit.slice(0,2),[1,0]);assert.match(fixedHit[2],/fixed point/i);
+ await fixed.uncheck();
+ const ticks=page.locator('#axisCoordinateTicks');assert.equal(await ticks.isChecked(),true);
+ await ticks.uncheck();assert.equal(await page.evaluate(()=>readHash(currentLinkHash()).c.axisTicks),false);
+ await ticks.check();assert.equal(await page.evaluate(()=>readHash(currentLinkHash()).c.axisTicks!==false),true);
+ await pole.uncheck();
+ const noPole=await page.evaluate(()=>FamilyUI.pointTargets().some(p=>p.kind==='poles'));assert.equal(noPole,false);
+ await page.evaluate(()=>{pin=null;needDraw=true;});
  await page.locator('#instrument-observable').selectOption('orbitJourney');
  assert.equal(await pole.isChecked(),false);assert.deepEqual(await page.evaluate(()=>({...view})),camera);
  assert.equal(await legend.evaluate(e=>e.open),true);
@@ -1230,6 +1248,12 @@ journey('Newton magnetic cascade, saved pin and dynamical accumulation shortcut'
  await page.getByRole('button',{name:'Layers',exact:true}).click();
  assert.equal(await page.locator('#juliaAlbumMarkers').isChecked(),true);
  await page.locator('#juliaAlbumMarkers').uncheck();
+ // Family landmarks are independently visible and now magnetic too.
+ assert.deepEqual(await tap(0,0),[0,0]);
+ for(const kind of ['critical-points','distinguished-start']){
+  const input=page.locator('#landmark-controls [data-marker="'+kind+'"]');
+  if(await input.count())await input.uncheck();
+ }
  assert.notEqual((await tap(0,0))[0],0);
 },URL+'#f=newtonparam&x=0&y=0&w=4'));
 
