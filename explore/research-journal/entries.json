@@ -1,6 +1,53 @@
 {
   "entries": [
     {
+      "date": "2026-12-31",
+      "title": "Singular geometry, oscillatory scaling and dyadic group probes",
+      "sections": [
+        {
+          "heading": "Established mathematics",
+          "paragraphs": [
+            "For the Joukowsky map at c=0, the imaginary axis is invariant away from the pole. Substituting z=iy yields a real rational iteration on y. The imaginary-axis map is conjugate to angle doubling on the real projective line after rescaling the cotangent coordinate only for the appropriately normalized map; the unscaled map below is not asserted to have that conjugacy. At a simple pole the leading Laurent term determines local angular behavior, but global sensitivity rays also depend on subsequent orbit dynamics.",
+            "The dyadic adding machine is translation by one on the inverse limit of cyclic groups of order 2^n. It provides an exact model of dyadic return combinatorics, not by itself a derivation of Feigenbaum spatial or parameter scaling."
+          ],
+          "formulas": [
+            "J_0(iy)=i(y-y^{-1})",
+            "J_c'(z)=1-z^{-2}",
+            "f(z)=a_{-1}z^{-1}+O(1)",
+            "\\mathbb Z_2=\\varprojlim_n\\mathbb Z/2^n\\mathbb Z,\\qquad T(x)=x+1"
+          ]
+        },
+        {
+          "heading": "Reported qualitative observations",
+          "paragraphs": [
+            "Sensitivity portraits of the Joukowsky family at c=0 showed a prominent ray and additional structure near the imaginary axis. The discussion proposed traveling along this axis using dyadic return lengths. Oscillatory families, including a family referred to as logistic chirp, produced visually rich geometry under exploration. The available conversation excerpts do not establish its exact formula or quantitative measurements; no new alpha or delta estimates are claimed."
+          ]
+        },
+        {
+          "heading": "Conjectures",
+          "paragraphs": [
+            "A distinguished ray associated with poles might reveal spatial scaling and parameter scaling through successive structures. This is a hypothesis: local pole asymptotics alone do not imply Feigenbaum constants. Oscillatory or singular families may obstruct convergence under a chosen renormalization scheme, but failure of one normalization is not proof of nonrenormalizability in every sense."
+          ],
+          "formulas": [
+            "\\alpha\\approx-2.502907875,\\qquad\\delta\\approx4.669201609",
+            "R_n=A_n^{-1}\\circ f^{\\circ 2^n}\\circ A_n"
+          ]
+        },
+        {
+          "heading": "Open questions",
+          "paragraphs": [
+            "Measure ray positions and widths using a specified sensitivity observable, distinguish initial-condition and parameter derivatives, and test scaling without selecting only dyadic-looking features. Determine whether imaginary-axis dynamics supports a genuine cascade and specify whether the varied quantity is a seed or a parameter. Define the admissible renormalization operators and convergence norms for oscillatory families; recover exact family formulas before classifying them. Test whether group representations or characters detect return combinatorics independently of geometric scaling."
+          ]
+        },
+        {
+          "heading": "Bottom line",
+          "paragraphs": [
+            "Poles, oscillatory scale dependence and dyadic group structure offer distinct probes of universality. Separate exact local identities and combinatorics from numerical scaling evidence and from claims about failure of renormalization."
+          ]
+        }
+      ]
+    },
+    {
       "date": "2026-12-30",
       "title": "Singular limits, two-sided accumulation and sensitivity",
       "sections": [
