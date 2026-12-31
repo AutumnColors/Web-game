@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Scale Invariance · Universal Lab</title>
+<style>
+:root{color-scheme:dark;--bg:#08121a;--panel:#101e29;--line:#2d414f;--muted:#9cafbf;--mint:#79e8cb;--amber:#ffcc87}
+*{box-sizing:border-box}body{margin:0;padding:12px;background:var(--bg);color:#e8f1f6;font:14px system-ui,sans-serif}main{max-width:880px;margin:auto}a{color:#88cfff;text-decoration:none}h1{font-size:22px;margin:8px 0 12px;font-weight:650}h2{font-size:14px;margin:0 0 5px}p{margin:8px 0;color:var(--muted);line-height:1.45}button{font:inherit;background:#1b3040;border:1px solid #405768;border-radius:8px;color:inherit;min-height:40px;padding:6px 10px;cursor:pointer}button:disabled{opacity:.4;cursor:default}input{accent-color:var(--mint);width:100%;margin:5px 0 7px}label{display:flex;justify-content:space-between;align-items:baseline;gap:6px;font-weight:600}output,.number{font-variant-numeric:tabular-nums}output{color:var(--mint)}.controls{padding:10px 12px;background:var(--panel);border:1px solid var(--line);border-radius:11px;display:grid;gap:5px}.actions{display:flex;gap:6px;flex-wrap:wrap}.actions button{flex:1 1 auto}.specimens{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.specimen{background:var(--panel);border:1px solid var(--line);border-radius:11px;padding:10px;min-width:0;text-align:center}.formula{font:15px ui-monospace,monospace;color:#c3d3e0}.ring{display:block;aspect-ratio:1;width:100%;max-width:310px;margin:4px auto}.wave{display:block;width:100%;height:90px}.axis{display:flex;justify-content:space-between;font-size:11px;color:var(--muted)}.metric{border-top:1px solid var(--line);padding-top:8px;margin-top:8px}.metric strong{display:block;font-size:24px;font-weight:650}.metric small{color:var(--muted)}.legend{display:flex;align-items:center;justify-content:center;gap:8px;font-size:11px;color:var(--muted);margin-top:10px}.ramp{width:100px;height:8px;border-radius:4px;background:linear-gradient(90deg,#ef9760,#152632,#72e8ce)}.note{font-size:12px}.resolution{font-size:12px;color:var(--amber);min-height:17px}.invariant{color:var(--mint)}.changing{color:var(--amber)}@media(max-width:420px){body{padding:9px}.specimen{padding:7px}.formula{font-size:12px}h2{font-size:12px}.metric strong{font-size:21px}.actions button{padding:6px}}
+</style>
+</head>
+<body><main>
+<a href="./">← Universal Lab · Expeditions</a>
+<h1>Scale Invariance</h1>
+<div class="controls">
+<label for="depth">Magnification <output id="magnification">1×</output></label>
+<input id="depth" type="range" min="0" max="6" step="0.001" value="0" aria-label="Magnification in scaling steps">
+<div class="actions"><button id="previous">− Scale step</button><button id="next">+ Scale step</button><button id="reset">Reset</button></div>
+<label for="span">Logarithmic window <output id="span-value"></output></label>
+<input id="span" type="range" min="0.01" max="1" step="0.001" value="1" aria-label="Logarithmic window">
+<div class="actions"><button id="detail">Resolve detail</button><button id="full-window">Full window</button></div>
+<p id="range" class="note"></p>
+</div>
+<div class="specimens">
+<section class="specimen"><h2 class="invariant">Repeating scale</h2><div class="formula">sin(log x)</div><canvas class="ring" id="invariant-ring" role="img" aria-label="Logarithmic rings of the scale-invariant wave"></canvas><canvas class="wave" id="invariant-wave" role="img" aria-label="Scale-invariant waveform"></canvas><div class="axis"><span>outer</span><span>inward →</span></div><div class="metric"><strong class="number invariant" id="invariant-cycles"></strong><small>cycles in window</small></div></section>
+<section class="specimen"><h2 class="changing">Changing scale</h2><div class="formula">sin((log x)²)</div><canvas class="ring" id="changing-ring" role="img" aria-label="Logarithmic rings of the increasing-frequency wave"></canvas><canvas class="wave" id="changing-wave" role="img" aria-label="Increasing-frequency waveform"></canvas><div class="axis"><span>outer</span><span>inward →</span></div><div class="metric"><strong class="number changing" id="changing-cycles"></strong><small>cycles in window</small></div></section>
+</div>
+<div class="legend"><span>−1</span><div class="ramp"></div><span>+1</span></div>
+<p class="resolution" id="resolution" role="status"></p>
+<p class="note">Both microscopes show the same logarithmic interval: x decreases from the outside toward the inner edge. The center is excluded (x = 0 is undefined). Each scale step multiplies magnification by e<sup>2π</sup> ≈ 535.49; the first field repeats exactly, while the second gains cycles. “Resolve detail” narrows the same logarithmic window for both.</p>
+<p class="note">This is a failure of fixed-ratio scale invariance, not a proof that no alternative renormalization exists.</p>
+</main>
+<script src="scale-invariance.js"></script>
+<script src="scale-invariance-ui.js"></script>
+</body></html>
