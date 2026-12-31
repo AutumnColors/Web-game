@@ -6,15 +6,21 @@ the expedition cards of the landing page, and provably return-map-only edits. An
 other edit to the shared code retains broad coverage, except for the long level
 sweep ('levels'): it runs in a PR only for the code it exercises, else nightly.
 
+A PR made only of an expedition's own pieces is a quick laboratory: it gets one
+small job with that expedition's tests, without maths or smoke (`quick` output).
+
 Each selected suite in SUITES runs as its own parallel job (`suites` output).
 """
 import argparse
 import json
 import posixpath
 import re
+import shlex
 import subprocess
 import sys
+from pathlib import Path
 
+ROOT = Path(__file__).resolve().parent.parent
 LAB = 'explore/birth-of-structure-lab/'
 INDEX = LAB + 'index.html'
 ENGINE = LAB + 'engine.js'
@@ -197,6 +203,84 @@ def select(paths, read=lambda path: (None, None)):
     return {key: key in selected for key in KEYS}
 
 
+# The expedition player. Its files also hold the scenario list, so they count as
+# part of an expedition only in a PR that adds a new expedition card.
+PLAYER = tuple(LAB + n for n in ('birth.js', 'native-recall.js', 'scenario-engine.js'))
+EXPERIMENTS = LAB + 'experiments/catalog.json'
+QUICK_UNITS = tuple(LAB + n for n in ('expedition-index.test.cjs', 'scenario-engine.test.cjs'))
+CARD = re.compile(r'<(a|button)\b[^>]*?\b(?:data-expedition|id)="([^"]+)".*?</\1>', re.S)
+
+
+def cards(page):
+    """Expedition id -> its card markup on the landing page."""
+    section = EXPEDITION_CARDS.search(page or '')
+    return {m[2]: m[0] for m in CARD.finditer(section[0])} if section else {}
+
+
+def browser_tests():
+    return {str(p.relative_to(ROOT)): p.read_text() for p in (ROOT / LAB).glob('*.browser.test.cjs')}
+
+
+def expedition(paths, read=lambda path: (None, None), tests=None):
+    """The single quick job for an expedition-only PR, or None to route normally."""
+    tests = browser_tests() if tests is None else tests
+    paths = {p for p in paths if not p.endswith('.md')}
+    if not paths:
+        return None
+    if paths == {EXPERIMENTS}:
+        return quick_job([], [LAB + 'experiments/format.test.cjs'], [LAB + 'experiment-runner.browser.test.cjs'])
+    added = {p for p in paths if p != INDEX and p.startswith((LAB, 'shared/'))
+             and (lambda before, after: before is None and after is not None)(*read(p))}
+    touched, new, bumped = set(), set(), set()
+    before, after = read(INDEX)
+    known = cards(after)
+    if INDEX in paths:
+        old = cards(before)
+        if set(old) - set(known):
+            return None  # removing an expedition is a catalog change
+        new = set(known) - set(old)
+        touched = {i for i in known if known[i] != old.get(i)}
+        # A tag that loads one of the added files belongs to the expedition too.
+        page = re.sub(r'<script\b[^>]*?\bsrc="([^"?]+)[^"]*"[^>]*></script>\n?', lambda m:
+                      '' if posixpath.normpath(LAB + m[1]) in added else m[0], after or '')
+        bumped = cache_only(without_expedition_cards(before), without_expedition_cards(page))
+        if bumped is None:
+            return None  # the page itself changed, not only cards and versions
+    # An expedition "x-entry" owns x.js, x-ui.js, x.html, x.test.cjs, ...
+    def owner(path):
+        name = path[len(LAB):] if path.startswith(LAB) else ''
+        return next((i for i in known if i.endswith('-entry')
+                     and re.match(re.escape(i[:-6]) + r'[-.]', name)), None)
+    for path in (paths | bumped) - {INDEX}:
+        if path in added or (path in PLAYER and new):
+            continue
+        if path in QUICK_UNITS:
+            continue
+        own = owner(path)
+        # Files that other suites depend on (e.g. renormalization-stages) are shared code.
+        if not own or any(select([path]).values()):
+            return None
+        touched.add(own)
+    browser = {p for p in paths if p in tests}
+    for i in touched:
+        mine = {p for p, source in tests.items() if f'"{i}"' in source or owner(p) == i}
+        if not mine:
+            return None  # normal routing reports the missing expedition test
+        browser |= mine
+    if not browser:
+        return None
+    units = {p for p in paths if p.endswith('.test.cjs') and p not in tests}
+    scripts = {p for p in paths if p.endswith('.js')}
+    return quick_job(scripts, units.union(QUICK_UNITS), browser)
+
+
+def quick_job(scripts, units, browser):
+    names = lambda files: ' '.join(shlex.quote(f) for f in sorted(files))
+    steps = [f'node --check {shlex.quote(f)}' for f in sorted(scripts)]
+    steps += ['node --test ' + names(units), NODE + names(browser)]
+    return {'name': 'Expedition check', 'seconds': 180, 'run': ' && '.join(steps)}
+
+
 def jobs(chosen):
     """The workflow matrix: one job per selected browser suite."""
     return [{'name': name, 'seconds': seconds, 'run': run}
@@ -213,22 +297,24 @@ def main():
     p.add_argument('--head', default='')
     args = p.parse_args()
     if not args.base or not args.head:
-        chosen = select([])
+        chosen, quick = select([]), None
     else:
         base = git('merge-base', args.base, args.head).strip()
         paths = git('diff', '--name-only', base, args.head).splitlines()
         def read(path):
             result = []
             for rev in (base, args.head):
-                proc = subprocess.run(['git', 'show', f'{rev}:{path}'], text=True, capture_output=True)
+                proc = subprocess.run(['git', 'show', f'{rev}:{path}'], text=True, errors='replace', capture_output=True)
                 result.append(proc.stdout if proc.returncode == 0 else None)
             return tuple(result)
-        chosen = select(paths, read)
+        quick = expedition(paths, read)
+        chosen = select([] if quick else paths, read)
     print('Targeted PR suites: ' + ', '.join(k for k, v in chosen.items() if v), file=sys.stderr)
     for key, value in chosen.items():
         print(f'{key}={str(value).lower()}')
     # ensure_ascii keeps the output on one plain line; fromJSON restores the text.
-    print('suites=' + json.dumps(jobs(chosen)))
+    print('quick=' + str(bool(quick)).lower())
+    print('suites=' + json.dumps([quick] if quick else jobs(chosen)))
 
 
 if __name__ == '__main__':

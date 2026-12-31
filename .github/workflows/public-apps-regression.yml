@@ -2,6 +2,8 @@ name: Public app catalog regression
 on:
   pull_request:
     branches: [main]
+    # The Universal Lab has its own workflow; its registry entry lives in public-apps.js.
+    paths-ignore: ['explore/birth-of-structure-lab/**', '**/*.md']
   workflow_dispatch:
   workflow_call:
 permissions:

@@ -111,6 +111,51 @@ class Scope(unittest.TestCase):
         for path in scope.ROUTING:
             self.assertEqual(chosen([path]), set(scope.KEYS))
 
+    def quick(self, files, page=None, before=None):
+        """files: path -> (before, after); page/before: the landing page's cards and rest."""
+        make = lambda c, rest='': f'<details class="landing-section" id="landing-expeditions">{c}</details>{rest}'
+        old = make('<a id="old-entry">Old</a>', before or '')
+        content = dict(files)
+        content[scope.INDEX] = (old, make(*page) if page else old)
+        tests = {L+'old.browser.test.cjs': '', L+'new.browser.test.cjs': 'expeditionTest(["new-entry"],'}
+        return scope.expedition(list(files) + ([scope.INDEX] if page else []),
+                                lambda p: content.get(p, (None, None)), tests)
+
+    def test_new_expedition_runs_only_its_own_check(self):
+        both = '<a id="new-entry">New</a><a id="old-entry">Old</a>'
+        mine = {L+'new.browser.test.cjs': (None, 'x'), L+'new-ui.js': (None, 'x'), L+'new.test.cjs': (None, 'x')}
+        scenario = {**mine, **{p: ('a', 'b') for p in scope.PLAYER}}
+        for files in (mine, scenario):
+            job = self.quick(files, (both, '<script src="new-ui.js?v=1"></script>'))
+            self.assertIn(L+'new.browser.test.cjs', job['run'])
+            self.assertIn(L+'new.test.cjs', job['run'])
+            self.assertNotIn(L+'old.browser.test.cjs', job['run'])
+        # Shared code, page logic, or a missing test return to normal routing.
+        self.assertIsNone(self.quick({**mine, scope.CONFIG: ('a', 'b')}, (both,)))
+        self.assertIsNone(self.quick(mine, (both, '<script>changed()</script>')))
+        self.assertIsNone(self.quick({}, ('<a id="untested-entry">No test</a><a id="old-entry">Old</a>',)))
+        self.assertIsNone(self.quick(mine, ('<a id="new-entry">New</a>',)))
+
+    def test_editing_an_expedition_runs_its_own_check(self):
+        self.assertIn('old.browser.test.cjs', self.quick({L+'old-ui.js': ('a', 'b')})['run'])
+        self.assertIn('old.browser.test.cjs', self.quick({}, ('<a id="old-entry">Reworded</a>',))['run'])
+        # Without a new expedition, player edits are shared-code edits.
+        self.assertIsNone(self.quick({L+'old-ui.js': ('a', 'b'), scope.PLAYER[0]: ('a', 'b')}))
+        self.assertIsNone(self.quick({scope.ENGINE: ('a', 'b')}))
+        self.assertIsNone(self.quick({'shared/atlas/links.js': ('a', 'b')}))
+        self.assertIsNone(self.quick({'AGENTS.md': ('a', 'b')}))
+
+    def test_data_only_experiment_runs_format_and_runner(self):
+        job = self.quick({scope.EXPERIMENTS: ('a', 'b')})
+        self.assertIn('format.test.cjs', job['run'])
+        self.assertIn('experiment-runner.browser.test.cjs', job['run'])
+        self.assertIsNone(self.quick({scope.EXPERIMENTS: ('a', 'b'), L+'experiments/runner.js': ('a', 'b')}))
+
+    def test_real_landing_page_cards_are_recognized(self):
+        found = scope.cards((Path(__file__).parent.parent / scope.INDEX).read_text())
+        self.assertGreater(len(found), 30)
+        self.assertIn('scale-invariance-entry', found)
+
     def test_every_suite_is_reachable_and_names_real_files(self):
         root = Path(__file__).parent.parent
         self.assertTrue({s[0] for s in scope.SUITES} | {'corn', 'thumbs'} == set(scope.KEYS))
