@@ -16,7 +16,7 @@ ENGINE = LAB + 'engine.js'
 CONFIG = LAB + 'lab.js'
 PANEL = LAB + 'renormalization-panel.js'
 KEYS = ('corn', 'time', 'infinite', 'golden', 'physics', 'parameters',
-        'returns', 'stages', 'attachments', 'thumbs', 'ufp', 'atlas')
+        'returns', 'stages', 'attachments', 'thumbs', 'ufp', 'atlas', 'experiments')
 SCRIPT_VERSION = re.compile(r'(<script\b[^>]*?\bsrc=")([^"?]+)\?v=([^"]+)(")')
 
 
@@ -103,6 +103,8 @@ def select(paths, read=lambda path: (None, None)):
         if not path.startswith(LAB):
             continue
         name = path[len(LAB):]
+        if name.startswith(('experiments/', 'experiment-runner.')):
+            selected.add('experiments')
         if path == CONFIG and narrow(*read(path), config_without_return_layers):
             selected.add('returns')
             continue
