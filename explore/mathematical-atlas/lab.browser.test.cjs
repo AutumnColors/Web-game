@@ -129,7 +129,11 @@ test('Laurent family configuration opens either plane, saves exact coefficients 
   await page.getByRole('link',{name:/Configure family/}).click();
   await page.getByRole('heading',{name:'Configure Laurent family'}).waitFor();
   const field=k=>page.locator('[data-key="'+k+'"] input');
-  await field('n').fill('3'); await field('m').fill('2');
+  await field('n').fill('3');
+  // Both events may be delivered for one fragment navigation. Preserve the draft.
+  await page.evaluate(()=>{window.dispatchEvent(new PopStateEvent('popstate',{state:history.state}));window.dispatchEvent(new HashChangeEvent('hashchange',{oldURL:location.href,newURL:location.href}));});
+  assert.equal(await field('n').inputValue(),'3','duplicate navigation events must not reset an edited Laurent coefficient');
+  await field('m').fill('2');
   await field('a').fill('0.8+0.2i'); await field('b').fill('0.04-0.01i'); await field('c').fill('-0.6+0.15i');
   const coords={a:{re:.8,im:.2},b:{re:.04,im:-.01},n:3,m:2,c:{re:-.6,im:.15}};
   const readLinks=()=>Promise.all(['dyn','param'].map(id=>page.locator('[data-open="'+id+'"]').getAttribute('href')));
