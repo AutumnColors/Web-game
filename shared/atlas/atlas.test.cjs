@@ -389,7 +389,7 @@ test('scalar field families are Atlas objects, not orbital systems',()=>{
 });
 
 test('logarithmic iteration families have two native planes and visible exact parameter landmarks',()=>{
-  for(const id of ['logsine','logchirp']){
+  for(const id of ['logsine','logchirp','logarithm','logsquared']){
     const o=atlas.get('space:'+id),links=Links.links(o);
     assert.equal(A.Spaces.byId[id].kernel,true);
     assert.equal(A.Spaces.byId[id].vary,'c');

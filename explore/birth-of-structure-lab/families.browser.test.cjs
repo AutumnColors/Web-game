@@ -268,10 +268,19 @@ test('Logarithmic families: native parameter and dynamical planes, shared layers
   try{
     const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
-    for(const id of ['logsine','logchirp']){
+    for(const id of ['logsine','logchirp','logarithm','logsquared']){
       await page.goto(BASE+'birth-of-structure-lab/#f='+id+'&kp=0,0&m=waves&x=0&y=0&w=4&r=0&it=24',{waitUntil:'load'});
       await settle(page);
       assert.deepEqual(await page.evaluate(()=>[cfg.fractal,cfg.mode,cfg.fk[cfg.fractal].c]),[id,'waves',{re:0,im:0}]);
+      if(['logarithm','logsquared'].includes(id)){
+        await page.getByRole('button',{name:'Layers',exact:true}).click();
+        const preimage=page.getByLabel('First preimage of branch cut',{exact:true});
+        assert.equal(await preimage.isChecked(),false);
+        await preimage.check();
+        assert.ok(await page.evaluate(()=>FamilyUI.selected().has('branch-cut-preimage')));
+        await preimage.uncheck();
+        await page.getByRole('button',{name:'Close panel'}).click();
+      }
       await page.getByRole('button',{name:'Navigation',exact:true}).click();
       await page.getByRole('button',{name:'Parameter plane at this c'}).click();
       await settle(page);
