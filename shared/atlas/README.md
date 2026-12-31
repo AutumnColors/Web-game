@@ -57,3 +57,21 @@ Pins of the previous version (`universal-lab-*-pins*` in localStorage) are neith
 - `active: 'c'` on a McMullen object means it was chosen in the c-plane (λ fixed). It matters only when c = 0; it is not part of the identity.
 - Pin planes name the varied coordinate and every fixed one: `mcmullen|vary=lambda|n=3|m=2` and `mcmullen|vary=c|n=3|m=2|lambda=0.1,0`.
 - Until 30 December 2026 the c-plane was saved as λ and both planes used `mcmullen|n=…|m=…`. Old pins last saved before the c-plane existed (`MCMULLEN_C_SLICE`) are read as λ-plane pins. Later ones are ambiguous: they keep their key, show in neither plane, and the Atlas page says so. `Atlas.historyIssue` also reports a record whose own saved view shows a different map. No record is corrected automatically.
+
+### Finite groups
+
+`sources/groups.js` is the source of the supported group IDs, descriptive
+metadata and exact sporadic orders (also consumed by the simple-groups table).
+The generated catalogue uses `kind: group`, `category: groups`; these are
+not dynamical spaces and have no fractal coordinates. Group links open the
+normal Universal Lab route with `#group=<id>` (optional `gn=<n>` for cyclic/
+dihedral groups), not a setup sheet. The group adapter reuses the Lab canvas,
+camera transforms, pan/zoom/rotation, link writing and shared legend.
+
+`group-math.js` constructs the finite multiplication/action models for Cn,
+Dn, V4, Q8, A4, S4 and A5; the spatial groups are genuine rotations of the
+tetrahedron, octahedron and icosahedron. Cayley graph layouts and order rings
+are display conventions; character coordinates are numerical evaluations of
+ordinary irreducible characters. Larger catalogue groups use the existing
+GAP/ATLAS character-table files, with exact element-order counts inferred
+from conjugacy class sizes. No element enumeration is attempted for them.

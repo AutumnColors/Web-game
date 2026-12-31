@@ -149,3 +149,30 @@ test('Featured families are removable favorites that survive reload',()=>phone(a
   await open(page,'#cat=favorites');
   await page.locator('[data-id="'+id+'"]').waitFor();
 }));
+
+test('groups open directly on the Universal Lab canvas, with instruments and one-step return',()=>phone(async page=>{
+  await open(page,'#cat=groups');
+  assert.equal(await page.locator('#cats [data-cat=groups]').getAttribute('aria-pressed'),'true');
+  assert.equal(await page.locator('[data-id^="group:"]').count(),34);
+  await page.locator('[data-id="group:a5"]').click();
+  await page.locator('#group-panel').waitFor({state:'visible'});
+  assert.equal(await page.locator('#cfg').isVisible(),false);
+  assert.equal(await page.locator('#c').count(),1);
+  assert.equal(await page.evaluate(()=>GroupViewer.model.gs.length),60);
+  assert.equal(await page.locator('#group-instrument').inputValue(),'geometry');
+  await page.locator('#group-instrument').selectOption('characters');
+  assert.equal(await page.evaluate(()=>GroupViewer.points.length),8);
+  await page.waitForFunction(()=>new URLSearchParams(location.hash.slice(1)).get('gi')==='characters');
+  await page.reload();
+  await page.locator('#group-panel').waitFor({state:'visible'});
+  assert.equal(await page.locator('#group-instrument').inputValue(),'characters');
+  await page.locator('#group-panel a').click();
+  await page.waitForFunction(()=>window.AtlasApp?.ready);
+  assert.equal(await page.locator('[data-id="group:a5"]').count(),1);
+  await page.locator('[data-id="group:dn"]').click();
+  await page.locator('#group-panel details summary').click();
+  await page.getByLabel('Group parameter n').fill('5');await page.getByLabel('Group parameter n').blur();
+  assert.equal(await page.evaluate(()=>GroupViewer.model.gs.length),10);
+  await page.locator('#group-instrument').selectOption('action');
+  assert.equal(await page.evaluate(()=>GroupViewer.points.length),11);
+}));

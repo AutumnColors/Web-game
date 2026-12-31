@@ -83,6 +83,7 @@ function updateZoomLimit(){
 }
 window.birthMarkZoomLimit=reason=>{externalZoomLimit=reason||'';updateZoomLimit();};
 function clampView(){
+  if(window.GroupViewer?.active()){view.w=Math.max(precisionWidth(view),Math.min(view.w,HOME.w*4));return;}
   if(cfg.bottcher){syncBottcherCamera();updateZoomLimit();return;}
   if(zeroLog()){syncLogCamera();updateZoomLimit();return;}
   view.w=Math.max(minW(),Math.min(view.w,maxW()));
@@ -121,6 +122,7 @@ function northUp(){ if(window.MandelbrotSpatial?.locked())return; if(back||Math.
 function snapNorth(){ if(Math.abs(view.a)<3*Math.PI/180 && view.a!==0) northUp(); }
 // Snap only after a manual pan has settled, not during movement or exact coordinate navigation.
 function snapCameraCenter(){
+  if(window.GroupViewer?.active()){GroupViewer.snap();return;}
   if(back||document.body.classList.contains('clean-view')||window.birthExpeditionActive?.()||window.birthRecordingActive?.()||window.MandelbrotSpatial?.locked?.())return;
   const p=JuliaAlbumMarkers.snapWorld(view.cx,view.cy,cfg,Wd/(DPR*view.w*(cmp()?2:1)),8);
   if(p&&(p.re!==view.cx||p.im!==view.cy)){view.cx=p.re;view.cy=p.im;clampView();dirty=true;needDraw=true;}
@@ -206,6 +208,7 @@ function up(e){
     if(twisting){ twisting=false; if(!cfg.polar)snapNorth(); }
     if(!multiTouch&&moved<tapSlop()){
       const rx=(e.clientX-cv.getBoundingClientRect().left)*DPR, ry=(e.clientY-cv.getBoundingClientRect().top)*DPR, [x,y]=mapPt(rx,ry,gOrigin);
+      if(!window.GroupViewer?.active()){
       if(window.HenonPlanes?.active()){
         if(e.type==='pointerup'&&!cfg.clean&&window.HenonPlanes.hit(rx,ry)?.plane===gOrigin?.plane)window.HenonPlanes.select(gOrigin.plane,toWorld(x,y));
         tapT=0;return;
@@ -231,6 +234,7 @@ function up(e){
         if(e.type==='pointerup'&&!cfg.clean) window.LabMeasure.tap(x,y);
         return;
       }
+      }
       if(tapT>0 && now>=tapT && now-tapT<320 && Math.hypot(x-tapX,y-tapY)<40*DPR*(cmp()?2:1)){ clearPendingTap(); glide={px:tapX,py:tapY,f:2.5,t0:performance.now(),dur:280,done:1}; }
       else { tapT=now; tapX=x; tapY=y; clearTimeout(pinTimer);
         pinTimer=setTimeout(()=>{ tapT=0;if(back||cfg.clean||ptrs.size||glide) return; if(secTool) sectionTap(x,y); else placePin(x,y); },320); }
@@ -250,6 +254,7 @@ cv.addEventListener('wheel',e=>{
 },{passive:false});
 const anySheet=()=>document.querySelector('.sheet.on');
 addEventListener('keydown',e=>{
+  if(window.GroupViewer?.active())return;
   if(e.target.tagName==='INPUT'||e.target.tagName==='SELECT') return;
   if(e.key==='Escape'){ if($('cap').classList.contains('on')) $('cap').classList.remove('on'); else if(infoOpen) closeInfo(); else if(cfg.clean) setClean(false); else if($('cfg').classList.contains('on')&&started) $('cfg').classList.remove('on'); else { closePop(); closeSec(); setSecTool(false); window.LabMeasure?.setTool(false); } return; }
   if(back || anySheet()) return;
@@ -362,6 +367,7 @@ $('coordPickerQuick').onchange=e=>{
 function setPalette(p){ cfg.palette=p; repaint(); syncQuick(); writeHash(); }
 function setClean(on){ if(on)window.MandelbrotSpatial?.stop(); cfg.clean=on; document.body.classList.toggle('clean',on); closePop(); if(on){ closeSec(); setSecTool(false); toast('Clean view. Press and hold the map to bring the tools back.',3200); } needDraw=true; syncQuick(); writeHash(); }
 function syncLayerLegend(){
+  if(window.GroupViewer?.active())return;
   const node=$('layerLegend');if(!node||typeof cfg==='undefined'||!eng)return;
   const mode=cfg.mode,override=globalThis.birthLayerPalette?.(mode),palette=override||PALETTES[cfg.palette];
   const history=OrbitHistory.isMode(mode)?OrbitHistory.forConfig(cfg):null;
@@ -662,6 +668,7 @@ $('pinJulia').onclick=()=>{ if(!pin) return; closeInfo(); if(cfg.fractal==='expp
 /* ---------- link: the whole configuration and camera in the address ---------- */
 let hashT=0;
 function currentLinkHash(){
+  if(window.GroupViewer?.active())return GroupViewer.hash();
   const q={f:cfg.fractal, m:cfg.mode, sf:cfg.scalarSource, pal:cfg.palette, it:cfg.iter, R:cfg.radius, sm:cfg.stopMode, d:cfg.depth, x:view.cx, y:view.cy, w:view.w, r:+(view.a*180/Math.PI).toFixed(4), polar:+cfg.polar, bt:+cfg.bottcher, bg0:cfg.bottcherGMin, bg1:cfg.bottcherGMax, lp:+cfg.logPolar, lo:+cfg.logOuter.toFixed(9), ls:+cfg.logSpan.toFixed(9),la:+(cfg.logAngleSpan||TAU).toFixed(9),ld:cfg.logDomain, co:+cfg.contours, go:+cfg.contourOverlay, er:+cfg.rayOverlay, en:cfg.rayCount, cn:cfg.contourLevels, ca:cfg.contourOpacity, cc:cfg.contourColor,rc:(cfg.returnContourReal?1:0)+(cfg.returnContourImag?2:0),rca:cfg.returnContourAuto?1:0};
     const clock=pathClockFor(cfg);
     if(clock)q.pathClock=clock.rule==='golden'?['golden',clock.p,clock.z.re,clock.z.im,clock.level,clock.member].join(','):clock.rule==='fibonacci'?['fib',clock.p,clock.q,clock.maxLevel].join(','):[clock.p,clock.m,...clock.rotations].join(',');
@@ -870,6 +877,7 @@ function frame(now){
   }
   if(logPlaying&&(!zeroLog()||window.birthExpeditionActive?.()||anySheet()))logPlaying=false;
   if(logPlaying&&settled()&&now-logLastStep>=100){logLastStep=now;shiftLog(.12);}
+  if(window.GroupViewer?.active()){if(needDraw){draw();writeHash();}dirty=false;requestAnimationFrame(frame);return;}
   updateZoomLimit();
   timeCheck();
   const roughDone=cur && cur.passes[0].left<=0;

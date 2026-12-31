@@ -893,6 +893,7 @@ const HOME={cx:-0.75,cy:0,w:3.2,a:0}, view={...HOME};
 const cv=$('c'), ctx=cv.getContext('2d');
 let DPR=1, Wd=1, Hd=1, SA={t:0,r:0,b:0,l:0};
 function fitHome(){
+  if(window.GroupViewer?.active()){GroupViewer.setHome();return;}
   HOME.cx=eng.hx; HOME.cy=eng.hy; HOME.a=0;
   if(eng.span) HOME.w=Math.max(eng.span, eng.span*Wd/Hd);
   else { const a=Hd/Wd; HOME.w= a>=0.8 ? 3.2 : 2.6/a; }
@@ -1026,6 +1027,7 @@ window.labTime={
   end:timeEnd
 };
 function startJob(){
+  if(window.GroupViewer?.active()){dirty=false;return;}
   timeCheck();
   const time=timeSession?.clock.snapshot();
   job++; queue=queue.filter(q=>q.tag!=='main'); dirty=false; lastStart=performance.now();
@@ -1079,7 +1081,7 @@ function mainStrip(m){
     if(m.pass===cur.passes.length-1 && !back && !window.birthPreviewQuality?.spatial){ stats=L.firstReturn||L.OH?null:measure(L); if(cur.timeRevision===undefined)writeHash(); if(infoOpen) fillInfo(); }
   }
 }
-function renderHome(){ if(window.birthPreviewQuality||cfg.fractal==='henon'&&!cfg.polar)return; // the whole universe as a backdrop, wide enough to fill the corners of a turned, zoomed-out view
+function renderHome(){ if(window.GroupViewer?.active())return; if(window.birthPreviewQuality||cfg.fractal==='henon'&&!cfg.polar)return; // the whole universe as a backdrop, wide enough to fill the corners of a turned, zoomed-out view
   cancel(homeId); home=null;
   const w=3*HOME.w*Math.max(1,Hd/Wd), v={cx:eng.cxm===undefined?HOME.cx:eng.cxm,cy:HOME.cy,w,a:0};
   homeId=render('home',v,440,440,cfg.iter||300,eng.geometry?{...eng,geometryDepth:geometryDepth(cfg,w,440)}:eng,!OrbitHistory.isMode(cfg.mode),L=>{ L.ring=false; home=L; paintLayer(L); needDraw=true; });   // always a flat (Cartesian) picture
