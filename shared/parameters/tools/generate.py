@@ -19,7 +19,7 @@ if '--logarithmic-only' in sys.argv:
     with open(target) as f: previous = f.read()
     prefix, rows = previous.split('self,[\n', 1)
     existing = json.loads('[' + rows.rsplit('\n]);', 1)[0] + ']')
-    updated = [r for r in existing if r['family'] not in ('logsine', 'logchirp')] + logarithmic_records()
+    updated = [r for r in existing if r['family'] not in ('logsine', 'logchirp', 'logarithm', 'logsquared')] + logarithmic_records()
     body = ',\n'.join(json.dumps(r, ensure_ascii=False, separators=(',', ':')) for r in updated)
     with open(target, 'w') as f: f.write(prefix + 'self,[\n' + body + '\n]);\n')
     sys.exit(0)

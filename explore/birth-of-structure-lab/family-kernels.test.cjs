@@ -809,7 +809,7 @@ test('Exponential Inversion: direct map, analytic derivative, phase and singular
 
 test('parameter slice descriptor follows the typed registry and replaces only the selected coordinate',()=>{
   // Freeze the legacy primary keys independently; kp links must not change.
-  const cFamilies=new Set(['logsine','logchirp','laurent','moonshine','elliptic','anti','rational','joukowski','expinversion','ikeda','henon']);
+  const cFamilies=new Set(['logarithm','logsquared','logsine','logchirp','laurent','moonshine','elliptic','anti','rational','joukowski','expinversion','ikeda','henon']);
   for(const f of Object.values(FK.FAMILIES)){
     const p=FK.defaults()[f.id], key=cFamilies.has(f.id)?'c':'lambda';
     assert.equal(FK.paramKey(f.id),key,f.id);
@@ -968,4 +968,70 @@ test('logarithmic Atlas parameter identities and superattracting fixed points',(
     else if(r.id.endsWith('-minus-one'))assert.equal(P.lr+1,0,r.id);
     else assert.equal(P.lr-1,0,r.id);
   }
+});
+
+test('logarithm controls: map, analytic derivative, seed, branch fate, worker parity and native layers',()=>{
+  const worker={};vm.runInNewContext('('+FK.kernelSource+')(api)',{api:worker});
+  for(const f of ['logarithm','logsquared']){
+    const sq=f==='logsquared',c=C(.25,-.4),fk=fkWith(f,c),P=FK.workerParams(f,fk);
+    const a=.4,b=.7,x=Math.exp(a)*Math.cos(b),y=Math.exp(a)*Math.sin(b),h=1e-6;
+    const v=K.familyEval(P,x,y);
+    close(v.f,[c.re+(sq?a*a-b*b:a),c.im+(sq?2*a*b:b)],1e-14,'complex formula');
+    const right=K.familyEval(P,x+h,y),left=K.familyEval(P,x-h,y);
+    close(v.d,right.f.map((r,i)=>(r-left.f[i])/(2*h)),1e-8,'complex derivative');
+    close(v.g,[1,0],1e-15,'c derivative');
+    close(K.familyEval(P,1,0).d,[sq?0:1,0],1e-15,'criticality at 1');
+    close(K.familyEval(P,1,0).f,[c.re,c.im],1e-15,'probe image');
+    assert.equal(K.familyEval(P,0,0).status,5);
+    assert.equal(K.familyEval(P,-1,0).status,5);
+    assert.equal(K.familyEval(P,-1,1e-8).status,0);
+    assert.equal(K.familyRunOrbit(dynP(f,C(0)),1,0,1,0,false,100).state,12);
+    assert.equal(K.familyRunOrbit(P,1e-12,0,1,0,false,32).state===1,false,'no false certified escape');
+    const par=parP(f,c);
+    assert.deepEqual([par.sx,par.sy,par.sdx,par.sdy],[c.re,c.im,1,0]);
+    for(const id of [f,f+'param']){
+      const params=FK.workerParams(id,fk,{maxIt:32});
+      const out=K.sampleFamily(.7,.2,params,new Float64Array(20)),other=worker.sampleFamily(.7,.2,params,new Float64Array(20));
+      assert.deepEqual([...out],[...other]);
+      const tile=FK.renderTile(id,fk,{cx:0,cy:0,w:4},24,24,FK.SPACES[id].defaultLayer,32);
+      assert.ok(new Set(tile.colors.o).size>20,'real rendered geometry '+id);
+      const hash=Object.fromEntries(new URLSearchParams(FK.hashFor(id,fk[f])));
+      assert.deepEqual(FK.fromHash(hash,{fractal:id,fk:FK.defaults()}).fk[f],fk[f]);
+    }
+    const cfg={fractal:f,fk,mode:'waves'},box={x0:-2,y0:-2,x1:6,y1:2};
+    assert.deepEqual(FK.markers(cfg,'critical-points',box).map(q=>[q.x,q.y]),sq?[[1,0]]:[]);
+    assert.deepEqual(FK.markers(cfg,'critical-values',box).map(q=>[q.x,q.y]),sq?[[c.re,c.im]]:[]);
+    assert.equal(FK.markers(cfg,'poles',box).length,0);
+    assert.deepEqual(FK.markers(cfg,'branch-points',box).map(q=>[q.x,q.y]),[[0,0]]);
+    assert.ok(FK.returnBlocked(cfg));
+  }
+});
+test('first branch-cut preimage: exact ray for pure Log and sampled squared-Log curve',()=>{
+  const box={x0:-4,x1:4,y0:-4,y1:4};
+  function segments(f,c){return FK.markers({fractal:f,fk:fkWith(f,c)},'branch-cut-preimage',box)}
+  let ray=segments('logarithm',C(.4,-.3));assert.equal(ray.length,1);
+  close([ray[0].x2,ray[0].y2],[Math.exp(-.4)*Math.cos(.3),Math.exp(-.4)*Math.sin(.3)],1e-14,'ray endpoint');
+  assert.equal(segments('logarithm',C(0,4)).length,0,'branch argument cannot reach -4');
+  for(const c of [C(0),C(-1),C(.3,.4),C(-.3,-.4)]){
+    const P=dynP('logsquared',c),ss=segments('logsquared',c);
+    assert.ok(ss.length>0,'sampled preimage '+JSON.stringify(c));
+    for(const m of ss)for(const z of [[m.x,m.y],[m.x2,m.y2]]){
+      const v=K.familyEval(P,...z);
+      // The input slit is excluded, but the displayed arc may meet it
+      // as a limiting endpoint. All evaluated curve vertices map to the cut.
+      if(v.status===5)continue;
+      assert.equal(v.status,0);
+      assert.ok(Math.abs(v.f[1])<1e-10&&v.f[0]<=1e-10,JSON.stringify({z,c,f:v.f}));
+    }
+  }
+});
+test('pure and squared logarithm exact Atlas landmarks and preset checks',()=>{
+  const records=require('../../shared/parameters/important-parameters.js').filter(r=>['logarithm','logsquared'].includes(r.family));
+  assert.equal(records.length,11);
+  for(const r of records){
+    const P=dynP(r.family,r.value);
+    if(r.point){const z=K.familyEval(P,r.point.re,r.point.im);close(z.f,[r.point.re,r.point.im],1e-12,r.id);close(z.d,r.multiplier,1e-12,r.id+' multiplier');}
+    else close(K.familyEval(P,1,0).f,[0,0],1e-15,r.id);
+  }
+  for(const e of require('../../shared/atlas/sources/family-presets.json').entries.filter(e=>['logarithm','logsquared'].includes(e.family)&&e.check))assert.ok(FK.verifyPreset(e).verified,e.id);
 });

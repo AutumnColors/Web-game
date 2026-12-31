@@ -1,14 +1,14 @@
 {
  "schemaVersion": 1,
  "note": "Generated. Every record of every source, and the object it became.",
- "records": 1891,
+ "records": 1904,
  "categories": {
   "families": {
-   "total": 27,
+   "total": 29,
    "landmarks": 0
   },
   "systems": {
-   "total": 1743,
+   "total": 1754,
    "landmarks": 1506
   },
   "functions": {
@@ -42,16 +42,16 @@
    "resolved": 4
   },
   "fk:": {
-   "source": 103,
-   "resolved": 103
+   "source": 114,
+   "resolved": 114
   },
   "poly:": {
    "source": 34,
    "resolved": 34
   },
   "param:": {
-   "source": 1457,
-   "resolved": 1457
+   "source": 1468,
+   "resolved": 1468
   },
   "dict:": {
    "source": 22,
@@ -206,6 +206,50 @@
   {
    "legacy": "param:logchirp-fixed-1",
    "object": "system:logchirp:logchirp-fixed-1-view"
+  },
+  {
+   "legacy": "param:logarithm-zero",
+   "object": "system:logarithm:logarithm-zero-view"
+  },
+  {
+   "legacy": "param:logsquared-zero",
+   "object": "system:logsquared:logsquared-zero-view"
+  },
+  {
+   "legacy": "param:logarithm-neutral-one",
+   "object": "system:logarithm:logarithm-neutral-one-view"
+  },
+  {
+   "legacy": "param:logarithm-attracting-two",
+   "object": "system:logarithm:logarithm-attracting-two-view"
+  },
+  {
+   "legacy": "param:logarithm-repelling-half",
+   "object": "system:logarithm:logarithm-repelling-half-view"
+  },
+  {
+   "legacy": "param:logarithm-neutral-i",
+   "object": "system:logarithm:logarithm-neutral-i-view"
+  },
+  {
+   "legacy": "param:logarithm-neutral-minus-i",
+   "object": "system:logarithm:logarithm-neutral-minus-i-view"
+  },
+  {
+   "legacy": "param:logsquared-superstable-one",
+   "object": "system:logsquared:logsquared-superstable-one-view"
+  },
+  {
+   "legacy": "param:logsquared-attracting-two",
+   "object": "system:logsquared:logsquared-attracting-two-view"
+  },
+  {
+   "legacy": "param:logsquared-attracting-e",
+   "object": "system:logsquared:logsquared-attracting-e-view"
+  },
+  {
+   "legacy": "param:logsquared-flip",
+   "object": "system:logsquared:logsquared-flip-view"
   },
   {
    "legacy": "poly:quadratic",
