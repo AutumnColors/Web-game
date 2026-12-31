@@ -1,5 +1,15 @@
 # Contributor instructions
 
+## Research experiments and expeditions — data-only by default (mandatory)
+
+When Roman asks to try, visualize, compare, probe, explore, or create an experiment, tutorial, or **expedition** for a mathematical idea, treat it as a quick research experiment. The word "expedition" alone is not authorization to extend the native expedition player.
+
+- Start by reading [the Experiments authoring contract](explore/birth-of-structure-lab/experiments/AGENTS.md) and its `catalog.json`. Use existing viewer hashes, engines, layers, controls, and checkpoint coordinates.
+- The entire experiment PR must change exactly one file: `explore/birth-of-structure-lab/experiments/catalog.json`. Append one experiment definition. Do not change mathematical/rendering engines, native viewer code, expedition execution or scenario frameworks (including `birth.js`, `native-recall.js`, and `scenario-engine.js`), shared tools, navigation, Atlas, tests, CI, or the Experiments runner. Do not add a separate app or launcher card.
+- If a needed operation is not supported, publish the supported part and describe the missing capability in the experiment's `missing` field. Do not implement the capability as part of the experiment, even if it seems trivial. Ask Roman for explicit approval of a separate infrastructure task when necessary.
+- Validate using the existing experiment format test and check the native viewer links in a browser if available. Before committing, inspect the changed-file list: if anything other than the catalog changed, stop and remove those experiment-unrelated changes from your own patch. Return the experiment's direct link and PR status; report any verification limitation.
+- Only a separate, explicit request to modify a named feature, engine, native expedition framework, or other infrastructure changes this default. Native expedition implementation rules below apply only to such expressly authorized work, not to routine research experiments.
+
 ## UI changes and regression tests — mandatory preflight
 
 Treat UI implementation and its regression tests as one change. Do not wait for CI to reveal predictable stale assertions.
@@ -21,7 +31,7 @@ Every entry in `public-apps.js` needs `added`: the ISO time, with zone, when the
 
 Named systems, presets, polynomials and fractals are records in `shared/atlas/sources/` (parameter landmarks stay in `shared/parameters`, universality classes in `shared/universality`). Never add a named coordinate to a page or a viewer script. After changing a source run `node shared/atlas/tools/build-catalog.cjs` and `node --test shared/atlas/atlas.test.cjs`. The JSON files in `explore/julia-album/` are generated copies. See `shared/atlas/README.md`.
 
-## Adding expeditions
+## Adding native expeditions (only with explicit infrastructure authorization)
 
 Give each new expedition a stable unique ID and `data-added-at` (ISO creation date or timestamp). Do not assign a preferred index to new entries. The catalog sorts newest dates first, breaks ties by stable ID, and computes ordinal numbers at runtime. New entries without a date or preferred index also precede legacy ranked entries. Use the shared expedition checkpoint, preview and recording lifecycle rather than a separate player.
 
@@ -65,4 +75,4 @@ Give each new expedition a stable unique ID and `data-added-at` (ISO creation da
 
 ## Quick experiments (data-only)
 
-For quick tests, tutorials, or converting an HTML prototype into the Lab, follow [Experiments authoring contract](explore/birth-of-structure-lab/experiments/AGENTS.md). An ordinary experiment is a single catalog JSON edit; use existing viewer engines, and report unsupported capabilities rather than editing the engines.
+Follow the mandatory data-only default at the top of this file and the [Experiments authoring contract](explore/birth-of-structure-lab/experiments/AGENTS.md).

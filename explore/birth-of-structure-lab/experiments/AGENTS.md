@@ -1,6 +1,8 @@
 # Author a new experiment in one prompt
 
-**Read this file and `catalog.json` only to start.** The Experiments runner is a consumer of existing engines, not an engine development surface.
+**Read this file and `catalog.json` only to start.** The Experiments runner is a consumer of existing engines, not an engine development surface. A request for a new research expedition is also governed by this contract, unless Roman explicitly authorizes a separate native expedition/infrastructure change. The single-file rule includes the native expedition player, scenario engine, viewer, navigation, Atlas, tests, and CI; do not edit any of them to add an experiment. Use `missing` for unsupported capabilities and request separate approval before implementing them.
+
+Before committing, verify the patch changes only `explore/birth-of-structure-lab/experiments/catalog.json`. Give the direct experiment link, rather than adding an expedition launcher card.
 
 1. Append one object to `catalog.json`. Use a unique lowercase hyphenated ID, a question, and one or more steps. Each step has a title, instruction, optional observation and 1–2 views. Use existing native viewer links (copy their actual hash or URL). Do not implement a renderer, numerical kernel, or arbitrary JS/HTML.
 2. For a dynamics/geometry plane set `engine: "lab"` and provide the real viewer hash (e.g. `f=julia&jp=2&c=0,0&m=escape&x=0&y=0&w=3`). For a group use `engine: "group"` with its Atlas group hash. For another existing engine use `engine: "native"` with its root-relative `/explore/.../` or `/explore/.../file.html` URL. Native viewers retain their own controls. No arbitrary/external URLs, scripts, hand-coded canvases, or copied mathematics.
