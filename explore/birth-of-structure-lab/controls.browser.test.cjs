@@ -761,7 +761,8 @@ test('Explore selects the actual Mandelbrot parameter plane and clears Julia ren
   await layers.click();
   await page.evaluate(()=>{const F=FractalLab;F.apply({...F.clone(cfg),fractal:'julia',seed:{re:0,im:0},mode:'escape'},{cx:0,cy:0,w:3.5,a:0});});
   await layers.click();
-  assert.equal(await toggle.count(),0);
+  // the same switch now belongs to the Julia set: its own axes and cycle, not the Mandelbrot centres
+  assert.match(await page.locator('#independent-overlays label').filter({has:toggle}).textContent(),/axes \+ attracting cycle/);
   assert.notEqual(await page.evaluate(diamond),'255,229,163');
 
   assert.deepEqual(errors,[]);

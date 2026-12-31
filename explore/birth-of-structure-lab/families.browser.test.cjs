@@ -173,7 +173,8 @@ test('General Polynomial: the viewer shows it, the Atlas edits it, and both plan
   await page.click('#poly-panel summary');
   assert.match(await page.locator('#poly-rule').textContent(),/−0\.09z³ \+ z²/);
   assert.equal(await page.locator('#poly-panel input,#poly-panel textarea').count(),0,'coefficients are not edited here');
-  assert.ok(await page.locator('#poly-jump option').count()>3);
+  // the list is filled by the panel's toggle event, which follows the click
+  await page.waitForFunction(()=>document.querySelectorAll('#poly-jump option').length>3);
   await page.click('#poly-switch');
   await page.waitForFunction(()=>cfg.fractal==='generalparam'&&cfg.mode==='fcriticalset');
   await settle(page);
@@ -193,9 +194,9 @@ test('Joukowsky pole response: exact time, metric switch, slider and link on mob
   await settle(page);
   assert.deepEqual(await page.evaluate(()=>[cfg.mode,cfg.iter,base.maxIt,view.cx,view.cy,view.w]),['fjoukeucl',16,16,0,0,5]);
   await page.getByRole('button',{name:'Layers',exact:true}).click();
-  await page.getByRole('button',{name:'Pole response · spherical',exact:true}).click();await settle(page);
+  await page.locator('#instrument-metric').selectOption('Spherical');await settle(page);
   assert.deepEqual(await page.evaluate(()=>[cfg.mode,cfg.iter,base.maxIt,view.cx,view.cy,view.w]),['fjouksph',16,16,0,0,5]);
-  await page.getByRole('button',{name:'Layers',exact:true}).click();
+  // choosing a measurement keeps the Layers panel open
   const slider=page.getByRole('slider',{name:'Pole response iterations'});
   await slider.scrollIntoViewIfNeeded();assert.ok(await slider.isVisible());
   await slider.fill('5');
@@ -225,6 +226,8 @@ test('Joukowsky exponent selection and parameter-to-Julia navigation on mobile',
     await page.evaluate(()=>{const [x,y]=toScreen(-1,0);pin=null;placePin(x,y);JuliaLens.show(pin);});
     await page.locator('#julia-lens [data-family-open]').click();await settle(page);
     assert.deepEqual(await page.evaluate(()=>[cfg.fractal,cfg.fk.joukowski.n]),['joukowski',4]);
+    // the link is written shortly after the view settles; reload only once it names the new plane
+    await page.waitForFunction(()=>/[#&]f=joukowski&/.test(location.hash)&&/[#&]kn=4(&|$)/.test(location.hash));
     await page.reload({waitUntil:'load'});await settle(page);
     assert.deepEqual(await page.evaluate(()=>[cfg.fractal,cfg.fk.joukowski.n]),['joukowski',4]);
     assert.deepEqual(errors,[]);
@@ -255,7 +258,7 @@ test('PR smoke: Laurent: native planes, Atlas editor and one explicit research d
     assert.equal(await page.getByLabel('Exactly zero (remove pole)').count(),0);
     await page.getByLabel('Coefficient phase').evaluate(e=>{e.value='.5';e.dispatchEvent(new Event('change',{bubbles:true}));});
     assert.ok(Math.abs(await page.evaluate(()=>Math.atan2(cfg.fk.laurent.a.im,cfg.fk.laurent.a.re))-.5)<.006);
-    const href=await page.locator('#laurent-research a').getAttribute('href');
+    const href=await page.locator('#laurent-research').getByRole('link',{name:/^Edit coefficients in Atlas/}).getAttribute('href');
     assert.match(href,/space=laurent/);
     await page.getByRole('button',{name:'Parameter plane at this c'}).click();await settle(page);
     assert.equal(await page.evaluate(()=>cfg.fractal),'laurentparam');

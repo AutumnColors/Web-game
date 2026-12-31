@@ -185,7 +185,8 @@ const JuliaAlbumMarkers=(()=>{
   let best=null,distance=radius;
   for(const p of [...overviewItems(c),...(c===cfg?window.FamilyUI?.pointTargets()||[]:[])]){
    const d=Math.hypot(p.re-re,p.im-im)*pixelsPerUnit;
-   if(d<distance){best=p;distance=d;}
+   // Two records of one point: rounding must not let a computed copy beat the exact one, listed first.
+   if(best?d<distance-1e-6:d<distance){best=p;distance=d;}
   }
   return best?{re:best.re,im:best.im}:snapAxes(re,im,c,pixelsPerUnit,radius);
  }
