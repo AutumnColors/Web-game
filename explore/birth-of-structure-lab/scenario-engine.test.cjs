@@ -202,3 +202,19 @@ test('Feigenbaum gallery alternates the two actual attractors using the same cri
  assert.equal(end.width,s.frames.at(-2).width);
  for(const [i,f] of s.frames.entries())assert.deepEqual(E.sample(s,i/(s.frames.length-1)),f.at);
 });
+
+test('pole alpha probe preserves the map and time while applying signed spatial scaling',()=>{
+ const s=E.scenarios.find(s=>s.id==='pole-alpha-probe');
+ assert.equal(s.family,'joukowski');
+ assert.equal(s.baseLayer,'fjouksph');
+ assert.equal(s.frames.length,9);
+ assert.equal(E.duration(s),20);
+ for(const [i,f] of s.frames.entries()){
+  assert.deepEqual(E.sample(s,i/8),[0,0]);
+  assert.deepEqual(f.fixed,[0,0]);
+  assert.equal(f.iterations,64);
+  assert.equal(f.width,4*Math.abs(f.probeY));
+  assert.equal(f.cameraAngle,(i%2)*Math.PI);
+  if(i)assert.ok(Math.abs(s.frames[i-1].probeY/f.probeY+2.5029078750958928)<1e-12);
+ }
+});
