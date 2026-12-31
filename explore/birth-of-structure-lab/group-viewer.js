@@ -8,10 +8,12 @@ window.GroupViewer=(()=>{
  const meta=Object.hasOwn(AtlasGroups.byId,q.get('group'))?AtlasGroups.byId[q.get('group')]:null;
  if(!meta)return {active:()=>false};
  const modes=AtlasGroups.instruments(meta), names={geometry:'Geometry',generators:'Generators',characters:'Characters',orders:'Element orders',action:'Action'};
- let n=AtlasGroups.nOf(meta,q.get('gn')), mode=modes.includes(q.get('gi'))?q.get('gi'):modes[0], model,table=null,loadError='',points=[],edges=[],selection=null,probe=[.71,.22],landmarks=q.get('gl')!=='0',axes=q.get('ga')!=='0',panel,readout,controls;
+ let n=AtlasGroups.nOf(meta,q.get('gn')), mode=modes.includes(q.get('gi'))?q.get('gi'):modes[0], model,table=null,loadError='',points=[],edges=[],selection=null,probe=[.71,.22],landmarks=q.get('gl')!=='0',axes=q.get('ga')!=='0',readout,controls,groupName;
  const colors=['#8ab4ff','#f9b86b','#60d6b1','#c3a1f5','#f48c9c','#a4da73'];
  const fmt=x=>Number(x.toPrecision(7)).toString(), info=p=>p?.label||'', pnt=(xy,label,color=colors[0],extra={})=>({xy,label,color,...extra});
  const active=()=>true;
+ const symbol=()=>meta.parameter?meta.sym[0]+String(n).replace(/\d/g,d=>'₀₁₂₃₄₅₆₇₈₉'[d]):meta.sym;
+ const title=()=>symbol()+' · Order '+AtlasGroups.order(meta,n);
  function setHome(){const b=points.reduce((a,p)=>Math.max(a,Math.abs(p.xy[0]),Math.abs(p.xy[1])),1);const span=b*2.5;Object.assign(HOME,{cx:0,cy:0,a:0,w:span*Math.max(1,Wd/Hd)}); }
  function graph(){
   const gs=model.closure(model.generators), by=new Map();
@@ -54,12 +56,13 @@ window.GroupViewer=(()=>{
  }
  function legend(){
   const entries=mode==='generators'?[[colors[1],'Identity'],...model.generators.map((_,i)=>[colors[(i+2)%colors.length],'Right multiplication by generator '+(i+1)])]:mode==='geometry'?[[colors[0],model.dimension===4?'Projected quaternion units':'Vertices and edges'],[colors[1],model.dimension===4?'±1':'Symmetry center'],...(meta.id==='dn'||meta.id==='v4'?[[colors[2],'Reflection axes']]:[])]:mode==='characters'?[[colors[0],'Distinct character values']]:mode==='action'?[[colors[1],'Selected point'],[colors[0],'Orbit images']]:model?[...new Set(points.map(p=>p.label))].map((s,i)=>[colors[i%colors.length],s]):[[colors[0],'x = element order; y = log₁₀(count)']];
-  LayerLegend.update($('layerLegend'),{title:names[mode],instrument:'Group · '+meta.sym,entries,ramps:[],overlays:[axes?'Coordinate axes':null,landmarks?'Magnetic landmarks':null].filter(Boolean),note:mode==='generators'?'Circular layout is a display convention; directed edges encode actual multiplication.':mode==='geometry'&&model.dimension>2?'Orthographic 2D projection of a higher-dimensional representation.':mode==='characters'?'Complex character coordinates; imported algebraic values are numerical approximations. Tap a value to inspect its table entries.':mode==='action'&&model.dimension===3?'Tap a point: use (x,y,0) in the original 3D action, then project the resulting orbit.':mode==='orders'&&model?'Rings are display coordinates, not intrinsic group invariants.':undefined});
+  LayerLegend.update($('layerLegend'),{title:names[mode],instrument:'Group · '+symbol(),entries,ramps:[],overlays:[axes?'Coordinate axes':null,landmarks?'Magnetic landmarks':null].filter(Boolean),note:mode==='generators'?'Circular layout is a display convention; directed edges encode actual multiplication.':mode==='geometry'&&model.dimension>2?'Orthographic 2D projection of a higher-dimensional representation.':mode==='characters'?'Complex character coordinates; imported algebraic values are numerical approximations. Tap a value to inspect its table entries.':mode==='action'&&model.dimension===3?'Tap a point: use (x,y,0) in the original 3D action, then project the resulting orbit.':mode==='orders'&&model?'Rings are display coordinates, not intrinsic group invariants.':undefined});
  }
  function refresh(){
-  if(!readout)return; $('chipT').textContent=meta.sym+' · Order '+AtlasGroups.order(meta,n);$('chipS').textContent=meta.feature+' · '+names[mode];
-  $('group-name').textContent=meta.sym+' · Order '+AtlasGroups.order(meta,n);
-  readout.textContent=selection?info(selection):loadError||(!meta.interactive&&!table?'Loading character table…':mode==='action'?'Tap the plane to select an orbit seed.':'Tap a landmark to inspect it.');
+  $('chipT').textContent=title();$('chipS').textContent=meta.feature+' · '+names[mode];
+  document.title=symbol()+' · Universal Lab';
+  if(groupName?.isConnected)groupName.textContent=title();
+  if(readout?.isConnected)readout.textContent=selection?info(selection):loadError||(!meta.interactive&&!table?'Loading character table…':mode==='action'?'Tap the plane to select an orbit seed.':'Tap a landmark to inspect it.');
   legend();
  }
  function draw(g){
@@ -73,40 +76,49 @@ window.GroupViewer=(()=>{
  function pick(px,py){
   if(mode==='action'){probe=toWorld(px,py);rebuild(false);selection=points.at(-1);}
   else{let best=16*DPR;selection=null;if(landmarks||mode!=='geometry')for(const p of points){const [x,y]=toScreen(...p.xy),d=Math.hypot(x-px,y-py);if(d<best){best=d;selection=p;}}}
-  refresh();needDraw=true;
+  refresh();needDraw=true;if(selection&&(!readout?.isConnected||readout.closest('#unified-panel')?.hidden))toast(info(selection));
  }
  function snap(){if(!landmarks)return;let best=8*DPR,hit=null;for(const p of points){const d=Math.hypot(p.xy[0]-view.cx,p.xy[1]-view.cy)*Wd/view.w;if(d<best){best=d;hit=p;}}if(hit){selection=hit;[view.cx,view.cy]=selection.xy;refresh();needDraw=true;}}
  function hash(){const h=new URLSearchParams({group:meta.id,gi:mode,x:view.cx,y:view.cy,w:view.w,r:view.a,gl:+landmarks,ga:+axes});if(meta.parameter)h.set('gn',n);return '#'+h;}
- function setMode(value){if(!modes.includes(value))return;mode=value;rebuild();controls.value=mode;}
+ function setMode(value){if(!modes.includes(value))return;mode=value;rebuild();if(controls?.isConnected)controls.value=mode;}
+ function back(){if(history.state?.labFromAtlas===true)history.back();else location.href='../mathematical-atlas/#cat=groups';}
+ function picture(){
+  draw(ctx);
+  cv.toBlob(blob=>{if(!blob){toast('Could not capture picture');return;}const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download=meta.id+(meta.parameter?'-'+n:'')+'-'+mode+'.png';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),30000);},'image/png');
+ }
+ function mount(k,actions,action,close,mountCoordinateJump){
+  const node=(tag,text)=>{const e=document.createElement(tag);if(text)e.textContent=text;return e;};
+  if(k==='layers'){
+   groupName=node('strong',title());actions.append(groupName);
+   const label=node('label','Layer');controls=node('select');controls.id='group-instrument';controls.setAttribute('aria-label','Group layer');
+   for(const m of modes){const opt=node('option',names[m]);opt.value=m;controls.append(opt);}
+   controls.value=mode;controls.onchange=()=>setMode(controls.value);label.append(controls);actions.append(label);
+   if(meta.parameter){const l=node('label','Group parameter n'),input=node('input');input.type='number';input.min=2;input.max=32;input.step=1;input.value=n;input.setAttribute('aria-label','Group parameter n');input.onchange=()=>{n=AtlasGroups.nOf(meta,input.value);input.value=n;rebuild();};l.append(input);actions.append(l);}
+   const overlays=node('details');overlays.open=true;overlays.append(node('summary','Independent overlays'));
+   for(const [label,value,fn] of [['Axes',axes,v=>axes=v],['Landmarks',landmarks,v=>landmarks=v]]){const l=node('label'),c=node('input');c.type='checkbox';c.checked=value;c.onchange=()=>{fn(c.checked);needDraw=true;refresh();writeHash();};l.append(c,label);overlays.append(l);}
+   actions.append(overlays);
+   const desc=node('small',[meta.feature,meta.relations,meta.note].filter(Boolean).join(' · '));actions.append(desc);
+   readout=node('small');readout.id='group-readout';readout.setAttribute('role','status');actions.append(readout);refresh();
+  }
+  if(k==='navigation'){
+   mountCoordinateJump(actions,{value:view.cx+', '+view.cy,help:'Cartesian coordinates in the group representation.',go:(coordinate,width)=>{const p=parseC(coordinate),w=width.trim()===''?view.w:Number(width);if(!p||!Number.isFinite(w)||w<=0)return 'Enter a valid complex coordinate and positive width.';Object.assign(view,{cx:p.re,cy:p.im,w,a:0});clampView();needDraw=true;writeHash();return null;}});
+   action('Reset view',()=>{Object.assign(view,HOME);needDraw=true;writeHash();close();});
+   action('Copy link',()=>navigator.clipboard.writeText(new URL(hash(),location.href).href).then(()=>toast('Copied link')).catch(()=>toast('Could not copy link')));
+   action('Back to Atlas',()=>{close();back();});
+   action('☆ Favorite group',async()=>{try{const id='group:'+meta.id;await AtlasStore.setFavorite(id,!AtlasStore.favorite(id));syncStar();}catch(e){toast(e.message);}});
+   const star=actions.lastElementChild;star.setAttribute('aria-label','Favorite group');
+   const syncStar=()=>{const on=AtlasStore.favorite('group:'+meta.id);star.textContent=on?'★ Favorite group':'☆ Favorite group';star.setAttribute('aria-pressed',String(on));};
+   if(window.AtlasStore)AtlasStore.open().then(syncStar).catch(()=>{star.disabled=true;});else star.disabled=true;
+  }
+ }
  function boot(){
-  document.body.classList.add('group-object');document.title=meta.sym+' · Universal Lab';$('cfg').classList.remove('on');started=true;cfg.clean=false;
-  const style=document.createElement('style');style.textContent=`
-   body.group-object #cfg,body.group-object #experiment,body.group-object #unified-panel,body.group-object #pop,body.group-object #tools,body.group-object #zoomLimitMarker,body.group-object #chip{display:none!important}
-   body.group-object #c{position:fixed;top:var(--viewer-top,60px);height:calc(100dvh - var(--viewer-top,60px) - 132px);width:100%;left:0;bottom:auto}
-   #group-panel{position:fixed;z-index:12;bottom:0;left:0;right:0;background:#101827ed;color:#e5edf7;border-top:1px solid #36445b;padding:8px 12px max(10px,env(safe-area-inset-bottom));font:14px system-ui;max-height:42vh;overflow:auto}
-   #group-panel .group-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:4px 0}#group-panel select,#group-panel button,#group-panel input[type=number]{background:#1b293c;color:#edf5ff;border:1px solid #455570;border-radius:7px;padding:6px;font:inherit;min-height:32px}
-   #group-panel a{color:#9ccaff}#group-panel label{display:inline-flex;align-items:center;gap:4px}#group-panel small{display:block;overflow-wrap:anywhere}#group-panel details{margin:5px 0}body.group-object #layerLegend{bottom:150px!important;max-height:30vh;overflow:auto}
-  `;document.head.append(style);
-  panel=document.createElement('section');panel.id='group-panel';
-  const head=document.createElement('div');head.className='group-row';const back=document.createElement('a');back.href='../mathematical-atlas/#cat=groups';back.textContent='← Atlas';const title=document.createElement('strong');title.id='group-name';title.textContent=meta.sym+' · '+meta.name;head.append(back,title);
-  const row=document.createElement('div');row.className='group-row';controls=document.createElement('select');controls.id='group-instrument';controls.setAttribute('aria-label','Instrument');for(const m of modes){const o=document.createElement('option');o.value=m;o.textContent=names[m];controls.append(o);}controls.value=mode;controls.onchange=()=>setMode(controls.value);row.append(controls);
-  const btn=(label,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;b.onclick=fn;return b;};
-  const star=btn('☆',async()=>{try{const id='group:'+meta.id;await AtlasStore.setFavorite(id,!AtlasStore.favorite(id));syncStar();}catch(e){toast(e.message);}});star.setAttribute('aria-label','Favorite group');head.append(star);
-  const syncStar=()=>{const on=AtlasStore.favorite('group:'+meta.id);star.textContent=on?'★':'☆';star.setAttribute('aria-pressed',String(on));};
-  AtlasStore.open().then(syncStar).catch(()=>{star.disabled=true;});
-  row.append(btn('Reset view',()=>{Object.assign(view,HOME);needDraw=true;writeHash();}),btn('Copy link',()=>navigator.clipboard.writeText(location.href).catch(()=>toast('Could not copy link'))));
-  const detail=document.createElement('details');const summary=document.createElement('summary');summary.textContent='Controls & group information';detail.append(summary);
-  const desc=document.createElement('small');desc.textContent=[meta.feature,meta.relations,meta.note].filter(Boolean).join(' · ');detail.append(desc);
-  const toggles=document.createElement('div');toggles.className='group-row';
-  if(meta.parameter){const label=document.createElement('label'),input=document.createElement('input');input.type='number';input.min=2;input.max=32;input.value=n;input.setAttribute('aria-label','Group parameter n');input.style.width='65px';input.onchange=()=>{n=AtlasGroups.nOf(meta,input.value);input.value=n;rebuild();};label.append('n',input);toggles.append(label);}
-  for(const [label,value,fn] of [['Axes',axes,v=>axes=v],['Landmarks',landmarks,v=>landmarks=v]]){const l=document.createElement('label'),c=document.createElement('input');c.type='checkbox';c.checked=value;c.onchange=()=>{fn(c.checked);needDraw=true;refresh();writeHash();};l.append(c,label);toggles.append(l);}
-  detail.append(toggles);
-  readout=document.createElement('small');readout.id='group-readout';readout.setAttribute('role','status');panel.append(head,row,readout,detail);document.body.append(panel);
+  document.body.classList.add('group-object');$('cfg').classList.remove('on');started=true;cfg.clean=false;
+  const style=document.createElement('style');style.textContent='body.group-object #cfg,body.group-object #experiment,body.group-object #pop,body.group-object #zoomLimitMarker{display:none!important}';document.head.append(style);
   new ResizeObserver(()=>{if(Math.round(cv.clientWidth*DPR)!==Wd||Math.round(cv.clientHeight*DPR)!==Hd)resize();}).observe(cv);
   rebuild();resize();setHome();Object.assign(view,HOME);
   if(meta.interactive&&['x','y','w'].every(k=>q.has(k)&&Number.isFinite(+q.get(k)))&&+q.get('w')>0){Object.assign(view,{cx:+q.get('x'),cy:+q.get('y'),w:+q.get('w'),a:Number.isFinite(+q.get('r'))?+q.get('r'):0});clampView();}
   needDraw=true;
   if(!meta.interactive)fetch('../simple-groups/chartables/'+meta.table+'.json').then(r=>{if(!r.ok)throw Error('HTTP '+r.status);return r.json();}).then(t=>{table=t;rebuild();if(q.has('w')&&Number.isFinite(+q.get('w'))&&+q.get('w')>0&&Number.isFinite(+q.get('x'))&&Number.isFinite(+q.get('y'))){Object.assign(view,{cx:+q.get('x'),cy:+q.get('y'),w:+q.get('w'),a:Number.isFinite(+q.get('r'))?+q.get('r'):0});clampView();needDraw=true;}}).catch(e=>{loadError='Character table unavailable: '+e.message;refresh();});
  }
- return {active,boot,draw,pick,snap,hash,legend,setHome,meta,get mode(){return mode;},get points(){return points;},get model(){return model;}};
+ return {active,boot,mount,picture,back,draw,pick,snap,hash,legend,setHome,meta,get mode(){return mode;},get points(){return points;},get model(){return model;}};
 })();
