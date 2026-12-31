@@ -1,14 +1,14 @@
 {
  "schemaVersion": 1,
  "note": "Generated. Every record of every source, and the object it became.",
- "records": 1878,
+ "records": 1891,
  "categories": {
   "families": {
-   "total": 25,
+   "total": 27,
    "landmarks": 0
   },
   "systems": {
-   "total": 1732,
+   "total": 1743,
    "landmarks": 1506
   },
   "functions": {
@@ -42,16 +42,16 @@
    "resolved": 4
   },
   "fk:": {
-   "source": 93,
-   "resolved": 93
+   "source": 103,
+   "resolved": 103
   },
   "poly:": {
    "source": 34,
    "resolved": 34
   },
   "param:": {
-   "source": 1446,
-   "resolved": 1446
+   "source": 1457,
+   "resolved": 1457
   },
   "dict:": {
    "source": 22,
@@ -166,6 +166,46 @@
   {
    "legacy": "param:newton-p2-lower",
    "object": "system:newton:newton-non-root-2-cycle"
+  },
+  {
+   "legacy": "param:logsine-zero",
+   "object": "system:logsine:logsine-zero-view"
+  },
+  {
+   "legacy": "param:logsine-minus-one",
+   "object": "system:logsine:logsine-minus-one-view"
+  },
+  {
+   "legacy": "param:logsine-fixed-0",
+   "object": "system:logsine:logsine-fixed-0-view"
+  },
+  {
+   "legacy": "param:logsine-fixed-1",
+   "object": "system:logsine:logsine-fixed-1-view"
+  },
+  {
+   "legacy": "param:logsine-fixed-2",
+   "object": "system:logsine:logsine-fixed-2-view"
+  },
+  {
+   "legacy": "param:logchirp-zero",
+   "object": "system:logchirp:logchirp-zero-view"
+  },
+  {
+   "legacy": "param:logchirp-minus-one",
+   "object": "system:logchirp:logchirp-minus-one-view"
+  },
+  {
+   "legacy": "param:logchirp-plus-one",
+   "object": "system:logchirp:logchirp-plus-one-view"
+  },
+  {
+   "legacy": "param:logchirp-fixed-0",
+   "object": "system:logchirp:logchirp-fixed-0-view"
+  },
+  {
+   "legacy": "param:logchirp-fixed-1",
+   "object": "system:logchirp:logchirp-fixed-1-view"
   },
   {
    "legacy": "poly:quadratic",

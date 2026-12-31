@@ -262,3 +262,26 @@ test('PR smoke: Laurent: native planes, Atlas editor and one explicit research d
     await page.goto(BASE+'mathematical-atlas/'+href.split('#')[1].replace(/^/,'#'));await page.getByLabel('Coefficient a (complex)').waitFor();
   }finally{await browser.close();}
 });
+
+test('Logarithmic families: native parameter and dynamical planes, shared layers and landmarks',async()=>{
+  const browser=await chromium.launch({headless:true,...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{})});
+  try{
+    const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+    const errors=[];page.on('pageerror',e=>errors.push(e.message));
+    for(const id of ['logsine','logchirp']){
+      await page.goto(BASE+'birth-of-structure-lab/#f='+id+'&kp=0,0&m=waves&x=0&y=0&w=4&r=0&it=24',{waitUntil:'load'});
+      await settle(page);
+      assert.deepEqual(await page.evaluate(()=>[cfg.fractal,cfg.mode,cfg.fk[cfg.fractal].c]),[id,'waves',{re:0,im:0}]);
+      await page.getByRole('button',{name:'Navigation',exact:true}).click();
+      await page.getByRole('button',{name:'Parameter plane at this c'}).click();
+      await settle(page);
+      assert.equal(await page.evaluate(()=>cfg.fractal),id+'param');
+      assert.ok(await page.evaluate(()=>JuliaAlbumMarkers.overviewItems(cfg).some(p=>p.re===0&&p.im===0)));
+      await page.goto(BASE+'mathematical-atlas/#id=space:'+id,{waitUntil:'load'});
+      await page.waitForFunction(()=>window.AtlasApp?.ready);
+      assert.match(await page.locator('[data-open=param]').getAttribute('href'),new RegExp('f='+id+'param'));
+      assert.match(await page.locator('[data-open=dyn]').getAttribute('href'),new RegExp('f='+id));
+    }
+    assert.deepEqual(errors,[]);
+  }finally{await browser.close();}
+});

@@ -24,7 +24,7 @@
 function familyKernel(scope){
 'use strict';
 const TAU=6.283185307179586, PI=3.141592653589793, LN2=0.6931471805599453, LN10=2.302585092994046;
-const SINE=1, MCM=2, TAN=3, NEWTON=4, ELLIPTIC=5, ANTI=6, CUBIC=7, COMPOSITION=8, UNIVERSAL=9, RATIONAL=10, ZETA=11, IKEDA=12, HENON=13, UFP=14, MOON=15, FNEW=16, GENERAL=17, JOUK=18, EINV=19, LAURENT=20;
+const SINE=1, MCM=2, TAN=3, NEWTON=4, ELLIPTIC=5, ANTI=6, CUBIC=7, COMPOSITION=8, UNIVERSAL=9, RATIONAL=10, ZETA=11, IKEDA=12, HENON=13, UFP=14, MOON=15, FNEW=16, GENERAL=17, JOUK=18, EINV=19, LAURENT=20, LOGSINE=21, LOGCHIRP=22;
 // States (see STATES in the registry for the wording shown to people)
 const S_ESCAPE=1, S_CYCLE=2, S_ROOT=3, S_POLE=4, S_EXCURSION=5, S_INVALID=6, S_BOUNDED=7, S_LARGE=8, S_DEGENERATE=9, S_EXPANDED=10, S_UNRESOLVED=11, S_EXCLUDED=12, S_ESSENTIAL=13;
 const PMAX=512;
@@ -108,7 +108,7 @@ function setParam(P,re,im){
     }else{P.sx=a>0&&n>1&&!b?0:1;P.sy=0;}
     P.sdx=P.sdy=0;P.ready=true;return;
   }
-  if(fam===EINV){ P.sx=re; P.sy=im; P.sdx=1; P.sdy=0; } else if(fam===JOUK){ P.sx=1; P.sy=P.sdx=P.sdy=0; P.cmag=Math.hypot(re,im); P.R=Math.max(2,P.cmag+2); P.ux=P.cmag?re/P.cmag:1; P.uy=P.cmag?im/P.cmag:0; } else if(fam===FNEW){P.sx=.1;P.sy=.04;P.sdx=P.sdy=0;P.degenerate=!re&&!im;} else if(fam===MOON){P.sx=P.startX;P.sy=P.startY;P.sdx=P.sdy=0;} else if(fam===UFP){P.sx=P.sy=P.sdx=P.sdy=0;} else if(fam===HENON){P.sx=P.sy=P.sdx=P.sdy=0;} else if(fam===IKEDA){ P.sx=P.sy=P.sdx=P.sdy=0; } else if(fam===RATIONAL){ P.sx=P.sy=P.sdx=P.sdy=0; P.degenerate=P.br*re-P.bi*im===1&&P.br*im+P.bi*re===0; P.R=Math.max(2,Math.hypot(re,im)+1); P.R2=P.R*P.R; } else if(fam===UNIVERSAL){ P.sx=0; P.sy=0; P.sdx=0; P.sdy=0; } else if(fam===COMPOSITION){
+  if(fam===LOGSINE||fam===LOGCHIRP){P.sx=re+1;P.sy=im;P.sdx=1;P.sdy=0;} else if(fam===EINV){ P.sx=re; P.sy=im; P.sdx=1; P.sdy=0; } else if(fam===JOUK){ P.sx=1; P.sy=P.sdx=P.sdy=0; P.cmag=Math.hypot(re,im); P.R=Math.max(2,P.cmag+2); P.ux=P.cmag?re/P.cmag:1; P.uy=P.cmag?im/P.cmag:0; } else if(fam===FNEW){P.sx=.1;P.sy=.04;P.sdx=P.sdy=0;P.degenerate=!re&&!im;} else if(fam===MOON){P.sx=P.startX;P.sy=P.startY;P.sdx=P.sdy=0;} else if(fam===UFP){P.sx=P.sy=P.sdx=P.sdy=0;} else if(fam===HENON){P.sx=P.sy=P.sdx=P.sdy=0;} else if(fam===IKEDA){ P.sx=P.sy=P.sdx=P.sdy=0; } else if(fam===RATIONAL){ P.sx=P.sy=P.sdx=P.sdy=0; P.degenerate=P.br*re-P.bi*im===1&&P.br*im+P.bi*re===0; P.R=Math.max(2,Math.hypot(re,im)+1); P.R2=P.R*P.R; } else if(fam===UNIVERSAL){ P.sx=0; P.sy=0; P.sdx=0; P.sdy=0; } else if(fam===COMPOSITION){
     P.sx=0; P.sy=0; P.sdx=0; P.sdy=0;
   } else if(fam===ANTI){
     P.sx=0; P.sy=0; P.sdx=0; P.sdy=0;
@@ -361,6 +361,21 @@ function inversionExponent(P,x,y){
 }
 function evalF(P,x,y,wantG){
   const fam=P.fam, lr=P.lr, li=P.li;
+  if(fam===LOGSINE||fam===LOGCHIRP){
+    // Principal analytic logarithm on C minus the nonpositive real axis.
+    PDIST=Infinity; GX=1; GY=0;
+    if(y===0&&x<=0)return 5;
+    const r=Math.hypot(x,y); if(!r||!Number.isFinite(r))return 3;
+    const a=Math.log(r),b=Math.atan2(y,x),q=fam===LOGCHIRP;
+    const u=q?a*a-b*b:a,v=q?2*a*b:b;
+    if(Math.abs(v)>690)return 3; // numerical range, not certified escape
+    const sn=Math.sin(u),cs=Math.cos(u),ch=Math.cosh(v),sh=Math.sinh(v);
+    FX=lr+sn*ch;FY=li+cs*sh;
+    const cr=cs*ch,ci=-sn*sh,tr=q?2*a:1,ti=q?2*b:0;
+    const dr=cr*tr-ci*ti,di=cr*ti+ci*tr;
+    DX=(dr*(x/r)+di*(y/r))/r;DY=(di*(x/r)-dr*(y/r))/r;
+    return Number.isFinite(FX)&&Number.isFinite(FY)&&Number.isFinite(DX)&&Number.isFinite(DY)?0:3;
+  }
   if(fam===FNEW){
     P.rootHit=false;
     PDIST=Infinity;
@@ -801,6 +816,7 @@ function nativeOrbit(P,x,y,dr,di,param,maxIt,fixed=false){
       if(!n){P.phase=moonArg;P.magnitude=moonLog;P.tile=moonTile;}
       if(moonHit){state=S_ROOT;oConv=n;break;}
     }
+    if(st===5){ state=S_EXCLUDED; oT=oConv=n; break; }
     if(st===4){ state=S_ESSENTIAL; oT=oConv=n; break; }
     if(st===1){ state=S_POLE; oT=n+1; oConv=n+1; n++; break; }
     if(st===2){ state=S_INVALID; break; }
@@ -1143,7 +1159,7 @@ const K={}; familyKernel(K);
 const TAU=2*Math.PI;
 const C=(re,im=0)=>({re,im});
 const cAbs=z=>Math.hypot(z.re,z.im);
-const CODES={laurent:20,expinversion:19,joukowski:18,general:17,sine:1,mcmullen:2,tangent:3,moonshine:15,feignewton:16,newton:4,elliptic:5,anti:6,cubic:7,composition:8,universality:9,rational:10,zeta:11,ikeda:12,henon:13,feigenbaumfp:14,feigenbaum4fp:14,feigenbaum6fp:14,feigenbaum12fp:14,gskfp:14};
+const CODES={logsine:21,logchirp:22,laurent:20,expinversion:19,joukowski:18,general:17,sine:1,mcmullen:2,tangent:3,moonshine:15,feignewton:16,newton:4,elliptic:5,anti:6,cubic:7,composition:8,universality:9,rational:10,zeta:11,ikeda:12,henon:13,feigenbaumfp:14,feigenbaum4fp:14,feigenbaum6fp:14,feigenbaum12fp:14,gskfp:14};
 const STATES=['','certified escape','attracting cycle (numerical)','converged to a root','pole reached (orbit ends at ∞)','large finite excursion (numerical cutoff, not proven escape)','overflow or invalid evaluation','iteration budget exhausted, bounded (unresolved)','iteration budget exhausted, large (unresolved)','degenerate parameter','strong expansion: |D| > e⁴⁰ before a decision (numerical cutoff, unresolved)','evaluation unresolved (continuation budget, range, precision or accumulated orbit uncertainty; not a singularity)','established outside the analytic domain','essential singularity at z = 0 (undefined)'];
 const STATE_RGB=[[0,0,0],[90,130,235],[70,140,255],[255,214,120],[255,70,170],[210,120,60],[150,30,95],[120,120,128],[150,90,170],[60,60,60],[95,80,70],[112,48,150],[245,245,245],[245,90,200]];
 const ROUTES=['','critical value beyond the certified radius R','critical value in the certified trap disk','critical orbit enters the trap disk later','critical orbit crosses R later, trap disk not seen'];
@@ -1327,7 +1343,16 @@ const ufpUnrestricted=fam=>ufpModel(fam)?.evaluation==='unrestricted';
 // binary64 and a large jump is reported as magnitude growth rather than overflow (degree 128 → about 154; degree 14 → 10³)
 const ufpMagnitudeCut=m=>Math.min(1e3,10**(280/(m.criticalDegree*(m.series.coefficients.length-1))));
 const HENON_LAYERS=['fhenonplus','fhenonminus','fhenonboth','fhenonproduct','fhenondust'];
+function logarithmicFamily(id,title,rule){
+  return {id,title,rule,album:'../mathematical-atlas/#space='+id,defaults:{c:C(0)},params:[{key:'c',label:'Parameter c',type:'complex'}],
+    distinguished:'Orbit of critical value c + 1 (one probe, not a connectivity test). Principal analytic Log; nonpositive real axis excluded.',
+    spaces:{
+      parameter:{id:id+'param',title:'Parameter c-plane',catalogTitle:title+' parameter plane',description:'Pixel = c; orbit starts at c + 1. Numerical recurrence, no certified escape.',defaultLayer:'fcycle',layers:['fcycle',...COMMON_SENS,SPH,'fstate','fperiod','fspeed','fexcursion'],view:{cx:0,cy:0,w:5},markers:[]},
+      dynamical:{id,title:'Dynamical plane',catalogTitle:title,description:'Pixel = z₀. Principal analytic Log on the slit plane; the cut and branch point 0 are excluded, not poles.',defaultLayer:'waves',layers:['fbasin',...COMMON_SENS,SPH,'fstate','fperiod','fspeed','fexcursion'],view:{cx:0,cy:0,w:4},markers:['branch-points','branch-cut','critical-points','critical-values','orbit']}}};
+}
 const FAMILIES={
+  logsine:logarithmicFamily('logsine','Logarithmic sine','sin(Log z) + c'),
+  logchirp:logarithmicFamily('logchirp','Logarithmic chirp map','sin((Log z)²) + c'),
   laurent:{id:'laurent',title:'Laurent rational maps',rule:'a zⁿ + b/zᵐ + c',album:'../mathematical-atlas/#space=laurent',
     defaults:{a:C(1),b:C(.03),n:2,m:1,c:C(-.75)},
     params:[{key:'a',label:'Coefficient a',type:'complex',family:true},{key:'b',label:'Coefficient b',type:'complex',family:true},{key:'n',label:'Power n',type:'int',min:1,max:8,family:true},{key:'m',label:'Pole order m',type:'int',min:1,max:8,family:true},{key:'c',label:'Parameter c',type:'complex'}],
@@ -1599,7 +1624,7 @@ function laurentEquivalent(raw){
 // opt.ret = {period, q, scale} (see returnOf): the kernel then iterates the renormalized return map
 function workerParams(spaceId,fkAll,opt={}){
   const s=SPACES[spaceId], fam=s.family, p=normalized(fam,fkAll?.[fam]), k=paramKey(fam);
-  const P={fam:CODES[fam],space:s.kind==='parameter'?0:1,maxIt:opt.maxIt||300,nch:fam==='ikeda'||fam==='anti'||fam==='elliptic'&&s.kind==='parameter'?12:6,imCut:64,reCut:1e8,dcut:['mcmullen','anti','cubic','joukowski'].includes(fam)?0:DCUT,lr0:p[k]?.re||0,li0:p[k]?.im||0,ready:false,relativeBranch:spaceId==='composition'&&[1,-1].includes(opt.relativeBranch)?opt.relativeBranch:0,compare:!!opt.compare||fam==='joukowski'&&s.kind==='parameter',dominance:spaceId==='composition'&&!!opt.dominance};
+  const P={fam:CODES[fam],space:s.kind==='parameter'?0:1,maxIt:opt.maxIt||300,nch:fam==='ikeda'||fam==='anti'||fam==='elliptic'&&s.kind==='parameter'?12:6,imCut:64,reCut:1e8,dcut:['mcmullen','anti','cubic','joukowski','logsine','logchirp'].includes(fam)?0:DCUT,lr0:p[k]?.re||0,li0:p[k]?.im||0,ready:false,relativeBranch:spaceId==='composition'&&[1,-1].includes(opt.relativeBranch)?opt.relativeBranch:0,compare:!!opt.compare||fam==='joukowski'&&s.kind==='parameter',dominance:spaceId==='composition'&&!!opt.dominance};
   if(fam==='universality'){const m=UNIVERSAL_MODELS.find(m=>m.id===p.model);P.coefficients=m.a;P.criticalDegree=m.d;P.guard=m.guard;P.dcut=0;if(p.imported){const u=p.imported;P.imported=true;P.criticalDegree=u.d;if(u.kind==='return'){P.direct=u;P.guard=1e6;}else{P.coefficients=u.b.flat();P.guard=u.radius;
     if(isUnstableH(p)&&!opt.ret){
       // At r=5 the leading term exceeds the sum of the lower magnitudes
@@ -1672,6 +1697,7 @@ const returnKey=c=>{ const s=SPACES[c.fractal]; return s?JSON.stringify([s.id,no
 function returnBlocked(c){
   const s=SPACES[c.fractal];
   if(!s||s.kind!=='dynamical') return 'Return maps live in dynamical planes.';
+  if(['logsine','logchirp'].includes(s.family))return 'No return-map renormalization provider for the logarithmic families; spatial magnification is available.';
   if(s.family==='laurent') return 'No renormalization provider is declared for Laurent rational maps.';
   if(s.family==='expinversion') return 'Exponential Inversion return maps are not supported yet. Only spatial magnification is available; zero is an essential singularity for nonzero λ, not a critical point.';
   if(s.family==='henon') return 'The Hénon state is the pair (z, w) in ℂ²; one complex coordinate of it is not a map of the plane.';
@@ -1716,6 +1742,7 @@ function ruleText(spaceId,fkAll){
   if(fam==='zeta')return FAMILIES.zeta.rule;
   if(fam==='henon')return FAMILIES[fam].rule+' · a = '+p.memory+' · initial w = '+cText(p.w)+(s.kind==='dynamical'?' · c = '+cText(p.c):'');
   if(fam==='ikeda')return FAMILIES[fam].rule+(s.kind==='dynamical'?' · c = '+cText(p.c):'');
+  if(['logsine','logchirp'].includes(fam))return FAMILIES[fam].rule+(s.kind==='dynamical'?' · c = '+cText(p.c):'');
   if(fam==='expinversion')return 'λ exp(1/z'+(p.m===1?'':sup(p.m))+') + c · λ = '+cText(p.lambda)+(s.kind==='dynamical'?' · c = '+cText(p.c):'');
   if(fam==='joukowski'){const power=p.n===1?'':sup(p.n);return 'z'+power+' + 1/z'+power+' + c · degree '+2*p.n+(s.kind==='dynamical'?' · c = '+cText(p.c):'');}
   if(fam==='rational')return FAMILIES[fam].rule+' · b = '+cText(p.b)+(s.kind==='dynamical'?' · c = '+cText(p.c):'');
@@ -1753,7 +1780,7 @@ function iterations(spaceId,w,homeW,fk,ret){
   if(ret){ const auto=iterations(spaceId,w,homeW,fk); return Math.round(Math.min(auto,Math.max(12,returnBudget(SPACES[spaceId].family,auto)/ret.period))); }
   if(spaceId==="universality"&&fk?.universality?.imported?.walk)return 96;
   if(spaceId==="universality")return UNIVERSAL_MODELS.find(m=>m.id===normalized("universality",fk?.universality).model).n;
-  const s=SPACES[spaceId], base={laurent:300,expinversion:120,general:300,feigenbaumfp:96,feigenbaum4fp:96,feigenbaum6fp:96,feigenbaum12fp:96,gskfp:96,henon:48,zeta:24,ikeda:40,rational:300,joukowski:300,universality:27,composition:300,anti:300,cubic:300,sine:300,mcmullen:s.kind==='parameter'?500:300,tangent:300,feignewton:64,moonshine:64,newton:120,elliptic:s.kind==='parameter'?160:200}[s.family];
+  const s=SPACES[spaceId], base={logsine:120,logchirp:120,laurent:300,expinversion:120,general:300,feigenbaumfp:96,feigenbaum4fp:96,feigenbaum6fp:96,feigenbaum12fp:96,gskfp:96,henon:48,zeta:24,ikeda:40,rational:300,joukowski:300,universality:27,composition:300,anti:300,cubic:300,sine:300,mcmullen:s.kind==='parameter'?500:300,tangent:300,feignewton:64,moonshine:64,newton:120,elliptic:s.kind==='parameter'?160:200}[s.family];
   return Math.round(Math.min(4000,base*(1+0.6*Math.max(0,Math.log10(homeW/w)))));
 }
 
@@ -1887,7 +1914,8 @@ function classifyPoint(c,re,im,maxIt=4000){
   else if(st===3&&fam==='moonshine')t='Reached τ ≈ '+cText(C(out[6],out[7]))+' after '+out[9]+' steps';
   else if(st===3) t+=' r'+'₁₂₃'[out[10]-1]+' after '+out[9]+' steps';
   if(st===1) t+=' after '+out[0]+' steps'+(fam==='mcmullen'&&s.kind==='parameter'&&out[10]?' · '+ROUTES[out[10]]:out[10]===2?' · through the trap disk':'');
-  if(fam==='moonshine'&&st===12)t='Outside the Poincaré disk';
+  if(['logsine','logchirp'].includes(fam)&&st===12)t='Reached the excluded logarithm branch cut or branch point';
+  else if(fam==='moonshine'&&st===12)t='Outside the Poincaré disk';
   else if(fam==='moonshine'&&st===5)t='Left the upper half-plane at step '+out[0];
   else if(fam==='zeta'&&st===5)t='Outside numerical domain (not escape) at step '+out[0];
   else if(fam==='universality'&&st===5)t='Outside exploratory model guard (not escape)';
@@ -1934,7 +1962,7 @@ function selectedCycle(c,re,im,maxIt=4000){
 }
 // parameter planes: the orbit of the plane's distinguished point for the parameter (re, im), in dynamical coordinates;
 // null where the plane follows several inequivalent orbits (elliptic: three critical values)
-const SEED_LABELS={laurent:'principal critical point or fixed probe 1 if no finite critical point',expinversion:'orbit of the finite asymptotic value c',feignewton:"Fixed probe 0.1 + 0.04i",moonshine:'Selected Moonshine start',sine:'orbit of the critical value λ',tangent:'orbit of the asymptotic value iλ',mcmullen:'orbit of the free critical point',newton:'orbit of the free critical point 0',
+const SEED_LABELS={logsine:"orbit of critical value c + 1",logchirp:"orbit of critical value c + 1",laurent:'principal critical point or fixed probe 1 if no finite critical point',expinversion:'orbit of the finite asymptotic value c',feignewton:"Fixed probe 0.1 + 0.04i",moonshine:'Selected Moonshine start',sine:'orbit of the critical value λ',tangent:'orbit of the asymptotic value iλ',mcmullen:'orbit of the free critical point',newton:'orbit of the free critical point 0',
   general:'fixed probe 0',anti:'orbit of the critical point 0',cubic:'orbit of a critical value',composition:'orbit of the fixed probe 0',rational:'orbit of the critical point 0',joukowski:'orbit of the critical point +1 (critical value c + 2)',ikeda:'orbit of the zero-field probe',henon:'orbit of the initial state (0, w), z coordinate'};
 function distinguishedOrbit(c,re,im,count=200){
   const s=SPACES[c.fractal]; if(!s||s.kind!=='parameter'||!SEED_LABELS[s.family]) return null;
@@ -2002,7 +2030,7 @@ function verifyPreset(e){
 }
 
 /* ---------- markers (optional overlays; all off by default) ---------- */
-const MARKERS={'distinguished-start':'Distinguished orbit start',essential:'Essential singularity',preimages:'Preimages of the pin',attractors:'Attracting cycles from critical points','zeta-lines':'Critical line and strip','zeta-fixed':'Known fixed point',symmetry:'Symmetry axes',exceptional:'Exceptional parameters','critical-points':'Critical points','critical-values':'Critical values','asymptotic-values':'Asymptotic values',poles:'Poles',roots:'Roots','escape-circle':'Certified escape circle and trap disk',cell:'Fundamental cell',lattice:'Lattice points (poles)','half-periods':'Half-periods (critical points)',orbit:'Orbit of the pin','fixed-points':'Fixed points','local-disk':'Local series disk (|z| ≤ 2)'};
+const MARKERS={'branch-points':'Branch points','branch-cut':'Branch cut','distinguished-start':'Distinguished orbit start',essential:'Essential singularity',preimages:'Preimages of the pin',attractors:'Attracting cycles from critical points','zeta-lines':'Critical line and strip','zeta-fixed':'Known fixed point',symmetry:'Symmetry axes',exceptional:'Exceptional parameters','critical-points':'Critical points','critical-values':'Critical values','asymptotic-values':'Asymptotic values',poles:'Poles',roots:'Roots','escape-circle':'Certified escape circle and trap disk',cell:'Fundamental cell',lattice:'Lattice points (poles)','half-periods':'Half-periods (critical points)',orbit:'Orbit of the pin','fixed-points':'Fixed points','local-disk':'Local series disk (|z| ≤ 2)'};
 // points/segments inside the box [x0,x1]×[y0,y1] (world coordinates), capped
 function markers(c,kind,box){
   const r=returnOf(c); if(!r) return nativeMarkers(c,kind,box);
@@ -2014,6 +2042,30 @@ function markers(c,kind,box){
 function nativeMarkers(c,kind,box){
   const s=SPACES[c.fractal]; if(!s) return [];
   const fam=s.family, p=normalized(fam,c.fk?.[fam]), out=[], cap=400;
+  if(fam==='logsine'||fam==='logchirp'){
+    if(s.kind==='parameter')return [];
+    if(kind==='branch-points')return [{x:0,y:0,label:'Logarithmic branch point 0'}];
+    if(kind==='branch-cut')return [{segment:true,x:Math.min(-1,box?.x0??-1),y:0,x2:0,y2:0,label:'Excluded real branch cut'}];
+    if(kind==='critical-values')return (fam==='logchirp'?[-1,0,1]:[-1,1]).map(k=>({x:p.c.re+k,y:p.c.im,label:'Critical value c '+(k===0?'':k>0?'+ 1':'− 1')}));
+    if(kind!=='critical-points')return [];
+    const lo=Math.max(Number.MIN_VALUE,box?.x0??0),hi=box?.x1??10;
+    // Omit unresolved subpixel points approaching the branch point.
+    const resolution=Math.max(Number.MIN_VALUE,((box?.x1??10)-(box?.x0??0))/1000);
+    const push=(x,y)=>{if(out.length<cap&&x>=(box?.x0??-Infinity)&&x<=hi&&y>=(box?.y0??-Infinity)&&y<=(box?.y1??Infinity))out.push({x,y,label:'Critical point'});};
+    if(fam==='logsine'){
+      if(hi>0)for(let k=Math.ceil((Math.log(Math.max(lo,resolution))-Math.PI/2)/Math.PI);k<=(Math.log(hi)-Math.PI/2)/Math.PI&&out.length<cap;k++)push(Math.exp(Math.PI/2+k*Math.PI),0);
+    }else{
+      push(1,0);
+      for(let k=-3;k<0;k++){const t=Math.sqrt(-Math.PI/2-k*Math.PI);push(Math.cos(t),Math.sin(t));push(Math.cos(t),-Math.sin(t));}
+      if(hi>0)for(const sign of [-1,1]){
+        const a=Math.log(Math.max(lo,resolution)),b=Math.log(hi);
+        const from=Math.max(0,Math.ceil(((sign>0?Math.max(0,a):Math.max(0,-b))**2-Math.PI/2)/Math.PI));
+        const to=Math.floor(((sign>0?Math.max(0,b):Math.max(0,-a))**2-Math.PI/2)/Math.PI);
+        for(let k=from;k<=to&&out.length<cap;k++)push(Math.exp(sign*Math.sqrt(Math.PI/2+k*Math.PI)),0);
+      }
+    }
+    return out;
+  }
   if(fam==='general'){
     if(s.kind==='parameter')return [{x:0,y:0,label:'Zero coefficient'}];
     const {solve,deriv,evalp}=K.poly,a=p.coeff.slice();

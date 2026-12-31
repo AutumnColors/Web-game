@@ -12,9 +12,9 @@ const cText=z=>(+z.re.toPrecision(12))+(z.im<0?' − ':' + ')+Math.abs(+z.im.toP
 let chosenCycle=null;
 const enabled=new Map(), preferences=new Map(), markerCache=new Map();
 try{for(const [id,kinds] of Object.entries(JSON.parse(localStorage.getItem('lab.landmarks.v1')||'{}')))if(Array.isArray(kinds))preferences.set(id,kinds);}catch{}
-const COLORS={preimages:'#65dfff',attractors:'#7ff597','fixed-points':'#e4acff','critical-points':'#ffe08a','critical-values':'#65dfff','asymptotic-values':'#9fe6ff',poles:'#ff5fb4',roots:'#7ff597','escape-circle':'#7fb2ff',cell:'#d7e3ff',lattice:'#ff5fb4','half-periods':'#ffe08a',orbit:'#ffffff',symmetry:'#d7e3ff',exceptional:'#ffe08a',essential:'#ff5fb4','distinguished-start':'#ffffff'};
-const SHAPES={'fixed-points':'circle','zeta-fixed':'circle','critical-points':'filled','half-periods':'filled','critical-values':'circle','asymptotic-values':'circle',poles:'diamond',lattice:'diamond',essential:'diamond',roots:'square','distinguished-start':'circle'};
-const DEFAULT_KINDS=new Set(['critical-points','critical-values','poles','roots','lattice','half-periods','essential','asymptotic-values','distinguished-start']);
+const COLORS={'branch-points':'#ff5fb4','branch-cut':'#ff5fb4',preimages:'#65dfff',attractors:'#7ff597','fixed-points':'#e4acff','critical-points':'#ffe08a','critical-values':'#65dfff','asymptotic-values':'#9fe6ff',poles:'#ff5fb4',roots:'#7ff597','escape-circle':'#7fb2ff',cell:'#d7e3ff',lattice:'#ff5fb4','half-periods':'#ffe08a',orbit:'#ffffff',symmetry:'#d7e3ff',exceptional:'#ffe08a',essential:'#ff5fb4','distinguished-start':'#ffffff'};
+const SHAPES={'branch-points':'diamond','fixed-points':'circle','zeta-fixed':'circle','critical-points':'filled','half-periods':'filled','critical-values':'circle','asymptotic-values':'circle',poles:'diamond',lattice:'diamond',essential:'diamond',roots:'square','distinguished-start':'circle'};
+const DEFAULT_KINDS=new Set(['branch-points','branch-cut','critical-points','critical-values','poles','roots','lattice','half-periods','essential','asymptotic-values','distinguished-start']);
 const markLabel=k=>k==='distinguished-start'?'Distinguished orbit start':k==='critical-search'?'Search additional critical points':FK.MARKERS[k]||k;
 const exponential=()=>cfg.fractal==='exponential';
 const julia=()=>cfg.fractal==='julia'&&Number.isInteger(cfg.juliaPower)&&cfg.juliaPower>=2&&cfg.juliaPower<=64&&!cfg.degreeMode;
@@ -105,7 +105,7 @@ function pointsFor(kind,box){
    const r=FK.returnOf(cfg),q=r?FK.toReturn(r,0,0):[0,0];
    return [{x:q[0],y:q[1],label:'Known critical point 0'}];
  }
- const dynamicBox=['lattice','half-periods','critical-points','critical-search','poles','fixed-points'].includes(kind)&&(FK.isUfp(s.family)||['sine','tangent','elliptic'].includes(s.family));
+ const dynamicBox=['branch-cut','lattice','half-periods','critical-points','critical-search','poles','fixed-points'].includes(kind)&&(FK.isUfp(s.family)||['logsine','logchirp','sine','tangent','elliptic'].includes(s.family));
  const key=JSON.stringify([cfg.fractal,cfg.fk?.[s.family],cfg.renorm,cfg.relativeBranch,kind,dynamicBox?box:null,kind==='preimages'?pin:null]);
  if(markerCache.has(key))return markerCache.get(key);
  const items=kind==='distinguished-start'&&!s.markers?.includes(kind)||kind==='critical-values'&&s.family==='elliptic'?distinguishedMarkers(s):FK.markers(cfg,kind==='critical-search'?'critical-points':kind,kind==='preimages'?{...box,target:pin}:box);
