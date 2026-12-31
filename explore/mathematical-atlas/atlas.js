@@ -38,8 +38,22 @@ function renderList(){
   const more=()=>{ const next=items.slice(shown,shown+60); shown+=next.length; const box=$('list').querySelector(table?'tbody':'.grid'); for(const o of next)box.append(table?tableRow(o):card(o)); $('more').hidden=shown>=n; }; $('more').onclick=more; more();
 }
 const objectURL=o=>o.kind==='group'?L.links(o)[0].url:link({id:o.id});
-const card=o=>el('a',{class:'card',href:objectURL(o),'data-id':o.id},o.invalid?el('div',{class:'pic'}):AtlasPreview.create(o,150),Store.favorite(o.id)?el('span',{class:'star','aria-label':'Favorite'},'★'):null,el('div',{class:'txt'},el('b',{},o.title),el('span',{class:'at'},lineOf(o)),el('span',{class:'fam'},familyTitle(o)),statusOf(o)));
-const tableRow=o=>el('tr',{'data-id':o.id,onclick:e=>{ if(!e.target.closest('a'))location.href=objectURL(o); }},el('td',{},el('a',{href:objectURL(o)},o.title)),el('td',{},lineOf(o)),el('td',{},familyTitle(o)),el('td',{},o.period?String(o.period):''),el('td',{},statusOf(o)));
+const parameterMeta=o=>o.kind==='group'&&window.AtlasGroups?.byId[o.group]?.parameter?AtlasGroups.byId[o.group]:null;
+function groupParameter(o,meta,anchor){
+  const order=el('small',{class:'group-order'}),input=el('input',{type:'number',min:2,max:32,step:1,value:meta.defaultN,'aria-label':meta.name+' parameter n'});
+  const update=()=>{const n=AtlasGroups.nOf(meta,input.value);anchor.href=objectURL(o).split('#')[0]+AtlasGroups.hash(meta,n);order.textContent='Order '+AtlasGroups.order(meta,n);};
+  input.oninput=update;input.onchange=()=>{input.value=AtlasGroups.nOf(meta,input.value);update();};update();
+  return el('div',{class:'group-parameter'},el('label',{},'n',input),order);
+}
+function card(o){
+  const a=el('a',{class:'card',href:objectURL(o),'data-id':o.id},o.invalid?el('div',{class:'pic'}):AtlasPreview.create(o,150),Store.favorite(o.id)?el('span',{class:'star','aria-label':'Favorite'},'★'):null,el('div',{class:'txt'},el('b',{},o.title),el('span',{class:'at'},lineOf(o)),el('span',{class:'fam'},familyTitle(o)),statusOf(o)));
+  const meta=parameterMeta(o);if(!meta)return a;
+  a.className='group-family-link';return el('div',{class:'card group-family-card'},a,groupParameter(o,meta,a));
+}
+function tableRow(o){
+  const a=el('a',{href:objectURL(o)},o.title),meta=parameterMeta(o);
+  return el('tr',{'data-id':o.id,onclick:e=>{if(!e.target.closest('a,.group-parameter'))location.href=a.href;}},el('td',{},a),el('td',{},lineOf(o),meta?groupParameter(o,meta,a):null),el('td',{},familyTitle(o)),el('td',{},o.period?String(o.period):''),el('td',{},statusOf(o)));
+}
 
 /* ---------- my objects ---------- */
 function download(data){ const a=el('a',{href:URL.createObjectURL(new Blob([JSON.stringify(data)],{type:'application/json'})),download:'mathematical-atlas-backup.json'}); document.body.append(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(a.href),5000); }
