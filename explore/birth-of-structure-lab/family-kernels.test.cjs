@@ -809,7 +809,7 @@ test('Exponential Inversion: direct map, analytic derivative, phase and singular
 
 test('parameter slice descriptor follows the typed registry and replaces only the selected coordinate',()=>{
   // Freeze the legacy primary keys independently; kp links must not change.
-  const cFamilies=new Set(['logarithm','logsquared','logsine','logchirp','laurent','moonshine','elliptic','anti','rational','joukowski','expinversion','ikeda','henon']);
+  const cFamilies=new Set(['logarithm','logsquared','competinglogs','breathingchirp','inversechirp','exponentialchirp','scalecollision','logsine','logchirp','laurent','moonshine','elliptic','anti','rational','joukowski','expinversion','ikeda','henon']);
   for(const f of Object.values(FK.FAMILIES)){
     const p=FK.defaults()[f.id], key=cFamilies.has(f.id)?'c':'lambda';
     assert.equal(FK.paramKey(f.id),key,f.id);
@@ -1034,4 +1034,50 @@ test('pure and squared logarithm exact Atlas landmarks and preset checks',()=>{
     else close(K.familyEval(P,1,0).f,[0,0],1e-15,r.id);
   }
   for(const e of require('../../shared/atlas/sources/family-presets.json').entries.filter(e=>['logarithm','logsquared'].includes(e.family)&&e.check))assert.ok(FK.verifyPreset(e).verified,e.id);
+});
+
+test('scale-study maps: independent complex values, derivatives, probe, singularities, and worker parity',()=>{
+  const samples={
+    competinglogs:[[-.6276339060862044,1.2952629127386264],[3.3400959854989596,-1.2569782301862706]],
+    breathingchirp:[[-.2274724792283713,-.236775159729621],[.16222101545213685,1.5006068022946581]],
+    inversechirp:[[1.052554257680416,-.3104807269057871],[-1.2069891852574701,.30064476732608075]],
+    exponentialchirp:[[1.9069279162214074,1.9345949852333248],[-8.796504139389148,-8.64881233997115]],
+    scalecollision:[[-.0913351842902837,.6336099263714585],[1.2955937777070143,-1.695383366062159]]
+  }; // independent 40-digit mpmath values at z=.7+.4i
+  const worker={};vm.runInNewContext('('+FK.kernelSource+')(api)',{api:worker});
+  const records=require('../../shared/parameters/important-parameters.js');
+  for(const [family,[expected,derivative]] of Object.entries(samples)){
+    const c=C(.25,-.4),fk=fkWith(family,c),P=FK.workerParams(family,fk),v=K.familyEval(P,.7,.4);
+    assert.equal(v.status,0);
+    close(v.f,[expected[0]+c.re,expected[1]+c.im],1e-13,family);
+    close(v.d,derivative,1e-12,family+' derivative');close(v.g,[1,0],1e-15);
+    const slit=!['inversechirp','exponentialchirp'].includes(family);
+    assert.equal(K.familyEval(P,0,0).status,slit?5:4);
+    assert.equal(K.familyEval(P,-1,0).status,slit?5:0);
+    assert.equal(K.familyRunOrbit(P,0,0,1,0,false,100).state,slit?12:13);
+    const par=parP(family,c);assert.deepEqual([par.sx,par.sy,par.sdx,par.sdy],[1,0,0,0]);
+    for(const id of [family,family+'param']){
+      const params=FK.workerParams(id,fk,{maxIt:32});
+      assert.deepEqual([...K.sampleFamily(.7,.2,params,new Float64Array(20))],[...worker.sampleFamily(.7,.2,params,new Float64Array(20))]);
+      const tile=FK.renderTile(id,fk,{cx:0,cy:0,w:4},24,24,'waves',32);
+      assert.ok(new Set(tile.colors.o).size>20,id+' rendered geometry');
+      const hash=Object.fromEntries(new URLSearchParams(FK.hashFor(id,fk[family])));
+      assert.deepEqual(FK.fromHash(hash,{fractal:id,fk:FK.defaults()}).fk[family],fk[family]);
+    }
+    const r=records.filter(r=>r.family===family);assert.equal(r.length,4);
+    for(const landmark of r){
+      const p=dynP(family,landmark.value);
+      if(landmark.point){
+        const val=K.familyEval(p,landmark.point.re,0);
+        close(val.f,[landmark.point.re,0],1e-12,landmark.id);
+        close(val.d,landmark.multiplier,1e-10,landmark.id);
+      }else close(K.familyEval(p,1,0).f,[0,0],1e-14,landmark.id);
+    }
+    const cfg={fractal:family,fk,mode:'waves'},box={x0:-5,x1:5,y0:-5,y1:5};
+    assert.ok(FK.markers(cfg,slit?'branch-points':'essential',box).some(p=>p.x===0&&p.y===0));
+    const critical=FK.markers(cfg,'critical-points',box);
+    assert.ok(critical.length>=2);
+    for(const q of critical)close(K.familyEval(P,q.x,q.y).d,[0,0],1e-10,family+' marked critical point');
+    assert.ok(FK.returnBlocked(cfg));
+  }
 });

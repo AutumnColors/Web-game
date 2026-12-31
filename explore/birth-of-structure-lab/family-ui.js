@@ -105,7 +105,7 @@ function pointsFor(kind,box){
    const r=FK.returnOf(cfg),q=r?FK.toReturn(r,0,0):[0,0];
    return [{x:q[0],y:q[1],label:'Known critical point 0'}];
  }
- const dynamicBox=['branch-cut-preimage','branch-cut','lattice','half-periods','critical-points','critical-search','poles','fixed-points'].includes(kind)&&(FK.isUfp(s.family)||['logarithm','logsquared','logsine','logchirp','sine','tangent','elliptic'].includes(s.family));
+ const dynamicBox=['branch-cut-preimage','branch-cut','lattice','half-periods','critical-points','critical-search','poles','fixed-points'].includes(kind)&&(FK.isUfp(s.family)||['logarithm','logsquared','logsine','logchirp','competinglogs','breathingchirp','scalecollision','sine','tangent','elliptic'].includes(s.family));
  const key=JSON.stringify([cfg.fractal,cfg.fk?.[s.family],cfg.renorm,cfg.relativeBranch,kind,dynamicBox?box:null,kind==='preimages'?pin:null]);
  if(markerCache.has(key))return markerCache.get(key);
  const items=kind==='distinguished-start'&&!s.markers?.includes(kind)||kind==='critical-values'&&s.family==='elliptic'?distinguishedMarkers(s):FK.markers(cfg,kind==='critical-search'?'critical-points':kind,kind==='preimages'?{...box,target:pin}:box);
