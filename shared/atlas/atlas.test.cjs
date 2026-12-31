@@ -361,3 +361,22 @@ test('Atlas group catalogue and finite group operations',()=>{
   const d=G.build('dn',3);assert.equal(G.action(d,[1,0]).points.length,3);assert.equal(G.action(d,[.7,.2]).points.length,6);
   assert.equal(G.characters('cn',4).length,4);assert.equal(G.characters('a5').length,8);
 });
+
+test('group viewer loads only on group routes with both mathematical dependencies available',()=>{
+  const vm=require('node:vm');
+  const source=fs.readFileSync(path.join(__dirname,'../../explore/birth-of-structure-lab/group-viewer.js'),'utf8');
+  const groupData=require('./sources/groups.js'), groupMath=require('./group-math.js');
+  const starts=(hash,globals={})=>{
+    const context={URLSearchParams,location:{hash},...globals};context.window=context;
+    vm.runInNewContext(source,context);
+    return context.GroupViewer.active();
+  };
+  assert.equal(starts(''),false);
+  assert.equal(starts('#f=julia'),false);
+  assert.equal(starts('#group:a5'),false);
+  assert.equal(starts('#group=a5'),false);
+  assert.equal(starts('#group=a5',{AtlasGroups:groupData}),false);
+  assert.equal(starts('#group=a5',{GroupMath:groupMath}),false);
+  assert.equal(starts('#group=unknown',{AtlasGroups:groupData,GroupMath:groupMath}),false);
+  assert.equal(starts('#group=a5',{AtlasGroups:groupData,GroupMath:groupMath}),true);
+});

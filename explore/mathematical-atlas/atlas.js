@@ -5,7 +5,7 @@
 const $=id=>document.getElementById(id), A=Atlas, L=AtlasLinks, Store=AtlasStore;
 const el=(tag,props={},...kids)=>{ const e=document.createElement(tag); for(const [k,v] of Object.entries(props)){ if(v===undefined||v===null)continue; if(k==='class')e.className=v; else if(k.startsWith('on')||k in e&&!/^(list|form)$/.test(k))e[k]=v; else e.setAttribute(k,v); } for(const c of kids.flat())if(c!==null&&c!==undefined&&c!==false)e.append(c); return e; };
 const button=(text,fn,cls)=>el('button',{type:'button',class:cls,onclick:fn},text);
-let atlas=null, renormContext=null, minor=false, table=false, shown=0, compare=[], storeError=null;
+let atlas=null, renormContext=null, minor=false, table=false, shown=0, compare=[], storeError=null, displayedHash=null;
 try{ table=localStorage.getItem('atlas-table')==='1'; }catch(e){}
 let toastT; function toast(t){ const n=$('toast'); n.textContent=t; n.classList.add('on'); clearTimeout(toastT); toastT=setTimeout(()=>n.classList.remove('on'),2600); }
 const copy=async t=>{ try{ await navigator.clipboard.writeText(t); toast('Copied'); }catch(e){ toast('Copying is blocked here. Select the text instead.'); } };
@@ -18,7 +18,7 @@ const lineOf=o=>o.invalid?'Saved record needs repair':o.kind==='family'?o.formul
 
 /* ---------- list ---------- */
 function state(){ const r=route(); return {category:r.get('cat')||'',space:r.get('space')||'',query:r.get('q')||'',status:r.get('status')||''}; }
-function go(change){ const s=state(), q={cat:s.category,space:s.space,q:s.query,status:s.status,...change}; minor=false; history.replaceState(null,'',link(q)); renderList(); }
+function go(change){ const s=state(), q={cat:s.category,space:s.space,q:s.query,status:s.status,...change}; minor=false; history.replaceState(null,'',link(q)); displayedHash=location.hash; renderList(); }
 function renderList(){
   const s=state(), mine=s.category==='mine', fav=s.category==='favorites';
   for(const b of $('cats').children)b.setAttribute('aria-pressed',String(b.dataset.cat===s.category));
@@ -232,6 +232,7 @@ function tray(){
 
 /* ---------- navigation ---------- */
 function show(){
+  displayedHash=location.hash;
   const r=route(), detail=r.has('id')||r.has('new'), was=!$('page').hidden;
   if(!detail){ lastList=location.hash||'#'; document.title='Mathematical Atlas'; }
   $('browse').hidden=detail; $('page').hidden=!detail;
@@ -240,7 +241,10 @@ function show(){
 }
 let scrollLast=0, dirty=false; addEventListener('scroll',()=>{ if(!$('browse').hidden)scrollLast=scrollY; },{passive:true});
 document.addEventListener('click',e=>{ const a=e.target.closest('a[href^="#"]'); if(a&&!$('browse').hidden){ e.preventDefault(); scroll=scrollLast=scrollY; history.pushState({fromList:true},'',a.getAttribute('href')); show(); } });
-addEventListener('hashchange',show); addEventListener('popstate',()=>show());
+// A fragment navigation can emit both popstate and hashchange. A second
+// render of the same route destroys the in-progress editor and its inputs.
+function syncRoute(){if(atlas&&location.hash!==displayedHash)show();}
+addEventListener('hashchange',syncRoute); addEventListener('popstate',syncRoute);
 let typing; $('q').oninput=()=>{ clearTimeout(typing); typing=setTimeout(()=>go({q:$('q').value.trim()}),120); };
 $('space').onchange=()=>go({space:$('space').value}); $('status').onchange=()=>go({status:$('status').value});
 $('mode').onclick=()=>{ table=!table; try{ localStorage.setItem('atlas-table',table?'1':'0'); }catch(e){} $('mode').setAttribute('aria-pressed',String(table)); renderList(); };

@@ -781,7 +781,7 @@ test('clean family launcher opens existing spaces without altering viewer layers
    assert.deepEqual(rows.slice(0,3),['polynomial','universality','modular']);
    const expected=await page.evaluate(()=>AtlasSpaces.SPACES.filter(s=>s.lab).map(s=>s.lab).sort());
    assert.deepEqual([...rows].sort(),expected);
-   assert.equal(await page.locator('#cfg .landing-section[open]').count(),0);
+   assert.deepEqual(await page.locator('#cfg .landing-section[open]').evaluateAll(es=>es.map(e=>e.id)),['landing-expeditions']);
    assert.equal(await page.locator('#coordPicker').isVisible(),false);
    assert.equal(await page.locator('#gMode').isVisible(),false);
    assert.equal(await page.locator('#gPal').isVisible(),false);

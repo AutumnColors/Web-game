@@ -685,7 +685,7 @@ function currentLinkHash(){
   if(cfg.fullOrbit)q.fo=1;
   const landmarkPreference=window.FamilyUI?.explicitPreferences?.()??(cfg.landmarkPrefs?.space===cfg.fractal?cfg.landmarkPrefs.kinds:null);
   if(Array.isArray(landmarkPreference))q.lm=landmarkPreference.join('.')||'-';
-  if(cfg.landmarkLabels)q.ll=1;
+  if(cfg.landmarkLabels)q.ll=1;if(cfg.axisTicks===false)q.at=0;
   // Keep the switch alongside the pin even during the add-on hash debounce.
   if(window.PinOrbit?.enabled)q.po=1;
   if(RidgeColors.validRange(cfg.ridgeMagnitudeRange))q.rmr=cfg.ridgeMagnitudeRange.join(',');
@@ -700,7 +700,7 @@ function writeHash(){
 function readHash(hash=location.hash){
   const q={}; hash.replace(/^#/,'').split('&').forEach(p=>{ const i=p.indexOf('='); if(i>0) q[p.slice(0,i)]=decodeURIComponent(p.slice(i+1)); });
   if(!q.f || !FRACTALS.some(f=>f.v===q.f)) return null;
-  const c=clone(DEFAULTS); c.fractal=q.f;if(q.lm&&q.lm.length<500&&/^[a-z.-]+$/.test(q.lm))c.landmarkPrefs={space:q.f,kinds:q.lm==='-'?[]:q.lm.split('.')};c.landmarkLabels=q.ll==='1'; if(Object.hasOwn(SCALAR_SOURCES,q.sf))c.scalarSource=q.sf; if(isGeometry(c.fractal)){c.geometryDepth=+q.gd||0;Object.assign(c,geometryParameters({...q,fractal:c.fractal}));} c.polar=q.polar==='1'; c.bottcher=q.bt==='1'&&(c.fractal==='julia'||c.fractal==='mandelbrot'); if(Number.isFinite(+q.bg0)&&+q.bg0>=1e-5)c.bottcherGMin=+q.bg0; if(Number.isFinite(+q.bg1)&&+q.bg1>c.bottcherGMin)c.bottcherGMax=+q.bg1; c.logPolar=c.polar&&q.lp==='1';c.logDomain=['fundamental','circular'].includes(q.ld)?q.ld:'full'; if(q.lo!==undefined&&Number.isFinite(+q.lo)&&+q.lo>=-32&&+q.lo<=32)c.logOuter=+q.lo; if(q.ls!==undefined&&Number.isFinite(+q.ls)&&+q.ls>=.001&&+q.ls<=36)c.logSpan=+q.ls; if(q.la!==undefined&&Number.isFinite(+q.la)&&+q.la>=.001&&+q.la<=TAU+1e-8)c.logAngleSpan=Math.min(TAU,+q.la);
+  const c=clone(DEFAULTS); c.fractal=q.f;if(q.lm&&q.lm.length<500&&/^[a-z.-]+$/.test(q.lm))c.landmarkPrefs={space:q.f,kinds:q.lm==='-'?[]:q.lm.split('.')};c.landmarkLabels=q.ll==='1';if(q.at==='0')c.axisTicks=false; if(Object.hasOwn(SCALAR_SOURCES,q.sf))c.scalarSource=q.sf; if(isGeometry(c.fractal)){c.geometryDepth=+q.gd||0;Object.assign(c,geometryParameters({...q,fractal:c.fractal}));} c.polar=q.polar==='1'; c.bottcher=q.bt==='1'&&(c.fractal==='julia'||c.fractal==='mandelbrot'); if(Number.isFinite(+q.bg0)&&+q.bg0>=1e-5)c.bottcherGMin=+q.bg0; if(Number.isFinite(+q.bg1)&&+q.bg1>c.bottcherGMin)c.bottcherGMax=+q.bg1; c.logPolar=c.polar&&q.lp==='1';c.logDomain=['fundamental','circular'].includes(q.ld)?q.ld:'full'; if(q.lo!==undefined&&Number.isFinite(+q.lo)&&+q.lo>=-32&&+q.lo<=32)c.logOuter=+q.lo; if(q.ls!==undefined&&Number.isFinite(+q.ls)&&+q.ls>=.001&&+q.ls<=36)c.logSpan=+q.ls; if(q.la!==undefined&&Number.isFinite(+q.la)&&+q.la>=.001&&+q.la<=TAU+1e-8)c.logAngleSpan=Math.min(TAU,+q.la);
   c.fullOrbit=q.fo==='1';c.balanceAngle=normalizeBalanceAngle(q.cba===undefined?0:Number(q.cba));
   if(q.rmr){const r=q.rmr.split(',').map(Number);if(RidgeColors.validRange(r))c.ridgeMagnitudeRange=r;}
   Object.assign(c,mandelSelections(q));if(MODES.some(m=>m.v===q.m)) c.mode=q.m; if(PALETTES[q.pal]) c.palette=q.pal;
@@ -934,4 +934,5 @@ $('ridgeColorLock').onclick=()=>{
   repaint();window.syncRidgeColorControls();writeHash();
 };
 window.syncRidgeColorControls();
+
 

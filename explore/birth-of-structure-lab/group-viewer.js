@@ -2,7 +2,10 @@
 /* Group object adapter for the existing Lab canvas, camera, gestures and legend.
    It never enters the iteration engine: group multiplication is not a map family. */
 window.GroupViewer=(()=>{
- const q=new URLSearchParams(location.hash.slice(1)), meta=Object.hasOwn(AtlasGroups.byId,q.get('group'))?AtlasGroups.byId[q.get('group')]:null;
+ const q=new URLSearchParams(location.hash.slice(1));
+ // Group data is optional for the dynamical Lab, including offline use.
+ if(!q.has('group')||!window.AtlasGroups||!window.GroupMath)return {active:()=>false};
+ const meta=Object.hasOwn(AtlasGroups.byId,q.get('group'))?AtlasGroups.byId[q.get('group')]:null;
  if(!meta)return {active:()=>false};
  const modes=AtlasGroups.instruments(meta), names={geometry:'Geometry',generators:'Generators',characters:'Characters',orders:'Element orders',action:'Action'};
  let n=AtlasGroups.nOf(meta,q.get('gn')), mode=modes.includes(q.get('gi'))?q.get('gi'):modes[0], model,table=null,loadError='',points=[],edges=[],selection=null,probe=[.71,.22],landmarks=q.get('gl')!=='0',axes=q.get('ga')!=='0',panel,readout,controls;

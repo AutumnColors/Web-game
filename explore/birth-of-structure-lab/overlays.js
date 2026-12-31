@@ -410,13 +410,18 @@ function placePin(px,py){
   if(cfg.bottcher){toast('Point probes in Böttcher view need inverse screen projection; use Cartesian for probes.',3200);return;}
   if(pin){ const [sx,sy]=toScreen(pin.re,pin.im); if(Math.hypot(sx-px,sy-py)<26*DPR*(cmp()?2:1)){ pin=null; window.JuliaLens?.clear(); needDraw=true; if(JuliaAlbumMarkers.linksPin(cfg))writeHash(); return; } }
   const project=(re,im)=>{const [x,y]=toScreen(re,im);return [{x:x/DPR,y:y/DPR,x0:0,y0:0,w:Wd/DPR,h:Hd/DPR}];};
-  const snapped=JuliaAlbumMarkers.snap(px/DPR,py/DPR,cfg,project,16*(cmp()?2:1));
+  const radius=16*(cmp()?2:1);
+  const legacy=JuliaAlbumMarkers.snap(px/DPR,py/DPR,cfg,project,radius);
+  const family=window.FamilyUI?.snap(px/DPR,py/DPR,project,radius);
+  const distance=q=>q?Math.hypot(...toScreen(q.re,q.im).map((v,i)=>v-[px,py][i])):Infinity;
+  const same=legacy&&family&&Math.hypot(legacy.re-family.re,legacy.im-family.im)*Wd/view.w/DPR<.25;
+  const snapped=same?{...legacy,label:family.label||legacy.label}:family&&distance(family)<distance(legacy)?family:legacy;
   const geometric=snapped?null:window.ParameterRays?.pickFirst(()=>window.ParameterRays.pick(px/DPR,py/DPR,cfg,project),()=>pickGreenContour(px,py));
   const world=toWorld(px,py),pix=view.w/Wd*DPR*(cmp()?2:1);
   const axis=snapped||geometric?null:JuliaAlbumMarkers.snapAxes(world[0],world[1],cfg,1/pix);
   const hit=snapped||geometric||axis;
   const [re,im]=hit?[hit.re,hit.im]:world;
-  pin={re,im,d:snapped||axis?15:digitsFor(pix),stored:!!snapped?.record,r:classify(re,im,eng),overlayLabel:geometric?.label};if(geometric)toast(geometric.label,3200); window.JuliaLens?.picked(pin); needDraw=true; if(JuliaAlbumMarkers.linksPin(cfg))writeHash();
+  pin={re,im,d:snapped||axis?15:digitsFor(pix),stored:!!snapped?.record,r:classify(re,im,eng),overlayLabel:geometric?.label,landmarkLabel:snapped&&(snapped.label||JuliaAlbumMarkers.labelOf(snapped))};if(geometric)toast(geometric.label,3200); window.JuliaLens?.picked(pin); needDraw=true; if(JuliaAlbumMarkers.linksPin(cfg))writeHash();
 }
 function orbitText(r){
   if(r.kind==='first-return')return r.text;
@@ -456,7 +461,7 @@ function drawPin(){
   ctx.font=f1; const w1=Math.max(ctx.measureText(t1).width, ctx.measureText(t2).width);
   const known=pin.stored?ImportantParameters.at(cfg,pin):null;
   const chart=window.PathViewer?.activeSatelliteChart(),w=chart?.toNormalized(pin);
-  const extra=[...(w?['Normalized w = '+cFixed(w.re,w.im,6)]:[]),...(known?['Stored point: '+ImportantParameters.precision(known).text]:[]),...(pin.r.cycle?['θ '+(pin.r.theta==null?'—':pin.r.theta.toFixed(1)+'°')+' · γ '+pin.r.gamma.toPrecision(3),...(cfg.fractal==='julia'?['Checked at '+num(pin.r.n)+' steps'+(pin.r.phase==null?'':' · phase '+pin.r.phase)]:[])]:[]),...(window.PinOrbit?.lines()||[]),...(window.BandEntryOverlay?.lines(pin,cfg)||[])];
+  const extra=[...(pin.landmarkLabel?[pin.landmarkLabel]:[]),...(w?['Normalized w = '+cFixed(w.re,w.im,6)]:[]),...(known?['Stored point: '+ImportantParameters.precision(known).text]:[]),...(pin.r.cycle?['θ '+(pin.r.theta==null?'—':pin.r.theta.toFixed(1)+'°')+' · γ '+pin.r.gamma.toPrecision(3),...(cfg.fractal==='julia'?['Checked at '+num(pin.r.n)+' steps'+(pin.r.phase==null?'':' · phase '+pin.r.phase)]:[])]:[]),...(window.PinOrbit?.lines()||[]),...(window.BandEntryOverlay?.lines(pin,cfg)||[])];
   const shift=extra.length*15;
   ctx.font=f2; const w2=Math.max(ctx.measureText(t3).width,...extra.map(s=>ctx.measureText(s).width)), bw=Math.max(w1,w2,lens?100:0)+20, bh=(lens?96:62)+shift;
   let bx=p.x+16, by=p.y-bh-10;
@@ -639,4 +644,5 @@ $('secAdd').onclick=()=>{ closeSec(); setSecTool(true); };
 $('secN').onchange=()=>{ fillSec.resample=true; fillSec(); };
 $('secX').onclick=closeSec;
 $('bSec').onclick=()=>{ closePop(); if(secOpen){ closeSec(); return; } if(secTool){ setSecTool(false); if(sections.length) openSec(); } else setSecTool(true); };
+
 
