@@ -52,7 +52,7 @@ for(const r of PARAMS){
   const uniD=r.family==='multibrot', exp=r.family==='exponential', space=uniD?'unicritical':r.family, def=Atlas.Spaces.byId[space], value=C(r.value.re,r.value.im);
   const coords=uniD?{d:r.fixed.d,c:value}:exp?{map:'classical',lambda:value}:{...F.normalized(r.family,{}),...r.fixed,...r.set,[def.vary]:value};
   const ctx=Object.entries(r.fixed||{}).map(([k,v])=>k+' = '+(Atlas.isComplex(v)?Atlas.complexText(v,6):v)).join(', ');
-  add({id:'landmark:'+r.id,kind:'system',category:'systems',space,title:r.name+(ctx?' · '+ctx:''),coords,period:r.period,degree:uniD?r.fixed.d:undefined,minor:!(['logsine','logchirp'].includes(r.family)||r.kind==='accumulation'&&!/^rotation/.test(r.counterpart||'')),
+  add({id:'landmark:'+r.id,kind:'system',category:'systems',space,title:r.name+(ctx?' · '+ctx:''),coords,period:r.period,degree:uniD?r.fixed.d:undefined,minor:!(['logarithm','logsquared','logsine','logchirp','competinglogs','breathingchirp','inversechirp','exponentialchirp','scalecollision'].includes(r.family)||r.kind==='accumulation'&&!/^rotation/.test(r.counterpart||'')),
     status:r.status==='exact'?'exact':r.status==='verified'?'solved':'estimate',classification:{accumulation:'Accumulation of period '+(r.repetition===3?'tripling':'doubling')+', base period '+r.base,superstable:'Superattracting cycle of period '+r.period,bifurcation:'Bifurcation',misiurewicz:'Misiurewicz parameter',landmark:'Landmark'}[r.kind],
     decimal:r.decimal,uncertainty:r.uncertainty,span:r.kind==='accumulation'?r.span:undefined,tags:[r.kind]},'param:'+r.id,from('../parameters/important-parameters.js','',r.id));
 }

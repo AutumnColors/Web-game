@@ -93,7 +93,14 @@ const located=(z,extra={})=>({id:'n'+round(z.re)+','+round(z.im),re:z.re,im:z.im
 const single=(order,label='critical point 0')=>[{id:'c0',re:0,im:0,order,label,free:true}];
 const sqrtC=z=>{ const r=Math.sqrt(abs(z)), t=arg(z)/2; return C(r*Math.cos(t),r*Math.sin(t)); };
 const RULES={
+  logarithm:{status:'spatial',regular:true,reason:'The pure logarithm has no finite critical point. Spatial magnification is available; no return-map provider is declared.'},
+  logsquared:{status:'spatial',regular:true,reason:'The squared logarithm has a critical point at 1; return-map renormalization has not yet been validated. Spatial magnification only.'},
   logsine:{status:'spatial',regular:true,reason:'Logarithmic return-map renormalization has not been established; spatial magnification only.'},
+  competinglogs:{status:'spatial',regular:true,reason:'Return-map renormalization has not been established; spatial magnification only.'},
+  breathingchirp:{status:'spatial',regular:true,reason:'Return-map renormalization has not been established; spatial magnification only.'},
+  inversechirp:{status:'spatial',regular:true,reason:'Return-map renormalization has not been established; spatial magnification only.'},
+  exponentialchirp:{status:'spatial',regular:true,reason:'Return-map renormalization has not been established; spatial magnification only.'},
+  scalecollision:{status:'spatial',regular:true,reason:'Return-map renormalization has not been established; spatial magnification only.'},
   logchirp:{status:'spatial',regular:true,reason:'Logarithmic return-map renormalization has not been established; spatial magnification only.'},
   expinversion:{status:'spatial',regular:true,reason:'Exponential Inversion return maps are not supported yet. Only spatial magnification is available; zero is an essential singularity for nonzero λ, not a critical point.'},
   sine:{status:'classical',note:'Critical points π/2 + kπ, order 2.',

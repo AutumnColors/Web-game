@@ -183,7 +183,7 @@ function coordsText(o,digits=10){
 function formulaOf(o){ const def=Spaces.byId[o.space]; return def?.offsetSlice&&o.coords?.[def.offsetSlice]?def.fullFormula:def?.formula||''; }
 /* ---------- catalogue ---------- */
 const STATUS={exact:'Exact',solved:'Solved numerically',estimate:'Numerical estimate',approximation:'Finite approximation',unclassified:'Unclassified'};
-const CATEGORIES=[['families','Families'],['systems','Systems'],['functions','Functions'],['fractals','Fractals'],['universality','Universality'],['groups','Groups']];
+const CATEGORIES=[['families','Families'],['non-renormalizable','Non-renormalizable functions'],['systems','Systems'],['functions','Functions'],['fractals','Fractals'],['universality','Universality'],['groups','Groups']];
 const fold=t=>String(t).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[−–]/g,'-').replace(/\s+/g,' ');
 function index(data){
   const byId=new Map(), alias=new Map(), byIdentity=new Map();
@@ -205,7 +205,7 @@ function create(data,pickerData){
     // "period 3" and "degree 4" inside a search are conditions, not words
     let q=fold(query).trim().replace(/\b(period|degree)\s*(\d+)\b/g,(_,k,v)=>{ if(k==='period')period=v; else degree=v; return ' '; });
     const words=q.split(' ').filter(Boolean), z=words.length?parseComplex(q):null;
-    const pool=all().filter(r=>(!category||r.category===category)&&(!kind||r.kind===kind)&&(!space||r.space===space)&&(!period||r.period===+period)&&(!degree||r.degree===+degree)&&(!status||r.status===status)&&(!origin||(r.origin||'builtin')===origin)&&(!tag||(r.tags||[]).includes(tag)));
+    const pool=all().filter(r=>(!category||(category==='non-renormalizable'?r.kind==='family'&&Spaces.byId[r.space]?.group==='Non-renormalizable functions':r.category===category))&&(!kind||r.kind===kind)&&(!space||r.space===space)&&(!period||r.period===+period)&&(!degree||r.degree===+degree)&&(!status||r.status===status)&&(!origin||(r.origin||'builtin')===origin)&&(!tag||(r.tags||[]).includes(tag)));
     const vary=r=>!r.invalid&&r.coords&&Spaces.byId[r.space]?.vary&&r.space!=='general'?r.coords[Spaces.byId[r.space].vary]:null;
     const exact=r=>!!z&&!!vary(r)&&vary(r).re===z.re&&vary(r).im===z.im&&exactKey(z.re,z.text[0])===exactKey(z.re,coordinatePair(r,Spaces.byId[r.space].vary)[0])&&exactKey(z.im,z.text[1])===exactKey(z.im,coordinatePair(r,Spaces.byId[r.space].vary)[1]);
     let hits=!words.length?pool:pool.filter(r=>exact(r)||words.every(w=>text(r).includes(w)));

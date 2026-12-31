@@ -1,14 +1,14 @@
 {
  "schemaVersion": 1,
  "note": "Generated. Every record of every source, and the object it became.",
- "records": 1891,
+ "records": 1929,
  "categories": {
   "families": {
-   "total": 27,
+   "total": 34,
    "landmarks": 0
   },
   "systems": {
-   "total": 1743,
+   "total": 1774,
    "landmarks": 1506
   },
   "functions": {
@@ -42,16 +42,16 @@
    "resolved": 4
   },
   "fk:": {
-   "source": 103,
-   "resolved": 103
+   "source": 134,
+   "resolved": 134
   },
   "poly:": {
    "source": 34,
    "resolved": 34
   },
   "param:": {
-   "source": 1457,
-   "resolved": 1457
+   "source": 1488,
+   "resolved": 1488
   },
   "dict:": {
    "source": 22,
@@ -206,6 +206,130 @@
   {
    "legacy": "param:logchirp-fixed-1",
    "object": "system:logchirp:logchirp-fixed-1-view"
+  },
+  {
+   "legacy": "param:logarithm-zero",
+   "object": "system:logarithm:logarithm-zero-view"
+  },
+  {
+   "legacy": "param:logsquared-zero",
+   "object": "system:logsquared:logsquared-zero-view"
+  },
+  {
+   "legacy": "param:logarithm-neutral-one",
+   "object": "system:logarithm:logarithm-neutral-one-view"
+  },
+  {
+   "legacy": "param:logarithm-attracting-two",
+   "object": "system:logarithm:logarithm-attracting-two-view"
+  },
+  {
+   "legacy": "param:logarithm-repelling-half",
+   "object": "system:logarithm:logarithm-repelling-half-view"
+  },
+  {
+   "legacy": "param:logarithm-neutral-i",
+   "object": "system:logarithm:logarithm-neutral-i-view"
+  },
+  {
+   "legacy": "param:logarithm-neutral-minus-i",
+   "object": "system:logarithm:logarithm-neutral-minus-i-view"
+  },
+  {
+   "legacy": "param:logsquared-superstable-one",
+   "object": "system:logsquared:logsquared-superstable-one-view"
+  },
+  {
+   "legacy": "param:logsquared-attracting-two",
+   "object": "system:logsquared:logsquared-attracting-two-view"
+  },
+  {
+   "legacy": "param:logsquared-attracting-e",
+   "object": "system:logsquared:logsquared-attracting-e-view"
+  },
+  {
+   "legacy": "param:logsquared-flip",
+   "object": "system:logsquared:logsquared-flip-view"
+  },
+  {
+   "legacy": "param:competinglogs-singular-hit",
+   "object": "system:competinglogs:competinglogs-singular-hit-view"
+  },
+  {
+   "legacy": "param:competinglogs-fixed-one",
+   "object": "system:competinglogs:competinglogs-fixed-one-view"
+  },
+  {
+   "legacy": "param:competinglogs-critical-0",
+   "object": "system:competinglogs:competinglogs-critical-0-view"
+  },
+  {
+   "legacy": "param:competinglogs-critical-1",
+   "object": "system:competinglogs:competinglogs-critical-1-view"
+  },
+  {
+   "legacy": "param:breathingchirp-singular-hit",
+   "object": "system:breathingchirp:breathingchirp-singular-hit-view"
+  },
+  {
+   "legacy": "param:breathingchirp-fixed-one",
+   "object": "system:breathingchirp:breathingchirp-fixed-one-view"
+  },
+  {
+   "legacy": "param:breathingchirp-critical-0",
+   "object": "system:breathingchirp:breathingchirp-critical-0-view"
+  },
+  {
+   "legacy": "param:breathingchirp-critical-1",
+   "object": "system:breathingchirp:breathingchirp-critical-1-view"
+  },
+  {
+   "legacy": "param:inversechirp-singular-hit",
+   "object": "system:inversechirp:inversechirp-singular-hit-view"
+  },
+  {
+   "legacy": "param:inversechirp-fixed-one",
+   "object": "system:inversechirp:inversechirp-fixed-one-view"
+  },
+  {
+   "legacy": "param:inversechirp-critical-0",
+   "object": "system:inversechirp:inversechirp-critical-0-view"
+  },
+  {
+   "legacy": "param:inversechirp-critical-1",
+   "object": "system:inversechirp:inversechirp-critical-1-view"
+  },
+  {
+   "legacy": "param:exponentialchirp-singular-hit",
+   "object": "system:exponentialchirp:exponentialchirp-singular-hit-view"
+  },
+  {
+   "legacy": "param:exponentialchirp-fixed-one",
+   "object": "system:exponentialchirp:exponentialchirp-fixed-one-view"
+  },
+  {
+   "legacy": "param:exponentialchirp-critical-0",
+   "object": "system:exponentialchirp:exponentialchirp-critical-0-view"
+  },
+  {
+   "legacy": "param:exponentialchirp-critical-1",
+   "object": "system:exponentialchirp:exponentialchirp-critical-1-view"
+  },
+  {
+   "legacy": "param:scalecollision-singular-hit",
+   "object": "system:scalecollision:scalecollision-singular-hit-view"
+  },
+  {
+   "legacy": "param:scalecollision-fixed-one",
+   "object": "system:scalecollision:scalecollision-fixed-one-view"
+  },
+  {
+   "legacy": "param:scalecollision-critical-0",
+   "object": "system:scalecollision:scalecollision-critical-0-view"
+  },
+  {
+   "legacy": "param:scalecollision-critical-1",
+   "object": "system:scalecollision:scalecollision-critical-1-view"
   },
   {
    "legacy": "poly:quadratic",

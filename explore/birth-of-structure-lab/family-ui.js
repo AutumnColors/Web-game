@@ -12,7 +12,7 @@ const cText=z=>(+z.re.toPrecision(12))+(z.im<0?' − ':' + ')+Math.abs(+z.im.toP
 let chosenCycle=null;
 const enabled=new Map(), preferences=new Map(), markerCache=new Map();
 try{for(const [id,kinds] of Object.entries(JSON.parse(localStorage.getItem('lab.landmarks.v1')||'{}')))if(Array.isArray(kinds))preferences.set(id,kinds);}catch{}
-const COLORS={'branch-points':'#ff5fb4','branch-cut':'#ff5fb4',preimages:'#65dfff',attractors:'#7ff597','fixed-points':'#e4acff','critical-points':'#ffe08a','critical-values':'#65dfff','asymptotic-values':'#9fe6ff',poles:'#ff5fb4',roots:'#7ff597','escape-circle':'#7fb2ff',cell:'#d7e3ff',lattice:'#ff5fb4','half-periods':'#ffe08a',orbit:'#ffffff',symmetry:'#d7e3ff',exceptional:'#ffe08a',essential:'#ff5fb4','distinguished-start':'#ffffff'};
+const COLORS={'branch-cut-preimage':'#65dfff','branch-points':'#ff5fb4','branch-cut':'#ff5fb4',preimages:'#65dfff',attractors:'#7ff597','fixed-points':'#e4acff','critical-points':'#ffe08a','critical-values':'#65dfff','asymptotic-values':'#9fe6ff',poles:'#ff5fb4',roots:'#7ff597','escape-circle':'#7fb2ff',cell:'#d7e3ff',lattice:'#ff5fb4','half-periods':'#ffe08a',orbit:'#ffffff',symmetry:'#d7e3ff',exceptional:'#ffe08a',essential:'#ff5fb4','distinguished-start':'#ffffff'};
 const SHAPES={'branch-points':'diamond','fixed-points':'circle','zeta-fixed':'circle','critical-points':'filled','half-periods':'filled','critical-values':'circle','asymptotic-values':'circle',poles:'diamond',lattice:'diamond',essential:'diamond',roots:'square','distinguished-start':'circle'};
 const DEFAULT_KINDS=new Set(['branch-points','branch-cut','critical-points','critical-values','poles','roots','lattice','half-periods','essential','asymptotic-values','distinguished-start']);
 const markLabel=k=>k==='distinguished-start'?'Distinguished orbit start':k==='critical-search'?'Search additional critical points':FK.MARKERS[k]||k;
@@ -105,7 +105,7 @@ function pointsFor(kind,box){
    const r=FK.returnOf(cfg),q=r?FK.toReturn(r,0,0):[0,0];
    return [{x:q[0],y:q[1],label:'Known critical point 0'}];
  }
- const dynamicBox=['branch-cut','lattice','half-periods','critical-points','critical-search','poles','fixed-points'].includes(kind)&&(FK.isUfp(s.family)||['logsine','logchirp','sine','tangent','elliptic'].includes(s.family));
+ const dynamicBox=['branch-cut-preimage','branch-cut','lattice','half-periods','critical-points','critical-search','poles','fixed-points'].includes(kind)&&(FK.isUfp(s.family)||['logarithm','logsquared','logsine','logchirp','competinglogs','breathingchirp','scalecollision','sine','tangent','elliptic'].includes(s.family));
  const key=JSON.stringify([cfg.fractal,cfg.fk?.[s.family],cfg.renorm,cfg.relativeBranch,kind,dynamicBox?box:null,kind==='preimages'?pin:null]);
  if(markerCache.has(key))return markerCache.get(key);
  const items=kind==='distinguished-start'&&!s.markers?.includes(kind)||kind==='critical-values'&&s.family==='elliptic'?distinguishedMarkers(s):FK.markers(cfg,kind==='critical-search'?'critical-points':kind,kind==='preimages'?{...box,target:pin}:box);
@@ -166,7 +166,7 @@ function draw(g,project){
     const items=pointsFor(kind,box);
     g.strokeStyle=color; g.fillStyle=color; g.lineWidth=1.25;
     for(const m of items){
-      if(m.segment){ const a=project(m.x,m.y), b=project(m.x2,m.y2); g.setLineDash(['symmetry','zeta-lines'].includes(kind)?[5,5]:[]); for(let k=0;k<a.length;k++){ g.save(); g.beginPath(); g.rect(a[k].x0,a[k].y0,a[k].w,a[k].h); g.clip(); g.beginPath(); g.moveTo(a[k].x,a[k].y); g.lineTo(b[k].x,b[k].y); g.stroke(); g.restore(); } g.setLineDash([]); continue; }
+      if(m.segment){ const a=project(m.x,m.y), b=project(m.x2,m.y2); g.setLineDash(['symmetry','zeta-lines','branch-cut-preimage'].includes(kind)?[5,5]:[]); for(let k=0;k<a.length;k++){ g.save(); g.beginPath(); g.rect(a[k].x0,a[k].y0,a[k].w,a[k].h); g.clip(); g.beginPath(); g.moveTo(a[k].x,a[k].y); g.lineTo(b[k].x,b[k].y); g.stroke(); g.restore(); } g.setLineDash([]); continue; }
       if(m.circle){ if(!(m.r>0)) continue; const a=project(m.x,m.y), b=project(m.x+m.r,m.y); for(let k=0;k<a.length;k++){ g.save(); g.beginPath(); g.rect(a[k].x0,a[k].y0,a[k].w,a[k].h); g.clip(); g.setLineDash([4,4]); g.beginPath(); g.arc(a[k].x,a[k].y,Math.hypot(b[k].x-a[k].x,b[k].y-a[k].y),0,2*Math.PI); g.stroke(); g.restore(); } g.setLineDash([]); continue; }
       for(const p of project(m.x,m.y)){
         if(!(p.x>=p.x0&&p.y>=p.y0&&p.x<=p.x0+p.w&&p.y<=p.y0+p.h)) continue;

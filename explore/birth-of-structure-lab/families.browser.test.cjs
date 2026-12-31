@@ -271,10 +271,19 @@ test('Logarithmic families: native parameter and dynamical planes, shared layers
   try{
     const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
     const errors=[];page.on('pageerror',e=>errors.push(e.message));
-    for(const id of ['logsine','logchirp']){
+    for(const id of ['logsine','logchirp','logarithm','logsquared']){
       await page.goto(BASE+'birth-of-structure-lab/#f='+id+'&kp=0,0&m=waves&x=0&y=0&w=4&r=0&it=24',{waitUntil:'load'});
       await settle(page);
       assert.deepEqual(await page.evaluate(()=>[cfg.fractal,cfg.mode,cfg.fk[cfg.fractal].c]),[id,'waves',{re:0,im:0}]);
+      if(['logarithm','logsquared'].includes(id)){
+        await page.getByRole('button',{name:'Layers',exact:true}).click();
+        const preimage=page.getByLabel('First preimage of branch cut',{exact:true});
+        assert.equal(await preimage.isChecked(),false);
+        await preimage.check();
+        assert.ok(await page.evaluate(()=>FamilyUI.selected().has('branch-cut-preimage')));
+        await preimage.uncheck();
+        await page.getByRole('button',{name:'Close panel'}).click();
+      }
       await page.getByRole('button',{name:'Navigation',exact:true}).click();
       await page.getByRole('button',{name:'Parameter plane at this c'}).click();
       await settle(page);
@@ -284,6 +293,34 @@ test('Logarithmic families: native parameter and dynamical planes, shared layers
       await page.waitForFunction(()=>window.AtlasApp?.ready);
       assert.match(await page.locator('[data-open=param]').getAttribute('href'),new RegExp('f='+id+'param'));
       assert.match(await page.locator('[data-open=dyn]').getAttribute('href'),new RegExp('f='+id));
+    }
+    assert.deepEqual(errors,[]);
+  }finally{await browser.close();}
+});
+
+test('Scale-study collection: mobile Atlas, native planes, parameter magnets and shared layers',async()=>{
+  const browser=await chromium.launch({headless:true,...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{})});
+  try{
+    const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+    const errors=[];page.on('pageerror',e=>errors.push(e.message));
+    const ids=['competinglogs','breathingchirp','inversechirp','exponentialchirp','scalecollision'];
+    await page.goto(BASE+'mathematical-atlas/#cat=non-renormalizable');
+    await page.waitForFunction(()=>window.AtlasApp?.ready);
+    assert.equal(await page.locator('#cats [data-cat=non-renormalizable]').getAttribute('aria-pressed'),'true');
+    assert.deepEqual(await page.locator('#list [data-id]').evaluateAll(es=>es.map(e=>e.dataset.id)),['logarithm','logsquared','logsine','logchirp',...ids,'expinversion'].map(id=>'space:'+id));
+    for(const id of ids){
+      await page.goto(BASE+'mathematical-atlas/#id=space:'+id);
+      await page.waitForFunction(()=>window.AtlasApp?.ready);
+      assert.match(await page.locator('[data-open=param]').getAttribute('href'),new RegExp('f='+id+'param'));
+      assert.match(await page.locator('[data-open=dyn]').getAttribute('href'),new RegExp('f='+id+'(?:&|$)'));
+      await page.goto(BASE+'birth-of-structure-lab/#f='+id+'&kp=0,0&m=waves&x=0&y=0&w=4&r=0&it=24');
+      await settle(page);
+      assert.deepEqual(await page.evaluate(()=>[cfg.fractal,cfg.mode]),[id,'waves']);
+      await page.getByRole('button',{name:'Navigation',exact:true}).click();
+      await page.getByRole('button',{name:'Parameter plane at this c'}).click();
+      await settle(page);
+      assert.equal(await page.evaluate(()=>cfg.fractal),id+'param');
+      assert.ok(await page.evaluate(()=>JuliaAlbumMarkers.overviewItems(cfg).length>=4));
     }
     assert.deepEqual(errors,[]);
   }finally{await browser.close();}

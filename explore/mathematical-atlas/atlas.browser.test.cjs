@@ -202,3 +202,22 @@ test('scalar fields open their own native geometry and comparison',()=>phone(asy
     await page.locator('#back-link').click(); await page.waitForURL('**/mathematical-atlas/#id=space:'+id);
   }
 }));
+
+test('Non-renormalizable functions category: five additions, three references, visible landmarks and native links',()=>phone(async page=>{
+  const ids=['logarithm','logsquared','logsine','logchirp','competinglogs','breathingchirp','inversechirp','exponentialchirp','scalecollision','expinversion'];
+  await open(page,'#cat=non-renormalizable');
+  assert.equal(await page.locator('[data-cat=non-renormalizable]').getAttribute('aria-pressed'),'true');
+  assert.deepEqual(await page.locator('#list [data-id]').evaluateAll(es=>es.map(e=>e.dataset.id)),ids.map(id=>'space:'+id));
+  assert.ok(await fits(page));
+  for(const id of ids.slice(4,9)){
+    await page.locator('[data-id="space:'+id+'"]').click();
+    assert.match(await page.locator('[data-open=param]').getAttribute('href'),new RegExp('f='+id+'param'));
+    assert.match(await page.locator('[data-open=dyn]').getAttribute('href'),new RegExp('f='+id+'(?:&|$)'));
+    assert.equal(await page.locator('#page [data-id^="system:'+id+':"]').count(),4);
+    await page.getByRole('link',{name:'Browse Non-renormalizable functions'}).click();
+    await page.locator('#browse').waitFor({state:'visible'});
+  }
+  await page.locator('[data-id="space:competinglogs"]').click();
+  await page.locator('[data-open=dyn]').click();await lab(page);
+  assert.equal(await page.evaluate(()=>cfg.fractal),'competinglogs');
+}));
