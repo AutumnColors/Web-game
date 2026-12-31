@@ -809,7 +809,7 @@ test('Exponential Inversion: direct map, analytic derivative, phase and singular
 
 test('parameter slice descriptor follows the typed registry and replaces only the selected coordinate',()=>{
   // Freeze the legacy primary keys independently; kp links must not change.
-  const cFamilies=new Set(['laurent','moonshine','elliptic','anti','rational','joukowski','expinversion','ikeda','henon']);
+  const cFamilies=new Set(['logsine','logchirp','laurent','moonshine','elliptic','anti','rational','joukowski','expinversion','ikeda','henon']);
   for(const f of Object.values(FK.FAMILIES)){
     const p=FK.defaults()[f.id], key=cFamilies.has(f.id)?'c':'lambda';
     assert.equal(FK.paramKey(f.id),key,f.id);
@@ -918,4 +918,54 @@ test('Laurent monic comparison is an affine conjugacy, without merging saved ide
  close(K.familyEval(G,...w).f,cm(s,K.familyEval(F,...z).f),1e-13,'affine conjugacy');
  assert.equal(FK.laurentEquivalent({...p,n:1}),null);
  assert.equal(FK.laurentEquivalent({...p,a:C(0)}),null);
+});
+
+test('principal logarithmic maps: independently computed values, derivatives, moving seed, excluded domain and worker parity',()=>{
+  const worker={}; vm.runInNewContext('('+FK.kernelSource+')(api)',{api:worker});
+  for(const family of ['logsine','logchirp']){
+    const c=C(.25,-.4),fk=fkWith(family,c),P=FK.workerParams(family,fk);
+    const chirp=family==='logchirp',a=.4,b=.7,x=Math.exp(a)*Math.cos(b),y=Math.exp(a)*Math.sin(b);
+    const u=chirp?a*a-b*b:a,v=chirp?2*a*b:b;
+    const val=K.familyEval(P,x,y),h=1e-6;
+    close(val.f,[Math.sin(u)*Math.cosh(v)+c.re,Math.cos(u)*Math.sinh(v)+c.im],1e-14,'complex map');
+    const right=K.familyEval(P,x+h,y),left=K.familyEval(P,x-h,y);
+    close(val.d,right.f.map((r,i)=>(r-left.f[i])/(2*h)),1e-8,'spatial derivative');
+    close(val.g,[1,0],1e-15,'parameter derivative');
+    assert.equal(K.familyEval(P,0,0).status,5);
+    assert.equal(K.familyEval(P,-1,0).status,5);
+    assert.equal(K.familyEval(P,-1,1e-6).status,0);
+    assert.equal(K.familyRunOrbit(P,0,0,1,0,false,100).state,12);
+    assert.equal(K.familyRunOrbit(dynP(family,C(0)),1,0,1,0,false,100).state,12);
+    const par=parP(family,c);
+    assert.deepEqual([par.sx,par.sy,par.sdx,par.sdy],[1.25,-.4,1,0]);
+    for(const id of [family,family+'param']){
+      const params=FK.workerParams(id,fk,{maxIt:32});
+      const out=K.sampleFamily(.7,.2,params,new Float64Array(20)),other=worker.sampleFamily(.7,.2,params,new Float64Array(20));
+      assert.deepEqual([...out],[...other]);
+      const tile=FK.renderTile(id,fk,{cx:0,cy:0,w:4},24,24,'waves',32);
+      assert.ok(new Set(tile.colors.o).size>20,'real rendered geometry '+id);
+      const hash=Object.fromEntries(new URLSearchParams(FK.hashFor(id,fk[family])));
+      assert.deepEqual(FK.fromHash(hash,{fractal:id,fk:FK.defaults()}).fk[family],fk[family]);
+    }
+    const cfg={fractal:family,fk,mode:'ridges'},box={x0:-2,y0:-2,x1:6,y1:2};
+    assert.ok(FK.markers(cfg,'critical-points',box).some(q=>Math.abs(q.x-(chirp?1:Math.exp(Math.PI/2)))<1e-12));
+    assert.deepEqual(FK.markers(cfg,'branch-points',box).map(q=>[q.x,q.y]),[[0,0]]);
+    assert.equal(FK.markers(cfg,'poles',box).length,0);
+    assert.equal(FK.markers(cfg,'critical-values',box).length,chirp?3:2);
+    assert.ok(FK.returnBlocked(cfg));
+  }
+});
+test('logarithmic Atlas parameter identities and superattracting fixed points',()=>{
+  const records=require('../../shared/parameters/important-parameters.js').filter(r=>['logsine','logchirp'].includes(r.family));
+  assert.equal(records.length,11);
+  for(const r of records){
+    const P=dynP(r.family,r.value);
+    if(r.kind==='superstable'){
+      const v=K.familyEval(P,r.point.re,r.point.im);
+      close(v.f,[r.point.re,r.point.im],1e-12,r.id);
+      close(v.d,[0,0],1e-11,r.id+' multiplier');
+    }else if(r.id.endsWith('-zero'))close(K.familyEval(P,1,0).f,[0,0],1e-15,r.id);
+    else if(r.id.endsWith('-minus-one'))assert.equal(P.lr+1,0,r.id);
+    else assert.equal(P.lr-1,0,r.id);
+  }
 });

@@ -387,3 +387,20 @@ test('scalar field families are Atlas objects, not orbital systems',()=>{
     const l=Links.links(o); assert.deepEqual(l.map(q=>q.id),['field','compare']); assert.match(l[0].url,new RegExp('field='+kind+'$')); assert.match(l[1].url,/field=both$/);
   }
 });
+
+test('logarithmic iteration families have two native planes and visible exact parameter landmarks',()=>{
+  for(const id of ['logsine','logchirp']){
+    const o=atlas.get('space:'+id),links=Links.links(o);
+    assert.equal(A.Spaces.byId[id].kernel,true);
+    assert.equal(A.Spaces.byId[id].vary,'c');
+    assert.match(links.find(q=>q.id==='param').url,new RegExp('f='+id+'param'));
+    assert.match(links.find(q=>q.id==='dyn').url,new RegExp('f='+id+'(?:&|$)'));
+    const records=require('../parameters/important-parameters.js').filter(r=>r.family===id);
+    for(const r of records){
+      const point=atlas.get('param:'+r.id);
+      assert.deepEqual(point.coords.c,r.value);
+      assert.equal(point.status,'exact');
+      assert.notEqual(point.minor,true);
+    }
+  }
+});
