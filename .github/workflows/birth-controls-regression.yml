@@ -63,6 +63,8 @@ jobs:
         run: node --test shared/universality/attachment-finder.test.cjs shared/universality/chaotic-bands.test.cjs
       - name: Kernel families (sine, McMullen, tangent, Newton, elliptic) mathematical regression
         run: node --test explore/birth-of-structure-lab/family-kernels.test.cjs explore/birth-of-structure-lab/research-slider.test.cjs
+      - name: Data-only experiment definitions
+        run: node --test explore/birth-of-structure-lab/experiments/format.test.cjs
       - name: Layer and overlay capabilities match the previous rules
         run: node --test explore/birth-of-structure-lab/capabilities.test.cjs
       - name: Orbit history diagnostics and shared legend
@@ -150,6 +152,15 @@ jobs:
           else
             node --test --test-concurrency=1 ${{ steps.scope.outputs.suites }}
           fi
+
+      - name: Targeted Experiments runner regression
+        if: ${{ !cancelled() && steps.browser_deps.outcome == 'success' && github.event_name == 'pull_request' && steps.changes.outputs.experiments == 'true' }}
+        run: |
+          python3 -m http.server 8765 >/tmp/experiments-http.log 2>&1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          for i in $(seq 1 20); do curl -fsS http://127.0.0.1:8765/ >/dev/null && break; sleep 1; done
+          timeout 120s node --test --test-concurrency=1 explore/birth-of-structure-lab/experiment-runner.browser.test.cjs
 
       - name: Targeted Mathematical Atlas mobile regression
         if: ${{ !cancelled() && steps.browser_deps.outcome == 'success' && github.event_name == 'pull_request' && steps.changes.outputs.atlas == 'true' }}

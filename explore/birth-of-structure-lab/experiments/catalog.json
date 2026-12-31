@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "experiments": [
+    {
+      "id": "one-pole",
+      "title": "What does a pole change?",
+      "question": "Compare a quadratic map with the same map plus a singular term.",
+      "steps": [
+        {
+          "title": "Remove and restore the pole",
+          "instruction": "Move λ toward zero, then use Exact zero. The camera stays fixed in both views.",
+          "observe": "At λ ≠ 0 the map has a pole at z = 0. At λ = 0 use the regular polynomial extension there. Compare the orbit classifications away from the center; finite resolution cannot prove convergence.",
+          "views": [
+            {"id": "reference", "title": "Polynomial reference · z²", "engine": "lab", "hash": "f=mcmullen&m=fstate&kn=2&km=1&kp=0,0&kmc=0,0&it=70&x=0&y=0&w=4"},
+            {"id": "singular", "title": "z² + λ/z", "engine": "lab", "hash": "f=mcmullen&m=fstate&kn=2&km=1&kp=0.1,0&kmc=0,0&it=70&x=0&y=0&w=4"}
+          ],
+          "control": {"label":"λ (real)", "min":-5, "max":0, "step":0.05, "initial":-1, "scale":"log10", "zero":true, "targets":[{"view":"singular","key":"kp","format":"complex-real"}]}
+        },
+        {
+          "title": "Observe the response",
+          "instruction": "Change λ again. Use the existing Layers and Navigation controls to inspect the same map from another perspective.",
+          "views": [
+            {"id":"response","title":"Sensitivity","engine":"lab","hash":"f=mcmullen&m=fsph&kn=2&km=1&kp=0.1,0&kmc=0,0&it=70&x=0&y=0&w=4"}
+          ],
+          "control":{"label":"λ (real)","min":-5,"max":0,"step":0.05,"initial":-1,"scale":"log10","zero":true,"targets":[{"view":"response","key":"kp","format":"complex-real"}]}
+        }
+      ]
+    },
+    {
+      "id": "symmetry-and-action",
+      "title": "A group, two representations",
+      "question": "What survives when we replace a geometric representation with an action?",
+      "steps": [
+        {"title":"Three rotations", "instruction":"Inspect the triangle and its orbit. Tap an arbitrary point in the action view.", "views":[
+          {"id":"shape","title":"C₃ · geometry","engine":"group","hash":"group=cn&gn=3&gi=geometry"},
+          {"id":"action","title":"C₃ · action","engine":"group","hash":"group=cn&gn=3&gi=action"}
+        ]},
+        {"title":"Four rotations", "instruction":"Compare the square and its action. Count distinct orbit points away from the origin.", "views":[
+          {"id":"shape","title":"C₄ · geometry","engine":"group","hash":"group=cn&gn=4&gi=geometry"},
+          {"id":"action","title":"C₄ · action","engine":"group","hash":"group=cn&gn=4&gi=action"}
+        ]}
+      ]
+    },
+    {
+      "id": "two-engines",
+      "title": "Discrete maps and continuous fields",
+      "question": "Distinguish discrete orbit evolution from continuous physical field evolution.",
+      "steps":[
+        {"title":"Iterated map","instruction":"Inspect the discrete map using its native tools.","views":[{"id":"map","title":"Quadratic map","engine":"lab","hash":"f=julia&jp=2&c=0,0&m=escape&x=0&y=0&w=3.4"}]},
+        {"title":"Physical field","instruction":"Use the existing field viewer to choose a field and change its controls. This is a separate model, not an identification with a discrete map.","views":[{"id":"field","title":"Field viewer","engine":"native","url":"/explore/field-viewer/"}]}
+      ]
+    }
+  ]
+}

@@ -62,3 +62,7 @@ Give each new expedition a stable unique ID and `data-added-at` (ISO creation da
 - Keep core smoke and the three production-ranked expeditions unconditional; the full browser suite stays on full dispatch. The additional PR suites are routed by `scripts/pr-regression-scope.py`. Cache-only script URL version changes are routed as changes to those scripts; only recognized return-map-local edits narrow shared files. Unknown shared edits retain their existing broad probes. Test any change to this mechanism with `python3 scripts/pr-regression-scope.test.py`.
 - When exposing a layer, search **all** tests for the layer name, allowlists and refused-mode assertions (including the full-dispatch suites). Update the real feature contract and verify that a genuinely unsupported layer still falls back and restores. Keep the expected available/refused modes explicit; do not remove a relevant assertion or suppress a failed suite to make a new layer green.
 - The standalone four-stage replay and the viewer's interactive return-map layers are independently routed. Changes to parameter registries or the shared renormalization panel still verify parameter journeys.
+
+## Quick experiments (data-only)
+
+For quick tests, tutorials, or converting an HTML prototype into the Lab, follow [Experiments authoring contract](explore/birth-of-structure-lab/experiments/AGENTS.md). An ordinary experiment is a single catalog JSON edit; use existing viewer engines, and report unsupported capabilities rather than editing the engines.

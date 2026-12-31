@@ -71,6 +71,9 @@ class Scope(unittest.TestCase):
     def test_combined_scope_is_union_not_intersection(self):
         self.assertEqual(chosen([L+'renormalization-stages-worker.js', L+'return-map.test.cjs']), {'stages','returns'})
 
+    def test_data_only_experiments_route_to_the_isolated_runner(self):
+        self.assertEqual(chosen([L+'experiments/catalog.json']), {'experiments'})
+
     def test_unknown_shared_changes_do_not_get_narrowed(self):
         for path in [scope.CONFIG, scope.INDEX]:
             active = chosen([path])
