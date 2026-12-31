@@ -380,3 +380,10 @@ test('group viewer loads only on group routes with both mathematical dependencie
   assert.equal(starts('#group=unknown',{AtlasGroups:groupData,GroupMath:groupMath}),false);
   assert.equal(starts('#group=a5',{AtlasGroups:groupData,GroupMath:groupMath}),true);
 });
+
+test('scalar field families are Atlas objects, not orbital systems',()=>{
+  for(const [id,kind] of [['log-wave','invariant'],['log-chirp','changing']]){
+    const o=atlas.get('space:'+id); assert.equal(o.kind,'family'); assert.equal(A.Spaces.byId[id].group,'Scalar fields'); assert.equal(A.Spaces.byId[id].lab,null);
+    const l=Links.links(o); assert.deepEqual(l.map(q=>q.id),['field','compare']); assert.match(l[0].url,new RegExp('field='+kind+'$')); assert.match(l[1].url,/field=both$/);
+  }
+});

@@ -191,3 +191,14 @@ test('groups open directly on the Universal Lab canvas, with shared controls and
   await page.getByRole('button',{name:'Picture',exact:true}).click();
   assert.equal((await downloaded).suggestedFilename(),'dn-6-action.png');
 }));
+
+test('scalar fields open their own native geometry and comparison',()=>phone(async page=>{
+  for(const [id,kind] of [['log-wave','invariant'],['log-chirp','changing']]){
+    await open(page,'#id=space:'+id); await page.locator('#page .hero canvas[data-ready=true]').waitFor();
+    await page.locator('[data-open=field]').click(); await page.waitForURL('**/scale-invariance.html?**');
+    assert.equal(await page.locator('#field').inputValue(),kind); assert.equal(await page.locator('#projection').inputValue(),'cartesian');
+    assert.equal(await page.locator('.specimen:visible').count(),1); await page.locator('#field').selectOption('both');
+    assert.equal(await page.locator('.specimen:visible').count(),2); assert.ok(await fits(page));
+    await page.locator('#back-link').click(); await page.waitForURL('**/mathematical-atlas/#id=space:'+id);
+  }
+}));
