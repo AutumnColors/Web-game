@@ -153,3 +153,13 @@ test('instrument projection preserves every native mode and the capability gate'
   assert.equal(I.candidates(ridges,ridges[1],'encoding','Magnitude').id,'ridgemagnitude');
   assert.equal(I.candidates(ridges,ridges[0],'metric','Spherical'),null);
 });
+
+test('Adding clock is offered only in native Cartesian quadratic Feigenbaum geometry',()=>{
+  const c=base('julia',{seed:C(D.feigenbaumCenter)}),id='overlay:addingClock';
+  assert.equal(X.offered(c,id),true);assert.equal(X.drawn(c,id),true);
+  assert.equal(X.drawn({...c,clean:true},id),false);assert.equal(X.offered({...c,clean:true},id),true);
+  for(const change of [{seed:C(-1)},{seed:C(D.feigenbaumCenter,0.001)},{juliaPower:4},{fractal:'mandelbrot'},{polar:true},{bottcher:true},{logPolar:true},{expCoord:true},{returnMap:{}},{renorm:{}},{degreeMode:'continuous'},{degreeLens:'split'},{mode:'compare'}]){
+    assert.equal(X.offered({...c,...change},id),false,JSON.stringify(change));
+    assert.equal(X.drawn({...c,...change},id),false,JSON.stringify(change));
+  }
+});

@@ -15,7 +15,7 @@ Capabilities.resolve(cfg, 'overlay:periodicCycles')  // {status:'unavailable', r
 ## Changing availability
 
 - A layer of a kernel family: its `layers` list in `family-kernels.js`, as before.
-- One of the three overlays: its `check` in `capabilities.js`.
+- An independent overlay: its `check` in `capabilities.js`.
 - `capabilities.test.cjs` compares every answer with the rules as they were on 30 December 2026. List a deliberate change in its `EXCEPTIONS`, with a test of the new mathematics.
 
 ## Optional renormalization
@@ -38,3 +38,7 @@ Use `Capabilities.resolve(cfg, 'tool:renormalization')` for availability and sup
 | Compare panels, grid overlay | `lab.js`, `gridOverlayAvailable` in `engine.js` | mode lists, plane |
 | Band entry | `band-entry-overlay.js` | chaotic-bands overlay, then its own checks |
 | Pin orbit, vector arrows, 3D terrain, cycle tools | `pin-orbit.js`, `vector-field-overlay.js`, `terrain-addon.js`, `cycle-addon.js` | plane and degree |
+
+## Adding machine clock
+
+`overlay:addingClock` is offered only for the native Cartesian quadratic Feigenbaum accumulation Julia set, using the existing Feigenbaum reference. The optional dock and finite critical-orbit overlay share the Atlas adding-machine arithmetic. Returned maps, comparison views, other parameters and non-Cartesian charts do not display it. The observer does not change the base layer or camera; the finite 1024-point orbit is not a conjugacy test.
