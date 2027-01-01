@@ -422,3 +422,28 @@ test('Non-renormalizable functions collection links existing families and five n
     }
   }
 });
+
+test('adding machine is a standalone Atlas object with compatible clock projections',()=>{
+  const M=require('./adding-machine.js'), o=atlas.get('arithmetic:adding-machine');
+  assert.deepEqual(atlas.search({category:'arithmetic-dynamics'}).items,[o]);
+  assert.equal(atlas.search({query:'odometer'}).items[0],o);
+  assert.equal(Links.links(o)[0].url,'../mathematical-atlas/#id=arithmetic%3Aadding-machine');
+  assert.equal(o.space,undefined);
+  for(const base of [2,3,4,5]){
+    for(let depth=1;depth<=5;depth++){
+      const p=BigInt(base)**BigInt(depth);
+      assert.deepEqual(M.digits(p-1n,base,depth),Array(depth).fill(base-1));
+      assert.deepEqual(M.digits(p,base,depth),Array(depth).fill(0));
+      assert.equal(M.residue(p+7n,base,depth),M.residue(7n,base,depth));
+      assert.equal(M.residue(p+7n,base,depth),M.residue(p+7n,base,depth+1)%Number(p));
+      assert.equal(M.addressIndex(p-1n,base,depth),Number(p)-1);
+    }
+    assert.equal(M.digits(-1n,base,5).join(''),String(base-1).repeat(5));
+  }
+  assert.deepEqual(M.digits(9007199254740993n,2,4),[1,0,0,0]);
+  assert.equal(M.addressIndex(1n,2,3),4);
+  assert.equal(M.addressIndex(2n,2,3),2);
+  assert.ok(M.cantor(1n,2,4)>M.cantor(2n,2,4));
+  const c=atlas.get('mandelbrot-point:doubling').coords.c.re, points=M.quadraticOrbit(c,1024);
+  assert.equal(points[0],0);assert.equal(points[1],c);assert.equal(points[2],c*c+c);
+});

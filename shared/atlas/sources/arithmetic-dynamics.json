@@ -1,0 +1,15 @@
+{
+  "records": [
+    {
+      "id": "arithmetic:adding-machine",
+      "kind": "arithmetic",
+      "category": "arithmetic-dynamics",
+      "title": "Adding Machine",
+      "formula": "T(x) = x + 1",
+      "status": "exact",
+      "classification": "Odometer · inverse limit of cyclic groups",
+      "description": "An infinite hierarchy of clocks with a shared carry rule, viewed at finite depth.",
+      "tags": ["odometer", "dyadic", "2-adic", "Cantor", "clock", "period doubling"]
+    }
+  ]
+}

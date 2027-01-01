@@ -75,3 +75,12 @@ are display conventions; character coordinates are numerical evaluations of
 ordinary irreducible characters. Larger catalogue groups use the existing
 GAP/ATLAS character-table files, with exact element-order counts inferred
 from conjugacy class sizes. No element enumeration is attempted for them.
+
+### Arithmetic dynamics
+
+`sources/arithmetic-dynamics.json` records objects without a fractal parameter plane.
+The Adding Machine opens directly inside the Atlas. Its exact integer-time
+projections are shared across nested clocks, digits, address tree and a
+constructed Cantor embedding. The base-2 quadratic view samples the critical
+orbit using the existing Atlas Feigenbaum landmark; it is a finite illustration,
+not an inferred conjugacy or a new Lab instrument.

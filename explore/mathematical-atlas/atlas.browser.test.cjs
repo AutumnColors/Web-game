@@ -221,3 +221,36 @@ test('Non-renormalizable functions category: five additions, three references, v
   await page.locator('[data-open=dyn]').click();await lab(page);
   assert.equal(await page.evaluate(()=>cfg.fractal),'competinglogs');
 }));
+
+test('Arithmetic Dynamics: one clock drives digits, Cantor, tree and quadratic on mobile',()=>phone(async page=>{
+  await open(page,'#cat=arithmetic-dynamics');
+  assert.equal(await page.locator('#cats [data-cat=arithmetic-dynamics]').getAttribute('aria-pressed'),'true');
+  assert.equal(await page.locator('[data-id="arithmetic:adding-machine"]').count(),1);
+  await page.locator('[data-id="arithmetic:adding-machine"]').click();
+  assert.equal(await page.locator('#page h1').innerText(),'Adding Machine');
+  assert.equal(await page.locator('#am-digits').getAttribute('data-address'),'0000');
+  await page.locator('#am-step').click();await page.locator('#am-jump').click();
+  assert.equal(await page.locator('#am-digits').getAttribute('data-address'),'0011');
+  await page.locator('#am-view').selectOption('tree');
+  assert.equal(await page.locator('#am-geometry').getAttribute('data-address'),'0011');
+  await page.locator('#am-step').click();
+  assert.equal(await page.locator('#am-digits').getAttribute('data-address'),'0100');
+  await page.locator('#am-view').selectOption('quadratic');
+  assert.equal(await page.locator('#am-geometry').getAttribute('data-view'),'quadratic');
+  assert.match(await page.locator('#am-note').innerText(),/Finite numerical orbit/);
+  await page.locator('#am-base').selectOption('3');
+  assert.equal(await page.locator('#am-view').inputValue(),'cantor');
+  assert.equal(await page.locator('#am-digits').getAttribute('data-address'),'0011');
+  assert.equal(await page.locator('#am-view option[value=quadratic]').isDisabled(),true);
+  await page.locator('#am-depth').selectOption('5');
+  assert.equal(await page.locator('#am-digits').getAttribute('data-address'),'00011');
+  await page.locator('#am-back').click();
+  assert.equal(await page.locator('#am-time').innerText(),'3');
+  await page.locator('#am-play').click();
+  await page.waitForFunction(()=>Number(document.getElementById('am-time').textContent)>3);
+  await page.locator('#am-play').click();await page.locator('#am-reset').click();
+  assert.equal(await page.locator('#am-digits').getAttribute('data-address'),'00000');
+  assert.ok(await fits(page));
+  await page.getByRole('button',{name:'← Atlas'}).click();
+  assert.equal(await page.locator('#cats [data-cat=arithmetic-dynamics]').getAttribute('aria-pressed'),'true');
+}));

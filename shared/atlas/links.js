@@ -146,6 +146,7 @@ function refusal(o){
 /* ---------- object → links ---------- */
 function links(o,context){
   const out=[], add=(id,label,hash,extra={})=>out.push({id,label,hash,url:LAB+'#'+hash,where:'Universal Lab',...extra});
+  if(o.kind==='arithmetic')return [{id:'arithmetic',label:'Open adding machine',url:ATLAS+'#'+new URLSearchParams({id:o.id}),where:'Mathematical Atlas'}];
   if(o.kind==='group'){add('group','Open group','group='+encodeURIComponent(o.group));return out;}
   if(o.kind==='family'){ const def=Atlas.Spaces.byId[o.space]; return familyLinks(def); }
   const why=o.coords?refusal(o):null; if(why)return [{id:'none',label:'Open',reason:why}];

@@ -114,6 +114,8 @@ for(const d of [4,6]){ rel('param:multibrot-d'+d+'-doubling','other estimate of'
 for(const r of PARAMS)if(r.kind==='accumulation'&&r.universality&&rec('class:'+r.universality)&&!rec('param:'+r.id).minor)rel('param:'+r.id,'belongs to class','class:'+r.universality);
 /* ---------- finite groups (different object type, no dynamical plane) ---------- */
 for(const g of require('../sources/groups.js').records)records.push({id:'group:'+g.id,kind:'group',category:'groups',title:g.sym+' · '+g.name,formula:g.parameter?(g.id==='cn'?'Order n':'Order 2n'):'Order '+g.order,status:'exact',classification:g.feature,group:g.id,tags:[g.name,g.sym,g.id],description:g.note});
+/* ---------- arithmetic dynamics (no fractal plane) ---------- */
+for(const r of json(SRC+'arithmetic-dynamics.json').records)records.push(r);
 /* ---------- tidy, check, report ---------- */
 for(const r of records){
   if(r.rel){ r.rel=r.rel.map(x=>({type:x.type,to:alias.get(x.to)||x.to})).filter((x,i,a)=>x.to!==r.id&&a.findIndex(y=>y.to===x.to&&y.type===x.type)===i); for(const x of r.rel)if(!records.some(o=>o.id===x.to))throw Error(r.id+' → missing '+x.to); if(!r.rel.length)delete r.rel; }
