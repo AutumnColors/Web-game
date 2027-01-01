@@ -165,12 +165,14 @@ test('Fibonacci: first-return layer renders the inherited native clock, survives
  });
 });
 
-test('Domain + Time measures recursive Fibonacci returns, masks and returns to the original view',()=>{
+test('Domain + Time retains sampled returns for nearby non-real parameters and restores the original view',()=>{
  const c=saved.mandelbrotPoints.find(p=>p.id==='fibonacci').center;
- return phone('#f=julia&jp=2&c='+c.re+','+c.im+'&m=escape&x=0&y=0&w=3&it=40',async page=>{
+ return phone('#f=julia&jp=2&c='+c.re+',1e-12&m=escape&x=0&y=0&w=3&it=40',async page=>{
   const panel=await open(page),start=await read(page);
   await panel.locator('#renorm-mode-domain').click();
   assert.equal((await read(page)).mode,'domain');
+  assert.equal(await page.evaluate(()=>RenormalizationPanel.state().method),'sampled');
+  assert.equal(await panel.locator('#renorm-domain-method').count(),0);
   await panel.locator('#renorm-domain-next').click();
   await page.waitForFunction(()=>RenormalizationPanel.state().returnTime===13);
   assert.match(await panel.locator('#renorm-domain-readout').innerText(),/Return 13 native steps/);
@@ -188,25 +190,48 @@ test('Domain + Time measures recursive Fibonacci returns, masks and returns to t
  });
 });
 
-test('Dynamical boundary mode draws high precision domains and preserves the sampled control',()=>{
+test('Domain + Time automatically starts the boundary, with three independent visibility controls',()=>{
  const c=saved.mandelbrotPoints.find(p=>p.id==='fibonacci').center;
  return phone('#f=julia&jp=2&c='+c.re+',0&m=escape&x=0&y=0&w=3&it=40',async page=>{
   const panel=await open(page),start=await read(page);
   await panel.locator('#renorm-mode-domain').click();
-  await panel.locator('#renorm-domain-method').selectOption('boundary');
-  await page.waitForFunction(()=>RenormalizationPanel.state().method==='boundary');
-  assert.match(await panel.locator('#renorm-domain-status').innerText(),/Refined Fibonacci parameter estimate/);
-  assert.equal(await panel.locator('#renorm-domain-radius').isDisabled(),true);
+  await page.waitForFunction(()=>RenormalizationPanel.state().method==='boundary'&&RenormalizationPanel.state().ready);
+  assert.match(await panel.locator('#renorm-domain-status').innerText(),/Refined parameter/);
+  assert.equal(await panel.locator('#renorm-domain-method').count(),0);
+  assert.equal(await panel.locator('#renorm-domain-radius').count(),0);
+  const silhouette=panel.locator('#renorm-domain-silhouette'),outline=panel.locator('#renorm-domain-outline'),dynamics=panel.locator('#renorm-domain-dynamics');
+  for(const checkbox of [silhouette,outline,dynamics])assert.equal(await checkbox.isChecked(),true);
   for(const n of [2,3]){
     await panel.locator('#renorm-domain-next').click();
     await page.waitForFunction(n=>RenormalizationPanel.state().returnTime===n,n);
-    assert.equal(await page.evaluate(()=>cfg.returnMap),null);
+    const map=await page.evaluate(()=>({period:cfg.returnMap.period,scale:cfg.returnMap.scale.re,domain:RenormalizationPanel.state().scale}));
+    assert.equal(map.period,n);assert.equal(map.scale,map.domain);
   }
+  // Verify actual canvas drawing, not only checkbox state. With both overlays
+  // off and dynamics on, the domain painter must not paint anything.
+  const paints=()=>page.evaluate(()=>{
+    const calls={fill:0,stroke:0,fillRect:0,drawImage:0},original={};
+    for(const name of Object.keys(calls)){original[name]=ctx[name];ctx[name]=function(...args){calls[name]++;return original[name].apply(this,args);};}
+    try{RenormalizationPanel.draw();return calls;}finally{for(const name of Object.keys(calls))ctx[name]=original[name];}
+  });
+  assert.deepEqual(await paints(),{fill:1,stroke:1,fillRect:0,drawImage:0});
+  await silhouette.uncheck();
+  assert.deepEqual(await paints(),{fill:0,stroke:1,fillRect:0,drawImage:0});
+  await outline.uncheck();
+  assert.deepEqual(await paints(),{fill:0,stroke:0,fillRect:0,drawImage:0});
+  await dynamics.uncheck();
+  assert.deepEqual(await paints(),{fill:0,stroke:0,fillRect:1,drawImage:0});
+  await silhouette.check();
+  assert.deepEqual(await paints(),{fill:1,stroke:0,fillRect:1,drawImage:0});
+  await dynamics.check();
+  await silhouette.uncheck();
   await panel.locator('#renorm-domain-prev').click();
   assert.equal(await page.evaluate(()=>RenormalizationPanel.state().returnTime),2);
-  await panel.locator('#renorm-domain-method').selectOption('sampled');
-  assert.equal(await page.evaluate(()=>RenormalizationPanel.state().method),'sampled');
-  assert.equal(await panel.locator('#renorm-domain-radius').isDisabled(),false);
+  assert.equal(await silhouette.isChecked(),false);
+  assert.equal(await outline.isChecked(),false);
+  assert.equal(await dynamics.isChecked(),true);
+  await panel.locator('#renorm-domain-reset').click();
+  assert.equal(await page.evaluate(()=>cfg.returnMap),null);
   await panel.locator('#renorm-mode-time').click();same((await read(page)).cam,start.cam);
  });
 });
