@@ -1,6 +1,51 @@
 {
   "entries": [
     {
+      "date": "2027-01-01",
+      "title": "Dyadic clocks, Fibonacci returns and the emergence of Basilica geometry",
+      "sections": [
+        {
+          "heading": "Established mathematics",
+          "paragraphs": [
+            "The dyadic adding machine is translation by one on the 2-adic integers. At level n its clock is reduction modulo 2^n; the nth binary digit changes at intervals of 2^{n-1} ticks. A carry through the lowest n digits occurs once per 2^n ticks. This exact combinatorial hierarchy is distinct from asymptotic spatial scaling of critical returns in the quadratic Feigenbaum class.",
+            "Fibonacci return lengths satisfy an additive recurrence rather than period doubling. The Basilica is the filled Julia set of z^2-1, whose critical point belongs to a superattracting two-cycle. A normalized return map requires both a return time and a specified coordinate change and domain."
+          ],
+          "formulas": [
+            "T(x)=x+1,\\quad x\\in\\mathbb Z_2",
+            "b_n(t)=\\lfloor t/2^{n-1}\\rfloor\\bmod 2",
+            "\\alpha\\approx-2.502907875,\\qquad x_{n+1}/x_n\\to 1/\\alpha",
+            "q_{n+1}=q_n+q_{n-1},\\qquad G_n=A_n^{-1}\\circ f_c^{\\circ q_n}\\circ A_n",
+            "f_{-1}(z)=z^2-1,\\qquad 0\\mapsto-1\\mapsto0"
+          ]
+        },
+        {
+          "heading": "Reported numerical and qualitative observations",
+          "paragraphs": [
+            "A real Fibonacci parameter was reported near c=-1.8705286321646448 in the convention f_c(z)=z^2+c. A dynamical-boundary prototype reportedly used 76-digit arithmetic and returns through 2584, with domain radii about 2.56e-8 at return 144 and 4.87e-18 at return 2584. These are reported values, not independently reproduced measurements; the domain-radius definition and parameter precision need confirmation.",
+            "Early normalized images were only weakly Basilica-like. Later images showed a more recognizable silhouette after changing domain selection, but a visible overlay made it difficult to distinguish the computed geometry from the reference. A dyadic clock visualization used a reported 1024-point critical orbit and clock levels 2 through 32; this is a finite illustration, not a proof of convergence."
+          ]
+        },
+        {
+          "heading": "Conjectures",
+          "paragraphs": [
+            "A dynamically selected return domain in the real Fibonacci cascade may reveal Basilica-like geometry between scales. The stronger claim that normalized return maps converge to z^2-1, or that their filled sets converge to the Basilica, is unproved. A quadratic approximation near a critical point alone does not establish either claim. The real Fibonacci cascade should not be identified with complex golden-mean Siegel renormalization solely because their return lengths agree."
+          ]
+        },
+        {
+          "heading": "Open questions",
+          "paragraphs": [
+            "Specify the return domains and normalization independently of the desired Basilica silhouette; compare computed boundaries without reference overlays. Measure residuals of normalized maps against z^2-1 on a common domain, and distinguish map convergence from convergence of filled sets. Check parameter precision, return detection and sensitivity to domain boundaries. Determine which aspects of the dyadic clock are exact combinatorial structure and which geometric properties require the particular dynamical embedding."
+          ]
+        },
+        {
+          "heading": "Bottom line",
+          "paragraphs": [
+            "The clock supplies exact return combinatorics; geometry requires a dynamical embedding and a justified normalization. Basilica-like emergence is a promising observation, not yet an established renormalization limit."
+          ]
+        }
+      ]
+    },
+    {
       "date": "2026-12-31",
       "title": "Singular geometry, oscillatory scaling and dyadic group probes",
       "sections": [
