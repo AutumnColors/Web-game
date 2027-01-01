@@ -187,3 +187,26 @@ test('Domain + Time measures recursive Fibonacci returns, masks and returns to t
   const after=await read(page);assert.equal(after.mode,'time');assert.equal(after.period,null);same(after.cam,start.cam);
  });
 });
+
+test('Dynamical boundary mode draws high precision domains and preserves the sampled control',()=>{
+ const c=saved.mandelbrotPoints.find(p=>p.id==='fibonacci').center;
+ return phone('#f=julia&jp=2&c='+c.re+',0&m=escape&x=0&y=0&w=3&it=40',async page=>{
+  const panel=await open(page),start=await read(page);
+  await panel.locator('#renorm-mode-domain').click();
+  await panel.locator('#renorm-domain-method').selectOption('boundary');
+  await page.waitForFunction(()=>RenormalizationPanel.state().method==='boundary');
+  assert.match(await panel.locator('#renorm-domain-status').innerText(),/Refined Fibonacci parameter estimate/);
+  assert.equal(await panel.locator('#renorm-domain-radius').isDisabled(),true);
+  for(const n of [2,3]){
+    await panel.locator('#renorm-domain-next').click();
+    await page.waitForFunction(n=>RenormalizationPanel.state().returnTime===n,n);
+    assert.equal(await page.evaluate(()=>cfg.returnMap),null);
+  }
+  await panel.locator('#renorm-domain-prev').click();
+  assert.equal(await page.evaluate(()=>RenormalizationPanel.state().returnTime),2);
+  await panel.locator('#renorm-domain-method').selectOption('sampled');
+  assert.equal(await page.evaluate(()=>RenormalizationPanel.state().method),'sampled');
+  assert.equal(await panel.locator('#renorm-domain-radius').isDisabled(),false);
+  await panel.locator('#renorm-mode-time').click();same((await read(page)).cam,start.cam);
+ });
+});

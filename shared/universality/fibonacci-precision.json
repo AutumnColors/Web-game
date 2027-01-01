@@ -1,0 +1,10 @@
+{
+  "id": "fibonacci-real-quadratic",
+  "nominal": -1.8705286321646448,
+  "decimal": "-1.87052863216464488889061741926981585307164375915978785474490613165506230653125232650573562074780826536965",
+  "period": 28657,
+  "previousDecimal": "-1.87052863216464488889061741926981585307164375915978770648738348757487280588091870810589051660473840585044",
+  "previousPeriod": 17711,
+  "empiricalGap": "1.48257522644080189500650336e-52",
+  "method": "Numerical superstable root continuation, selecting consecutive Fibonacci closest-return periods and preserving the previous critical-orbit signs. Last root used as an estimate, not a certified enclosure of the limit."
+}

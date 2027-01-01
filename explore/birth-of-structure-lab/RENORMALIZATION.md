@@ -118,3 +118,33 @@ can alter deeper returns. Unresolved returns, undersampling, boundary contact,
 non-shrinking components and budget/precision limits stop the calculation.
 The Basilica is never part of the solver; a shape match alone would not prove
 the published convergence theorem.
+
+### Domain + Time (dynamical boundary, experimental)
+
+Select **Dynamical boundary · high precision** in Domain method, instead of
+Sampled mask. Available for real quadratic parameters in (-2,-1). The seed
+is the critical-side region bounded by approximate external rays 1/3 and 2/3
+and equipotential 0.5. The worker finds the first native return of zero to
+that domain, then lifts its boundary backwards along the critical orbit
+using continuous square-root branches. The final critical lift joins both
+sheets. It accepts only a shrinking, approximately nested component and uses
+that component as the next target. No periods or target Basilica geometry
+are passed to the solver.
+
+Coordinates and inverse branches use 76 decimal digits of fixed-point
+arithmetic. The shared Fibonacci reference JSON stores the last two numerical
+superstable roots (periods 17711 and 28657); only the exact existing
+Fibonacci Atlas coordinate selects that refined parameter. This is an
+estimate, not a certified interval for the accumulation parameter. Other
+parameters retain the accuracy of the entered coordinate.
+
+Seed rays are numerical double-precision samples; subsequent inverse lifts
+retain high precision, with bounded vector sampling (up to 1536 vertices).
+Polygon membership, branch selection, and nestedness checks are approximate,
+not certified continuum tests. Deep levels may take seconds or longer.
+The native escape-time evaluator is deliberately not used to depict the
+high-precision return map. The viewer draws the computed silhouette in
+normalized coordinates, with the measured native period and window scale
+in the panel; there is no high-precision filled-Julia rendering yet. The
+silhouette is not evidence of Basilica convergence by itself. Use the
+sampled method as a separate control; changing methods resets the chain.
