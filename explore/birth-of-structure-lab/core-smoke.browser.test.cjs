@@ -1403,7 +1403,8 @@ test('PR smoke: Adding machine on the Feigenbaum Julia plane',()=>phone(async pa
  assert.equal(await page.locator('#adding-clock-time').innerText(),'9');
  assert.equal(await page.locator('#adding-clock-address').innerText(),'001');
  assert.notEqual(await page.evaluate(()=>AddingClockOverlay.state().position),await page.evaluate(()=>cfg.seed.re));
- await page.locator('#adding-clock-depth').selectOption('4');
+ await page.locator('#adding-clock-depth').selectOption({label:'16'});
+ assert.equal(await page.evaluate(()=>AddingClockOverlay.state().depth),4);
  assert.equal(await page.locator('#adding-clock-address').innerText(),'1001');
  assert.deepEqual(await page.evaluate(()=>({camera:{...view},mode:cfg.mode})),before);
  // Existing camera transformations move the sampled points, not clock time.
