@@ -44,7 +44,7 @@ function yoccozCapability(c,reference){
 }
 
 function create(deps){
-  const {layerAllowed,isGeometry,coordinateMode,coordinateSpaceSupported,orbitHistory,fibonacciReturn,families,returnMapLayers,maxCycleDegree,renormalization}=deps;
+  const {layerAllowed,isGeometry,coordinateMode,coordinateSpaceSupported,orbitHistory,fibonacciReturn,families,returnMapLayers,maxCycleDegree,renormalization,feigenbaumCenter}=deps;
 
   /* ---------- base layers ---------- */
   function layer(c,m){
@@ -77,6 +77,15 @@ function create(deps){
       note:CYCLES,
       check:c=>julia(c)&&Number.isInteger(c.juliaPower)&&c.juliaPower>=2&&c.juliaPower<=maxCycleDegree()&&!c.polar&&!c.logPolar&&!c.bottcher&&!c.expCoord&&!c.degreeMode&&!c.returnMap&&!c.renorm?yes('polynomial-cycles'):no(CYCLES),
       offered:julia
+    },
+    addingClock:{
+      note:'Requires the native Cartesian quadratic Feigenbaum accumulation Julia set.',
+      check(c){
+        return julia(c)&&c.juliaPower===2&&c.seed?.im===0&&Math.abs(c.seed.re-feigenbaumCenter)<=2*Number.EPSILON&&
+          !c.polar&&!c.logPolar&&!c.bottcher&&!c.expCoord&&!c.relativeBranch&&!c.degreeMode&&!lens(c)&&!c.returnMap&&!c.renorm&&c.mode!=='compare'
+          ?yes('dyadic-adding-clock'):no('Requires the native Cartesian quadratic Feigenbaum accumulation Julia set.');
+      },
+      offered:c=>available(c,'overlay:addingClock')
     },
     // A normalized return map is allowed: the bands are transformed into its coordinate.
     chaoticBands:{

@@ -1382,6 +1382,51 @@ test('PR smoke: independent Periodic Cycles overlay and primitive-period filters
 },URL+'#f=julia&jp=2&c=-1,0&x=0&y=0&w=3.4&m=escape'));
 
 
+test('PR smoke: Adding machine on the Feigenbaum Julia plane',()=>phone(async page=>{
+ const before=await page.evaluate(()=>({camera:{...view},mode:cfg.mode}));
+ const layers=page.getByRole('button',{name:'Layers',exact:true});
+ await layers.click();
+ const toggle=page.locator('#adding-clock-toggle');
+ assert.equal(await toggle.isChecked(),false);
+ await toggle.check();
+ const dock=page.locator('#adding-clock-dock');
+ await dock.waitFor({state:'visible'});
+ const {stableCanvasPoint}=require('./browser-catalog-helper.cjs');
+ await stableCanvasPoint(page);
+ assert.deepEqual(await page.evaluate(()=>({camera:{...view},mode:cfg.mode})),before);
+ assert.equal(await page.locator('#adding-clock-address').innerText(),'000');
+ await page.locator('#adding-clock-step').click();
+ assert.equal(await page.locator('#adding-clock-address').innerText(),'001');
+ assert.equal(await page.evaluate(()=>AddingClockOverlay.state().position),await page.evaluate(()=>cfg.seed.re));
+ // A whole period advances the spatial iterate but not the clock address.
+ await page.locator('#adding-clock-jump').click();
+ assert.equal(await page.locator('#adding-clock-time').innerText(),'9');
+ assert.equal(await page.locator('#adding-clock-address').innerText(),'001');
+ assert.notEqual(await page.evaluate(()=>AddingClockOverlay.state().position),await page.evaluate(()=>cfg.seed.re));
+ await page.locator('#adding-clock-depth').selectOption({label:'16'});
+ assert.equal(await page.evaluate(()=>AddingClockOverlay.state().depth),4);
+ assert.equal(await page.locator('#adding-clock-address').innerText(),'1001');
+ assert.deepEqual(await page.evaluate(()=>({camera:{...view},mode:cfg.mode})),before);
+ // Existing camera transformations move the sampled points, not clock time.
+ await page.evaluate(()=>FractalLab.apply(FractalLab.clone(cfg),{...view,w:view.w/2}));
+ assert.equal(await page.locator('#adding-clock-time').innerText(),'9');
+ await page.locator('#adding-clock-play').click();
+ await page.waitForFunction(()=>AddingClockOverlay.state().time>9);
+ await page.locator('#adding-clock-reset').click();
+ assert.equal(await page.locator('#adding-clock-time').innerText(),'0');
+ // The current orbit point has a real canvas marker at the projected z=0.
+ const orange=await page.evaluate(()=>{draw();const [x,y]=toScreen(0,0);return Array.from(ctx.getImageData(Math.round(x),Math.round(y),1,1).data).slice(0,3);});
+ assert.deepEqual(orange,[255,189,89]);
+ await page.locator('#adding-clock-close').click();
+ await dock.waitFor({state:'hidden'});
+ await stableCanvasPoint(page);
+ assert.equal(await page.evaluate(()=>AddingClockOverlay.enabled()),false);
+ await layers.click();assert.equal(await toggle.isChecked(),false);await toggle.check();
+ await page.evaluate(()=>FractalLab.apply({...FractalLab.clone(cfg),seed:{re:-1,im:0}},{...view}));
+ await dock.waitFor({state:'hidden'});
+ await layers.click();assert.equal(await toggle.count(),0);
+},URL+'#f=julia&jp=2&c=-1.4011551890920506,0&x=0&y=0&w=3.4&m=escape&it=80'));
+
 test('PR smoke: exponential landmarks are independent of instrument configuration',()=>phone(async page=>{
  const before=await page.evaluate(()=>({camera:{...view},system:expoSystem(cfg)}));
  await page.getByRole('button',{name:'Layers',exact:true}).click();

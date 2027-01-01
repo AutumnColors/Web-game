@@ -49,7 +49,7 @@ function restoredReturnMap(c,period,scale){
   return m>0&&Number.isFinite(1/m)?{c:{...c.seed},degree:c.juliaPower,period,scale:{re:scale.re,im:scale.im}}:null;
 }
 /* Layer and overlay availability: capabilities.js decides, from the rules of the modules named here. */
-const Capabilities=CapabilityResolver.create({layerAllowed,isGeometry,coordinateMode,coordinateSpaceSupported,orbitHistory:OrbitHistory,fibonacciReturn:FibonacciReturn,families:FamilyKernels,returnMapLayers:RETURN_MAP_LAYERS,maxCycleDegree:()=>PeriodicCyclesMath.MAX_DEGREE,renormalization:RenormalizationAdapters.capability});
+const Capabilities=CapabilityResolver.create({layerAllowed,isGeometry,coordinateMode,coordinateSpaceSupported,orbitHistory:OrbitHistory,fibonacciReturn:FibonacciReturn,families:FamilyKernels,returnMapLayers:RETURN_MAP_LAYERS,maxCycleDegree:()=>PeriodicCyclesMath.MAX_DEGREE,renormalization:RenormalizationAdapters.capability,feigenbaumCenter:FeigenbaumDirections.center});
 function allowedFor(c,m){return Capabilities.available(c,'layer:'+m);}
 function bottcherLayerAllowed(c=cfg,m=c.mode){return !diffMode(m)&&!['mandelLayers','externalRays','distance','vdiv','vcurl','jointmag','jointphase','gradt','gradmu','compare'].includes(m)&&!(m==='scalar'&&scalarSourceFor(c.fractal,c.scalarSource)==='distance');}
 function supportsBottcher(c=cfg){return !['even','angle','split'].includes(c.degreeLens)&&!isReturnMap(c)&&(c.fractal==='mandelbrot'||c.fractal==='julia'&&Number.isInteger(c.juliaPower)&&c.juliaPower>=2);}
@@ -387,6 +387,7 @@ function syncLayerLegend(){
     cfg.returnContourImag&&Capabilities.drawn(cfg,'overlay:returnContours')?'Imaginary zero contours':null,
     window.PeriodicCyclesOverlay?.enabled()&&Capabilities.drawn(cfg,'overlay:periodicCycles')?'Periodic cycles':null,
     window.ChaoticBandOverlay?.enabled()&&Capabilities.drawn(cfg,'overlay:chaoticBands')?'Chaotic bands':null,
+    window.AddingClockOverlay?.visible()?'Adding machine · orange: current iterate; mint: matching clock address':null,
     window.PinOrbit?.enabled?'Orbit trajectory':null,
     JuliaAlbumMarkers.axesEnabled(cfg)?'Axes and important points':null,
     pin?'Selected point':null
@@ -877,6 +878,7 @@ function frame(now){
   }
   if(logPlaying&&(!zeroLog()||window.birthExpeditionActive?.()||anySheet()))logPlaying=false;
   if(logPlaying&&settled()&&now-logLastStep>=100){logLastStep=now;shiftLog(.12);}
+  window.AddingClockOverlay?.sync();
   if(window.GroupViewer?.active()){if(needDraw){draw();writeHash();}dirty=false;requestAnimationFrame(frame);return;}
   updateZoomLimit();
   timeCheck();
