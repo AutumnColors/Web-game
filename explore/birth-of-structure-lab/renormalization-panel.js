@@ -58,13 +58,13 @@ const domainSupported=()=>cfg.fractal==='julia'&&cfg.juliaPower===2&&(!cfg.degre
 const domainCurrent=()=>domainSession?.levels[domainSession.index];
 function domainMatches(){
   const d=domainCurrent(),r=cfg.returnMap,k=domainSession?.seed;
-  return !!d&&domainSupported()&&cfg.seed.re===k.re&&cfg.seed.im===k.im&&(d.period?r?.period===d.period&&r.scale.re===d.radius&&r.scale.im===0:!r);
+  return !!d&&domainSupported()&&cfg.seed.re===k.re&&cfg.seed.im===k.im&&(d.method==='boundary'?!r:d.period?r?.period===d.period&&r.scale.re===d.radius&&r.scale.im===0:!r);
 }
-function domainCancel(){if(domainSession?.worker){domainSession.worker.terminate();domainSession.worker=null;}if(domainSession)domainSession.busy=false;}
+function domainCancel(){if(domainSession?.worker){domainSession.worker.terminate();domainSession.worker=null;}if(domainSession){domainSession.busy=false;domainSession.job++;}}
 function domainDrop(){domainCancel();domainSession=null;needDraw=true;}
 function domainApply(){
   const d=domainCurrent(),c=clone(cfg);if(!d)return;
-  c.returnMap=d.period?{c:{...c.seed},degree:2,period:d.period,scale:C(d.radius)}:null;
+  c.returnMap=d.period&&d.method!=='boundary'?{c:{...c.seed},degree:2,period:d.period,scale:C(d.radius)}:null;
   c.renorm=null;c.mode='escape';c.polar=c.logPolar=c.bottcher=false;
   cancelSpatialCameraMotion();
   applyConfig(c,{cx:0,cy:0,w:2.35*(d.period?1:d.radius)*Math.max(1,Wd/Hd),a:0});
@@ -73,12 +73,29 @@ function domainApply(){
 function domainStart(){
   if(!domainSupported()||blocked())return false;
   stopPlaying();const savedCfg=clone(cfg),savedCamera={...view};
-  domainSession={seed:{...cfg.seed},savedCfg,savedCamera,levels:[DomainRenormalization.disk(.05)],index:0,busy:false,solid:false,job:0,notice:''};
+  domainSession={seed:{...cfg.seed},savedCfg,savedCamera,levels:[DomainRenormalization.disk(.05)],index:0,method:'sampled',busy:false,solid:false,job:0,notice:''};
   domainApply();return true;
 }
 function domainExit(){
   const d=domainSession;if(!d)return;refresh=null;domainDrop();
   applyConfig(d.savedCfg,d.savedCamera);needDraw=true;sync();
+}
+function domainInitBoundary(render){
+  const s=domainSession;if(!s||s.busy||!domainMatches()||blocked())return;
+  s.busy=true;s.notice='Constructing external-ray boundary…';render();
+  try{
+    const w=s.worker=new Worker('renormalization-domain-worker.js?v=2'),id=++s.job;
+    const finish=error=>{if(domainSession!==s)return;domainCancel();s.notice=error||'';render();};
+    w.onerror=()=>finish('Boundary worker failed; original domain retained.');
+    w.onmessage=({data})=>{
+      if(domainSession!==s||data.id!==id)return;
+      if(!domainMatches()){domainDrop();render();return;}
+      if(data.error){finish(data.error);return;}
+      domainCancel();Object.assign(s,{method:'boundary',levels:[data.domain],index:0,solid:true,notice:''});
+      domainApply();render();
+    };
+    w.postMessage({id,c:s.seed,method:'boundary',init:true});
+  }catch(e){domainCancel();s.notice=String(e.message||e);render();}
 }
 function domainStep(render){
   const s=domainSession;if(!s||s.busy||!domainMatches()||blocked())return;
@@ -86,7 +103,7 @@ function domainStep(render){
   if(s.levels.length>=16){s.notice='Session depth limit reached.';render();return;}
   s.busy=true;s.notice='Calculating first-return component…';render();
   try{
-    const w=s.worker=new Worker('renormalization-domain-worker.js?v=1'),id=++s.job;
+    const w=s.worker=new Worker('renormalization-domain-worker.js?v=2'),id=++s.job;
     const finish=error=>{if(domainSession!==s)return;domainCancel();s.notice=error||'';render();};
     w.onerror=()=>finish('Domain worker failed; no new level accepted.');
     w.onmessage=({data})=>{
@@ -95,11 +112,21 @@ function domainStep(render){
       if(data.error){finish(data.error);return;}
       s.levels.push(data.domain);s.index++;domainCancel();s.notice='';domainApply();render();
     };
-    const {image,imageSolid,...parent}=domainCurrent();w.postMessage({id,c:s.seed,parent});
+    const {image,imageSolid,...parent}=domainCurrent();w.postMessage({id,c:s.seed,parent,method:s.method});
   }catch(e){domainCancel();s.notice=String(e.message||e);render();}
 }
 function domainDraw(){
   if(!domainMatches())return;const d=domainCurrent(),s=domainSession,h=d.period?1:d.radius;
+  if(d.method==='boundary'){
+    // Render normalized high-precision vector samples directly; the native
+    // double-precision Julia evaluator is not a deep return-map evaluator.
+    ctx.save();ctx.fillStyle='#0c141d';ctx.fillRect(0,0,Wd,Hd);
+    ctx.beginPath();for(let i=0;i<d.vertices.length;i++){
+      const p=toScreen(d.vertices[i][0]*h,d.vertices[i][1]*h);
+      if(i===0)ctx.moveTo(...p);else ctx.lineTo(...p);
+    }
+    ctx.closePath();ctx.fillStyle='#50dcbe';ctx.fill();ctx.restore();return;
+  }
   if(!d.image||d.imageSolid!==s.solid){
     const cv=document.createElement('canvas'),n=d.size||257;cv.width=cv.height=n;const g=cv.getContext('2d'),im=g.createImageData(n,n);
     for(let j=0;j<n;j++)for(let i=0;i<n;i++){
@@ -121,7 +148,19 @@ function mountDomain(root,options){
   const exit=how=>{domainExit();box.remove();if(how!==mode())change({mode:how});mount(root,options);};
   button('Space + Time','renorm-mode-time',()=>exit('time'),modeRow);button('Space only','renorm-mode-space',()=>exit('space'),modeRow);
   const selected=button('Domain + Time','renorm-mode-domain',()=>{},modeRow);selected.disabled=true;selected.classList.add('on');selected.setAttribute('aria-pressed','true');
-  add('small','renorm-domain-help','Sample the connected first-return neighborhood of zero, then use it as the next target. Numerical approximation, not a certified puzzle boundary.');
+  const help=add('small','renorm-domain-help');
+  const methodLabel=add('label','');methodLabel.append('Domain method ');
+  const method=add('select','renorm-domain-method','',methodLabel);
+  for(const [value,label] of [['sampled','Sampled mask'],['boundary','Dynamical boundary · high precision']]){
+    const opt=add('option','',label,method);opt.value=value;
+    if(value==='boundary')opt.disabled=domainSession.seed.im!==0||domainSession.seed.re>=-1||domainSession.seed.re<=-2;
+  }
+  method.onchange=()=>{
+    const s=domainSession;if(!s||s.busy||method.value===s.method)return;
+    if(method.value==='boundary'){domainInitBoundary(render);return;}
+    domainCancel();Object.assign(s,{method:'sampled',levels:[DomainRenormalization.disk(.05)],index:0,solid:false,notice:''});
+    radius.value='.05';domainApply();render();
+  };
   const lbl=add('label','');lbl.append('Initial radius ');const radius=add('input','renorm-domain-radius','',lbl);radius.type='number';radius.min='0.000000000001';radius.max='4';radius.step='any';radius.value=String(domainSession.levels[0].radius);
   const init=button('New initial domain','renorm-domain-start',()=>{try{const d=DomainRenormalization.disk(Number(radius.value));domainCancel();Object.assign(domainSession,{levels:[d],index:0,notice:''});domainApply();render();}catch(e){domainSession.notice=e.message;render();}});
   const read=add('small','renorm-domain-readout');read.setAttribute('aria-live','polite');
@@ -135,7 +174,12 @@ function mountDomain(root,options){
     if(!box.isConnected)return;const s=domainSession,d=domainCurrent();
     if(!s||!d){box.remove();mount(root,options);return;}
     read.textContent='Level '+d.level+' · '+(d.period?'Return '+d.period+' native steps · ':'Initial domain · ')+'radius '+d.radius.toExponential(5)+(d.ratio?' · window scale ×'+d.ratio.toPrecision(5):'')+' · '+s.levels.slice(1,s.index+1).map(x=>x.period).join(' → ');
-    status.textContent=s.notice||'';prev.disabled=s.busy||!s.index;next.disabled=s.busy;init.disabled=s.busy;reset.disabled=s.busy;
+    const boundary=s.method==='boundary';
+    method.value=s.method;method.disabled=s.busy;radius.disabled=boundary||s.busy;
+    silhouette.checked=s.solid;silhouette.disabled=boundary;
+    help.textContent=boundary?'Pull the ray-defined domain back along the measured critical orbit. The displayed vector boundary is approximate; native Julia colors are hidden.':'Sample the connected first-return neighborhood of zero, then use it as the next target. Numerical approximation, not a certified puzzle boundary.';
+    status.textContent=s.notice||(boundary?(d.reference?'Refined Fibonacci parameter estimate':'Entered parameter only')+' · 76-digit arithmetic · '+d.boundarySamples+' boundary samples · '+(d.period?'normalized domain silhouette':'ray/equipotential seed'):'');
+    prev.disabled=s.busy||!s.index;next.disabled=s.busy;init.disabled=boundary||s.busy;reset.disabled=false;
   }
   refresh=render;render();
 }
@@ -610,7 +654,7 @@ function mount(root,{close,alphaGrid}={}){
 function tick(){try{sync();}catch(e){console.warn('Renormalization:',e);}birthSchedulePassiveUI(tick);}
 loadRegistry().catch(()=>{});tick();
 window.RenormalizationPanel={supported,mount,draw,nativePoint,load:loadRegistry,
-  state:()=>domainMatches()?{n:domainCurrent().level,mode:'domain',source:'measured',returnTime:domainCurrent().period,scale:domainCurrent().radius,playing:false}:pathClockFor(cfg)?.rule==='golden'?{n:cfg.pathClock.level,p:cfg.pathClock.p,m:null,clock:{...cfg.pathClock},mode:'paired',source:'measured',playing:false}:({n:state.n,p:state.p,m:fibClock()?null:state.m,clock:fibClock(),known:supported()?recognised()?.id||null:null,armed:state.raw,mode:mode(),automatic:state.source==='auto',source:supported()?resolve():null,center:center()?{...center()}:null,A:{...state.A},playing:!!playing,timeScale:window.labEscapeTimeScale||1}),
-  snapshot:()=>{if(domainMatches())return {mode:'domain',level:domainCurrent().level,returnTime:domainCurrent().period,scale:domainCurrent().radius,source:'sampled first return',sessionOnly:true};if(pathClockFor(cfg)?.rule==='golden')return {mode:'paired',level:cfg.pathClock.level,basePeriod:cfg.pathClock.p,clock:{...cfg.pathClock},returnTime:cfg.returnMap?.period||1,scale:cfg.returnMap?.scale||C(1),source:'measured'};if(!supported()||!(state.n||state.p>1&&!state.raw))return null;const q=center(),r=activeMap();return {mode:mode(),level:state.n,basePeriod:state.p,multiplier:fibClock()?null:state.m,clock:fibClock(),returnTime:periodAt(state.n),scale:{...state.A},source:resolve(),center:q?{re:q.re,im:q.im,order:q.order}:null,map:r?'w ↦ A·[f^N(q + w/A) − q]':null};},
+  state:()=>domainMatches()?{n:domainCurrent().level,mode:'domain',source:'measured',method:domainSession.method,returnTime:domainCurrent().period,scale:domainCurrent().radius,playing:false}:pathClockFor(cfg)?.rule==='golden'?{n:cfg.pathClock.level,p:cfg.pathClock.p,m:null,clock:{...cfg.pathClock},mode:'paired',source:'measured',playing:false}:({n:state.n,p:state.p,m:fibClock()?null:state.m,clock:fibClock(),known:supported()?recognised()?.id||null:null,armed:state.raw,mode:mode(),automatic:state.source==='auto',source:supported()?resolve():null,center:center()?{...center()}:null,A:{...state.A},playing:!!playing,timeScale:window.labEscapeTimeScale||1}),
+  snapshot:()=>{if(domainMatches())return {mode:'domain',level:domainCurrent().level,returnTime:domainCurrent().period,scale:domainCurrent().radius,source:domainSession.method==='boundary'?'dynamical boundary first return':'sampled first return',method:domainSession.method,sessionOnly:true};if(pathClockFor(cfg)?.rule==='golden')return {mode:'paired',level:cfg.pathClock.level,basePeriod:cfg.pathClock.p,clock:{...cfg.pathClock},returnTime:cfg.returnMap?.period||1,scale:cfg.returnMap?.scale||C(1),source:'measured'};if(!supported()||!(state.n||state.p>1&&!state.raw))return null;const q=center(),r=activeMap();return {mode:mode(),level:state.n,basePeriod:state.p,multiplier:fibClock()?null:state.m,clock:fibClock(),returnTime:periodAt(state.n),scale:{...state.A},source:resolve(),center:q?{re:q.re,im:q.im,order:q.order}:null,map:r?'w ↦ A·[f^N(q + w/A) − q]':null};},
   step:n=>change({n}),set:patch=>change(patch),setMode:v=>['time','space'].includes(v)?change({mode:v}):'Unknown mode',play,open:k=>{const x=T.accumulations(adapter(),registry,saved).find(q=>q.id===k);return x?openKnown(x):'Unknown accumulation point';}};
 })();
