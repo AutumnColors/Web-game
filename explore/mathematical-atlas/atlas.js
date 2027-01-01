@@ -12,7 +12,7 @@ const copy=async t=>{ try{ await navigator.clipboard.writeText(t); toast('Copied
 const route=()=>new URLSearchParams(location.hash.slice(1));
 const link=q=>'#'+new URLSearchParams(Object.entries(q).filter(([,v])=>v));
 const statusOf=o=>o.kind==='family'?null:el('span',{class:'st '+o.status},o.origin==='user'?'Yours':A.STATUS[o.status]);
-const familyTitle=o=>o.kind==='group'?o.classification:o.kind==='family'?A.Spaces.byId[o.space].group:o.space==='general'||o.space==='universal'||o.space==='geometry'?o.classification?.split('\n')[0]:A.Spaces.byId[o.space]?.title;
+const familyTitle=o=>['group','arithmetic'].includes(o.kind)?o.classification:o.kind==='family'?A.Spaces.byId[o.space].group:o.space==='general'||o.space==='universal'||o.space==='geometry'?o.classification?.split('\n')[0]:A.Spaces.byId[o.space]?.title;
 const valueText=(z,n)=>A.complexText(z,n);
 const lineOf=o=>o.invalid?'Saved record needs repair':o.kind==='family'?o.formula:o.kind==='point'?'z = '+valueText(o.z,8):o.kind==='constant'?valueText(o.value,12):o.values?Object.entries(o.values).map(([k,v])=>k+' ≈ '+valueText(v,7)).join(' · '):o.coords&&Object.keys(o.coords).length?(o.space==='general'&&o.formula?o.formula:A.coordsText(o,9)):o.formula||'';
 
@@ -23,7 +23,7 @@ function renderList(){
   const s=state(), mine=s.category==='mine', fav=s.category==='favorites';
   for(const b of $('cats').children)b.setAttribute('aria-pressed',String(b.dataset.cat===s.category));
   if($('q').value!==s.query&&document.activeElement!==$('q'))$('q').value=s.query; $('space').value=s.space; $('status').value=s.status;
-  $('space').disabled=s.category==='groups'; $('create').hidden=s.category==='groups';
+  $('space').disabled=['groups','arithmetic-dynamics'].includes(s.category); $('create').hidden=$('space').disabled;
   $('mine').hidden=!mine; if(mine)renderMine();
   // the families lead the unfiltered page; everything else follows
   const f={query:s.query,space:s.space,status:s.status,minor,category:mine||fav?'':s.category,origin:mine?'user':'',limit:1e9};
@@ -113,6 +113,13 @@ function renderPage(){
   if(!o){ page.replaceChildren(el('div',{class:'top'},back()),el('h1',{},'Not in this Atlas'),el('p',{},'This object may have been saved in another browser, or deleted.')); return; }
   if(o.kind==='group'){location.replace(objectURL(o));return;}
   document.title=o.title+' · Mathematical Atlas';
+  if(o.kind==='arithmetic'){
+    const panel=page.querySelector('#adding-machine')||AddingMachineView.create(atlas.get('mandelbrot-point:doubling').coords.c.re);
+    const star=button(Store.favorite(o.id)?'★ Favorite':'☆ Favorite',()=>attempt(()=>Store.setFavorite(o.id,!Store.favorite(o.id))));
+    star.setAttribute('aria-pressed',String(Store.favorite(o.id)));
+    page.replaceChildren(el('div',{class:'top'},back(),el('span',{class:'grow'}),star),el('h1',{},o.title),panel);
+    return;
+  }
   if(o.invalid){page.replaceChildren(back(),el('h1',{},o.title||o.id),el('p',{class:'err'},'This older saved record cannot be replayed safely: '+o.invalid),el('p',{},'Export it from Mine to keep the original data.'),button('Delete',()=>confirmDelete(o.title,async()=>{await Store.remove(o.id);location.hash=link({cat:'mine'});})));return;}
   const mineHere=o.origin==='user', fam=A.Spaces.byId[o.space], related=atlas.related(o.id);
   const star=button(Store.favorite(o.id)?'★ Favorite':'☆ Favorite',()=>attempt(()=>Store.setFavorite(o.id,!Store.favorite(o.id)))); star.setAttribute('aria-pressed',String(Store.favorite(o.id)));
@@ -270,7 +277,7 @@ async function begin(){
   const source=filename=>fetch('../../shared/universality/'+filename).then(r=>{if(!r.ok)throw Error(filename);return r.json();});
   const [classes,landmarks,cascades]=await Promise.allSettled([source('classes.json'),library(),source('cascade-estimates.json')]);
   renormContext={atlas,classes:classes.value,landmarks:landmarks.value,cascades:cascades.value?.paths};
-  for(const [id,label] of [['','All'],...A.CATEGORIES,['favorites','★ Favorites'],['mine','Mine']]){ const b=button(label,()=>go({cat:id,space:['families','favorites','groups','non-renormalizable'].includes(id)?'':state().space,...(id==='groups'?{status:''}:{})})); b.dataset.cat=id; $('cats').append(b); }
+  for(const [id,label] of [['','All'],...A.CATEGORIES,['favorites','★ Favorites'],['mine','Mine']]){ const b=button(label,()=>go({cat:id,space:['families','favorites','groups','non-renormalizable','arithmetic-dynamics'].includes(id)?'':state().space,...(['groups','arithmetic-dynamics'].includes(id)?{status:''}:{})})); b.dataset.cat=id; $('cats').append(b); }
   $('space').append(el('option',{value:''},'All families')); for(const g of A.Spaces.groups)$('space').append(el('optgroup',{label:g},A.Spaces.SPACES.filter(s=>s.group===g).map(s=>el('option',{value:s.id},s.title))));
   $('status').append(el('option',{value:''},'Any'),...Object.entries(A.STATUS).map(([k,v])=>el('option',{value:k},v))); $('mode').setAttribute('aria-pressed',String(table));
   const sync=()=>{ atlas.setPersonal(Store.list()); if(!$('page').hidden){ dirty=true; if(route().has('id'))renderPage(); } else renderList(); };
