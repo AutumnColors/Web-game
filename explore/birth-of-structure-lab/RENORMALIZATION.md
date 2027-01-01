@@ -94,7 +94,8 @@ unchanged.
 
 In a Cartesian quadratic Julia view open Renormalization → Domain + Time. For
 the Fibonacci limit, use Path Finder → Renormalize accumulation first. The
-initial radius (default 0.05) is editable. The numerical worker measures the
+sampled method is selected automatically for parameters outside the real
+interval (-2,-1); its initial radius (default 0.05) is editable. The numerical worker measures the
 first native return of zero to the current region, searches for the connected
 same-time component containing zero on an odd grid, and refines its sampling
 window. The resulting mask becomes the next target. No Fibonacci periods,
@@ -102,9 +103,10 @@ Basilica shape, or scaling constants are supplied to the solver. Previous and
 Reset retain exact sampled checkpoints in the current session.
 
 The native return-map renderer uses the measured period and the child's
-sampling-window radius as its scale. The opaque mask isolates the sampled
-domain on the same native canvas; Show domain silhouette makes its shape
-independent of the layer's colors. This does not modify the renderer into a
+sampling-window radius as its scale. Domain silhouette and Domain boundary
+are separate overlays on the native canvas. Julia dynamics can be hidden
+independently. With dynamics visible, the domain fill is translucent and
+the exterior is never masked. This does not modify the renderer into a
 restricted piecewise first-return map. The scale readout is a window-radius
 ratio, not a critical-displacement α or a certified boundary measurement.
 Switching to the other two modes restores the pre-session configuration and
@@ -121,8 +123,8 @@ the published convergence theorem.
 
 ### Domain + Time (dynamical boundary, experimental)
 
-Select **Dynamical boundary · high precision** in Domain method, instead of
-Sampled mask. Available for real quadratic parameters in (-2,-1). The seed
+The dynamical boundary is initialized automatically when Domain + Time
+is opened for real quadratic parameters in (-2,-1). The seed
 is the critical-side region bounded by approximate external rays 1/3 and 2/3
 and equipotential 0.5. The worker finds the first native return of zero to
 that domain, then lifts its boundary backwards along the critical orbit
@@ -142,9 +144,13 @@ Seed rays are numerical double-precision samples; subsequent inverse lifts
 retain high precision, with bounded vector sampling (up to 1536 vertices).
 Polygon membership, branch selection, and nestedness checks are approximate,
 not certified continuum tests. Deep levels may take seconds or longer.
-The native escape-time evaluator is deliberately not used to depict the
-high-precision return map. The viewer draws the computed silhouette in
-normalized coordinates, with the measured native period and window scale
-in the panel; there is no high-precision filled-Julia rendering yet. The
-silhouette is not evidence of Basilica convergence by itself. Use the
-sampled method as a separate control; changing methods resets the chain.
+The native Julia evaluator uses the measured return time and exactly the
+same normalization scale as the domain boundary. It still uses double
+precision (including the parameter) and a capped iteration budget for
+these high-period views. Its colors and pin orbits are exploratory at
+depth, not a high-precision filled-Julia rendering. All three visibility
+controls start enabled; disabling the outline and silhouette leaves the
+native dynamics unobscured. Disabling dynamics leaves only the enabled
+domain overlays. The silhouette is not evidence of Basilica convergence
+by itself. Visibility preferences survive Previous, Next and Reset within
+the session; solver selection is automatic rather than a separate mode.
