@@ -1,7 +1,7 @@
 'use strict';
 const assert=require('node:assert/strict');
 const {chromium}=require('playwright');
-const {expeditionTest,openExpedition}=require('./browser-catalog-helper.cjs');
+const {expeditionTest,openExpedition,stableCanvasPoint}=require('./browser-catalog-helper.cjs');
 const URL='http://127.0.0.1:8765/explore/birth-of-structure-lab/';
 expeditionTest(["singularity-emergence-entry"],'Singularity Emergence uses the live viewer and keeps the camera during a λ sweep',async()=>{
  const browser=await chromium.launch({headless:true,...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{})});
@@ -79,5 +79,52 @@ expeditionTest(["singularity-emergence-entry"],'Singularity Emergence uses the l
   await dock.waitFor({state:'visible'});
   assert.equal((await state()).params.slice,'c');
   assert.deepEqual(errors,[]);
+ }finally{await browser.close();}
+});
+
+expeditionTest(["singularity-emergence-entry"],'Singularity Emergence keeps the Julia Lens above its dock on desktop and mobile',async()=>{
+ const browser=await chromium.launch({headless:true,...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{})});
+ try{
+  for(const viewport of [{width:1257,height:620},{width:390,height:500}]){
+   const mobile=viewport.width<500,page=await browser.newPage({viewport,isMobile:mobile,hasTouch:mobile});
+   const errors=[];page.on('pageerror',e=>errors.push(e.message));
+   await page.goto(URL,{waitUntil:'load'});
+   await openExpedition(page,'#singularity-emergence-entry');
+   const dock=page.locator('#singularity-emergence'),lens=page.locator('#julia-lens');
+   await dock.getByLabel('Singularity plane').selectOption('mcmparam');
+   await page.waitForFunction(()=>cfg.fractal==='mcmparam');
+   const p=await stableCanvasPoint(page,.48,.45);
+   if(mobile)await page.touchscreen.tap(p.x,p.y);else await page.mouse.click(p.x,p.y);
+   await page.waitForFunction(()=>!!pin);
+   const selected=await page.evaluate(()=>({re:pin.re,im:pin.im}));
+   await page.evaluate(()=>JuliaLens.show(pin));
+   const open=lens.getByRole('button',{name:'Open dynamical plane'});
+   await open.waitFor({state:'visible'});
+   const bounds=()=>page.evaluate(()=>{
+    const l=document.getElementById('julia-lens').getBoundingClientRect(),d=document.getElementById('singularity-emergence').getBoundingClientRect(),w=document.getElementById('viewer-workspace').getBoundingClientRect();
+    return {lensTop:l.top,lensBottom:l.bottom,dockTop:d.top,workspaceTop:w.top};
+   });
+   let b=await bounds();
+   assert.ok(b.lensBottom<=b.dockTop&&b.lensTop>=b.workspaceTop,JSON.stringify({viewport,...b}));
+   const toggle=dock.getByRole('button',{name:'Slider options'});
+   const camera=await page.evaluate(()=>({...view}));
+   await toggle.click();
+   assert.equal(await toggle.getAttribute('aria-expanded'),'false');
+   assert.equal(await dock.getByRole('slider',{name:'Lambda strength'}).isVisible(),true);
+   assert.equal(await dock.getByLabel('Singularity plane').isVisible(),false);
+   assert.ok((await bounds()).dockTop>b.dockTop,'collapsing options frees canvas space');
+   assert.deepEqual(await page.evaluate(()=>({...view})),camera);
+   await toggle.click();
+   assert.equal(await dock.getByLabel('Singularity plane').isVisible(),true);
+   // Click the actual action with the expanded dock (not a programmatic plane switch).
+   await open.scrollIntoViewIfNeeded();
+   assert.ok(await open.evaluate(e=>{const r=e.getBoundingClientRect();return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===e;}),'the Julia action is not covered by the dock');
+   await open.click();
+   await page.waitForFunction(()=>cfg.fractal==='mcmullen');
+   assert.deepEqual(await page.evaluate(()=>cfg.fk.mcmullen.c),selected);
+   assert.equal(await lens.isVisible(),false);
+   assert.deepEqual(errors,[]);
+   await page.close();
+  }
  }finally{await browser.close();}
 });
