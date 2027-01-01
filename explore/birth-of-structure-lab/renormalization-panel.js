@@ -52,6 +52,93 @@ const fibClock=()=>{
 };
 const activeMap=()=>cfg.fractal==='julia'?cfg.returnMap:FK.returnOf(cfg);
 
+/* ---------- sampled recursive domains (quadratic Cartesian Julia) ---------- */
+let domainSession=null;
+const domainSupported=()=>cfg.fractal==='julia'&&cfg.juliaPower===2&&(!cfg.degreeLens||cfg.degreeLens==='complex')&&coordOf(cfg)==='cartesian'&&cfg.mode!=='compare'&&pathClockFor(cfg)?.rule!=='golden';
+const domainCurrent=()=>domainSession?.levels[domainSession.index];
+function domainMatches(){
+  const d=domainCurrent(),r=cfg.returnMap,k=domainSession?.seed;
+  return !!d&&domainSupported()&&cfg.seed.re===k.re&&cfg.seed.im===k.im&&(d.period?r?.period===d.period&&r.scale.re===d.radius&&r.scale.im===0:!r);
+}
+function domainCancel(){if(domainSession?.worker){domainSession.worker.terminate();domainSession.worker=null;}if(domainSession)domainSession.busy=false;}
+function domainDrop(){domainCancel();domainSession=null;needDraw=true;}
+function domainApply(){
+  const d=domainCurrent(),c=clone(cfg);if(!d)return;
+  c.returnMap=d.period?{c:{...c.seed},degree:2,period:d.period,scale:C(d.radius)}:null;
+  c.renorm=null;c.mode='escape';c.polar=c.logPolar=c.bottcher=false;
+  cancelSpatialCameraMotion();
+  applyConfig(c,{cx:0,cy:0,w:2.35*(d.period?1:d.radius)*Math.max(1,Wd/Hd),a:0});
+  window.labEscapeTimeScale=1;needDraw=true;
+}
+function domainStart(){
+  if(!domainSupported()||blocked())return false;
+  stopPlaying();const savedCfg=clone(cfg),savedCamera={...view};
+  domainSession={seed:{...cfg.seed},savedCfg,savedCamera,levels:[DomainRenormalization.disk(.05)],index:0,busy:false,solid:false,job:0,notice:''};
+  domainApply();return true;
+}
+function domainExit(){
+  const d=domainSession;if(!d)return;refresh=null;domainDrop();
+  applyConfig(d.savedCfg,d.savedCamera);needDraw=true;sync();
+}
+function domainStep(render){
+  const s=domainSession;if(!s||s.busy||!domainMatches()||blocked())return;
+  if(s.index+1<s.levels.length){s.index++;domainApply();render();return;}
+  if(s.levels.length>=16){s.notice='Session depth limit reached.';render();return;}
+  s.busy=true;s.notice='Calculating first-return component…';render();
+  try{
+    const w=s.worker=new Worker('renormalization-domain-worker.js?v=1'),id=++s.job;
+    const finish=error=>{if(domainSession!==s)return;domainCancel();s.notice=error||'';render();};
+    w.onerror=()=>finish('Domain worker failed; no new level accepted.');
+    w.onmessage=({data})=>{
+      if(domainSession!==s||data.id!==id)return;
+      if(!domainMatches()){domainDrop();render();return;}
+      if(data.error){finish(data.error);return;}
+      s.levels.push(data.domain);s.index++;domainCancel();s.notice='';domainApply();render();
+    };
+    const {image,imageSolid,...parent}=domainCurrent();w.postMessage({id,c:s.seed,parent});
+  }catch(e){domainCancel();s.notice=String(e.message||e);render();}
+}
+function domainDraw(){
+  if(!domainMatches())return;const d=domainCurrent(),s=domainSession,h=d.period?1:d.radius;
+  if(!d.image||d.imageSolid!==s.solid){
+    const cv=document.createElement('canvas'),n=d.size||257;cv.width=cv.height=n;const g=cv.getContext('2d'),im=g.createImageData(n,n);
+    for(let j=0;j<n;j++)for(let i=0;i<n;i++){
+      const k=j*n+i,on=d.mask?d.mask[k]:DomainRenormalization.inside(d,d.radius*(2*i/(n-1)-1),d.radius*(1-2*j/(n-1)));
+      const rgba=on?(s.solid?[80,220,190,255]:[60,225,195,40]):[12,20,29,255];im.data.set(rgba,4*k);
+    }
+    g.putImageData(im,0,0);d.image=cv;d.imageSolid=s.solid;
+  }
+  const a=toScreen(-h,h),b=toScreen(h,h),c=toScreen(-h,-h),x=b[0]-a[0],y=b[1]-a[1],u=c[0]-a[0],v=c[1]-a[1];
+  if(![...a,x,y,u,v].every(Number.isFinite))return;
+  ctx.save();ctx.fillStyle='#0c141d';ctx.beginPath();ctx.rect(0,0,Wd,Hd);ctx.moveTo(...a);ctx.lineTo(...b);ctx.lineTo(a[0]+x+u,a[1]+y+v);ctx.lineTo(...c);ctx.closePath();ctx.fill('evenodd');
+  ctx.transform(x/d.image.width,y/d.image.width,u/d.image.height,v/d.image.height,a[0],a[1]);ctx.imageSmoothingEnabled=false;ctx.drawImage(d.image,0,0);ctx.restore();
+}
+function mountDomain(root,options){
+  const box=el('section');box.id='renormalization-panel';root.append(box);
+  const add=(tag,id,text,parent=box)=>{const x=el(tag,text);if(id)x.id=id;parent.append(x);return x;};
+  const button=(label,id,fn,parent=box)=>{const b=add('button',id,label,parent);b.type='button';b.className='opt';b.onclick=fn;return b;};
+  const modeRow=add('div','renorm-mode');modeRow.setAttribute('role','group');modeRow.setAttribute('aria-label','Renormalization mode');
+  const exit=how=>{domainExit();box.remove();if(how!==mode())change({mode:how});mount(root,options);};
+  button('Space + Time','renorm-mode-time',()=>exit('time'),modeRow);button('Space only','renorm-mode-space',()=>exit('space'),modeRow);
+  const selected=button('Domain + Time','renorm-mode-domain',()=>{},modeRow);selected.disabled=true;selected.classList.add('on');selected.setAttribute('aria-pressed','true');
+  add('small','renorm-domain-help','Sample the connected first-return neighborhood of zero, then use it as the next target. Numerical approximation, not a certified puzzle boundary.');
+  const lbl=add('label','');lbl.append('Initial radius ');const radius=add('input','renorm-domain-radius','',lbl);radius.type='number';radius.min='0.000000000001';radius.max='4';radius.step='any';radius.value=String(domainSession.levels[0].radius);
+  const init=button('New initial domain','renorm-domain-start',()=>{try{const d=DomainRenormalization.disk(Number(radius.value));domainCancel();Object.assign(domainSession,{levels:[d],index:0,notice:''});domainApply();render();}catch(e){domainSession.notice=e.message;render();}});
+  const read=add('small','renorm-domain-readout');read.setAttribute('aria-live','polite');
+  const controls=add('div','renorm-controls');
+  const prev=button('← Previous','renorm-domain-prev',()=>{const s=domainSession;if(!s||s.busy||!s.index)return;s.index--;s.notice='';domainApply();render();},controls);
+  const next=button('Next level →','renorm-domain-next',()=>domainStep(render),controls);next.className='pill main';
+  const reset=button('Reset domain','renorm-domain-reset',()=>{const s=domainSession;if(!s)return;domainCancel();s.index=0;s.notice='';domainApply();render();},controls);
+  const silhouetteLabel=add('label','');const silhouette=add('input','renorm-domain-silhouette','',silhouetteLabel);silhouette.type='checkbox';silhouette.checked=domainSession.solid;silhouetteLabel.append(' Show domain silhouette');silhouette.onchange=()=>{if(domainSession){domainSession.solid=silhouette.checked;needDraw=true;}};
+  const status=add('small','renorm-domain-status');status.setAttribute('role','status');
+  function render(){
+    if(!box.isConnected)return;const s=domainSession,d=domainCurrent();
+    if(!s||!d){box.remove();mount(root,options);return;}
+    read.textContent='Level '+d.level+' · '+(d.period?'Return '+d.period+' native steps · ':'Initial domain · ')+'radius '+d.radius.toExponential(5)+(d.ratio?' · window scale ×'+d.ratio.toPrecision(5):'')+' · '+s.levels.slice(1,s.index+1).map(x=>x.period).join(' → ');
+    status.textContent=s.notice||'';prev.disabled=s.busy||!s.index;next.disabled=s.busy;init.disabled=s.busy;reset.disabled=s.busy;
+  }
+  refresh=render;render();
+}
 /* ---------- scale ---------- */
 let choice={key:''};
 function choices(p=state.p,m=state.m){
@@ -156,6 +243,7 @@ function adoptMap(r){
 
 /* Keep the module consistent with the viewer: another system resets to f. */
 function sync(){
+  if(domainSession){if(domainMatches())return;domainDrop();refresh?.();}
   if(pathClockFor(cfg)?.rule==='golden'){
     if(state.path!=='golden'){stopPlaying();Object.assign(state,fresh(),{path:'golden',key:'',system:'',mode:'time',rings:false});initial=null;FL.hashParts.rl='';FL.writeHash();}
     setTimeScale();return;
@@ -204,6 +292,7 @@ function cameraBetween(cam,from,to){
 
 /* One transition for steps, previous, reset, a new α, mode, centre, base period or multiplier. */
 function change(patch){
+  if(domainSession)return 'Exit Domain + Time before changing the ordinary renormalizer.';
   if(pathClockFor(cfg)?.rule==='golden')return 'Use the paired Siegel controls for this golden parameter.';
   if(!supported())return capability().reason;
   if(blocked())return 'blocked';
@@ -299,6 +388,7 @@ function pick(){
 }
 // return radii |Dₖ| about the centre, and the critical points while one is being chosen
 function draw(){
+  if(domainSession){domainDraw();return;}
   if(pathClockFor(cfg)?.rule==='golden')return;
   if(!supported()||coordOf(cfg)!=='cartesian'||!picking&&!state.rings)return;
   const a=adapter(),q=center(),f=frame(),place=z=>{const v=f.map?R.mul(R.sub(z,f.q),f.A):z;return toScreen(v.re,v.im);};
@@ -361,6 +451,7 @@ function mount(root,{close,alphaGrid}={}){
   refresh=null;sync();
   if(!document.getElementById('renorm-style')){const st=el('style',CSS);st.id='renorm-style';document.head.append(st);}
   if(pathClockFor(cfg)?.rule==='golden'){SiegelPanel.mount(root);return;}
+  if(domainMatches()){mountDomain(root,{close,alphaGrid});return;}
   const box=el('section');box.id='renormalization-panel';root.append(box);
   const first=adapter();if(!first){box.append(el('small',capability().reason||'Renormalization is unavailable in this plane.'));return;}
   const add=(tag,id,text,parent=box)=>{const x=el(tag,text);if(id)x.id=id;parent.append(x);return x;};
@@ -375,6 +466,7 @@ function mount(root,{close,alphaGrid}={}){
   const modeBox=add('div');modeBox.className='renorm-row';const title=add('span','renorm-mode-title','Renormalization mode',modeBox),modeRow=add('div','renorm-mode','',modeBox);modeRow.setAttribute('role','group');modeRow.setAttribute('aria-labelledby',title.id);
   const modeHelp=add('small','renorm-mode-help','',modeBox),reason=add('small','renorm-reason','',modeBox);
   const modes=[['time','Space + Time','Compose the function and rescale its geometry.'],['space','Space only','Magnify the geometry without changing the dynamical clock.']].map(([value,label,help])=>({value,help,b:button(label,'renorm-mode-'+value,()=>{if(mode()!==value)run({mode:value});},modeRow)}));
+  if(domainSupported())button('Domain + Time','renorm-mode-domain',()=>{if(domainStart()){box.remove();mountDomain(root,{close,alphaGrid});}},modeRow);
   // status
   const readout=add('dl','renorm-readout'),cells={};
   for(const [key,label] of [['level','Level'],['scale','Spatial scale'],['time','Return time'],['steps','Iterations per step'],['order','Critical order'],['alpha','α'],['measured','Measured α']]){add('dt','',label,readout);const v=add('dd','','',readout);v.dataset.readout=key;cells[key]=v;}
@@ -518,7 +610,7 @@ function mount(root,{close,alphaGrid}={}){
 function tick(){try{sync();}catch(e){console.warn('Renormalization:',e);}birthSchedulePassiveUI(tick);}
 loadRegistry().catch(()=>{});tick();
 window.RenormalizationPanel={supported,mount,draw,nativePoint,load:loadRegistry,
-  state:()=>pathClockFor(cfg)?.rule==='golden'?{n:cfg.pathClock.level,p:cfg.pathClock.p,m:null,clock:{...cfg.pathClock},mode:'paired',source:'measured',playing:false}:({n:state.n,p:state.p,m:fibClock()?null:state.m,clock:fibClock(),known:supported()?recognised()?.id||null:null,armed:state.raw,mode:mode(),automatic:state.source==='auto',source:supported()?resolve():null,center:center()?{...center()}:null,A:{...state.A},playing:!!playing,timeScale:window.labEscapeTimeScale||1}),
-  snapshot:()=>{if(pathClockFor(cfg)?.rule==='golden')return {mode:'paired',level:cfg.pathClock.level,basePeriod:cfg.pathClock.p,clock:{...cfg.pathClock},returnTime:cfg.returnMap?.period||1,scale:cfg.returnMap?.scale||C(1),source:'measured'};if(!supported()||!(state.n||state.p>1&&!state.raw))return null;const q=center(),r=activeMap();return {mode:mode(),level:state.n,basePeriod:state.p,multiplier:fibClock()?null:state.m,clock:fibClock(),returnTime:periodAt(state.n),scale:{...state.A},source:resolve(),center:q?{re:q.re,im:q.im,order:q.order}:null,map:r?'w ↦ A·[f^N(q + w/A) − q]':null};},
+  state:()=>domainMatches()?{n:domainCurrent().level,mode:'domain',source:'measured',returnTime:domainCurrent().period,scale:domainCurrent().radius,playing:false}:pathClockFor(cfg)?.rule==='golden'?{n:cfg.pathClock.level,p:cfg.pathClock.p,m:null,clock:{...cfg.pathClock},mode:'paired',source:'measured',playing:false}:({n:state.n,p:state.p,m:fibClock()?null:state.m,clock:fibClock(),known:supported()?recognised()?.id||null:null,armed:state.raw,mode:mode(),automatic:state.source==='auto',source:supported()?resolve():null,center:center()?{...center()}:null,A:{...state.A},playing:!!playing,timeScale:window.labEscapeTimeScale||1}),
+  snapshot:()=>{if(domainMatches())return {mode:'domain',level:domainCurrent().level,returnTime:domainCurrent().period,scale:domainCurrent().radius,source:'sampled first return',sessionOnly:true};if(pathClockFor(cfg)?.rule==='golden')return {mode:'paired',level:cfg.pathClock.level,basePeriod:cfg.pathClock.p,clock:{...cfg.pathClock},returnTime:cfg.returnMap?.period||1,scale:cfg.returnMap?.scale||C(1),source:'measured'};if(!supported()||!(state.n||state.p>1&&!state.raw))return null;const q=center(),r=activeMap();return {mode:mode(),level:state.n,basePeriod:state.p,multiplier:fibClock()?null:state.m,clock:fibClock(),returnTime:periodAt(state.n),scale:{...state.A},source:resolve(),center:q?{re:q.re,im:q.im,order:q.order}:null,map:r?'w ↦ A·[f^N(q + w/A) − q]':null};},
   step:n=>change({n}),set:patch=>change(patch),setMode:v=>['time','space'].includes(v)?change({mode:v}):'Unknown mode',play,open:k=>{const x=T.accumulations(adapter(),registry,saved).find(q=>q.id===k);return x?openKnown(x):'Unknown accumulation point';}};
 })();

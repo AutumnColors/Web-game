@@ -164,3 +164,26 @@ test('Fibonacci: first-return layer renders the inherited native clock, survives
    assert.equal(await panel.locator('#renorm-first-return-open').isVisible(),false);
  });
 });
+
+test('Domain + Time measures recursive Fibonacci returns, masks and returns to the original view',()=>{
+ const c=saved.mandelbrotPoints.find(p=>p.id==='fibonacci').center;
+ return phone('#f=julia&jp=2&c='+c.re+','+c.im+'&m=escape&x=0&y=0&w=3&it=40',async page=>{
+  const panel=await open(page),start=await read(page);
+  await panel.locator('#renorm-mode-domain').click();
+  assert.equal((await read(page)).mode,'domain');
+  await panel.locator('#renorm-domain-next').click();
+  await page.waitForFunction(()=>RenormalizationPanel.state().returnTime===13);
+  assert.match(await panel.locator('#renorm-domain-readout').innerText(),/Return 13 native steps/);
+  assert.equal(await page.evaluate(()=>cfg.returnMap.period),13);
+  await panel.locator('#renorm-domain-next').click();
+  await page.waitForFunction(()=>RenormalizationPanel.state().returnTime===21);
+  assert.equal(await page.evaluate(()=>cfg.returnMap.period),21);
+  await panel.locator('#renorm-domain-silhouette').check();
+  await panel.locator('#renorm-domain-prev').click();
+  assert.equal(await page.evaluate(()=>cfg.returnMap.period),13);
+  await panel.locator('#renorm-domain-reset').click();
+  assert.equal(await page.evaluate(()=>cfg.returnMap),null);
+  await panel.locator('#renorm-mode-time').click();
+  const after=await read(page);assert.equal(after.mode,'time');assert.equal(after.period,null);same(after.cam,start.cam);
+ });
+});
