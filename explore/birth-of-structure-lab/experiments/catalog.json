@@ -49,6 +49,166 @@
         {"title":"Iterated map","instruction":"Inspect the discrete map using its native tools.","views":[{"id":"map","title":"Quadratic map","engine":"lab","hash":"f=julia&jp=2&c=0,0&m=escape&x=0&y=0&w=3.4"}]},
         {"title":"Physical field","instruction":"Use the existing field viewer to choose a field and change its controls. This is a separate model, not an identification with a discrete map.","views":[{"id":"field","title":"Field viewer","engine":"native","url":"/explore/field-viewer/"}]}
       ]
+    },
+    {
+      "id": "composite-doubling-tripling",
+      "title": "Composite renormalization · 2 × 3",
+      "question": "Does alternating the 1/2 and 1/3 satellite attachments create a renormalization two-cycle, with distinct complex scaling in its two phases?",
+      "steps": [
+        {
+          "title": "Three paths, one family",
+          "instruction": "Start with z²+c. The first 1/2 branch is shared with pure doubling; the first 1/3 branch of pure tripling is the upper rabbit. Our path takes 1/3 only after 1/2, always inside the preceding component’s satellite wake.",
+          "observe": "The branch convention is positive multiplier rotation: 1/2, 1/3, 1/2, 1/3, … . The mirrored route is a different conjugate path.",
+          "views": [
+            {
+              "id": "overview",
+              "title": "Mandelbrot · overview",
+              "engine": "lab",
+              "hash": "f=mandelbrot&m=escape&x=-0.6&y=0&w=3.4&it=180"
+            },
+            {
+              "id": "first",
+              "title": "Period 2",
+              "engine": "lab",
+              "hash": "f=mandelbrot&m=escape&x=-1&y=0&w=1.1&it=240"
+            }
+          ]
+        },
+        {
+          "title": "2 → 6 · turn away from the real axis",
+          "instruction": "Follow the period-2 component to its 1/3 satellite. Compare the parent with its period-6 child; each view is centered on the numerically verified superstable center.",
+          "observe": "c₂ = −1; c₆ ≈ −1.138000666651 + 0.240332401262i. The path is not a jump to the ordinary period-3 rabbit.",
+          "views": [
+            {
+              "id": "parent",
+              "title": "Period 2",
+              "engine": "lab",
+              "hash": "f=mandelbrot&m=escape&x=-1&y=0&w=1&it=240"
+            },
+            {
+              "id": "child",
+              "title": "Period 6",
+              "engine": "lab",
+              "hash": "f=mandelbrot&m=escape&x=-1.1380006666509646&y=0.2403324012620985&w=0.125&it=350"
+            }
+          ]
+        },
+        {
+          "title": "6 → 12 → 36",
+          "instruction": "Double the period-6 component, then attach its 1/3 satellite. Compare the period-12 and period-36 centers. The phases rotate and shrink differently.",
+          "observe": "Center c₁₂ ≈ −1.151938623459 + 0.269129812348i; c₃₆ ≈ −1.148185106246 + 0.274530953483i. Gap ratios are complex, not just magnitudes.",
+          "views": [
+            {
+              "id": "double",
+              "title": "Period 12",
+              "engine": "lab",
+              "hash": "f=mandelbrot&m=escape&x=-1.1519386234587838&y=0.2691298123484735&w=0.036&it=500"
+            },
+            {
+              "id": "triple",
+              "title": "Period 36",
+              "engine": "lab",
+              "hash": "f=mandelbrot&m=escape&x=-1.1481851062462838&y=0.2745309534830399&w=0.004&it=750"
+            }
+          ]
+        },
+        {
+          "title": "36 → 72 → 216",
+          "instruction": "Compare the next two phases at their own magnification. Look for the same shapes as the previous pair, not identical shapes between phases.",
+          "observe": "Define δₙ=(cₙ₋₁−cₙ₋₂)/(cₙ−cₙ₋₁) for consecutive centers along the ordered path. At period 72 the ratio is 8.8028 + 0.3800i; at 216 it is 2.4095 + 4.2283i. These are center-gap ratios tagged by the arrival step, not yet renormalization eigenvalues.",
+          "views": [
+            {
+              "id": "double",
+              "title": "Period 72",
+              "engine": "lab",
+              "hash": "f=mandelbrot&m=escape&x=-1.1477330600611904&y=0.2751250129792989&w=0.00085&it=1100"
+            },
+            {
+              "id": "triple",
+              "title": "Period 216",
+              "engine": "lab",
+              "hash": "f=mandelbrot&m=escape&x=-1.1475810143434173&y=0.2751047454452996&w=0.00009&it=2000"
+            }
+          ]
+        },
+        {
+          "title": "216 → 432 → 1296",
+          "instruction": "Compare the next phase pair. If the same phase resembles its earlier geometry after rotation and zoom, that is evidence for renormalization recurrence.",
+          "observe": "At 432: δ ≈ 8.7970 + 0.3735i. At 1296: δ ≈ 2.4095 + 4.2277i. The existing attachment solver also verified centers at periods 2592 and 7776 before reaching its numerical limit.",
+          "views": [
+            {
+              "id": "double",
+              "title": "Period 432",
+              "engine": "lab",
+              "hash": "f=mandelbrot&m=escape&x=-1.147563859204244&y=0.27510171315913634&w=0.000019&it=2500"
+            },
+            {
+              "id": "triple",
+              "title": "Period 1296",
+              "engine": "lab",
+              "hash": "f=mandelbrot&m=escape&x=-1.1475626549607396&y=0.2750983417318336&w=0.000002&it=5000"
+            }
+          ]
+        },
+        {
+          "title": "One accumulation point, three destinations",
+          "instruction": "Compare the real Feigenbaum limit with the estimated composite limit. Pure tripling instead approaches the upper rabbit cascade near −0.02364 + 0.78366i.",
+          "observe": "Extrapolating every second center independently gives c* ≈ −1.14756260051 + 0.27509788635i. The two latest extrapolations differ by about 2.2×10⁻¹² (agreement, not a certified error bound). The paired gap ratio is ≈19.617 + 38.090i, magnitude ≈42.84. Finite rendering cannot resolve the exact limit.",
+          "views": [
+            {
+              "id": "pure",
+              "title": "Pure doubling",
+              "engine": "lab",
+              "hash": "f=mandelbrot&m=escape&x=-1.401155189092&y=0&w=0.00007&it=2000"
+            },
+            {
+              "id": "mixed",
+              "title": "Composite estimate",
+              "engine": "lab",
+              "hash": "f=mandelbrot&m=escape&x=-1.147562600511663&y=0.2750978863494705&w=0.000002&it=5000"
+            }
+          ]
+        },
+        {
+          "title": "Renormalize at the estimated limit · first pair",
+          "instruction": "Both views use c* and the actual finite return maps Gₚ(u)=fᵖ(Dₚu)/Dₚ, Dₚ=fᵖ(0). Compare periods 36 and 72. Normalization makes Gₚ(0)=1; complex Dₚ handles rotation as well as magnification.",
+          "observe": "These are finite affine-conjugate return maps, not certified polynomial-like restrictions. Spatial ratios at c*: D₃₆/D₇₂ ≈ −1.5139−2.7667i (doubling arrival); D₇₂/D₂₁₆ ≈ −2.4271+0.4895i (tripling arrival).",
+          "views": [
+            {
+              "id": "triple",
+              "title": "Normalized return · 36",
+              "engine": "lab",
+              "hash": "f=julia&jp=2&c=-1.147562600511663,0.2750978863494705&m=escape&rk=36&rs=0.007708989949605671,0.017520834723950662&x=0&y=0&w=4&it=48"
+            },
+            {
+              "id": "double",
+              "title": "Normalized return · 72",
+              "engine": "lab",
+              "hash": "f=julia&jp=2&c=-1.147562600511663,0.2750978863494705&m=escape&rk=72&rs=-0.006046827828438683,-0.0005223943195620806&x=0&y=0&w=4&it=48"
+            }
+          ]
+        },
+        {
+          "title": "Renormalize again · same phases, six times the period",
+          "instruction": "Compare periods 216 and 432 to periods 36 and 72 in the preceding chapter. The hypothesis is that each phase converges to its own return-map shape, and a complete 2×3 block returns to the same phase.",
+          "observe": "The measured complex α ratios stabilize near −1.5139−2.7667i and −2.4271+0.4895i. Their magnitudes are about 3.154 and 2.476. Neither the ratios nor the visual recurrence prove universality across families or a fixed point of the composite operator.",
+          "views": [
+            {
+              "id": "triple",
+              "title": "Normalized return · 216",
+              "engine": "lab",
+              "hash": "f=julia&jp=2&c=-1.147562600511663,0.2750978863494705&m=escape&rk=216&rs=0.0023522608569110925,0.0006896176614421545&x=0&y=0&w=4&it=48"
+            },
+            {
+              "id": "double",
+              "title": "Normalized return · 432",
+              "engine": "lab",
+              "hash": "f=julia&jp=2&c=-1.147562600511663,0.2750978863494705&m=escape&rk=432&rs=-0.0005498370021119747,0.0005493278999378348&x=0&y=0&w=4&it=48"
+            }
+          ],
+          "missing": "The current Path Finder repeats a single multiplier, and the renormalization controller has no alternating 2,3 clock. The catalog can show verified checkpoints and explicit native return maps, but cannot continuously play or automatically measure the alternating renormalization sequence."
+        }
+      ]
     }
   ]
 }
