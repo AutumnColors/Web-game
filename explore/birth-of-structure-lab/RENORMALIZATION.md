@@ -89,3 +89,32 @@ not restricted commuting pairs with certified Siegel return domains.
 Depth is bounded by finite orbit precision and the native 4096-step limit.
 The original period-multiplication and real additive Fibonacci modes are
 unchanged.
+
+### Domain + Time (sampled recursive first return)
+
+In a Cartesian quadratic Julia view open Renormalization → Domain + Time. For
+the Fibonacci limit, use Path Finder → Renormalize accumulation first. The
+initial radius (default 0.05) is editable. The numerical worker measures the
+first native return of zero to the current region, searches for the connected
+same-time component containing zero on an odd grid, and refines its sampling
+window. The resulting mask becomes the next target. No Fibonacci periods,
+Basilica shape, or scaling constants are supplied to the solver. Previous and
+Reset retain exact sampled checkpoints in the current session.
+
+The native return-map renderer uses the measured period and the child's
+sampling-window radius as its scale. The opaque mask isolates the sampled
+domain on the same native canvas; Show domain silhouette makes its shape
+independent of the layer's colors. This does not modify the renderer into a
+restricted piecewise first-return map. The scale readout is a window-radius
+ratio, not a critical-displacement α or a certified boundary measurement.
+Switching to the other two modes restores the pre-session configuration and
+camera. Domain masks are session-local: a copied native viewer URL restores
+the finite return map, not the recursive mask history.
+
+This is deliberately a numerical approximation to the principal-domain
+construction, not an implementation of certified ray/equipotential
+boundaries. A disk seed is exploratory, and finite raster membership errors
+can alter deeper returns. Unresolved returns, undersampling, boundary contact,
+non-shrinking components and budget/precision limits stop the calculation.
+The Basilica is never part of the solver; a shape match alone would not prove
+the published convergence theorem.
