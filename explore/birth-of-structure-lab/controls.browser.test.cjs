@@ -1089,3 +1089,31 @@ test('principal stability layers and independent overlays stay organized on mobi
   assert.deepEqual(errors,[]);
  }finally{await browser.close();}
 });
+
+test('Show Julia draws the critical orbit, updates the cycle readout, and supports hiding the path',async()=>{
+ const browser=await chromium.launch({headless:true,...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{})});
+ try{
+  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  await page.goto('http://127.0.0.1:8765/explore/birth-of-structure-lab/#f=mandelbrot&x=-.65&y=0&w=3.8&it=80&m=escape');
+  await page.waitForFunction(()=>settled());
+  await page.evaluate(()=>setMandelbrotPin({re:-1,im:0}));
+  await page.waitForFunction(()=>JuliaLens.buttonBox);
+  const b=await page.evaluate(()=>{const b=JuliaLens.buttonBox,r=cv.getBoundingClientRect();return {x:r.left+b.x+b.w/2,y:r.top+b.y+b.h/2};});
+  await page.mouse.click(b.x,b.y);
+  const lens=page.locator('#julia-lens'),toggle=lens.locator('#julia-lens-critical-orbit'),fate=lens.locator('#julia-lens-orbit-fate');
+  await fate.filter({hasText:'Attracting period 2 · |μ| 0'}).waitFor();
+  assert.ok(await lens.isVisible());assert.ok(await toggle.isChecked());
+  const gold=()=>page.evaluate(()=>{const c=document.querySelector('#julia-lens canvas'),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;let n=0;for(let i=0;i<d.length;i+=4)if(d[i]>230&&d[i+1]>190&&d[i+2]<180)n++;return n;});
+  assert.ok(await gold()>50,'yellow critical trajectory is visible on the lens');
+  await toggle.uncheck();await page.waitForFunction(()=>{const c=document.querySelector('#julia-lens canvas'),d=c.getContext('2d').getImageData(0,0,c.width,c.height).data;return d[3]===255&&!Array.from({length:d.length/4},(_,i)=>i*4).some(i=>d[i]>230&&d[i+1]>190&&d[i+2]<180);});
+  await toggle.check();
+  await page.evaluate(()=>setMandelbrotPin({re:-.125,im:.744}));
+  await fate.filter({hasText:'Attracting period 3'}).waitFor();
+  await page.evaluate(()=>setMandelbrotPin({re:1,im:0}));
+  await fate.filter({hasText:'Critical orbit escapes'}).waitFor();
+  await page.evaluate(()=>setMandelbrotPin({re:.25,im:0}));
+  await fate.filter({hasText:'unresolved'}).waitFor();
+  assert.deepEqual(errors,[]);
+ }finally{await browser.close();}
+});

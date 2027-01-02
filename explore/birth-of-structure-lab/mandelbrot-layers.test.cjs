@@ -60,3 +60,16 @@ assert.equal(workerProbe(-1.2505,0,400,'period','none','none')[1],4);
 assert.equal(mandelProbe(-1.7500000001,0,1000,'period','none','none')[1],3);
 assert.notEqual(mandelProbe(-1.7499999999,0,1000,'period','none','none')[0],2);
 assert.ok(Math.abs(mandelProbe(1e-20,0,20,'radius','none','none')[1]-2e-20)<1e-32);
+
+// Selected-parameter consumers can request cycle coordinates without
+// changing the four-channel renderer's existing numerical contract.
+for(const [re,im,p] of [[0,0,1],[-1,0,2],[-1.062575,-.02133,2],[-.125,.744,3],[-1.2505,0,4]]){
+ const plain=mandelProbe(re,im,1200,'period','none','none');
+ const detailed=mandelProbe(re,im,1200,'period','none','none',true);
+ assert.deepEqual(detailed.slice(0,5),plain);assert.equal(plain.length,5);
+ const cycle=detailed[5];assert.equal(cycle.period,p);assert.equal(cycle.points.length,2*p);
+ assert.ok(Math.abs(cycle.radius-mandelProbe(re,im,1200,'radius','none','none')[1])<1e-12);
+ for(let i=0;i<p;i++){const x=cycle.points[2*i],y=cycle.points[2*i+1],j=(i+1)%p;
+  assert.ok(Math.hypot(x*x-y*y+re-cycle.points[2*j],2*x*y+im-cycle.points[2*j+1])<1e-10);}
+}
+for(const c of [1,.25,-2,-1.401155189092])assert.equal(mandelProbe(c,0,1200,'period','none','none',true)[5],null);

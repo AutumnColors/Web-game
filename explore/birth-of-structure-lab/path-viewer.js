@@ -351,7 +351,7 @@ window.PathViewer=(()=>{
    window.PeriodicCyclesOverlay?.sync();
    if(fitCamera)fit();else if(carry&&old&&v.normalized)carryCamera(old);
    JuliaAlbumMarkers.setComputed([{...r.root,label:'Root · P'+r.period,kind:'bifurcation'},{...r.center,label:'P'+r.period,kind:'superstable'},...(r.bifurcation?[{...r.bifurcation,label:'First doubling',kind:'bifurcation'}]:[]),...(r.accumulation?[{...r.accumulation,label:'Numerical accumulation',kind:'accumulation',accumulation:true}]:[])]);
-   s.preview=true;JuliaLens.show(c,null);cameraInfo();needDraw=true;
+   s.preview=true;JuliaLens.show(c,null,{compact:true});cameraInfo();needDraw=true;
   }
   function plane(){
    if(!s.julia){
@@ -507,7 +507,7 @@ window.PathViewer=(()=>{
    }
    window.PeriodicCyclesOverlay?.sync();
    s.preview=true;
-   JuliaLens.show(c,q('alpha').checked?Z.div(Z.powInt(cls.alpha.value,Math.min(Math.floor(a.n),cls.levels.max)),unitScale):null);
+   JuliaLens.show(c,q('alpha').checked?Z.div(Z.powInt(cls.alpha.value,Math.min(Math.floor(a.n),cls.levels.max)),unitScale):null,{compact:true});
    needDraw=true;
   }
   function pause(){clearInterval(s.timer);s.timer=null;q('play').textContent='Play';}
