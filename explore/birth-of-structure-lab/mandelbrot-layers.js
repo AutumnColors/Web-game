@@ -17,7 +17,7 @@ function mandelSelections(c){
 // One shared primitive-cycle solution for period, multiplier and other cycle fields.
 // Closed forms cover periods 1 and 2; longer returns are polished by Newton.
 // This is numerical classification, not a certified membership algorithm.
-function mandelProbe(cr,ci,maxIt,inside,outside,common){
+function mandelProbe(cr,ci,maxIt,inside,outside,common,details=false){
  // All helpers are local: mandelProbe is serialized into the rendering worker.
  const tolerance=1e-11, margin=1e-8;
  const sqrt=(a,b)=>{const r=Math.hypot(a,b);if(r===0)return [0,0];return a>=0?[Math.sqrt((r+a)/2),b===0?0:b/(2*Math.sqrt((r+a)/2))]:[Math.abs(b)/(2*Math.sqrt((r-a)/2)),(b<0?-1:1)*Math.sqrt((r-a)/2)];};
@@ -90,12 +90,26 @@ function mandelProbe(cr,ci,maxIt,inside,outside,common){
   return NaN;
  }
  let x=0,y=0,dx=0,dy=0,qx=0,qy=0,p=0,block=1,min=Infinity,at=0,lyap=0,lnArg=Math.atan2(ci,cr),weight=1,nextTrial=0;
- let status=0,iv=NaN,ev=NaN,n=0,stopSensitivity=NaN;
+ let status=0,iv=NaN,ev=NaN,n=0,stopSensitivity=NaN,found=null;
+ // Optional record for a single selected parameter, not per-pixel allocations.
+ function result(cv,steps){
+  const out=[status,iv,ev,cv,steps];
+  if(details){
+   let cycle=null;
+   if(status===2&&found){
+    let u=found.x,v=found.y;const points=[];
+    for(let k=0;k<found.period;k++){points.push(u,v);const t=u*u-v*v+cr;v=2*u*v+ci;u=t;}
+    cycle={period:found.period,multiplier:{re:found.mr,im:found.mi},radius:Math.hypot(found.mr,found.mi),points};
+   }
+   out.push(cycle);
+  }
+  return out;
+ }
  // Convergence time still measures convergence of the actual critical orbit.
  // All other interior fields can classify the analytic bulbs immediately.
  if(analytic&&inside!=='convergence'){
-  status=2;iv=interior(analytic,0);
-  if(common==='none')return [status,iv,ev,NaN,0];
+  status=2;iv=interior(analytic,0);if(details)found=analytic;
+  if(common==='none')return result(NaN,0);
  }
  for(n=1;n<=maxIt;n++){
   const a=2*(x*dx-y*dy)+1,b=2*(x*dy+y*dx);
@@ -129,7 +143,7 @@ function mandelProbe(cr,ci,maxIt,inside,outside,common){
     nextTrial=n+Math.max(8,Math.min(64,p));
     const cycle=primitive(x,y,p);
     if(cycle){
-     status=2;iv=interior(cycle,n+p);
+     status=2;iv=interior(cycle,n+p);if(details)found=cycle;
      if(common==='none')break;
     }
    }
@@ -137,7 +151,7 @@ function mandelProbe(cr,ci,maxIt,inside,outside,common){
   if(p===block){qx=x;qy=y;block*=2;p=0;}
  }
  const cv=common==='return'?Math.log(Math.max(min,1e-300)):common==='returnTime'?at:common==='lyapunov'?lyap/Math.min(n,maxIt):(common==='sensitivity'||common==='ridges')?(status===1?stopSensitivity:Math.log1p(Math.hypot(dx,dy))):NaN;
- return [status,iv,ev,cv,Math.min(n,maxIt)];
+ return result(cv,Math.min(n,maxIt));
 }
 function mountMandelLayers(root,c,change){
  const panel=document.createElement('div');panel.style.cssText='display:grid;gap:10px';root.append(panel);
