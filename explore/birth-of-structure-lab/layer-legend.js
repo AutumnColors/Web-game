@@ -64,6 +64,19 @@
       if(mode==='fjoukeucl')entry('#ff00ff','Pole output');entry('#000000','Invalid');return d;
     }
     if(mode==='fpole'){ramp(Array.from(q).reverse(),range,'log₁₀ minimum pole distance');entry('#ff46aa','Pole hit');return d;}
+    if(mode==='frate'){
+      const native=['julia','mandelbrot','multibrot'].includes(config?.fractal), parameter=config?.fractal==='mandelbrot'||config?.fractal==='multibrot';
+      d.ramps.push({colors:['#2355c8','#1e1e23','#f57d2d'],ends:['−0.693','+0.693'],caption:'Fixed log rate · half / unchanged (0) / double per step; clipped'});
+      entry('#000000','Unavailable · no valid iterate');
+      d.note=(native?(parameter?'Spatial derivative averaged along the postcritical orbit, starting at the critical value.':'Spatial derivative along the initial-point orbit.'):(scope.FamilyKernels?.SPACES[config?.fractal]?.kind==='parameter'?'Parameter derivative response rate, not a spatial Lyapunov exponent.':'Spatial response along the native orbit.'))+' Native stopping step; not a proof of hyperbolicity.';
+      return d;
+    }
+    if(mode==='mandelMultiplier'){
+      ramp(Array.from(q).slice(100),[0,1],'Detected attracting cycle · |μ|');entry('#666666','Unresolved');entry('#000000','Escaped');return d;
+    }
+    if(mode==='mandelPeriod'){
+      ramp(cyc,['',''],'Hue identifies detected period (not a continuous scale)');entry('#666666','Unresolved');entry('#000000','Escaped');return d;
+    }
     if(mode==='fregions'){ramp(q,[-20,3],'log₁₀ response radius · decade bands');return d;}
     if(mode==='fcalibrated'){ramp(q,[0,40],'ln(1 + |D|)');return d;}
     if(mode==='escape'&&!layer?.geometry){ramp(cyc,['Earlier','Later'],'Repeating smooth escape bands');entry('#000000','No escape detected');return d;}

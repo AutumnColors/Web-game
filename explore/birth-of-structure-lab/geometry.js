@@ -22,10 +22,10 @@ const EXPO_PARAM_LAYERS=['xperiodic','xclass','waves','ridges','ridgephase','rid
 // Family descriptors are code-side registrations, not viewer controls.
 const coordinateLayer=m=>['coordStretch','coordRotation','coordField','coordBalance'].includes(m);
 const historyLayer=m=>['orbitDestination','orbitJourney','orbitTime'].includes(m);
-const polynomialLayer=m=>!historyLayer(m)&&!coordinateLayer(m)&&!/^x(explore|class|basin|channel|filament|period|periodic|nonlin|drift)$/.test(m)&&m!=='construction'&&m!=='mandelLayers'&&m!=='externalRays'&&!FAMILY_KERNELS?.MODE_IDS.has(m);
+const polynomialLayer=m=>m==='frate'||!historyLayer(m)&&!coordinateLayer(m)&&!/^x(explore|class|basin|channel|filament|period|periodic|nonlin|drift)$/.test(m)&&m!=='construction'&&!['mandelLayers','mandelPeriod','mandelMultiplier'].includes(m)&&m!=='externalRays'&&!FAMILY_KERNELS?.MODE_IDS.has(m);
 const DYNAMICAL_FAMILIES=[
  {id:'polynomial',title:'Polynomial',album:'../mathematical-atlas/#space=unicritical',rule:'zᵈ + c',spaces:[
-  {id:'mandelbrot',title:'Mandelbrot',description:'z → z² + c',space:'parameter',defaultLayer:'escape',allows:m=>coordinateLayer(m)||m==='mandelLayers'||m==='externalRays'||polynomialLayer(m),julia:'julia'},
+  {id:'mandelbrot',title:'Mandelbrot',description:'z → z² + c',space:'parameter',defaultLayer:'escape',allows:m=>coordinateLayer(m)||['mandelLayers','mandelPeriod','mandelMultiplier'].includes(m)||m==='externalRays'||polynomialLayer(m),julia:'julia'},
   {id:'multibrot',title:'Multibrot',picker:'multibrot',description:'z → zⁿ + c',space:'parameter',defaultLayer:'escape',allows:polynomialLayer},
   {id:'julia',title:'Julia',picker:'polynomial',description:'z → z² + c, c fixed',space:'dynamical',defaultLayer:'escape',allows:m=>coordinateLayer(m)||polynomialLayer(m)}]},
  {id:'exponential',title:'Exponential',album:'../mathematical-atlas/#space=exponential',rule:'λeᶻ / λ(eᶻ − 1)',spaces:[

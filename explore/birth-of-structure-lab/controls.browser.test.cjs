@@ -1054,3 +1054,38 @@ test('Julia picker keeps rotation resonance collapsed; landing hides Advanced se
  assert.deepEqual(errors,[]);
  }finally{await browser.close();}
 });
+
+test('principal stability layers and independent overlays stay organized on mobile',async()=>{
+ const browser=await chromium.launch({headless:true,...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{})});
+ try{
+  const page=await browser.newPage({viewport:{width:390,height:844},isMobile:true,hasTouch:true});
+  const errors=[];page.on('pageerror',e=>errors.push(e.message));
+  const url='http://127.0.0.1:8765/explore/birth-of-structure-lab/';
+  await page.goto(url+'#f=julia&jp=2&c=0,0&m=frate&it=64&x=0&y=0&w=4');
+  await page.waitForFunction(()=>settled()&&base.Rate&&base.rng.frate,{},{timeout:15000});
+  assert.deepEqual(await page.evaluate(()=>base.rng.frate),[-Math.LN2,Math.LN2]);
+  const layers=page.getByRole('button',{name:'Layers',exact:true});
+  await layers.click();
+  assert.equal(await page.locator('#principal-layers [data-layer=frate]').getAttribute('aria-pressed'),'true');
+  assert.equal(await page.locator('#independent-overlays #overlay-orbits').count(),1);
+  assert.equal(await page.locator('#independent-overlays #overlay-geometry #returnContoursReal').count(),1);
+  assert.equal(await page.locator('#mandel-composition-controls').count(),0);
+  const camera=await page.evaluate(()=>[view.cx,view.cy,view.w]);
+  await page.locator('#principal-layers [data-layer=escape]').click();
+  await page.waitForFunction(()=>settled()&&cfg.mode==='escape');
+  await page.locator('#principal-layers [data-layer=frate]').click();
+  await page.waitForFunction(()=>settled()&&cfg.mode==='frate'&&base.Rate);
+  assert.deepEqual(await page.evaluate(()=>[view.cx,view.cy,view.w]),camera);
+  await page.goto(url+'#f=mandelbrot&m=mandelMultiplier&it=100&x=-.65&y=0&w=3.1');
+  await page.reload();
+  await page.waitForFunction(()=>settled()&&cfg.mode==='mandelMultiplier'&&base.M);
+  await layers.click();
+  assert.equal(await page.locator('#principal-layers [data-layer=mandelMultiplier]').getAttribute('aria-pressed'),'true');
+  assert.equal(await page.locator('#independent-overlays #mandel-composition-controls').count(),0);
+  assert.equal(await page.locator('#mandel-composition-controls').evaluate(e=>e.open),false);
+  await page.locator('#principal-layers [data-layer=mandelPeriod]').click();
+  await page.waitForFunction(()=>settled()&&cfg.mode==='mandelPeriod'&&base.M);
+  assert.equal(await page.evaluate(()=>base.mandel.mandelInterior),'period');
+  assert.deepEqual(errors,[]);
+ }finally{await browser.close();}
+});

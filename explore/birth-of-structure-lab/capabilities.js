@@ -56,6 +56,11 @@ function create(deps){
     if(lens(c)&&m!=='escape')return no('Only the escape layer is defined for this degree lens.');
     if(coordinateMode(m)&&!coordinateSpaceSupported(c))return no('Requires the native Mandelbrot plane or a Julia set of integer degree 2–10.');
     if(!layerAllowed(c.fractal,m))return undefinedHere();
+    if(m==='frate'&&!families.SPACES[c.fractal]){
+      const p=c.fractal==='julia'?c.juliaPower:c.fractal==='multibrot'?c.power:2;
+      if(!Number.isInteger(p)||p<2||c.returnMap)return no('The native signed rate requires an integer-degree polynomial without a normalized return map.');
+    }
+    if(m==='frate'&&families.returnOf(c))return no('The signed rate currently measures the native map, not a normalized family return.');
     if(julia(c)&&c.returnMap&&!returnMapLayers.includes(m)||families.returnOf(c)&&!families.RETURN_LAYERS.has(m))return no('This layer describes f itself and is not defined for its return map.');
     return yes(isGeometry(c.fractal)?'geometry':families.SPACES[c.fractal]?'family-kernel':['exponential','expparam'].includes(c.fractal)?'exponential':'polynomial');
   }

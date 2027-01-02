@@ -217,25 +217,25 @@
       "steps": [
         {
           "title": "One Mandelbrot, two measurements",
-          "instruction": "Compare the multiplier magnitude of detected attracting cycles with the finite-time Lyapunov overlay. Zoom into a bulb, then its edge. Open Layers to compare Orbit period and Multiplier radius.",
-          "observe": "Multiplier radius |μ| measures contraction per complete cycle (0 at a superattracting center, 1 at a neutral boundary). The common Lyapunov overlay averages ln(max(2|zⱼ|,10⁻³⁰⁰)) along the postcritical orbit starting at z₁=c; it stops at escape or the iteration budget. It is not the parameter derivative. Its sequential colors are independently normalized and blended with the base field; gray on the multiplier view means unresolved, not nonhyperbolic.",
+          "instruction": "Compare the multiplier magnitude of detected attracting cycles with the signed expansion / contraction layer. Zoom into a bulb, then its edge. Open Layers to compare Attracting period and Cycle multiplier.",
+          "observe": "Multiplier radius |μ| measures contraction per complete cycle (0 at a superattracting center, 1 at a neutral boundary). The signed rate averages ln(2|zⱼ|) along the postcritical orbit starting at z₁=c; it uses the native stopping step. It is not the parameter derivative. Blue is contraction, orange expansion, charcoal zero; the fixed scale clips at ±ln 2. Gray on the multiplier view means unresolved, not nonhyperbolic.",
           "views": [
             {
               "id": "multiplier",
               "title": "Detected attracting cycles · |μ|",
               "engine": "lab",
-              "hash": "f=mandelbrot&m=mandelLayers&mandelInterior=radius&mandelExterior=none&mandelCommon=none&x=-0.65&y=0&w=3.1&it=250",
+              "hash": "f=mandelbrot&m=mandelMultiplier&x=-0.65&y=0&w=3.1&it=250",
               "requires": [
-                "layer:mandelLayers"
+                "layer:mandelMultiplier"
               ]
             },
             {
               "id": "rate",
               "title": "Postcritical orbit · finite-time rate",
               "engine": "lab",
-              "hash": "f=mandelbrot&m=mandelLayers&mandelInterior=none&mandelExterior=none&mandelCommon=lyapunov&x=-0.65&y=0&w=3.1&it=250",
+              "hash": "f=mandelbrot&m=frate&x=-0.65&y=0&w=3.1&it=250",
               "requires": [
-                "layer:mandelLayers"
+                "layer:frate"
               ]
             }
           ]
@@ -243,7 +243,7 @@
         {
           "title": "The unit circle · c = 0",
           "instruction": "Compare the ordinary Julia escape picture with the signed finite-time response. Move the iteration-budget slider and inspect the circle and nearby interior/exterior at the same zoom.",
-          "observe": "At |z|=1, |(fᴺ)′|=2ᴺ, so the true rate is ln 2 ≈ 0.693 per step. Blue is negative (contraction), orange positive (expansion), dark near zero in the signed view. These colors use an adaptive symmetric scale; the same shade need not mean the same value in different views. The McMullen kernel with n=2, λ=0 and offset c is exactly z²+c, even at z=0. Its rate is ln|D|/N at the actual stopping step, not necessarily the entire budget. A pixel already beyond the escape radius has N=0 and is black (unmeasured); black is not zero. The thin blue band just inside the circle can reflect eventual contraction after a long transient; it is not the exact Julia boundary. Hide the native Singularity Emergence options if they obscure the picture.",
+          "observe": "At |z|=1, |(fᴺ)′|=2ᴺ, so the true rate is ln 2 ≈ 0.693 per step. Blue is negative (contraction), orange positive (expansion), dark near zero in the signed view. The fixed scale is ±ln 2 and the same shade denotes the same numerical rate in every view. Its rate is ln|D|/N at the actual stopping step, not necessarily the entire budget. A pixel already beyond the escape radius has N=0 and is black (unmeasured); black is not zero. The thin blue band just inside the circle can reflect eventual contraction after a long transient; it is not the exact Julia boundary. ",
           "views": [
             {
               "id": "julia",
@@ -258,9 +258,9 @@
               "id": "rate",
               "title": "Same map · signed finite-time rate",
               "engine": "lab",
-              "hash": "f=mcmullen&m=fftle&kn=2&km=1&kp=0,0&kmc=0,0&it=160&x=0&y=0&w=4",
+              "hash": "f=julia&jp=2&m=frate&c=0,0&it=160&x=0&y=0&w=4",
               "requires": [
-                "layer:fftle"
+                "layer:frate"
               ]
             }
           ],
@@ -284,7 +284,7 @@
               }
             ]
           },
-          "missing": "The ordinary polynomial Julia renderer does not expose fftle directly; the signed view uses the exact λ=0 polynomial extension in the existing McMullen family. Uniform expansion on the entire Julia set cannot be certified by a finite raster."
+          "missing": "Uniform expansion on the entire Julia set cannot be certified by a finite raster."
         },
         {
           "title": "A neutral fixed point · c = 1/4",
@@ -304,9 +304,9 @@
               "id": "rate",
               "title": "Signed response",
               "engine": "lab",
-              "hash": "f=mcmullen&m=fftle&kn=2&km=1&kp=0,0&kmc=0.24,0&it=250&x=0&y=0&w=4",
+              "hash": "f=julia&jp=2&m=frate&c=0.24,0&it=250&x=0&y=0&w=4",
               "requires": [
-                "layer:fftle"
+                "layer:frate"
               ]
             }
           ],
@@ -325,7 +325,7 @@
               },
               {
                 "view": "rate",
-                "key": "kmc",
+                "key": "c",
                 "format": "complex-real"
               }
             ]
@@ -350,9 +350,9 @@
               "id": "rate",
               "title": "Signed response",
               "engine": "lab",
-              "hash": "f=mcmullen&m=fftle&kn=2&km=1&kp=0,0&kmc=-0.75,0&it=250&x=0&y=0&w=4",
+              "hash": "f=julia&jp=2&m=frate&c=-0.75,0&it=250&x=0&y=0&w=4",
               "requires": [
-                "layer:fftle"
+                "layer:frate"
               ]
             }
           ],
@@ -371,7 +371,7 @@
               },
               {
                 "view": "rate",
-                "key": "kmc",
+                "key": "c",
                 "format": "complex-real"
               }
             ]
@@ -386,18 +386,18 @@
               "id": "basilica",
               "title": "Basilica · c = −1",
               "engine": "lab",
-              "hash": "f=mcmullen&m=fftle&kn=2&km=1&kp=0,0&kmc=-1,0&it=300&x=0&y=0&w=4",
+              "hash": "f=julia&jp=2&m=frate&c=-1,0&it=300&x=0&y=0&w=4",
               "requires": [
-                "layer:fftle"
+                "layer:frate"
               ]
             },
             {
               "id": "neck",
               "title": "Neutral two-cycle · c = −1.25",
               "engine": "lab",
-              "hash": "f=mcmullen&m=fftle&kn=2&km=1&kp=0,0&kmc=-1.25,0&it=300&x=0&y=0&w=4",
+              "hash": "f=julia&jp=2&m=frate&c=-1.25,0&it=300&x=0&y=0&w=4",
               "requires": [
-                "layer:fftle"
+                "layer:frate"
               ]
             }
           ]
@@ -420,9 +420,9 @@
               "id": "rate",
               "title": "Signed response · near accumulation",
               "engine": "lab",
-              "hash": "f=mcmullen&m=fftle&kn=2&km=1&kp=0,0&kmc=-1.4011551890920506,0&it=500&x=0&y=0&w=4",
+              "hash": "f=julia&jp=2&m=frate&c=-1.4011551890920506,0&it=500&x=0&y=0&w=4",
               "requires": [
-                "layer:fftle"
+                "layer:frate"
               ]
             }
           ],
@@ -441,7 +441,7 @@
               },
               {
                 "view": "rate",
-                "key": "kmc",
+                "key": "c",
                 "format": "complex-real"
               }
             ]
@@ -456,18 +456,18 @@
               "id": "limit",
               "title": "Feigenbaum · approximate nonhyperbolic limit",
               "engine": "lab",
-              "hash": "f=mcmullen&m=fftle&kn=2&km=1&kp=0,0&kmc=-1.4011551890920506,0&it=400&x=0&y=0&w=4",
+              "hash": "f=julia&jp=2&m=frate&c=-1.4011551890920506,0&it=400&x=0&y=0&w=4",
               "requires": [
-                "layer:fftle"
+                "layer:frate"
               ]
             },
             {
               "id": "dust",
               "title": "c = 1 · hyperbolic Cantor Julia set",
               "engine": "lab",
-              "hash": "f=mcmullen&m=fftle&kn=2&km=1&kp=0,0&kmc=1,0&it=400&x=0&y=0&w=4",
+              "hash": "f=julia&jp=2&m=frate&c=1,0&it=400&x=0&y=0&w=4",
               "requires": [
-                "layer:fftle"
+                "layer:frate"
               ]
             }
           ]

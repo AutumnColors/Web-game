@@ -3,6 +3,11 @@
 const MANDEL_INTERIOR=[['black','Classic black'],['period','Orbit period'],['radius','Multiplier radius'],['angle','Multiplier angle'],['convergence','Convergence detection time'],['distance','Interior distance estimate'],['none','None']];
 const MANDEL_EXTERIOR=[['escape','Smooth escape'],['integer','Escape time'],['potential','Escape potential'],['angle','External angle'],['distance','Exterior distance estimate'],['none','None']];
 const MANDEL_COMMON=[['none','None'],['ridges','Sensitivity ridges'],['sensitivity','Full-field orbit sensitivity'],['return','Minimum return distance'],['returnTime','Closest return iteration'],['lyapunov','Finite-time Lyapunov exponent']];
+const mandelLayerMode=m=>['mandelLayers','mandelPeriod','mandelMultiplier'].includes(m);
+function mandelMeasurement(c){
+ if(c.mode==='mandelPeriod'||c.mode==='mandelMultiplier')return {mandelInterior:c.mode==='mandelPeriod'?'period':'radius',mandelExterior:'none',mandelCommon:'none'};
+ return mandelSelections(c);
+}
 function mandelSelections(c){
  const valid=(list,v,f)=>list.some(x=>x[0]===v)?v:f;
  return {mandelInterior:valid(MANDEL_INTERIOR,c.mandelInterior,'black'),mandelExterior:valid(MANDEL_EXTERIOR,c.mandelExterior,'escape'),mandelCommon:valid(MANDEL_COMMON,c.mandelCommon,'none')};
@@ -69,10 +74,10 @@ function mountMandelLayers(root,c,change){
   input.value=mandelSelections(c)[key];input.onchange=()=>change(key,input.value);label.append(input);panel.append(label);
  }
 }
-if(typeof module!=='undefined')module.exports={mandelProbe,mandelSelections};
-function paintMandelLayers(L){
+if(typeof module!=='undefined')module.exports={mandelProbe,mandelSelections,mandelMeasurement,mandelLayerMode};
+function paintMandelLayers(L,mode='mandelLayers'){
  if(!L.M)return null;
- const {W,H,M}=L,N=W*H,s=L.mandel,P=globalThis.birthLayerPalette?.('mandelLayers')||PALETTES[cfg.palette],img=new ImageData(W,H),o=new Uint32Array(img.data.buffer);
+ const {W,H,M}=L,N=W*H,s=L.mandel,P=globalThis.birthLayerPalette?.(mode)||PALETTES[cfg.palette],img=new ImageData(W,H),o=new Uint32Array(img.data.buffer);
  const range=(col,status)=>rangeOf(N,i=>(status===null||M[4*i]===status)?M[4*i+col]:NaN,.01,.99);
  const ir=range(1,2),er=range(2,1),co=range(3,null);
  const unit=(v,r)=>Math.max(0,Math.min(1,(v-r[0])/(r[1]-r[0])));

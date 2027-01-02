@@ -51,7 +51,7 @@ function restoredReturnMap(c,period,scale){
 /* Layer and overlay availability: capabilities.js decides, from the rules of the modules named here. */
 const Capabilities=CapabilityResolver.create({layerAllowed,isGeometry,coordinateMode,coordinateSpaceSupported,orbitHistory:OrbitHistory,fibonacciReturn:FibonacciReturn,families:FamilyKernels,returnMapLayers:RETURN_MAP_LAYERS,maxCycleDegree:()=>PeriodicCyclesMath.MAX_DEGREE,renormalization:RenormalizationAdapters.capability,feigenbaumCenter:FeigenbaumDirections.center});
 function allowedFor(c,m){return Capabilities.available(c,'layer:'+m);}
-function bottcherLayerAllowed(c=cfg,m=c.mode){return !diffMode(m)&&!['mandelLayers','externalRays','distance','vdiv','vcurl','jointmag','jointphase','gradt','gradmu','compare'].includes(m)&&!(m==='scalar'&&scalarSourceFor(c.fractal,c.scalarSource)==='distance');}
+function bottcherLayerAllowed(c=cfg,m=c.mode){return !diffMode(m)&&!['mandelLayers','mandelPeriod','mandelMultiplier','externalRays','distance','vdiv','vcurl','jointmag','jointphase','gradt','gradmu','compare'].includes(m)&&!(m==='scalar'&&scalarSourceFor(c.fractal,c.scalarSource)==='distance');}
 function supportsBottcher(c=cfg){return !['even','angle','split'].includes(c.degreeLens)&&!isReturnMap(c)&&(c.fractal==='mandelbrot'||c.fractal==='julia'&&Number.isInteger(c.juliaPower)&&c.juliaPower>=2);}
 let bottcherCriticalKey='',bottcherCriticalValue=0;
 function bottcherCriticalPotential(){if(cfg.fractal!=='julia')return 0;const key=[cfg.juliaPower,cfg.seed.re,cfg.seed.im].join(',');if(key!==bottcherCriticalKey){bottcherCriticalKey=key;bottcherCriticalValue=bottcherPotential(0,0,cfg.seed.re,cfg.seed.im,cfg.juliaPower);}return Number.isFinite(bottcherCriticalValue)?bottcherCriticalValue:Infinity;}
@@ -308,7 +308,7 @@ function setMode(m){
   if(cfg.fractal==='exponential'&&m!==cfg.mode&&allowedFor(cfg,m)&&(expoField(m)||expoField(cfg.mode)||m==='xexplore'||cfg.mode==='xexplore')){applyConfig({...cfg,mode:m},{...view});return;}
   if(m==='compare'&&window.MandelbrotSpatial?.status().active){toast('Stop spatial scaling before using four-panel comparison');return;}
   if(m==='externalRays'&&allowedFor(cfg,m)){applyConfig({...cfg,mode:'binary',rayOverlay:true,polar:false,logPolar:false,bottcher:false,stopMode:'outward'},{...view});return;}
-  if((m==='mandelLayers'&&cfg.fractal==='mandelbrot')||cfg.mode==='mandelLayers'&&allowedFor(cfg,m)){applyConfig({...cfg,mode:m},{...view});return;}
+  if((mandelLayerMode(m)||mandelLayerMode(cfg.mode)||m==='frate'||cfg.mode==='frate')&&allowedFor(cfg,m)){applyConfig({...cfg,mode:m},{...view});return;}
   if(!allowedFor(cfg,m)){notify(isReturnMap(cfg)||FamilyKernels.returnOf(cfg)?'This layer describes f itself and is not defined for its return map. Use Space only or Reset to f in Renormalization.':'This measurement is not defined for the selected fractal.');return;}
   // Coordinate choice remains independent of measurement.
   if(cfg.bottcher&&!bottcherLayerAllowed(cfg,m)){notify('This measurement requires Cartesian coordinates');return;}
@@ -477,7 +477,7 @@ function applyConfig(next,cam){
   if(next.panels.some(OrbitHistory.isMode))next={...next,panels:next.panels.map(m=>OrbitHistory.isMode(m)?'escape':m)};
   if(!coordinateSpaceSupported(next)&&next.panels.some(coordinateMode))next={...next,panels:next.panels.map(m=>coordinateMode(m)?'escape':m)};
   if(needCoordinate(next))next={...next,stopMode:'outward'};
-  if(next.mode==='mandelLayers'){next.bottcher=false;next.stopMode='outward';}
+  if(mandelLayerMode(next.mode)){next.bottcher=false;next.stopMode='outward';}
   if(!Object.hasOwn(SCALAR_SOURCES,next.scalarSource))next={...next,scalarSource:'auto'};
   if(next.bottcher&&supportsBottcher(next)&&!bottcherLayerAllowed(next))next={...next,mode:'sens'};
   if(diffMode(next.mode)&&!logDerivativeAllowed(next)||next.mode==='distance'||next.mode==='scalar'&&scalarSourceFor(next.fractal,next.scalarSource)==='distance')next={...next,polar:false,bottcher:false,logPolar:false};
@@ -488,7 +488,7 @@ function applyConfig(next,cam){
   const orbitHistoryChange=OrbitHistory.isMode(cfg.mode)!==OrbitHistory.isMode(next.mode);
   const firstReturnChange=JSON.stringify(next.mode==='firstReturn'?FibonacciReturn.spec(next):null)!==JSON.stringify(cfg.mode==='firstReturn'?FibonacciReturn.spec(cfg):null);
   const returnGreenChange=Boolean(next.returnMap&&next.mode==='potential')!==Boolean(cfg.returnMap&&cfg.mode==='potential');
-  const oldDistance=distanceActive(),coordinateChange=needCoordinate(next)!==needCoordinate(); const mandelChange=(cfg.mode==='mandelLayers')!==(next.mode==='mandelLayers')||next.mode==='mandelLayers'&&JSON.stringify(mandelSelections(cfg))!==JSON.stringify(mandelSelections(next));
+  const oldDistance=distanceActive(),coordinateChange=needCoordinate(next)!==needCoordinate(); const mandelChange=(mandelLayerMode(cfg.mode)||mandelLayerMode(next.mode))&&(cfg.mode!==next.mode||JSON.stringify(mandelSelections(cfg))!==JSON.stringify(mandelSelections(next)))||(cfg.mode==='frate')!==(next.mode==='frate')||next.mode==='compare'&&JSON.stringify(next.panels)!==JSON.stringify(cfg.panels);
   const world=!started || !!next.expCoord!==!!cfg.expCoord || next.fractal!==cfg.fractal || (!!SPACE_REGISTRY[next.fractal]?.kernel&&FamilyKernels.systemKey(next)!==FamilyKernels.systemKey(cfg)) || (isGeometry(next.fractal)&&(next.geometryDepth!==cfg.geometryDepth||JSON.stringify(geometryParameters(next))!==JSON.stringify(geometryParameters(cfg)))) || (next.fractal==='multibrot' && next.power!==cfg.power) || JSON.stringify(next.returnMap||null)!==JSON.stringify(cfg.returnMap||null) || (next.fractal==='expparam'&&next.expParamCoord!==cfg.expParamCoord) || (next.fractal==='exponential' && (JSON.stringify(expoSystem(next))!==JSON.stringify(expoSystem(cfg)) || (next.mode==='xexplore')!==(cfg.mode==='xexplore') || (expoField(next.mode)||expoField(cfg.mode))&&next.mode!==cfg.mode || expoField(next.mode)!==expoField(cfg.mode) || (expoField(next.mode)&&(next.expAnchor.re!==cfg.expAnchor.re||next.expAnchor.im!==cfg.expAnchor.im||next.expQ!==cfg.expQ||next.expR!==cfg.expR||next.expNorm!==cfg.expNorm||next.expMethod!==cfg.expMethod||next.expExp!==cfg.expExp||next.expPeriod!==cfg.expPeriod)))) || (next.fractal==='julia' && (next.seed.re!==cfg.seed.re || next.seed.im!==cfg.seed.im || juliaSeedParts(next.seed).join(',')!==juliaSeedParts(cfg.seed).join(',') || next.degreeAngle!==cfg.degreeAngle||next.degreeLens!==cfg.degreeLens || next.juliaPower!==cfg.juliaPower));
   const oldCoord=coordOf(cfg),oldDomain=logDomainSpan();const numeric=next.scalarSource!==cfg.scalarSource||next.radius!==cfg.radius || next.iter!==cfg.iter || next.stopMode!==cfg.stopMode || !!next.fullOrbit!==!!cfg.fullOrbit || next.bottcher!==cfg.bottcher || next.bottcherGMin!==cfg.bottcherGMin || next.bottcherGMax!==cfg.bottcherGMax || next.polar!==cfg.polar || next.logPolar!==cfg.logPolar;
   if(!!next.fullOrbit!==!!cfg.fullOrbit){base=null;under=null;cur=null;queue=queue.filter(q=>q.tag!=='main');}
@@ -513,9 +513,9 @@ const JULIA_EXPONENTS=[2,3,4,5,6,7,8,9,10,-1,-2,-3,-4,-5,-6,-7,-8,0.5,0.75,0.9,1
 const juliaPowerLabel=p=>p===Math.PI?'π':p===Math.E?'e':String(p);
 group($('gJuliaPower'),JULIA_EXPONENTS.map(v=>({v,t:juliaPowerLabel(v)})),()=>draft.juliaPower,v=>{draft.juliaPower=v;syncCfg();thumbs();});
 group($('gPower'),[3,4,5,6,7,8].map(v=>({v,t:'n = '+v})),()=>draft.power,v=>{ draft.power=v; syncCfg(); thumbs(); });
-const CONTROL_LAYER_IDS=['none',...OrbitHistory.MODES.map(m=>m.v),...FamilyKernels.MODES.map(m=>m.v),'xexplore','xperiodic','xclass','xbasin','xchannel','xfilament','xperiod','xnonlin','xdrift','mandelLayers','construction','binary','escape','potential','firstReturn','coordStretch','coordRotation','coordField','coordBalance','sens','waves','ridges','ridgephase','ridgemagnitude','distance','scalar','sgrad','sdiv','shess','scurl','vdiv','vcurl','phase','coherence'];
+const CONTROL_LAYER_IDS=['none',...OrbitHistory.MODES.map(m=>m.v),...FamilyKernels.MODES.map(m=>m.v),'xexplore','xperiodic','xclass','xbasin','xchannel','xfilament','xperiod','xnonlin','xdrift','mandelLayers','mandelPeriod','mandelMultiplier','construction','binary','escape','potential','firstReturn','coordStretch','coordRotation','coordField','coordBalance','sens','waves','ridges','ridgephase','ridgemagnitude','distance','scalar','sgrad','sdiv','shess','scurl','vdiv','vcurl','phase','coherence'];
 const CONTROL_LAYERS=CONTROL_LAYER_IDS.map(v=>MODES.find(m=>m.v===v)).filter(Boolean).map(m=>m.v==='waves'?{...m,t:'Orbit sensitivity — full field'}:m);
-const setupInstrument=LabInstruments.mount($('gMode'),{modes:CONTROL_LAYERS,config:()=>draft,allowed:m=>allowedFor(draft,m),apply:m=>{draft.mode=m;syncCfg();},prefix:'setup-'});
+const setupInstrument=LabInstruments.mount($('gMode'),{modes:CONTROL_LAYERS,config:()=>({...draft,defaultLayer:SPACE_REGISTRY[draft.fractal]?.defaultLayer}),allowed:m=>allowedFor(draft,m),apply:m=>{draft.mode=m;syncCfg();},prefix:'setup-'});
 group($('gPal'),Object.keys(PALETTES).map(v=>({v,t:PALETTES[v].t})),()=>draft.palette,v=>{ draft.palette=v; syncCfg(); thumbs(); });
 $('gClean').onclick=()=>{ draft.clean=!draft.clean; syncCfg(); };
 function syncContourSettings(c){
