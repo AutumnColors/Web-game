@@ -209,6 +209,270 @@
           "missing": "The current Path Finder repeats a single multiplier, and the renormalization controller has no alternating 2,3 clock. The catalog can show verified checkpoints and explicit native return maps, but cannot continuously play or automatically measure the alternating renormalization sequence."
         }
       ]
+    },
+    {
+      "id": "hyperbolicity-quadratic",
+      "title": "Hyperbolicity · from circle to chaos",
+      "question": "Where does uniform expansion on the Julia set come from, and how does it fail as the attracting cycle becomes neutral?",
+      "steps": [
+        {
+          "title": "One Mandelbrot, two measurements",
+          "instruction": "Compare the multiplier magnitude of detected attracting cycles with the finite-time Lyapunov overlay. Zoom into a bulb, then its edge. Open Layers to compare Orbit period and Multiplier radius.",
+          "observe": "Multiplier radius |μ| measures contraction per complete cycle (0 at a superattracting center, 1 at a neutral boundary). The common Lyapunov overlay averages ln(max(2|zⱼ|,10⁻³⁰⁰)) along the postcritical orbit starting at z₁=c; it stops at escape or the iteration budget. It is not the parameter derivative. Its sequential colors are independently normalized and blended with the base field; gray on the multiplier view means unresolved, not nonhyperbolic.",
+          "views": [
+            {
+              "id": "multiplier",
+              "title": "Detected attracting cycles · |μ|",
+              "engine": "lab",
+              "hash": "f=mandelbrot&m=mandelLayers&mandelInterior=radius&mandelExterior=none&mandelCommon=none&x=-0.65&y=0&w=3.1&it=250",
+              "requires": [
+                "layer:mandelLayers"
+              ]
+            },
+            {
+              "id": "rate",
+              "title": "Postcritical orbit · finite-time rate",
+              "engine": "lab",
+              "hash": "f=mandelbrot&m=mandelLayers&mandelInterior=none&mandelExterior=none&mandelCommon=lyapunov&x=-0.65&y=0&w=3.1&it=250",
+              "requires": [
+                "layer:mandelLayers"
+              ]
+            }
+          ]
+        },
+        {
+          "title": "The unit circle · c = 0",
+          "instruction": "Compare the ordinary Julia escape picture with the signed finite-time response. Move the iteration-budget slider and inspect the circle and nearby interior/exterior at the same zoom.",
+          "observe": "At |z|=1, |(fᴺ)′|=2ᴺ, so the true rate is ln 2 ≈ 0.693 per step. Blue is negative (contraction), orange positive (expansion), dark near zero in the signed view. These colors use an adaptive symmetric scale; the same shade need not mean the same value in different views. The McMullen kernel with n=2, λ=0 and offset c is exactly z²+c, even at z=0. Its rate is ln|D|/N at the actual stopping step, not necessarily the entire budget.",
+          "views": [
+            {
+              "id": "julia",
+              "title": "Julia · escape time",
+              "engine": "lab",
+              "hash": "f=julia&jp=2&c=0,0&m=escape&x=0&y=0&w=4&it=160",
+              "requires": [
+                "layer:escape"
+              ]
+            },
+            {
+              "id": "rate",
+              "title": "Same map · signed finite-time rate",
+              "engine": "lab",
+              "hash": "f=mcmullen&m=fftle&kn=2&km=1&kp=0,0&kmc=0,0&it=160&x=0&y=0&w=4",
+              "requires": [
+                "layer:fftle"
+              ]
+            }
+          ],
+          "control": {
+            "label": "Iteration budget",
+            "min": 20,
+            "max": 400,
+            "step": 20,
+            "initial": 160,
+            "scale": "linear",
+            "targets": [
+              {
+                "view": "julia",
+                "key": "it",
+                "format": "number"
+              },
+              {
+                "view": "rate",
+                "key": "it",
+                "format": "number"
+              }
+            ]
+          },
+          "missing": "The ordinary polynomial Julia renderer does not expose fftle directly; the signed view uses the exact λ=0 polynomial extension in the existing McMullen family. Uniform expansion on the entire Julia set cannot be certified by a finite raster."
+        },
+        {
+          "title": "A neutral fixed point · c = 1/4",
+          "instruction": "Move c from 0 toward 0.25, then slightly beyond it. Both views follow the same map with fixed cameras. Look for the slow region near z=1/2.",
+          "observe": "For real c<1/4 near this cusp, the attracting fixed point has μ=1−√(1−4c). At c=1/4, μ=1: the parabolic fixed point destroys hyperbolicity. Beyond the cusp the critical orbit escapes and hyperbolicity returns, with a disconnected Julia set. A dark finite-time pixel alone is not a certificate of neutrality.",
+          "views": [
+            {
+              "id": "julia",
+              "title": "Julia geometry",
+              "engine": "lab",
+              "hash": "f=julia&jp=2&c=0.24,0&m=escape&x=0&y=0&w=4&it=250",
+              "requires": [
+                "layer:escape"
+              ]
+            },
+            {
+              "id": "rate",
+              "title": "Signed response",
+              "engine": "lab",
+              "hash": "f=mcmullen&m=fftle&kn=2&km=1&kp=0,0&kmc=0.24,0&it=250&x=0&y=0&w=4",
+              "requires": [
+                "layer:fftle"
+              ]
+            }
+          ],
+          "control": {
+            "label": "Real c",
+            "min": 0,
+            "max": 0.35,
+            "step": 0.005,
+            "initial": 0.24,
+            "scale": "linear",
+            "targets": [
+              {
+                "view": "julia",
+                "key": "c",
+                "format": "complex-real"
+              },
+              {
+                "view": "rate",
+                "key": "kmc",
+                "format": "complex-real"
+              }
+            ]
+          }
+        },
+        {
+          "title": "Period doubling · the first neck",
+          "instruction": "Slide through c=−0.75 from −0.6 to −1.1. In the ordinary Julia view, enable the Periodic cycles overlay to inspect the attracting and repelling cycles.",
+          "observe": "The fixed point multiplier reaches −1 at c=−0.75. The parameter is nonhyperbolic; immediately on the more negative side the attracting 2-cycle replaces the attracting fixed point. Observe how the contraction pattern reorganizes, rather than interpreting all bright areas as nonhyperbolic.",
+          "views": [
+            {
+              "id": "julia",
+              "title": "Julia · periodic geometry",
+              "engine": "lab",
+              "hash": "f=julia&jp=2&c=-0.75,0&m=escape&x=0&y=0&w=4&it=250",
+              "requires": [
+                "layer:escape",
+                "overlay:periodicCycles"
+              ]
+            },
+            {
+              "id": "rate",
+              "title": "Signed response",
+              "engine": "lab",
+              "hash": "f=mcmullen&m=fftle&kn=2&km=1&kp=0,0&kmc=-0.75,0&it=250&x=0&y=0&w=4",
+              "requires": [
+                "layer:fftle"
+              ]
+            }
+          ],
+          "control": {
+            "label": "Real c",
+            "min": -1.1,
+            "max": -0.6,
+            "step": 0.005,
+            "initial": -0.75,
+            "scale": "linear",
+            "targets": [
+              {
+                "view": "julia",
+                "key": "c",
+                "format": "complex-real"
+              },
+              {
+                "view": "rate",
+                "key": "kmc",
+                "format": "complex-real"
+              }
+            ]
+          }
+        },
+        {
+          "title": "Basilica · the next stable world",
+          "instruction": "Compare c=−1 with a nearby approach to the next doubling at c=−1.25. Inspect the contraction basins and the expanding boundary.",
+          "observe": "At c=−1 the two-cycle 0 ↔ −1 has μ=0. At c=−1.25 its multiplier 4(c+1)=−1. Strong contraction in the basin and uniform expansion on the Julia set can coexist; that is hyperbolicity.",
+          "views": [
+            {
+              "id": "basilica",
+              "title": "Basilica · c = −1",
+              "engine": "lab",
+              "hash": "f=mcmullen&m=fftle&kn=2&km=1&kp=0,0&kmc=-1,0&it=300&x=0&y=0&w=4",
+              "requires": [
+                "layer:fftle"
+              ]
+            },
+            {
+              "id": "neck",
+              "title": "Neutral two-cycle · c = −1.25",
+              "engine": "lab",
+              "hash": "f=mcmullen&m=fftle&kn=2&km=1&kp=0,0&kmc=-1.25,0&it=300&x=0&y=0&w=4",
+              "requires": [
+                "layer:fftle"
+              ]
+            }
+          ]
+        },
+        {
+          "title": "Approach the Feigenbaum limit",
+          "instruction": "Move c from near the period-8 center toward and just beyond the accumulation point. Increase the iteration budget with the native controls and look for finer weak-rate structures.",
+          "observe": "c* ≈ −1.4011551890920506 is the infinite period-doubling limit. The critical orbit no longer converges to a finite attracting cycle, and Julia-set expansion is not uniform. The slider samples both sides, including periodic windows; positive finite-time values do not certify chaos or hyperbolicity. The decimal limit is approximate.",
+          "views": [
+            {
+              "id": "julia",
+              "title": "Julia · near accumulation",
+              "engine": "lab",
+              "hash": "f=julia&jp=2&c=-1.4011551890920506,0&m=escape&x=0&y=0&w=4&it=500",
+              "requires": [
+                "layer:escape"
+              ]
+            },
+            {
+              "id": "rate",
+              "title": "Signed response · near accumulation",
+              "engine": "lab",
+              "hash": "f=mcmullen&m=fftle&kn=2&km=1&kp=0,0&kmc=-1.4011551890920506,0&it=500&x=0&y=0&w=4",
+              "requires": [
+                "layer:fftle"
+              ]
+            }
+          ],
+          "control": {
+            "label": "Real c",
+            "min": -1.405,
+            "max": -1.38,
+            "step": 0.000005,
+            "initial": -1.4011551890920506,
+            "scale": "linear",
+            "targets": [
+              {
+                "view": "julia",
+                "key": "c",
+                "format": "complex-real"
+              },
+              {
+                "view": "rate",
+                "key": "kmc",
+                "format": "complex-real"
+              }
+            ]
+          }
+        },
+        {
+          "title": "Outside Mandelbrot · hyperbolicity returns",
+          "instruction": "Compare the connected Julia set at the Feigenbaum approximation with the dust at c=1. In each view switch between escape and finite-time response using the native layer controls.",
+          "observe": "At c=1 the critical orbit 0→1→2→5→… escapes to the attracting fixed point at infinity. The disconnected Julia set is uniformly expanding even though its dynamics are sensitive. Hyperbolicity is not the same as boundedness or a negative exponent.",
+          "views": [
+            {
+              "id": "limit",
+              "title": "Feigenbaum · approximate nonhyperbolic limit",
+              "engine": "lab",
+              "hash": "f=mcmullen&m=fftle&kn=2&km=1&kp=0,0&kmc=-1.4011551890920506,0&it=400&x=0&y=0&w=4",
+              "requires": [
+                "layer:fftle"
+              ]
+            },
+            {
+              "id": "dust",
+              "title": "c = 1 · hyperbolic Cantor Julia set",
+              "engine": "lab",
+              "hash": "f=mcmullen&m=fftle&kn=2&km=1&kp=0,0&kmc=1,0&it=400&x=0&y=0&w=4",
+              "requires": [
+                "layer:fftle"
+              ]
+            }
+          ]
+        }
+      ]
     }
   ]
 }
