@@ -243,7 +243,7 @@
         {
           "title": "The unit circle · c = 0",
           "instruction": "Compare the ordinary Julia escape picture with the signed finite-time response. Move the iteration-budget slider and inspect the circle and nearby interior/exterior at the same zoom.",
-          "observe": "At |z|=1, |(fᴺ)′|=2ᴺ, so the true rate is ln 2 ≈ 0.693 per step. Blue is negative (contraction), orange positive (expansion), dark near zero in the signed view. These colors use an adaptive symmetric scale; the same shade need not mean the same value in different views. The McMullen kernel with n=2, λ=0 and offset c is exactly z²+c, even at z=0. Its rate is ln|D|/N at the actual stopping step, not necessarily the entire budget.",
+          "observe": "At |z|=1, |(fᴺ)′|=2ᴺ, so the true rate is ln 2 ≈ 0.693 per step. Blue is negative (contraction), orange positive (expansion), dark near zero in the signed view. These colors use an adaptive symmetric scale; the same shade need not mean the same value in different views. The McMullen kernel with n=2, λ=0 and offset c is exactly z²+c, even at z=0. Its rate is ln|D|/N at the actual stopping step, not necessarily the entire budget. A pixel already beyond the escape radius has N=0 and is black (unmeasured); black is not zero. The thin blue band just inside the circle can reflect eventual contraction after a long transient; it is not the exact Julia boundary. Hide the native Singularity Emergence options if they obscure the picture.",
           "views": [
             {
               "id": "julia",
