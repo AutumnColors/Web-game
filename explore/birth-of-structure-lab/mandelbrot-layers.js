@@ -14,10 +14,89 @@ function mandelSelections(c){
 }
 // Worker-safe; outputs status (1 escaped, 2 numerically attracting, 0 unresolved),
 // interior and exterior values, and an optional common value.
-// The cycle test checks a return and a second complete return, with strict contraction.
+// One shared primitive-cycle solution for period, multiplier and other cycle fields.
+// Closed forms cover periods 1 and 2; longer returns are polished by Newton.
+// This is numerical classification, not a certified membership algorithm.
 function mandelProbe(cr,ci,maxIt,inside,outside,common){
- let x=0,y=0,dx=0,dy=0,qx=0,qy=0,p=0,block=1,min=Infinity,at=0,lyap=0,lnArg=Math.atan2(ci,cr),weight=1;
+ // All helpers are local: mandelProbe is serialized into the rendering worker.
+ const tolerance=1e-11, margin=1e-8;
+ const sqrt=(a,b)=>{const r=Math.hypot(a,b);if(r===0)return [0,0];return a>=0?[Math.sqrt((r+a)/2),b===0?0:b/(2*Math.sqrt((r+a)/2))]:[Math.abs(b)/(2*Math.sqrt((r-a)/2)),(b<0?-1:1)*Math.sqrt((r-a)/2)];};
+ function evaluate(u,v,period){
+  let mr=1,mi=0,ar=0,ai=0;
+  for(let k=0;k<period;k++){
+   if(!Number.isFinite(u+v)||Math.hypot(u,v)>8)return null;
+   const a=2*(u*mr-v*mi),b=2*(u*mi+v*mr),d=2*(u*ar-v*ai)+1,e=2*(u*ai+v*ar);
+   const t=u*u-v*v+cr;v=2*u*v+ci;u=t;mr=a;mi=b;ar=d;ai=e;
+  }
+  return {u,v,mr,mi,ar,ai};
+ }
+ function closedCycle(){
+  const [sr,si]=sqrt(1-4*cr,-4*ci),a=1+sr,den=a*a+si*si;
+  // Rationalized 1-sqrt(1-4c) avoids cancellation close to c=0.
+  const mr=4*(cr*a+ci*si)/den,mi=4*(ci*a-cr*si)/den;
+  // Analytic multipliers are exact formulas, subject only to rounding.
+  if(Math.hypot(mr,mi)<1-margin)return {x:mr/2,y:mi/2,period:1,mr,mi};
+  const lr=4*(cr+1),li=4*ci;
+  if(Math.hypot(lr,li)<1-margin){const [a,b]=sqrt(-3-4*cr,-4*ci);return {x:(a-1)/2,y:b/2,period:2,mr:lr,mi:li};}
+  return null;
+ }
+ function polish(x,y,period,steps=10){
+  for(let i=0;i<=steps;i++){
+   const q=evaluate(x,y,period);if(!q)return null;
+   const er=q.u-x,ei=q.v-y, a=q.mr-1,b=q.mi,den=a*a+b*b;
+   if(!Number.isFinite(den)||den<1e-24)return null;
+   const dr=(er*a+ei*b)/den,di=(ei*a-er*b)/den;
+   const step=Math.hypot(dr,di);
+   if(Math.hypot(er,ei)<=tolerance&&step<1e-10)return {x,y,period,...q};
+   if(i===steps||!Number.isFinite(step)||step>2)return null;
+   x-=dr;y-=di;
+  }
+  return null;
+ }
+ const analytic=closedCycle();
+ function primitive(x,y,period){
+  let q=polish(x,y,period);
+  if(!q)return null;
+  // A return at p can be a repeated shorter cycle. Check every divisor,
+  // then polish the shorter return and use its own multiplier, not a power.
+  let u=q.x,v=q.y;
+  for(let k=1;k<period;k++){
+   const t=u*u-v*v+cr;v=2*u*v+ci;u=t;
+   if(period%k===0&&Math.hypot(u-q.x,v-q.y)<1e-8){
+    if(k<=2)return analytic&&analytic.period===k?analytic:null;
+    const smaller=polish(q.x,q.y,k);if(!smaller)return null;
+    q=smaller;break;
+   }
+  }
+  if(q.period<=2)return analytic&&analytic.period===q.period?analytic:null;
+  // Near a multiplier of +1 the Newton equation itself is ill-conditioned.
+  // Keep those ambiguous floating-point cases unresolved.
+  if(Math.hypot(q.mr,q.mi)>=1-margin||Math.hypot(1-q.mr,q.mi)<1e-6)return null;
+  return q;
+ }
+ function interior(cycle,n){
+  const {x,y,period:period,mr,mi}=cycle,mag=Math.hypot(mr,mi);
+  if(inside==='period')return period;
+  if(inside==='radius')return mag;
+  if(inside==='angle')return mag>1e-14?(Math.atan2(mi,mr)/(2*Math.PI)+1)%1:NaN;
+  if(inside==='convergence')return n;
+  if(inside==='distance'){
+   // dz/dc = partial_c f^p / (1-lambda); differentiate the multiplier product.
+   const q=evaluate(x,y,period);if(!q)return NaN;
+   const a=1-mr,b=-mi,den=a*a+b*b;let dr=(q.ar*a+q.ai*b)/den,di=(q.ai*a-q.ar*b)/den,lr=1,li=0,tr=0,ti=0,u=x,v=y;
+   for(let k=0;k<period;k++){const rr=2*(tr*u-ti*v+lr*dr-li*di),ri=2*(tr*v+ti*u+lr*di+li*dr),nr=2*(lr*u-li*v),ni=2*(lr*v+li*u),er=2*(u*dr-v*di)+1,ei=2*(u*di+v*dr);const t=u*u-v*v+cr;v=2*u*v+ci;u=t;lr=nr;li=ni;tr=rr;ti=ri;dr=er;di=ei;}
+   const d=Math.hypot(tr,ti);return d>0?Math.log((1-mag*mag)/d):NaN;
+  }
+  return NaN;
+ }
+ let x=0,y=0,dx=0,dy=0,qx=0,qy=0,p=0,block=1,min=Infinity,at=0,lyap=0,lnArg=Math.atan2(ci,cr),weight=1,nextTrial=0;
  let status=0,iv=NaN,ev=NaN,n=0,stopSensitivity=NaN;
+ // Convergence time still measures convergence of the actual critical orbit.
+ // All other interior fields can classify the analytic bulbs immediately.
+ if(analytic&&inside!=='convergence'){
+  status=2;iv=interior(analytic,0);
+  if(common==='none')return [status,iv,ev,NaN,0];
+ }
  for(n=1;n<=maxIt;n++){
   const a=2*(x*dx-y*dy)+1,b=2*(x*dy+y*dx);
   const xx=x*x-y*y+cr,yy=2*x*y+ci;
@@ -40,23 +119,19 @@ function mandelProbe(cr,ci,maxIt,inside,outside,common){
    break;
   }
   p++;
-  if(status!==2 && Math.hypot(x-qx,y-qy)<1e-11 && p<=maxIt-n){
-   let u=x,v=y,mr=1,mi=0;
-   // derivatives wrt starting point and parameter of the return map
-   let ar=0,ai=0;
-   for(let k=0;k<p;k++){const a=2*(u*mr-v*mi),b=2*(u*mi+v*mr),d=2*(u*ar-v*ai)+1,e=2*(u*ai+v*ar);const t=u*u-v*v+cr;v=2*u*v+ci;u=t;mr=a;mi=b;ar=d;ai=e;}
-   const mag=Math.hypot(mr,mi);
-   if(mag<1-1e-8 && Math.hypot(u-x,v-y)<1e-11){
-    status=2;
-    iv=inside==='period'?p:inside==='radius'?mag:inside==='angle'&&mag>1e-14?(Math.atan2(mi,mr)/(2*Math.PI)+1)%1:inside==='convergence'?n+p:NaN;
-    if(inside==='distance'){
-     // dz/dc = partial_c f^p / (1-lambda); differentiate the multiplier product.
-     const a=1-mr,b=-mi,den=a*a+b*b;let dr=(ar*a+ai*b)/den,di=(ai*a-ar*b)/den,lr=1,li=0,tr=0,ti=0;u=x;v=y;
-     for(let k=0;k<p;k++){const rr=2*(tr*u-ti*v+lr*dr-li*di),ri=2*(tr*v+ti*u+lr*di+li*dr),nr=2*(lr*u-li*v),ni=2*(lr*v+li*u),er=2*(u*dr-v*di)+1,ei=2*(u*di+v*dr);const t=u*u-v*v+cr;v=2*u*v+ci;u=t;lr=nr;li=ni;tr=rr;ti=ri;dr=er;di=ei;}
-     const d=Math.hypot(tr,ti);if(d>0)iv=Math.log((1-mag*mag)/d);
+  if(status!==2){
+   const gap=Math.hypot(x-qx,y-qy);
+   // Brent-style returns provide candidates, not the final classification.
+   // Permit loose returns to seed Newton before asymptotic convergence;
+   // throttle expensive guesses, and retain strict returns for long periods.
+   const strict=gap<tolerance;
+   if((strict&&p<=maxIt-n)||(inside!=='convergence'&&p>2&&p<=512&&gap<.05&&n>=nextTrial)){
+    nextTrial=n+Math.max(8,Math.min(64,p));
+    const cycle=primitive(x,y,p);
+    if(cycle){
+     status=2;iv=interior(cycle,n+p);
+     if(common==='none')break;
     }
-    // Common measurements use a fixed finite horizon (or escape), not the early cycle test.
-    if(common==='none')break;
    }
   }
   if(p===block){qx=x;qy=y;block*=2;p=0;}
