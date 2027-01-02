@@ -38,6 +38,12 @@ button{font:inherit;color:inherit;-webkit-tap-highlight-color:transparent}
 .instrument-controls label{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);align-items:center;gap:6px;font-size:12px}
 .instrument-controls select{min-width:0;width:100%;padding:7px 3px;background:#18232d;color:white;border:1px solid #ffffff40;border-radius:6px;font:inherit}
 .instrument-controls details{padding:4px 0}
+.principal-layer-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px}
+.principal-layer-grid .opt{min-width:0;width:100%;font-size:12px;text-align:left;padding:7px;white-space:normal}
+.principal-layer-grid .opt[aria-pressed=true]{border-color:#90c6e5;background:#324e65}
+.overlay-group{display:grid;gap:6px;padding:6px 0;border-top:1px solid #ffffff20}
+.overlay-group>small:first-child{color:#9eb5c7;font-weight:600}
+
 #landmark-controls,#independent-overlays{border-top:1px solid #ffffff25}
 #layerLegend summary{cursor:pointer;padding:8px 10px;min-height:30px;box-sizing:border-box;font-weight:600;touch-action:manipulation}
 #layerLegend [data-legend-title]{font-weight:400;color:#aabdc8}
@@ -465,10 +471,10 @@ body.modular-active.clean-view #birth-end-expedition,body.clean-view #modular-pi
   <div class="hint">The full configuration and the camera are stored inside the PNG. “Open a capture” in Advanced setup restores them.</div>
 </div>
 
-<script src="mandelbrot-layers.js?v=1"></script><script src="family-kernels.js?v=scale-studies-2"></script><script src="orbit-history.js?v=joukowski-powers-1"></script><script src="layer-legend.js?v=instruments-2"></script><script src="geometry.js?v=orbit-history-link-1"></script><script src="scalar-fields.js?v=corn-valley-directions-2"></script><script src="exponential-math.js?v=expcoord-1"></script><script src="return-map.js?v=renorm-modes-1"></script><script src="ridge-colors.js?v=1"></script><script src="time-clock.js?v=1"></script><script src="time-measurement.js?v=2"></script><script src="julia-precision.js?v=adaptive-2"></script><script src="return-map-fibonacci.js?v=1"></script><script src="engine.js?v=groups-2-research-view-1"></script><script src="exponential-lab.js?v=fibonacci-path-1"></script><script src="measure-tool.js?v=2"></script>
+<script src="mandelbrot-layers.js?v=ordered-layers-1"></script><script src="family-kernels.js?v=ordered-layers-1"></script><script src="orbit-history.js?v=joukowski-powers-1"></script><script src="layer-legend.js?v=ordered-layers-1"></script><script src="geometry.js?v=ordered-layers-1"></script><script src="scalar-fields.js?v=corn-valley-directions-2"></script><script src="exponential-math.js?v=expcoord-1"></script><script src="return-map.js?v=renorm-modes-1"></script><script src="ridge-colors.js?v=1"></script><script src="time-clock.js?v=1"></script><script src="time-measurement.js?v=2"></script><script src="julia-precision.js?v=adaptive-2"></script><script src="return-map-fibonacci.js?v=1"></script><script src="engine.js?v=ordered-layers-1"></script><script src="exponential-lab.js?v=fibonacci-path-1"></script><script src="measure-tool.js?v=2"></script>
 <script src="fermat-landings.js?v=1"></script><script src="feigenbaum-directions.js?v=1"></script><script src="golden-bridge.js?v=1"></script><script src="renormalization-math.js?v=1"></script><script src="../../shared/parameters/important-parameters.js?v=scale-studies-2"></script><script src="../../shared/parameters/library.js?v=parameter-slices-1"></script><script src="newton-renormalization.js?v=parameters-1"></script><script src="moon-orbit.js?v=1"></script><script src="../../shared/atlas/spaces.js?v=scale-studies-2"></script><script src="../../shared/atlas/atlas.js?v=mcmullen-c-slice-1"></script><script src="../../shared/atlas/links.js?v=parameter-slices-1"></script><script src="../../shared/atlas/store.js?v=mcmullen-c-slice-1"></script><script src="julia-album-markers.js?v=exact-snap-1"></script><script src="parameter-rays.js?v=capability-1"></script><script src="overlays.js?v=adding-clock-1"></script>
 <script src="vector-field-overlay.js?v=corn-valley-directions-2"></script><script src="return-contour-math.js?v=2"></script><script src="return-contour-overlay.js?v=3"></script><script src="yoccoz-puzzle-math.js?v=2"></script><script src="yoccoz-puzzle.js?v=capability-1"></script>
-<script src="siegel-pair.js?v=1"></script><script src="renormalization-adapters.js?v=scale-studies-2"></script><script src="capabilities.js?v=adding-clock-1"></script><script src="instruments.js?v=2"></script><script src="research-slider.js?v=laurent-1"></script><script src="../../shared/atlas/sources/groups.js"></script><script src="../../shared/atlas/group-math.js"></script><script src="group-viewer.js?v=3"></script><script src="lab.js?v=adding-clock-1"></script><script src="measure-tool.js?v=2"></script><script src="family-ui.js?v=scale-studies-2"></script><script src="julia-lens.js?v=chaotic-1"></script>
+<script src="siegel-pair.js?v=1"></script><script src="renormalization-adapters.js?v=scale-studies-2"></script><script src="capabilities.js?v=ordered-layers-1"></script><script src="instruments.js?v=ordered-layers-1"></script><script src="research-slider.js?v=laurent-1"></script><script src="../../shared/atlas/sources/groups.js"></script><script src="../../shared/atlas/group-math.js"></script><script src="group-viewer.js?v=3"></script><script src="lab.js?v=ordered-layers-1"></script><script src="measure-tool.js?v=2"></script><script src="family-ui.js?v=scale-studies-2"></script><script src="julia-lens.js?v=chaotic-1"></script>
 <script src="../julia-album/store.js"></script><script src="julia-album-capture.js?v=atlas-1"></script><script src="atlas-capture.js?v=mcmullen-c-slice-1"></script>
 <script src="scaling-analysis.js?v=corn-alpha-axis-20261202"></script>
 <script src="oklch-addon.js?v=corn-alpha-axis-20261202"></script>
@@ -579,14 +585,23 @@ action('Record expedition',()=>{close();if(!window.birthLaunchCheckpoint?.(true)
 if(k==='renormalization'){window.RenormalizationPanel?.mount(actions,{close,alphaGrid:mountAlphaGrid});}
 if(k==='layers'){
  const modes=MODES.filter(m=>m.v!=='externalRays');
- window.LabInstrumentPanel=LabInstruments.mount(actions,{modes,config:()=>cfg,allowed:m=>allowedFor(cfg,m),apply:m=>setMode(m)});
- const landmarks=document.createElement('details');landmarks.id='landmark-controls';rememberLayerDisclosure(landmarks);landmarks.innerHTML='<summary>Mathematical landmarks</summary>';window.FamilyUI?.mountMarkers(landmarks);if(landmarks.childElementCount>1)actions.append(landmarks);
- const overlays=document.createElement('details');overlays.id='independent-overlays';rememberLayerDisclosure(overlays);overlays.innerHTML='<summary>Independent overlays</summary>';
- if(JuliaAlbumMarkers.supportsAxes(cfg)||['newton','moonshine'].includes(cfg.fractal))JuliaAlbumMarkers.mount(overlays);
- window.PinOrbit?.mount(overlays);window.PeriodicCyclesOverlay?.mount(overlays);window.ChaoticBandOverlay?.mount(overlays);window.BandEntryOverlay?.mount(overlays);window.ReturnContourOverlay?.mount(overlays);window.AddingClockOverlay?.mount(overlays);try{window.YoccozPuzzle?.mount(overlays);}catch(e){console.warn('Yoccoz puzzle panel:',e);}
- if(coordinateSpaceSupported(cfg))mountGeometryOverlays(overlays);
- if(cfg.fractal==='mandelbrot'){mountMandelLayers(overlays,cfg,(key,value)=>{window.FractalLab.apply({...cfg,[key]:value,mode:'mandelLayers'},{...view});});const b=document.createElement('button');b.type='button';b.className='opt';b.textContent='Apply composition';b.onclick=()=>{setMode('mandelLayers');close();};overlays.append(b);}
- actions.append(overlays);actions.addEventListener('change',()=>queueMicrotask(syncLayerLegend));actions.addEventListener('click',()=>queueMicrotask(syncLayerLegend));
+ window.LabInstrumentPanel=LabInstruments.mount(actions,{modes,config:()=>({...cfg,defaultLayer:SPACE_REGISTRY[cfg.fractal]?.defaultLayer}),allowed:m=>allowedFor(cfg,m),apply:m=>setMode(m)});
+ const overlays=document.createElement('details');overlays.id='independent-overlays';rememberLayerDisclosure(overlays);overlays.innerHTML='<summary>Overlays · independent of base layer</summary>';
+ const group=(id,title,mount)=>{const section=document.createElement('section');section.id=id;section.className='overlay-group';const heading=document.createElement('small');heading.textContent=title;section.append(heading);mount(section);if(section.childElementCount>1)overlays.append(section);};
+ group('overlay-landmarks','Landmarks & axes',section=>{
+   if(JuliaAlbumMarkers.supportsAxes(cfg)||['newton','moonshine'].includes(cfg.fractal))JuliaAlbumMarkers.mount(section);
+   const landmarks=document.createElement('details');landmarks.id='landmark-controls';rememberLayerDisclosure(landmarks);landmarks.innerHTML='<summary>Mathematical landmarks</summary>';window.FamilyUI?.mountMarkers(landmarks);if(landmarks.childElementCount>1)section.append(landmarks);
+ });
+ group('overlay-orbits','Orbits & periodic structure',section=>{window.PinOrbit?.mount(section);window.PeriodicCyclesOverlay?.mount(section);window.ChaoticBandOverlay?.mount(section);});
+ group('overlay-geometry','Geometry & contours',section=>{if(coordinateSpaceSupported(cfg))mountGeometryOverlays(section);window.ReturnContourOverlay?.mount(section);});
+ group('overlay-recurrence','Return & symbolic structure',section=>{window.BandEntryOverlay?.mount(section);window.AddingClockOverlay?.mount(section);try{window.YoccozPuzzle?.mount(section);}catch(e){console.warn('Yoccoz puzzle panel:',e);}});
+ if(overlays.childElementCount>1)actions.append(overlays);
+ if(cfg.fractal==='mandelbrot'){
+   const composition=document.createElement('details');composition.id='mandel-composition-controls';composition.open=cfg.mode==='mandelLayers';composition.innerHTML='<summary>Advanced · composite Mandelbrot measurement</summary>';
+   mountMandelLayers(composition,cfg,(key,value)=>{window.FractalLab.apply({...cfg,[key]:value,mode:'mandelLayers'},{...view});});
+   const b=document.createElement('button');b.type='button';b.className='opt';b.textContent='Apply composition';b.onclick=()=>{setMode('mandelLayers');close();};composition.append(b);actions.append(composition);
+ }
+ actions.addEventListener('change',()=>queueMicrotask(syncLayerLegend));actions.addEventListener('click',()=>queueMicrotask(syncLayerLegend));
  if(eng.geometry)mountScalarSource(actions);mountLayerAppearance(actions);mountComputation(actions);
 }
 

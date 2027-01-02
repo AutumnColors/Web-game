@@ -1081,3 +1081,28 @@ test('scale-study maps: independent complex values, derivatives, probe, singular
     assert.ok(FK.returnBlocked(cfg));
   }
 });
+
+test('calibrated rate keeps the same hue across views, with neutral distinct from unavailable',()=>{
+ const colors=[-Infinity,-Math.LN2,0,Math.LN2,5,NaN,Infinity].map(FK.fixedRateColor);
+ assert.equal(colors[0],colors[1]);assert.equal(colors[3],colors[4]);
+ assert.equal(colors[5],colors[6]);assert.equal(new Set(colors).size,4);
+ const Y=new Float32Array(14);Y[4]=-.3;Y[11]=.5;
+ const L={W:2,H:1,Y,nch:7};
+ const r=FK.colorize(L,'frate');
+ assert.deepEqual(r.rng,[-Math.LN2,Math.LN2]);assert.equal(r.o[0],FK.fixedRateColor(Y[4]));
+ Y[11]=100;assert.equal(FK.colorize(L,'frate').o[0],r.o[0]);
+});
+
+test('native polynomial worker measures signed spatial rates on Julia and postcritical parameter orbits',()=>{
+ const worker=fs.readFileSync(path.join(__dirname,'engine.js'),'utf8').match(/const WORKER_SRC=`([\s\S]*?)`;/)[1];
+ let r;const ctx=vm.createContext({postMessage:m=>r=m});vm.runInContext(worker,ctx);
+ const sample=(kind,or,needRate=true)=>{ctx.onmessage({data:{W:1,y0row:0,rows:1,or,oi:0,exr:0,exi:0,eyr:0,eyi:0,maxIt:32,kind,pw:2,kr:0,ki:0,R2:4,stopMode:'outward',needRate,needD:false,needDLD:false,fullOrbit:true}});return r;};
+ assert.ok(Math.abs(sample(1,1).Rate[0]-Math.LN2)<1e-6);
+ assert.ok(sample(1,.5).Rate[0]<0);
+ assert.ok(Number.isNaN(sample(1,2.5).Rate[0]));
+ assert.ok(Math.abs(sample(0,-2).Rate[0]-Math.log(4))<1e-6);
+ assert.equal(sample(0,-1).Rate[0],-Infinity);
+ assert.equal(sample(0,0).Rate[0],-Infinity);
+ assert.equal(sample(0,.1).T[0],sample(0,.1,false).T[0]);
+ assert.equal(sample(1,1,false).Rate,null);
+});

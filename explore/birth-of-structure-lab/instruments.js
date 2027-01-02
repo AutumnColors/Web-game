@@ -5,12 +5,13 @@
   const api=factory();
   if(typeof module==='object'&&module.exports)module.exports=api;else root.LabInstruments=api;
 })(typeof globalThis!=='undefined'?globalThis:this,()=>{
-  const GROUPS=[['sensitivity','Sensitivity'],['fate','Orbit Fate'],['rotation','Rotation'],['exterior','Exterior Geometry'],['recurrence','Recurrence'],['singularities','Singularities'],['family','Family-specific'],['none','None — overlays only']];
-  const LEGACY=new Set(['vdiv','vcurl','jointmag','jointphase','sgrad','sdiv','scurl','shess','scalar','maskdiff','flat']);
+  const GROUPS=[['stability','Expansion & stability'],['sensitivity','Sensitivity'],['fate','Orbit Fate'],['rotation','Rotation'],['exterior','Exterior Geometry'],['recurrence','Recurrence'],['singularities','Singularities'],['family','Family-specific'],['none','None — overlays only']];
+  const LEGACY=new Set(['vdiv','vcurl','jointmag','jointphase','sgrad','sdiv','scurl','shess','scalar','maskdiff','flat','fftle','mandelLayers']);
   const groupOf={};
   const put=(g,ids)=>ids.split(' ').forEach(id=>groupOf[id]=g);
   put('sensitivity','sens waves ridges ridgephase ridgemagnitude fradius fregions fcalibrated fsph fratsph fjoukeucl fjouksph fftle phase fmajor fminor freal fimag faniso faxis forbit1 forbit2 forbit3 udmag udphase ugeometry fparity');
-  put('fate','escape binary fcycle fbasin fperiod fspeed froot fgroot fmoon fstate fdisagree xperiodic xclass xbasin hbasin htime ufpoutcome orbitDestination orbitTime orbitJourney');
+  put('stability','frate mandelMultiplier');
+  put('fate','mandelPeriod escape binary fcycle fbasin fperiod fspeed froot fgroot fmoon fstate fdisagree xperiodic xclass xbasin hbasin htime ufpoutcome orbitDestination orbitTime orbitJourney');
   put('rotation','coherence normphase stablephase xexplore');
   put('exterior','potential coordStretch coordRotation coordField coordBalance distance externalRays');
   put('recurrence','firstReturn xdrift dld');
@@ -52,6 +53,29 @@
     return {id,group,title,...(S[id]||{})};
   }
   function catalog(modes,allowed){return modes.filter(m=>allowed(m.v)).map(describe);}
+  // A short list of actual, capability-eligible base measurements, rather than
+  // a second mode state. The entire instrument catalogue remains available below.
+  function primary(rows,c){
+    const f=c.fractal||'', ids=rows.map(r=>r.id), has=id=>ids.includes(id);
+    let order;
+    if(f==='mandelbrot')order=['escape','frate','mandelMultiplier','mandelPeriod','waves','potential'];
+    else if(f==='julia'||f==='multibrot')order=['escape','frate','waves','potential','coherence','ridges'];
+    else if(/^newton|^feignewton/.test(f))order=['froot','fgroot','fbasin','frate','fspeed','waves'];
+    else if(/^feigenbaum.*fp$|^gskfp$/.test(f))order=['ufpoutcome','ufpdomain','ufpfmag','frate','waves','ufpzeros'];
+    else if(f==='universality')order=['hbasin','htime','escape','frate','waves','fstate'];
+    else if(/^henon/.test(f))order=['fhenonplus','fhenonminus','fstate','waves','escape','frate'];
+    else if(['koch','tree','carpet','gasket','dust'].includes(f))order=['construction','binary','distance','sgrad'];
+    else if(/^exp(param|onential)$/.test(f))order=['xperiodic','xclass','xbasin','escape','waves','xexplore'];
+    else if(['joukowski','joukowskiparam','laurent','laurentparam','mcmullen','mcmparam','rational','ratparam'].includes(f))order=['fstate','fcycle','fbasin','frate','fpole','froute','waves'];
+    else order=['fcycle','froot','fbasin','escape','frate','waves','fstate','fperiod'];
+    const selected=order.filter(has).slice(0,5);
+    // Include a family's native default when it is more specialised (e.g. direct function phase).
+    const native=rows.find(r=>r.id===c.defaultLayer);
+    if(native&&!selected.includes(native.id))selected.splice(0,0,native.id);
+    if(!selected.length)selected.push(...rows.filter(r=>!['legacy','none'].includes(r.group)).slice(0,5).map(r=>r.id));
+    return selected.slice(0,6).map(id=>rows.find(r=>r.id===id));
+  }
+  const SHORT={frate:'Expansion / contraction',escape:'Escape time',waves:'Sensitivity',potential:'Green potential',mandelMultiplier:'Cycle multiplier',mandelPeriod:'Attracting period',fstate:'Orbit fate',fcycle:'Attracting cycles',froot:'Roots',fbasin:'Basins',fpole:'Pole proximity',coherence:'Rotation',ufpoutcome:'Orbit outcome'};
   function groups(rows){return [...GROUPS,['legacy','Advanced / legacy']].filter(([id])=>rows.some(r=>r.group===id));}
   function axes(rows){return AXES.filter(([k])=>new Set(rows.map(r=>r[k]||'Native')).size>1);}
   function candidates(rows,selection,key,value){
@@ -83,11 +107,17 @@
     function render(){
       const rows=catalog(modes,allowed), current=rows.find(r=>r.id===config().mode)||describe(modes.find(m=>m.v===config().mode)||config().mode);
       active=current.id;heading.textContent=summary(current);controls.replaceChildren();
+      const picks=primary(rows,config());
+      if(picks.length){
+        const label=el('small','Principal layers'), quick=el('div');quick.className='principal-layer-grid';quick.id=prefix+'principal-layers';
+        for(const r of picks){const b=el('button',SHORT[r.id]||r.title);b.type='button';b.className='opt';b.dataset.layer=r.id;b.setAttribute('aria-pressed',String(active===r.id));b.onclick=()=>choose(r);quick.append(b);}
+        controls.append(label,quick);
+      }
       const listed=groups(rows), group=current.group;remember(current);
-      const primary=listed.filter(([id])=>id!=='legacy');
-      if(group==='legacy')primary.push(['legacy','Advanced / legacy']);
-      select(controls,'Instrument','instrument-category',primary,group,g=>{
-        const list=rows.filter(r=>r.group===g), preferred={sensitivity:['sens','waves'],fate:['escape','fcycle','fbasin'],exterior:['potential','distance'],rotation:['coherence'],recurrence:['firstReturn','dld'],singularities:['fpole']}[g]||[], target=list.find(r=>r.id===remembered[g])||preferred.map(id=>list.find(r=>r.id===id)).find(Boolean)||list[0];choose(target);
+      const categories=listed.filter(([id])=>id!=='legacy');
+      if(group==='legacy')categories.push(['legacy','Advanced / legacy']);
+      select(controls,'Instrument','instrument-category',categories,group,g=>{
+        const list=rows.filter(r=>r.group===g), preferred={stability:['frate','mandelMultiplier'],sensitivity:['sens','waves'],fate:['escape','fcycle','fbasin'],exterior:['potential','distance'],rotation:['coherence'],recurrence:['firstReturn','dld'],singularities:['fpole']}[g]||[], target=list.find(r=>r.id===remembered[g])||preferred.map(id=>list.find(r=>r.id===id)).find(Boolean)||list[0];choose(target);
       });
       const list=rows.filter(r=>r.group===group);
       if(group==='sensitivity'){
@@ -117,5 +147,5 @@
     }
     render();return {render,panel,sync:()=>{if(panel.isConnected&&active!==config().mode)render();}};
   }
-  return {GROUPS,LEGACY,AXES,describe,catalog,groups,axes,candidates,summary,mount};
+  return {GROUPS,LEGACY,AXES,describe,catalog,primary,groups,axes,candidates,summary,mount};
 });

@@ -27,7 +27,7 @@ const fib=(()=>{ for(const period of [2,3,5,8,13,21]){ const c=base('julia',{...
 const subsets=(keys,values={})=>keys.reduce((all,k)=>all.flatMap(o=>[o,{...o,[k]:values[k]??true}]),[{}]);
 
 test('every layer on every plane: same answer as the previous rule',()=>{
-  const modes=[...N.modes(),'notALayer']; assert.ok(modes.length>=100,String(modes.length)); let n=0, h=0; const seen={true:0,false:0};
+  const modes=[...N.modes().filter(m=>m!=='frate'),'notALayer']; assert.ok(modes.length>=100,String(modes.length)); let n=0, h=0; const seen={true:0,false:0};
   for(const f of planes){
     const kernel=F.SPACES[f], states=[];
     for(const x of subsets(['bottcher','expCoord','polar','clean']))for(const degreeLens of [undefined,'radial','even','angle','split'])states.push(base(f,{...x,degreeLens}));
@@ -162,4 +162,21 @@ test('Adding clock is offered only in native Cartesian quadratic Feigenbaum geom
     assert.equal(X.offered({...c,...change},id),false,JSON.stringify(change));
     assert.equal(X.drawn({...c,...change},id),false,JSON.stringify(change));
   }
+});
+
+test('principal layer recommendations are eligible and signed rate has an explicit native-map gate',()=>{
+ const I=require('./instruments.js'), modes=N.modes().map(v=>({v,t:v}));
+ for(const f of planes){
+  const c=base(f), rows=I.catalog(modes,m=>X.available(c,'layer:'+m)), picks=I.primary(rows,c);
+  assert.ok(picks.length<=6,f); assert.equal(new Set(picks.map(r=>r.id)).size,picks.length);
+  for(const r of picks)assert.ok(X.available(c,'layer:'+r.id),f+':'+r.id);
+  if(F.SPACES[f])assert.equal(X.available(c,'layer:frate'),X.available(c,'layer:fftle'),f);
+  for(const m of ['mandelPeriod','mandelMultiplier'])assert.equal(X.available(c,'layer:'+m),f==='mandelbrot',f+m);
+ }
+ assert.ok(X.available(base('julia'),'layer:frate'));
+ assert.ok(X.available(base('mandelbrot'),'layer:frate'));
+ assert.ok(X.available(base('multibrot'),'layer:frate'));
+ for(const c of [base('julia',{juliaPower:2.5}),base('julia',{returnMap:{period:2}}),base('julia',{degreeLens:'even'}),returned(base('sine'))])assert.equal(X.available(c,'layer:frate'),false);
+ assert.equal(I.describe('frate').group,'stability');
+ assert.deepEqual(I.primary(I.catalog(modes,m=>X.available(base('mandelbrot'),'layer:'+m)),base('mandelbrot')).map(r=>r.id).slice(0,4),['escape','frate','mandelMultiplier','mandelPeriod']);
 });

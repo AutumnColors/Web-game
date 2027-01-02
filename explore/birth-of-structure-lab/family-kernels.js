@@ -1539,7 +1539,7 @@ for(const f of Object.values(FAMILIES)) for(const [kind,s] of Object.entries(f.s
 // part of the kernel's colorize/renderTile contract. Use this registry whenever
 // validating a layer for the viewer or a saved/deep-linked configuration.
 const VIEWER_ONLY_LAYERS=Object.freeze({joukowski:Object.freeze(['orbitDestination','orbitJourney','orbitTime'])});
-const viewerLayerAllowed=(spaceId,mode)=>!!SPACES[spaceId]&&(SPACES[spaceId].layers.includes(mode)||!!VIEWER_ONLY_LAYERS[spaceId]?.includes(mode));
+const viewerLayerAllowed=(spaceId,mode)=>!!SPACES[spaceId]&&(SPACES[spaceId].layers.includes(mode==='frate'?'fftle':mode)||!!VIEWER_ONLY_LAYERS[spaceId]?.includes(mode));
 // The primary complex coordinate is declared by the typed registry: every other
 // complex field is a fixed family parameter. Keep paramKey as the legacy hash
 // key (kp), even when a secondary slice is selected.
@@ -1597,6 +1597,7 @@ const MODES=[
   {v:'fradius',t:'Linear-response radius',s:'log₁₀ r with r = ε/|D|, ε = 10⁻³: a local linear approximation of the disc in which a perturbation moves the orbit by ε, not a guaranteed stability region',tag:'Linear-response radius'},
   {v:'fregions',t:'Sensitivity regions',s:'Fixed decade bands of the local linear-response radius: log₁₀(10⁻³/|D|). These are sensitivity contours, not certified stability domains.',tag:'Sensitivity regions'},
   {v:'fcalibrated',t:'Calibrated sensitivity',s:'Fixed colour scale S = ln(1 + |D|), from 0 to 40, across all kernel families. Different stopping times and parameter units must still be considered.',tag:'Calibrated sensitivity'},
+  {v:'frate',t:'Expansion / contraction',s:'Signed finite-time ln|D|/N at the native stopping step; spatial or parameter response as indicated.',tag:'Expansion / contraction'},
   {v:'fftle',t:'Finite-time response rate',s:'(1/n) ln|D| at the stopping step. Spatial derivative: finite-time Lyapunov indicator. Parameter derivative: response rate, not a Lyapunov exponent.',tag:'Finite-time response'},
   {v:'fpole',t:'Pole proximity',s:'log₁₀ of the smallest distance from the orbit to a pole; magenta where a pole was reached',tag:'Pole proximity'},
   {v:'froute',t:'Escape route',s:'McMullen: certified regions passed on the way to ∞ — beyond R directly, or through the certified trap disk around the pole (step shown by shade)',tag:'Escape route'},
@@ -2449,8 +2450,15 @@ const DIVERGE=ramp([[35,85,200],[30,30,35],[245,125,45]]);
 const periodHue=p=>(p===1?0.13:(0.58+0.381966*(p-2))%1)*360;
 const ROOT_RGB=[[255,200,90],[60,200,190],[225,80,190]];
 // L: {W,H,T,F,S,K,Pd,X,Y,nch}. Returns {o:Uint32Array, rng}.
+const RATE_LIMIT=Math.LN2;
+function fixedRateColor(v){
+  if(Number.isNaN(v)||v===Infinity)return BLACK;
+  const t=Math.max(-1,Math.min(1,v/RATE_LIMIT)), a=[30,30,35], b=t<0?[35,85,200]:[245,125,45];
+  return rgb(...a.map((x,i)=>Math.round(x+Math.abs(t)*(b[i]-x))));
+}
 function colorize(L,mode,pal={}){
   const {W,H,T,S,K:St,Pd,X,Y,nch}=L, N=W*H, o=new Uint32Array(N), Q=pal.seq||DEFAULT_SEQ, ch=(i,k)=>Y?Y[i*nch+k]:NaN;
+  if(mode==='frate'){for(let i=0;i<N;i++)o[i]=fixedRateColor(ch(i,4));return {o,rng:[-RATE_LIMIT,RATE_LIMIT]};}
   if(mode==='fessentialphase'){
     for(let i=0;i<N;i++){
       const a=ch(i,5), l=ch(i,4);
@@ -2669,7 +2677,7 @@ function writePixel(L,i,q){
   if(L.nch>6){ L.Y[b+6]=q[14]; L.Y[b+7]=q[15]; L.Y[b+8]=q[16]; L.Y[b+9]=q[17]; L.Y[b+10]=q[18]; L.Y[b+11]=q[19]; }
 }
 
-return {relativeLift:K.relativeLift,relativeForward:K.relativeForward,kernelSource:familyKernel.toString(),familyKernel,kernel:K,UNIVERSAL_MODELS,UFP_MODELS,UFP_LAYERS,UFP_UNRESTRICTED_LAYERS,isUfp,ufpModel,ufpUnrestricted,ufpFixedPointsIn,ufpEvaluate,ufpCriticalPoints,ufpFixedPoints,FAMILIES,SPACES,MODES,MODE_IDS,viewerLayerAllowed,STATES,STATE_RGB,ROUTES,LATTICES,MARKERS,HASH_KEYS,
+return {fixedRateColor,RATE_LIMIT,relativeLift:K.relativeLift,relativeForward:K.relativeForward,kernelSource:familyKernel.toString(),familyKernel,kernel:K,UNIVERSAL_MODELS,UFP_MODELS,UFP_LAYERS,UFP_UNRESTRICTED_LAYERS,isUfp,ufpModel,ufpUnrestricted,ufpFixedPointsIn,ufpEvaluate,ufpCriticalPoints,ufpFixedPoints,FAMILIES,SPACES,MODES,MODE_IDS,viewerLayerAllowed,STATES,STATE_RGB,ROUTES,LATTICES,MARKERS,HASH_KEYS,
   isHMap,defaults,cloneParams,normalized,validate,laurentEquivalent,workerParams,nchOf,computeFlags,joukResponseMode,joukResponseIterations,JOUK_RESPONSE_STEPS,systemKey,homeView,ruleText,engine,iterations,hashParts,fromHash,hashFor,parseComplex,
   MAX_RETURN,RETURN_LAYERS,returnLayer,returnKey,returnBlocked,returnOf,fromReturn,toReturn,nativeMarkers,
   otherSpace,parameterSlice,withParameter,dynamicalConfig,parameterConfig,classifyPoint,distinguishedOrbit,selectedCycle,verifyPreset,orbit,markers,colorize,renderTile,writePixel,latticeOf,ellipticParams,weierstrass,spaceOf,familyOf,paramKey,C};
